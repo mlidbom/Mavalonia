@@ -13,7 +13,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
 
    internal MenuOfAMarkdownEditor(MarkdownEditor editor) : base(editor) => _editor = editor;
 
-   private protected override Point PlaceBelowTheCaret => _editor.PlaceBelowTheCaret;
+   private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
    private protected override IEnumerable<Control> MakeItems()
    {

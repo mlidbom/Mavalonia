@@ -156,10 +156,11 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>The link that the markdown has at <paramref name="offset"/>. Null when it has none there. Only while the control is in a window.</summary>
    internal Link? LinkWrittenAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset);
 
-   ///<summary>Just below the caret of the view that is shown, from the corner of the control.</summary>
-   internal Point PlaceBelowTheCaret => ShowsSource
-                                           ? SourceView.TextArea.TextView.TranslatePoint(SourceView.PlaceBelowTheCaret, this)!.Value
-                                           : RenderedView.TranslatePoint(RenderedView.CaretRectangle.BottomLeft, this)!.Value;
+   ///<summary>Where the caret of the view that is shown is, from the corner of the editor: such as to show something beside it.</summary>
+   ///<remarks>Only while the editor is in a window. It is outside of the editor's bounds while the caret is scrolled out of sight.</remarks>
+   public Rect CaretRectangle => ShowsSource
+                                    ? SourceView.CaretRectangle.Translate(SourceView.TextArea.TextView.TranslatePoint(default, this)!.Value)
+                                    : RenderedView.CaretRectangle.Translate(RenderedView.TranslatePoint(default, this)!.Value);
 
    void BringTheCaretIntoView()
    {

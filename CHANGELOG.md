@@ -11,6 +11,10 @@ here: see [releasing](dev_docs/releasing.md).
 - `MenuOpening`, of `MarkdownView` and `MarkdownEditor`, raised as the menu opens, for the application to add its own
   items to it, ours being in `Items` first. Before, an application could only replace the whole menu, and couldn't
   remake the editor's check marks. It bubbles, so one handler on what the controls are in adds to all their menus.
+- `MarkdownEditor.CaretRectangle`: where the caret of the view that is shown is, from the corner of the editor, such as
+  to show a list of commands beside it.
+- By specification, two `MarkdownEditor`s can edit one `Document`, each with a caret of its own, also while one of
+  them is hidden or out of its window.
 
 ## [0.11.1] - 2026-12-01
 
