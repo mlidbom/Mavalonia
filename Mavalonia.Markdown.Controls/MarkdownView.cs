@@ -33,6 +33,7 @@ public class MarkdownView : RenderedMarkdownView
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<MarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
    public static readonly DirectProperty<MarkdownView, bool> IsAnythingSelectedProperty = AvaloniaProperty.RegisterDirect<MarkdownView, bool>(nameof(IsAnythingSelected), it => it.IsAnythingSelected);
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = RoutedEvent.Register<MarkdownView, LinkClickedEventArgs>(nameof(LinkClicked), RoutingStrategies.Bubble);
+   public static readonly RoutedEvent<MenuOpeningEventArgs> MenuOpeningEvent = RoutedEvent.Register<MarkdownView, MenuOpeningEventArgs>(nameof(MenuOpening), RoutingStrategies.Bubble);
 
    readonly ReadingKeys _keys;
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
@@ -82,6 +83,10 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>A person has clicked a link, of the markdown or of <see cref="Links"/>, or an image. The view itself opens nothing.</summary>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
+
+   ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to <see cref="MenuOpeningEventArgs.Items"/>.</summary>
+   ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
+   public event EventHandler<MenuOpeningEventArgs>? MenuOpening { add => AddHandler(MenuOpeningEvent, value); remove => RemoveHandler(MenuOpeningEvent, value); }
 
    ///<summary>All the text that is shown, such as to search in.</summary>
    public PlainText PlainText => _read.Rendered.PlainText;

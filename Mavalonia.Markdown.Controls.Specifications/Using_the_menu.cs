@@ -26,6 +26,12 @@ public class Using_the_menu
       return new MenuOfAControl(editor.Editor);
    }
 
+   static readonly string[] TheItemsWithTheKeysThatDoTheSame =
+   [
+      "Cut (Ctrl+X)", "Copy (Ctrl+C)", "Paste (Ctrl+V)", "Paste as text (Ctrl+Shift+V)", "Paste as quote (Ctrl+Shift+Q)", "Select all (Ctrl+A)",
+      "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)"
+   ];
+
    static async Task<(string Markdown, string? Clipboard)> Choose(string item, string into, bool inTheSource, string clipboard = "x")
    {
       var editor = Editor(into, inTheSource);
@@ -111,12 +117,6 @@ public class Using_the_menu
 
    public class The_items : Using_the_menu
    {
-      static readonly string[] TheItemsWithTheKeysThatDoTheSame =
-      [
-         "Cut (Ctrl+X)", "Copy (Ctrl+C)", "Paste (Ctrl+V)", "Paste as text (Ctrl+Shift+V)", "Paste as quote (Ctrl+Shift+Q)", "Select all (Ctrl+A)",
-         "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)"
-      ];
-
       [XFOnUIThread] public void tell_the_keys_that_do_the_same() => OpenMenuOf(Editor("⟦one⟧")).Shown.Must().SequenceEqual(TheItemsWithTheKeysThatDoTheSame);
       [XFOnUIThread] public void tell_the_keys_that_do_the_same_in_the_source_view() => OpenMenuOf(Editor("⟦one⟧", inTheSource: true)).Shown.Must().SequenceEqual(TheItemsWithTheKeysThatDoTheSame);
 
@@ -133,6 +133,53 @@ public class Using_the_menu
       [XFOnUIThread] public void can_not_cut_copy_or_select_all_when_the_document_is_empty() => OpenMenuOf(Editor("‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Select all") && it.Count == 9);
       [XFOnUIThread] public void can_not_format_in_the_source_view_when_nothing_is_selected() => OpenMenuOf(Editor("one‸", inTheSource: true)).Choices.Must().Satisfy(it => !it.Contains("Bold") && !it.Contains("Code") && it.Contains("Bulleted list"));
       [XFOnUIThread] public void can_not_make_a_list_of_a_code_block() => OpenMenuOf(Editor("```\none‸\n```")).Choices.Must().Satisfy(it => !it.Contains("Bulleted list") && !it.Contains("Numbered list"));
+   }
+
+   public class Items_that_the_application_adds : Using_the_menu
+   {
+      readonly EditorInAWindow _editor = Editor("⟦one⟧");
+      readonly List<string> _chosen = [];
+      int _timesAsked;
+
+      public Items_that_the_application_adds() => _editor.Editor.MenuOpening += AddTheItemsOfTheApplication;
+
+      void AddTheItemsOfTheApplication(object? sender, MenuOpeningEventArgs menu)
+      {
+         _timesAsked++;
+         var editInAWindow = new MenuItem { Header = "Edit in a window" };
+         editInAWindow.Click += (_, _) => _chosen.Add("Edit in a window");
+         menu.Items.Add(new Separator());
+         menu.Items.Add(editInAWindow);
+      }
+
+      [XFOnUIThread] public void are_shown_after_ours() => OpenMenuOf(_editor).Shown.Must().SequenceEqual([..TheItemsWithTheKeysThatDoTheSame, "Edit in a window"]);
+
+      [XFOnUIThread] public void are_shown_after_ours_in_the_source_view()
+      {
+         _editor.Editor.ShowsSource = true;
+         OpenMenuOf(_editor).Shown.Must().SequenceEqual([..TheItemsWithTheKeysThatDoTheSame, "Edit in a window"]);
+      }
+
+      [XFOnUIThread] public async Task do_what_the_application_has_them_do()
+      {
+         await OpenMenuOf(_editor).Choose("Edit in a window");
+         _chosen.Must().SequenceEqual(["Edit in a window"]);
+      }
+
+      [XFOnUIThread] public void are_asked_for_once_each_time_the_menu_opens()
+      {
+         OpenMenuOf(_editor).Close();
+         _editor.Editor.FocusTheView();
+         OpenMenuOf(_editor);
+         _timesAsked.Must().Be(2);
+      }
+
+      [XFOnUIThread] public void can_be_added_by_a_handler_on_what_the_editor_is_in()
+      {
+         var editor = Editor("⟦one⟧");
+         ((Control)editor.Editor.Parent!).AddHandler(MarkdownEditor.MenuOpeningEvent, (_, menu) => menu.Items.Add(new MenuItem { Header = "Quote" }));
+         OpenMenuOf(editor).Shown.Must().SequenceEqual([..TheItemsWithTheKeysThatDoTheSame, "Quote"]);
+      }
    }
 
    public class The_check_marks : Using_the_menu

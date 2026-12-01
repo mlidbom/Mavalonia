@@ -7,6 +7,11 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+- `MenuOpening`, of `MarkdownView` and `MarkdownEditor`, raised as the menu opens, for the application to add its own
+  items to it, ours being in `Items` first. Before, an application could only replace the whole menu, and couldn't
+  remake the editor's check marks. It bubbles, so one handler on what the controls are in adds to all their menus.
+
 ## [0.11.1] - 2026-12-01
 
 ### Fixed

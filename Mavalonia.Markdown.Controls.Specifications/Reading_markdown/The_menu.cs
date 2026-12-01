@@ -107,6 +107,13 @@ public class The_menu
       new { Theirs = menuOfTheApplication.IsOpen, Ours = ours.IsOpen, target }.Must().Satisfy(it => it.Theirs && !it.Ours && it.target == "https://b.c");
    }
 
+   [XFOnUIThread] public void shows_the_items_that_the_application_adds_where_it_puts_them()
+   {
+      var view = new ViewInAWindow("one two").Select("one", to: "two");
+      view.View.MenuOpening += (_, menu) => menu.Items.Insert(1, new MenuItem { Header = "Quote" });
+      OpenMenuAt("one", view).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Quote", "Select all (Ctrl+A)"]);
+   }
+
    [XFOnUIThread] public void is_not_opened_when_the_application_wants_none()
    {
       var view = new ViewInAWindow("one");

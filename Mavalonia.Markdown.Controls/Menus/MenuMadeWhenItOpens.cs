@@ -12,6 +12,9 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
 {
    readonly Control _control;
 
+   ///<summary>Whether <see cref="CreatePresenter"/> has made the items, as it does just before the menu first opens: the application is told of each opening once.</summary>
+   bool _itemsAreMadeForThisOpening;
+
    private protected MenuMadeWhenItOpens(Control control)
    {
       _control = control;
@@ -36,19 +39,24 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
    protected override Control CreatePresenter()
    {
       MakeItemsAnew(); // What is added to a menu that has had no items yet isn't seen by a presenter that was made before.
+      _itemsAreMadeForThisOpening = true;
       return base.CreatePresenter();
    }
 
    protected override void OnOpening(CancelEventArgs args)
    {
-      MakeItemsAnew();
+      if(!_itemsAreMadeForThisOpening) MakeItemsAnew();
+      _itemsAreMadeForThisOpening = false;
       (HorizontalOffset, VerticalOffset) = RequestedAt is null ? PlaceBelowTheCaret : default;
       base.OnOpening(args);
    }
 
+   ///<summary>Makes our items, and has the application add its own.</summary>
    void MakeItemsAnew()
    {
+      var items = MakeItems().ToList();
+      _control.RaiseEvent(new MenuOpeningEventArgs(items));
       Items.Clear();
-      foreach(var item in MakeItems()) Items.Add(item);
+      foreach(var item in items) Items.Add(item);
    }
 }

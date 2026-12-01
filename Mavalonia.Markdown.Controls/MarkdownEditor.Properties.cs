@@ -30,6 +30,8 @@ partial class MarkdownEditor
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = MarkdownView.LinkClickedEvent;
    [PublicAPI]
    public static readonly RoutedEvent<PastedEventArgs> PastedEvent = RoutedEvent.Register<MarkdownEditor, PastedEventArgs>(nameof(Pasted), RoutingStrategies.Bubble);
+   [PublicAPI]
+   public static readonly RoutedEvent<MenuOpeningEventArgs> MenuOpeningEvent = MarkdownView.MenuOpeningEvent;
 
    ///<summary>The document. Its text is the markdown, and is all that is edited: the two views show the same text.</summary>
    public TextDocument Document { get => GetValue(DocumentProperty); set => SetValue(DocumentProperty, value); }
@@ -50,6 +52,13 @@ partial class MarkdownEditor
    ///<summary>A person has pasted, in either view, by a key, the menu, or <see cref="Paste"/>, <see cref="PasteText"/> or <see cref="PasteAsQuote"/>. Not when nothing was pasted.</summary>
    ///<remarks>Such as for an application that sends what was pasted apart from what was typed.</remarks>
    public event EventHandler<PastedEventArgs>? Pasted { add => AddHandler(PastedEvent, value); remove => RemoveHandler(PastedEvent, value); }
+
+   ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to <see cref="MenuOpeningEventArgs.Items"/>.</summary>
+   ///<remarks>
+   /// It's the same event as that of <see cref="MarkdownView"/>, so one handler on what both are in is enough.<br/>
+   /// The event isn't raised while the application has given the editor a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.
+   /// </remarks>
+   public event EventHandler<MenuOpeningEventArgs>? MenuOpening { add => AddHandler(MenuOpeningEvent, value); remove => RemoveHandler(MenuOpeningEvent, value); }
 
    ///<summary>The keys that start a new block, such as a paragraph or a list item, in the rendered view. Null for none.</summary>
    public KeyGesture? StartNewBlockGesture { get => GetValue(StartNewBlockGestureProperty); set => SetValue(StartNewBlockGestureProperty, value); }
