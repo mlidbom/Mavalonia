@@ -12,12 +12,15 @@ namespace Mavalonia.Markdown.Controls.Specifications;
 ///<summary>A <see cref="MarkdownEditor"/> that a person is writing in. What it edits is said as <see cref="MarkdownWithSelection"/>.</summary>
 class EditorInAWindow
 {
-   internal EditorInAWindow(string markdown)
+   internal EditorInAWindow(string markdown) : this(MarkdownWithSelection.Parse(markdown)) {}
+
+   EditorInAWindow(MarkdownWithSelection markdown) : this(new TextDocument(markdown.Markdown)) => Editor.Selection = markdown.Selection;
+
+   ///<summary>An editor of <paramref name="document"/>, such as one that another editor edits too. Its caret is at the end.</summary>
+   internal EditorInAWindow(TextDocument document)
    {
-      var parsed = MarkdownWithSelection.Parse(markdown);
-      Editor = new MarkdownEditor { Document = new TextDocument(parsed.Markdown), Padding = new Thickness(10) };
+      Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10) };
       Window = new HeadlessWindow(Editor);
-      Editor.Selection = parsed.Selection;
       Editor.FocusTheView();
    }
 
@@ -38,6 +41,9 @@ class EditorInAWindow
    }
 
    internal string Markdown => new MarkdownWithSelection(Editor.Document.Text, Editor.Selection).ToString();
+
+   ///<summary>The text that the rendered view shows, without the markup.</summary>
+   internal string Shown => RenderedView.Editor!.Rendered.PlainText.Value;
 
    internal EditorInAWindow Type(string text)
    {
