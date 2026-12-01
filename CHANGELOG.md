@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-01
+
 ### Fixed
 - A link or an image whose markdown says it leads to a path on Windows, which starts with a drive letter, such as
   `C:\Users\someone\.claude\a.md`, leads there as written, and is copied as HTML so. Before, the backslash before
