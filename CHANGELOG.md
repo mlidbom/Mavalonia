@@ -7,6 +7,12 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+- A link or an image whose markdown says it leads to a path on Windows, which starts with a drive letter, such as
+  `C:\Users\someone\.claude\a.md`, leads there as written, and is copied as HTML so. Before, the backslash before
+  punctuation was read as an escape and left out, as markdown has it elsewhere: that link led to
+  `C:\Users\someone.claude\a.md`.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added

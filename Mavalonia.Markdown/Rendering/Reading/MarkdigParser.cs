@@ -3,6 +3,7 @@ using Markdig.Extensions.EmphasisExtras;
 using Markdig.Extensions.Tables;
 using Markdig.Parsers;
 using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 
 namespace Mavalonia.Markdown.Rendering.Reading;
 
@@ -25,8 +26,10 @@ static class MarkdigParser
       var leaves = document.Descendants<LeafBlock>().ToList();
       foreach(var leaf in leaves) leaf.Inline?.TakeWhatFollowsDelimitersOutOfThem();
       foreach(var cell in document.Descendants<TableCell>()) cell.TakeTheBackslashOutOfEscapedPipesInCode();
+      if(leaves.Any(IsTooDeep)) return null;
 
-      return leaves.Any(IsTooDeep) ? null : document;
+      foreach(var link in document.Descendants<LinkInline>()) link.ReadAPathOnWindowsAsWritten(markdown);
+      return document;
    }
 
    static bool IsTooDeep(LeafBlock leaf) => leaf.Inline?.AreInsideOneAnotherDeeperThan(Deepest - DepthOf(leaf)) == true;
