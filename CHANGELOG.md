@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Added
 - `MenuOpening`, of `MarkdownView` and `MarkdownEditor`, raised as the menu opens, for the application to add its own
   items to it, ours being in `Items` first. Before, an application could only replace the whole menu, and couldn't
