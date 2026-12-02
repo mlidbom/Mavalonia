@@ -20,6 +20,12 @@
         "OPENBLAS_NUM_THREADS": "1",
         "WINDOWS_MCP_WATCHDOG": "off"
       }
+    },
+    "sherlock": {
+      "type": "stdio",
+      "command": "${USERPROFILE}/.claude/bin/McpLauncher.exe",
+      "args": ["sherlock-mcp"],
+      "env": {}
     }
   }
 }
