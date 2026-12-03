@@ -8,7 +8,17 @@ public sealed class MarkdownToRead : SelectableMarkdown
 {
    RenderedMarkdown _rendered;
 
-   public MarkdownToRead(string markdown, MarkdownDialect dialect) => _rendered = RenderedMarkdown.Of(markdown, dialect);
+   public MarkdownToRead(string markdown, MarkdownDialect dialect) => _rendered = Original = RenderedMarkdown.Of(markdown, dialect);
+
+   internal RenderedMarkdown Original { get; private set; }
+   internal override RenderedMarkdown MarkdownToCopy => Original;
+
+   internal void ShowLabels(RenderedMarkdown labelled)
+   {
+      if(labelled == _rendered) return;
+      _rendered = labelled;
+      Selection = WhereItIsShown(Selection);
+   }
 
    public override RenderedMarkdown Rendered => _rendered;
 
@@ -17,7 +27,7 @@ public sealed class MarkdownToRead : SelectableMarkdown
    {
       var isTheSameUpToTheEndOfTheSelection = dialect == _rendered.Dialect && markdown.AsSpan().CommonPrefixLength(_rendered.Source) >= Selection.End;
 
-      _rendered = RenderedMarkdown.Of(markdown, dialect);
+      _rendered = Original = RenderedMarkdown.Of(markdown, dialect);
       Selection = isTheSameUpToTheEndOfTheSelection ? WhereItIsShown(Selection) : TextSelection.CaretAt(Rendered.Start.Offset);
    }
 

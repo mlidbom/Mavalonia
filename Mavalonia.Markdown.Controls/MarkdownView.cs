@@ -37,6 +37,8 @@ public class MarkdownView : RenderedMarkdownView
 
    readonly ReadingKeys _keys;
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
+   LinkLabels? _labels;
+   IReadOnlyList<TextLink> _linksAsShown = [];
 
    ///<summary>Null when none are loaded.</summary>
    LoadedImages? _images;
@@ -88,13 +90,17 @@ public class MarkdownView : RenderedMarkdownView
    ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
    public event EventHandler<MenuOpeningEventArgs>? MenuOpening { add => AddHandler(MenuOpeningEvent, value); remove => RemoveHandler(MenuOpeningEvent, value); }
 
-   ///<summary>All the text that is shown, such as to search in.</summary>
-   public PlainText PlainText => _read.Rendered.PlainText;
+   ///<summary>The plain text of the markdown before link labels. All ranges passed to this view use these positions.</summary>
+   public PlainText PlainText => _read.Original.PlainText;
+
+   ///<summary>The text on screen, with each <see cref="TextLink.Label"/> in place of its original words.</summary>
+   public string DisplayedText => _read.Rendered.PlainText.Value;
 
    ///<summary>What is highlighted. Where highlights overlap, the last is uppermost. They are drawn of the text that is there now: when that changes, set them anew.</summary>
    public IReadOnlyList<TextHighlight> Highlights { get => GetValue(HighlightsProperty); set => SetValue(HighlightsProperty, value); }
 
-   private protected override IReadOnlyList<TextHighlight> HighlightsToDraw => Highlights;
+   private protected override IReadOnlyList<TextHighlight> HighlightsToDraw =>
+      _labels is { HasLabels: true } labels ? [.. Highlights.Select(it => it with { Range = labels.Displayed(it.Range) })] : Highlights;
 
    ///<summary>
    /// Text that is shown as links where the markdown has none, such as names that the application knows. They are drawn as the markdown's links are, in
@@ -103,18 +109,18 @@ public class MarkdownView : RenderedMarkdownView
    ///<remarks>
    /// The markdown stays as it is, as does what is copied of it. Where one overlaps a link of the markdown, that of the markdown is clicked. Where they overlap
    /// one another, the last is. They are of the text that is there now: when that changes, set them anew.<br/>
-   /// Setting them lays out nothing anew: they change no sizes, nor where lines end.
+   /// Links with a <see cref="TextLink.Label"/> can change wrapping and size.
    ///</remarks>
    public IReadOnlyList<TextLink> Links { get => GetValue(LinksProperty); set => SetValue(LinksProperty, value); }
 
-   private protected override IReadOnlyList<TextLink> TextLinks => Links;
+   private protected override IReadOnlyList<TextLink> TextLinks => _linksAsShown;
 
    ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line.</summary>
    ///<remarks>Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.</remarks>
    private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
-   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [..PlainText.PartsOf(range).SelectMany(Layout.BoundsOf)];
+   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._read.Rendered.PlainText.PartsOf(_labels?.Displayed(range) ?? range).SelectMany(Layout.BoundsOf)];
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    public string? TargetOfTheLinkAt(Point point) => TargetAt(point);
@@ -143,8 +149,20 @@ public class MarkdownView : RenderedMarkdownView
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(change.Property == MarkdownProperty || change.Property == DialectProperty) _read.Show(Markdown, Dialect);
+      if(change.Property == MarkdownProperty || change.Property == DialectProperty)
+      {
+         _read.Show(Markdown, Dialect);
+         ShowTheLinks();
+      }
+      else if(change.Property == LinksProperty) ShowTheLinks();
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
+   }
+
+   void ShowTheLinks()
+   {
+      _labels = Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null;
+      _linksAsShown = _labels is { HasLabels: true } labels ? [.. Links.Select(it => it with { Range = labels.Displayed(it.Range) })] : Links;
+      _read.ShowLabels(_labels?.AppliedTo(_read.Original) ?? _read.Original);
    }
 
    void LoadAllImagesAnew()
@@ -186,9 +204,13 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the button to copy code.</summary>
    void ShowWhatIsAt(Point point, DocumentLayout layout)
    {
-      Cursor = layout.TargetAt(point, Links) is null ? Cursors.OfText : Cursors.OfALink;
+      Cursor = layout.TargetAt(point, TextLinks) is null ? Cursors.OfText : Cursors.OfALink;
 
-      if(layout.CodeAt(point) is {} code) ShowTheCopyButton(code.Block, code.Bounds);
+      if(layout.CodeAt(point) is {} code)
+      {
+         var original = _read.Rendered == _read.Original ? code.Block : (CodeBlock)_read.Original.Blocks[_read.Rendered.NumberOf(code.Block)];
+         ShowTheCopyButton(original, code.Bounds);
+      }
       else _copyCode?.Hide();
    }
 

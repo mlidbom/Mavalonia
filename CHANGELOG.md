@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
+### Added
+
+- `MarkdownView` can display a literal `TextLink.Label` for an application link.
+  The label wraps with the surrounding text. Clicking follows the link and copying
+  the selection preserves the original Markdown. `DisplayedText` includes the labels.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

@@ -17,7 +17,7 @@ public abstract class RenderedBlock
    ///<summary>The quotes and list items that the block is inside.</summary>
    public BlockContainers Containers { get; }
 
-   public RenderedText Text { get; }
+   public RenderedText Text { get; internal set; }
 
    ///<summary>The whole of the block in the markdown: its own markup included, but not what its containers put before it on its first line.</summary>
    internal SourceRange Source { get; }

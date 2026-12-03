@@ -27,7 +27,8 @@ public abstract class SelectableMarkdown
    ///<summary>The end of the selection that moves.</summary>
    public RenderedPosition CaretPosition => Caret.Position;
 
-   internal RenderedRange Selected => new(Rendered, Rendered.PositionAt(Selection.Start), Rendered.PositionAt(Selection.End));
+   internal virtual RenderedMarkdown MarkdownToCopy => Rendered;
+   internal RenderedRange Selected => new(MarkdownToCopy, MarkdownToCopy.PositionAt(Selection.Start), MarkdownToCopy.PositionAt(Selection.End));
 
    ///<summary>The markdown of what is selected.</summary>
    public string SelectedMarkdown => Selection.IsEmpty ? "" : new MarkdownOfASelection(Selected).Markdown;
