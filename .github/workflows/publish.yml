@@ -1,4 +1,4 @@
-# Publishes the package Mavalonia to nuget.org when a tag such as v0.8.0 is pushed: builds and tests it first, then packs
+# Publishes the same Mavalonia package to the Lidbom Solutions feed and nuget.org when a tag such as v0.8.0 is pushed: builds and tests it first, then packs
 # it at the tag's version, pushes it, and makes a GitHub release of it with that version's section of CHANGELOG.md.
 # How to release: dev_docs/releasing.md.
 name: Publish to NuGet
@@ -11,12 +11,12 @@ jobs:
   build-and-test:
     uses: ./.github/workflows/build-and-test.yml
 
-  publish:
+  pack:
     needs: build-and-test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write  # lets the nuget.org Trusted Publishing step request the GitHub OIDC token that nuget.org exchanges for a short-lived API key
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.changelog.outputs.changes }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +49,35 @@ jobs:
             --configuration Release \
             --output ./artifacts
 
+      - name: Upload NuGet package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-package
+          path: ./artifacts/*.nupkg
+
+  shared-feed:
+    needs: pack
+    uses: mlidbom/nuget-feed/.github/workflows/publish.yml@7f030ef9cdb0cb28e14c2392f334aa8098c42aaf
+    with:
+      artifact: nuget-package
+    secrets:
+      deploy-key: ${{ secrets.NUGET_FEED_DEPLOY_KEY }}
+
+  nuget-org:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nuget-package
+          path: artifacts
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
       # nuget.org Trusted Publishing: a policy on nuget.org (owner MagnusLidbom) trusts repository
       # mlidbom/Mavalonia, workflow file publish.yml. Renaming this file or the repository stops
       # publishing until that policy is updated. The key expires after one hour, so this step stays
@@ -64,16 +93,19 @@ jobs:
 
       - name: Create GitHub Release
         env:
-          RELEASE_NOTES: ${{ steps.changelog.outputs.changes }}
+          RELEASE_NOTES: ${{ needs.pack.outputs.notes }}
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$RELEASE_NOTES" > RELEASE_NOTES.md
           gh release create "$GITHUB_REF_NAME" ./artifacts/*.nupkg \
-            --title "${{ steps.version.outputs.version }}" \
+            --title "${{ needs.pack.outputs.version }}" \
             --notes-file RELEASE_NOTES.md
 
-      - name: Upload NuGet package artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: nuget-package
-          path: ./artifacts/*.nupkg
+  prune:
+    needs: [shared-feed, nuget-org]
+    uses: mlidbom/nuget-feed/.github/workflows/prune.yml@7f030ef9cdb0cb28e14c2392f334aa8098c42aaf
+    with:
+      artifact: nuget-package
+    secrets:
+      deploy-key: ${{ secrets.NUGET_FEED_DEPLOY_KEY }}
