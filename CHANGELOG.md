@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-03
+
 ### Fixed
 
 - Open and Copy have opaque backgrounds and appear just above the code block.
