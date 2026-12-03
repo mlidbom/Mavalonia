@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-03
+
+### Added
+
+- Subscribe to `MarkdownView.OpenCodeBlockRequested` to offer Open beside Copy on a code block.
+  The event carries the original code and language, including when a link displays a different label.
+- A derived reader can override `WidthWhenAnyIsAvailable` to show unwrapped lines inside a horizontal scroll viewer.
+
 ## [0.13.0] - 2026-12-03
 
 ### Added

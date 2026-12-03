@@ -44,7 +44,9 @@ public class MarkdownView : RenderedMarkdownView
    LoadedImages? _images;
 
    ///<summary>Null until the pointer is over code for the first time.</summary>
-   CopyCodeButton? _copyCode;
+   CodeBlockButtons? _codeBlockButtons;
+
+   EventHandler<CodeBlock>? _openCodeBlockRequested;
 
    ///<summary>Where the pointer is. Null when it isn't over the view.</summary>
    Point? _pointedAt;
@@ -85,6 +87,14 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>A person has clicked a link, of the markdown or of <see cref="Links"/>, or an image. The view itself opens nothing.</summary>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
+
+   ///<summary>Offers an Open button beside Copy while the pointer is over a code block and this event has a subscriber.
+   /// Clicking Open gives the application the original block, before any link labels.</summary>
+   public event EventHandler<CodeBlock> OpenCodeBlockRequested
+   {
+      add { _openCodeBlockRequested += value; InvalidateArrange(); }
+      remove { _openCodeBlockRequested -= value; InvalidateArrange(); }
+   }
 
    ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to <see cref="MenuOpeningEventArgs.Items"/>.</summary>
    ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
@@ -181,14 +191,16 @@ public class MarkdownView : RenderedMarkdownView
 
    protected override Size MeasureOverride(Size availableSize)
    {
-      _copyCode?.Measure(Size.Infinity);
-      return base.MeasureOverride(availableSize);
+      var text = base.MeasureOverride(availableSize);
+      if(_codeBlockButtons is not { IsVisible: true } buttons) return text;
+      buttons.Measure(Size.Infinity);
+      return text.WithWidth(Math.Max(text.Width, Math.Min(availableSize.Width, buttons.WidthNeeded + Padding.Right)));
    }
 
    protected override Size ArrangeOverride(Size finalSize)
    {
       if(_pointedAt is {} point) ShowWhatIsAt(point, LayOut(finalSize.Width));
-      _copyCode?.ArrangeAtItsBlock();
+      _codeBlockButtons?.ArrangeAtItsBlock();
       return base.ArrangeOverride(finalSize);
    }
 
@@ -198,10 +210,10 @@ public class MarkdownView : RenderedMarkdownView
    {
       _pointedAt = point;
       ShowWhatIsAt(point, Layout);
-      if(_copyCode is { IsVisible: true }) InvalidateArrange();
+      if(_codeBlockButtons is { IsVisible: true }) InvalidateArrange();
    }
 
-   ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the button to copy code.</summary>
+   ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the buttons for a code block.</summary>
    void ShowWhatIsAt(Point point, DocumentLayout layout)
    {
       Cursor = layout.TargetAt(point, TextLinks) is null ? Cursors.OfText : Cursors.OfALink;
@@ -209,28 +221,28 @@ public class MarkdownView : RenderedMarkdownView
       if(layout.CodeAt(point) is {} code)
       {
          var original = _read.Rendered == _read.Original ? code.Block : (CodeBlock)_read.Original.Blocks[_read.Rendered.NumberOf(code.Block)];
-         ShowTheCopyButton(original, code.Bounds);
+         ShowTheCodeBlockButtons(original, code.Bounds);
       }
-      else _copyCode?.Hide();
+      else _codeBlockButtons?.Hide();
    }
 
-   void ShowTheCopyButton(CodeBlock block, Rect bounds)
+   void ShowTheCodeBlockButtons(CodeBlock block, Rect bounds)
    {
-      if(_copyCode is null)
+      if(_codeBlockButtons is null)
       {
-         _copyCode = new CopyCodeButton();
-         LogicalChildren.Add(_copyCode);
-         VisualChildren.Add(_copyCode);
+         _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, block));
+         LogicalChildren.Add(_codeBlockButtons);
+         VisualChildren.Add(_codeBlockButtons);
       }
 
-      _copyCode.ShowFor(block, bounds);
+      _codeBlockButtons.ShowFor(block, bounds, canOpen: _openCodeBlockRequested is not null);
    }
 
    protected override void OnPointerExited(PointerEventArgs e)
    {
       base.OnPointerExited(e);
       _pointedAt = null;
-      _copyCode?.Hide();
+      _codeBlockButtons?.Hide();
    }
 
    internal override void SelectingStarts() => SelectionOfAWindow.IsNowIn(this);

@@ -14,7 +14,9 @@ namespace Mavalonia.Markdown.Controls.Rendered;
 ///<summary>Shows markdown as it is rendered, and lets a person select in it.</summary>
 public abstract partial class RenderedMarkdownView : Control
 {
-   const double WidthWhenAnyIsAvailable = 600;
+   ///<summary>The line width used when the parent offers unlimited horizontal space.
+   /// A reader inside a horizontal scroll viewer can use <see cref="double.PositiveInfinity"/> to keep whole lines.</summary>
+   protected virtual double WidthWhenAnyIsAvailable => 600;
    const double HeightDrawnBeyondWhatIsSeen = 1200;
 
    static readonly RenderedMarkdown NothingRendered = RenderedMarkdown.Of("");
