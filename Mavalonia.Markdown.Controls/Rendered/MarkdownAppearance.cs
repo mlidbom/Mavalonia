@@ -20,6 +20,7 @@ record MarkdownAppearance(
    IBrush LineBrush,
    IBrush SelectionBrush,
    bool IsDark,
+   double SpaceForCodeBlockButtons,
    Func<CodeBlock, ColouredCode?> ColoursOf,
    Func<InlineImage, IImage?> ImageOf)
 {

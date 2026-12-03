@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -18,7 +20,39 @@ public class Code
    [XFOnUIThread] public void has_no_copy_button_while_the_pointer_is_elsewhere() => (CopyButtonAt("text")?.Content as string).Must().BeNull();
    [XFOnUIThread] public void has_a_copy_button_that_says_its_language_while_the_pointer_is_over_it() => CopyButtonAt("one")!.Content.Must().Be("csharp · Copy");
    [XFOnUIThread] public void without_a_language_has_a_copy_button_while_the_pointer_is_over_it() => CopyButtonAt("two")!.Content.Must().Be("Copy");
-   [XFOnUIThread] public void has_the_copy_button_at_its_top_right() => CenterOf(CopyButtonAt("one")!).Must().Satisfy(it => it.X > 700 && Math.Abs(it.Y - _view.CenterOf("one").Y) < 15);
+   [XFOnUIThread] public void the_buttons_fit_above_the_code_and_below_the_preceding_text_without_moving_either()
+   {
+      _view.View.OpenCodeBlockRequested += (_, _) => { };
+      var preceding = _view.BoundsOf("text");
+      var code = _view.BoundsOf("one");
+      var copy = CopyButtonAt("one")!;
+      foreach(var button in new[] { OpenButton!, copy })
+         BoundsOf(button).Must().Satisfy(it => it.Left > 600 && it.Top >= preceding.Bottom && it.Bottom <= code.Top);
+      (_view.BoundsOf("text"), _view.BoundsOf("one")).Must().Be((preceding, code));
+   }
+
+   [XFOnUIThread] public void the_background_does_not_show_through_either_button_even_under_the_pointer()
+   {
+      _view.View.OpenCodeBlockRequested += (_, _) => { };
+      var copy = CopyButtonAt("one")!;
+      _view.Window.MoveThePointerTo(CenterOf(copy));
+      _view.ScrollViewer.Background = Brushes.Blue;
+      var blue = _view.Window.RenderFrame();
+      _view.ScrollViewer.Background = Brushes.Orange;
+      var orange = _view.Window.RenderFrame();
+      foreach(var button in new[] { OpenButton!, copy })
+      {
+         var face = PixelRect.FromRect(BoundsOf(button).Deflate(4), scale: 1);
+         blue.PixelsThatDifferFrom(orange, face).Sum().Must().Be(0);
+      }
+   }
+
+   [XFOnUIThread] public void a_taller_button_style_fits_between_the_preceding_text_and_the_code()
+   {
+      _view.View.Styles.Add(new Style(it => it.OfType<Button>()) { Setters = { new Setter(Button.MinHeightProperty, 52d) } });
+      _view.Window.RenderFrame();
+      BoundsOf(CopyButtonAt("one")!).Must().Satisfy(it => it.Height >= 52 && it.Top >= _view.BoundsOf("text").Bottom && it.Bottom <= _view.BoundsOf("one").Top);
+   }
 
    [XFOnUIThread] public async Task is_copied_as_text_with_the_copy_button()
    {
@@ -111,7 +145,8 @@ public class Code
       }
 
       [XFOnUIThread] public void has_no_copy_button_when_other_text_is_there_then() => (CopyButtonAfterChangingTo("text\n\nother")?.Content as string).Must().BeNull();
-      [XFOnUIThread] public void has_the_copy_button_at_its_top_right_when_it_is_lower_then() => CenterOf(CopyButtonAfterChangingTo("# text\n\n```csharp\nvar one = 1;\n```")!).Y.Must().Satisfy(it => Math.Abs(it - _view.CenterOf("one").Y) < 2);
+      [XFOnUIThread] public void the_button_follows_the_block_when_a_heading_moves_it_lower() =>
+         BoundsOf(CopyButtonAfterChangingTo("# text\n\n```csharp\nvar one = 1;\n```")!).Must().Satisfy(it => it.Top >= _view.BoundsOf("text").Bottom && it.Bottom <= _view.BoundsOf("one").Top);
    }
 
    Button? CopyButtonAt(string text)
@@ -121,4 +156,5 @@ public class Code
    }
 
    Point CenterOf(Control control) => _view.Window.PointOf(control, new Rect(control.Bounds.Size).Center);
+   Rect BoundsOf(Control control) => new(_view.Window.PointOf(control, default), control.Bounds.Size);
 }

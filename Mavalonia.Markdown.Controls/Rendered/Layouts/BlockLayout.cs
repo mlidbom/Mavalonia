@@ -29,6 +29,9 @@ class BlockLayout
    internal RenderedBlock Block { get; }
    internal Rect Bounds { get; }
 
+   ///<summary>Includes the space where a reader can move from the code to its buttons.</summary>
+   internal Rect BoundsWithCodeBlockButtons => Bounds.Inflate(new Thickness(0, _appearance.SpaceForCodeBlockButtons, 0, 0));
+
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);
 

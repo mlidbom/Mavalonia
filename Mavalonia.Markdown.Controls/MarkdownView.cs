@@ -43,8 +43,9 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Null when none are loaded.</summary>
    LoadedImages? _images;
 
-   ///<summary>Null until the pointer is over code for the first time.</summary>
+   ///<summary>Created when this view first lays out code.</summary>
    CodeBlockButtons? _codeBlockButtons;
+   double _spaceForCodeBlockButtons;
 
    EventHandler<CodeBlock>? _openCodeBlockRequested;
 
@@ -183,6 +184,8 @@ public class MarkdownView : RenderedMarkdownView
 
    private protected override IImage? ImageOf(InlineImage image) => _images?.Of(image);
 
+   private protected override double SpaceForCodeBlockButtons => _spaceForCodeBlockButtons;
+
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
       base.OnAttachedToVisualTree(e);
@@ -191,6 +194,13 @@ public class MarkdownView : RenderedMarkdownView
 
    protected override Size MeasureOverride(Size availableSize)
    {
+      if(_codeBlockButtons is null && _read.Rendered.Blocks.Any(it => it is CodeBlock)) CreateCodeBlockButtons();
+      var height = _codeBlockButtons?.MeasureSpaceAboveTheBlock() ?? 0;
+      if(height != _spaceForCodeBlockButtons)
+      {
+         _spaceForCodeBlockButtons = height;
+         LayOutAnew();
+      }
       var text = base.MeasureOverride(availableSize);
       if(_codeBlockButtons is not { IsVisible: true } buttons) return text;
       buttons.Measure(Size.Infinity);
@@ -221,21 +231,16 @@ public class MarkdownView : RenderedMarkdownView
       if(layout.CodeAt(point) is {} code)
       {
          var original = _read.Rendered == _read.Original ? code.Block : (CodeBlock)_read.Original.Blocks[_read.Rendered.NumberOf(code.Block)];
-         ShowTheCodeBlockButtons(original, code.Bounds);
+         _codeBlockButtons?.ShowFor(original, code.Bounds, canOpen: _openCodeBlockRequested is not null, IsDark);
       }
       else _codeBlockButtons?.Hide();
    }
 
-   void ShowTheCodeBlockButtons(CodeBlock block, Rect bounds)
+   void CreateCodeBlockButtons()
    {
-      if(_codeBlockButtons is null)
-      {
-         _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, block));
-         LogicalChildren.Add(_codeBlockButtons);
-         VisualChildren.Add(_codeBlockButtons);
-      }
-
-      _codeBlockButtons.ShowFor(block, bounds, canOpen: _openCodeBlockRequested is not null);
+      _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, block));
+      LogicalChildren.Add(_codeBlockButtons);
+      VisualChildren.Add(_codeBlockButtons);
    }
 
    protected override void OnPointerExited(PointerEventArgs e)

@@ -7,6 +7,11 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- Open and Copy have opaque backgrounds and appear just above the code block.
+  The reader reserves room for them so hovering leaves the code and the preceding text visible.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

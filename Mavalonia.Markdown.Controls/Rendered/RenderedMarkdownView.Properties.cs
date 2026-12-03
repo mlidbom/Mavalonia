@@ -80,6 +80,7 @@ partial class RenderedMarkdownView
           LineBrush,
           SelectionBrush,
           IsDark,
+          SpaceForCodeBlockButtons,
           ColoursOf,
           ImageOf);
 
@@ -88,7 +89,9 @@ partial class RenderedMarkdownView
    ///<summary>Null when there is none to show, or not yet.</summary>
    private protected virtual IImage? ImageOf(InlineImage image) => null;
 
-   bool IsDark => IsMadeFromTheDark(ActualThemeVariant);
+   private protected virtual double SpaceForCodeBlockButtons => 0;
+
+   private protected bool IsDark => IsMadeFromTheDark(ActualThemeVariant);
 
    ///<summary>There is no theme while the view isn't in a window.</summary>
    static bool IsMadeFromTheDark(ThemeVariant? theme) => theme is not null && (theme == ThemeVariant.Dark || IsMadeFromTheDark(theme.InheritVariant));

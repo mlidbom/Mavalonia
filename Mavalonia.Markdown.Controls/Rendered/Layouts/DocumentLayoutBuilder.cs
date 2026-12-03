@@ -65,6 +65,7 @@ class DocumentLayoutBuilder
    void LayOut(RenderedBlock block)
    {
       LeaveSpaceBefore(block);
+      if(block is CodeBlock) _top += _appearance.SpaceForCodeBlockButtons;
 
       var left = LeftOf(block);
       var padding = block is CodeBlock ? PaddingOfCode : 0;

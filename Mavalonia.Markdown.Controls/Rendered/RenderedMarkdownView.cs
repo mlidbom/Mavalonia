@@ -65,7 +65,7 @@ public abstract partial class RenderedMarkdownView : Control
       InvalidateVisual();
    }
 
-   void LayOutAnew()
+   private protected void LayOutAnew()
    {
       _latestLayout.ForgetAll();
       InvalidateMeasure();

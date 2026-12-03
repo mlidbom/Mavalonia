@@ -59,8 +59,9 @@ class DocumentLayout
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
 
-   ///<summary>The code at <paramref name="point"/>, and where its block is. Null when no code is there.</summary>
-   internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) => _blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is { Block: CodeBlock code } layout ? (code, layout.Bounds) : null;
+   ///<summary>The code whose block or row of buttons contains <paramref name="point"/>, and where the code itself is drawn.</summary>
+   internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>
+      _blocks.FirstOrDefault(it => it.Block is CodeBlock && it.BoundsWithCodeBlockButtons.Contains(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
 
    ///<summary>
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.
