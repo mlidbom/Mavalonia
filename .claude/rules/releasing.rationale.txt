@@ -1,0 +1,15 @@
+# Why the rule on releasing exists
+
+Magnus, 2026-12-04, while Mavalonia 0.14.2 was publishing: "We should be publishing to the same quick-iteration nuget
+feed as compze does to so that there is no long wait for nuget to get it. [...] make sure to notify tooling as soon as
+the new package is available, not once it is on nuget."
+
+The workflow already published to the shared feed (since 0fcf5b4), and `dev_docs/releasing.md` already said consumers
+can restore once the shared-feed job passes. Still, mavalonia-owner-rep (Opus 5.5) set out to tell tooling-with-magnus
+only once nuget.org listed 0.14.2, since tooling-with-magnus had asked to hear "when it's on NuGet". The fact was in a
+document; what was missing was the instruction to act on it, which is why the rule names the asker's wording.
+
+Compze's own rule on releasing says the same for its packages: tell the owner when the shared feed serves them.
+
+Cloyd's `~/.claude/NuGet.Config` maps Mavalonia to the shared feed and to nuget.org, so it restores a version from the
+shared feed before nuget.org has it. Another consumer needs the same mapping, which `dev_docs/releasing.md` describes.

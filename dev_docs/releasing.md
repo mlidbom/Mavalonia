@@ -10,6 +10,8 @@ Publishing is Magnus's to decide: an agent pushes a version tag only on his word
    publish fails without that section, whose text becomes the GitHub release's notes.
 2. Commit, push, and see CI pass.
 3. `git tag v<version>`, then `git push origin v<version>`.
+4. When the shared feed serves the version, as `https://nuget.deskmancer.com/flatcontainer/mavalonia/index.json` shows,
+   tell whoever waits for it. Don't wait for nuget.org.
 
 The workflow builds and runs the specifications, then packs once. The shared feed and nuget.org jobs download the
 same artifact. Consumers can restore as soon as the shared-feed job passes. Add the source
