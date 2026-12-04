@@ -49,9 +49,10 @@ It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough.
 
 `Target` is what the markdown says, whatever the protocol: `file:`, `vscode:`, one of the application's own, or a path such as `src/x.cs:12`. Nothing is left out, `javascript:` neither, so check it before opening it.
 
-A path on Windows, which starts with a drive letter, such as `C:\Users\someone\.claude\a.md`, is the target as written, and
-so is the source of an image that is one. Elsewhere, markdown reads a backslash before punctuation as an escape and
-leaves it out, as in `https://example.org/a\_b`, which leads to `https://example.org/a_b`.
+The reader and editor preserve the written path in link targets when it starts with a drive such as `C:\`,
+a UNC share such as `\\server\share`, or an explicit current or parent directory (`.\` or `..\`).
+The reader applies the same rule to image sources.
+Other destinations follow Markdown escape rules. For example, `https://example.org/a\_b` leads to `https://example.org/a_b`.
 
 | | Links, with any protocol | Text that is a link by itself |
 | --- | --- | --- |

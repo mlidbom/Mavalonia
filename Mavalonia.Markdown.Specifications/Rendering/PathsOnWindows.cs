@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Mavalonia.Markdown.Specifications.Rendering;
 
-///<summary>Paths on Windows that CommonMark would read otherwise than as written in markdown, since a backslash in them is before punctuation.</summary>
+///<summary>Drive-letter paths, UNC paths and paths relative to the current or parent directory whose backslashes CommonMark would read as escapes.</summary>
 static class PathsOnWindows
 {
    public static TheoryData<string> WithABackslashBeforePunctuation =>
@@ -11,6 +11,10 @@ static class PathsOnWindows
       @"C:\a\_b.md",
       @"C:\a\#b.md",
       @"C:\a\(b.md",
-      @"d:\a\_b.png"
+      @"d:\a\_b.png",
+      @"\\server\share",
+      @"\\server\share\_archive\notes.md",
+      @".\_archive\notes.md",
+      @"..\_archive\notes.md"
    ];
 }

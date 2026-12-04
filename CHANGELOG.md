@@ -7,6 +7,13 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-04
+
+### Fixed
+
+- Links now preserve backslashes in UNC paths such as `\\server\share\_archive\notes.md`
+  and in relative paths starting with `.\` or `..\`. The reader also preserves these paths in image sources.
+
 ## [0.14.1] - 2026-12-03
 
 ### Fixed
