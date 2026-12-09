@@ -37,10 +37,12 @@ class WindowsKeyboard
    }
 
    [DllImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
    static extern bool PostMessage(nint window, uint message, nint what, nint details);
 
    [DllImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    static extern nint SetFocus(nint window);
 
    readonly record struct WindowHandle(nint Value);

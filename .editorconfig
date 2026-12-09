@@ -57,7 +57,6 @@ dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized par
 #rule that should stay off instead is Magnus's decision, with its reason, in a section above. The disposal rules first.
 dotnet_diagnostic.CA5394.severity = none # 46 warnings: Do not use insecure randomness. Proposed to stay off in the specifications and the measurements, which use Random only to make what they check and measure: topic f2bc15c3195340489045e65b5ecf2361.
 dotnet_diagnostic.CA1724.severity = none # 3 warnings: Type names should not match namespaces. Proposed to stay off, as the code standard on ubiquitous language says a word a framework already uses is no reason to rename: topic f2bc15c3195340489045e65b5ecf2361.
-dotnet_diagnostic.CA5392.severity = none # 2 warnings: Use DefaultDllImportSearchPaths attribute for P/Invokes
 dotnet_diagnostic.CA1003.severity = none # 1 warning: Use generic event handler instances. It is the public event MarkdownView.OpenCodeBlockRequested: fixing it changes the package's API.
 dotnet_diagnostic.CA1708.severity = none # 1 warning: Identifiers should differ by more than case
 dotnet_diagnostic.CA1861.severity = none # 1 warning: Avoid constant arrays as arguments
