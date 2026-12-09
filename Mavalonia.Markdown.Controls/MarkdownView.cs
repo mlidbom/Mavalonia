@@ -47,7 +47,7 @@ public class MarkdownView : RenderedMarkdownView
    CodeBlockButtons? _codeBlockButtons;
    double _spaceForCodeBlockButtons;
 
-   EventHandler<CodeBlock>? _openCodeBlockRequested;
+   EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
 
    ///<summary>Where the pointer is. Null when it isn't over the view.</summary>
    Point? _pointedAt;
@@ -92,7 +92,7 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>Offers an Open button beside Copy while the pointer is over a code block and this event has a subscriber.
    /// Clicking Open gives the application the original block, before any link labels.</summary>
-   public event EventHandler<CodeBlock> OpenCodeBlockRequested
+   public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
    {
       add { _openCodeBlockRequested += value; InvalidateArrange(); }
       remove { _openCodeBlockRequested -= value; InvalidateArrange(); }
@@ -239,7 +239,7 @@ public class MarkdownView : RenderedMarkdownView
 
    void CreateCodeBlockButtons()
    {
-      _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, block));
+      _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block)));
       LogicalChildren.Add(_codeBlockButtons);
       VisualChildren.Add(_codeBlockButtons);
    }

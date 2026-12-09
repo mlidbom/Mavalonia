@@ -71,7 +71,7 @@ public class Code
       _view.Window.RenderFrame();
       OpenButton.Must().BeNull();
 
-      static void Open(object? sender, Rendering.Blocks.CodeBlock block) { }
+      static void Open(object? sender, OpenCodeBlockRequestedEventArgs request) { }
    }
 
    [XFOnUIThread] public void open_can_be_clicked_on_a_block_that_sizes_to_one_character()
@@ -79,7 +79,7 @@ public class Code
       _view.View.Markdown = "```cs\nx\n```";
       _view.View.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
       string? opened = null;
-      _view.View.OpenCodeBlockRequested += (_, block) => opened = block.Text.Value;
+      _view.View.OpenCodeBlockRequested += (_, request) => opened = request.CodeBlock.Text.Value;
       _view.Window.RenderFrame();
       CopyButtonAt("x");
       _view.Window.Click(CenterOf(OpenButton!));
@@ -90,7 +90,7 @@ public class Code
    {
       _view.View.Links = [new(_view.RangeOf("one"), "first") { Label = "a link label" }];
       var opened = new List<(string Text, string Language)>();
-      _view.View.OpenCodeBlockRequested += (_, block) => opened.Add((block.Text.Value, block.Language));
+      _view.View.OpenCodeBlockRequested += (_, request) => opened.Add((request.CodeBlock.Text.Value, request.CodeBlock.Language));
       CopyButtonAt("var");
       _view.Window.Click(CenterOf(OpenButton!));
       CopyButtonAt("two");

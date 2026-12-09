@@ -7,6 +7,12 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `MarkdownView.OpenCodeBlockRequested` is now an `EventHandler<OpenCodeBlockRequestedEventArgs>`, as each other event
+  of the controls has an `EventArgs` class of its own. The code block is its `CodeBlock`: `(_, block) => Open(block)` becomes
+  `(_, request) => Open(request.CodeBlock)`.
+
 ## [0.14.3] - 2026-12-09
 
 ### Fixed

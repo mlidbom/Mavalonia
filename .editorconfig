@@ -54,12 +54,6 @@ dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized par
 #Off by Magnus's decision for Mavalonia (2026-12-09, topic f2bc15c3195340489045e65b5ecf2361). CA5394 too, but only in the specifications and the measurements, below.
 dotnet_diagnostic.CA1724.severity = none # Type names should not match namespaces: the code standard on ubiquitous language says a word a framework already uses is no reason to rename (Magnus, 2026-12-09).
 
-#OFF ONLY UNTIL FIXED. Each rule below still has warnings in Mavalonia, counted on 2026-12-09, and is off only so that the
-#build has 0 warnings, as CI refuses any (-warnaserror, .github/workflows/build-and-test.yml). A haigent at a time fixes one
-#rule's warnings and deletes its line: pwsh the-warnings-of-every-sproj.ps1 -Rule <rule> tells them, once the line is gone. A
-#rule that should stay off instead is Magnus's decision, with its reason, in a section above. The disposal rules first.
-dotnet_diagnostic.CA1003.severity = none # 1 warning: Use generic event handler instances. It is the public event MarkdownView.OpenCodeBlockRequested: fixing it changes the package's API.
-
 [*.Specifications/**.cs]
 resharper_inconsistent_naming_highlighting = none # Specification classes and methods are named as sentences: lowercase words with underscores.
 dotnet_diagnostic.CA1707.severity = none # Specification snames are sentences, their words joined by underscores. Off here only: the package's code has none (Compze's reason, Magnus's decision).
