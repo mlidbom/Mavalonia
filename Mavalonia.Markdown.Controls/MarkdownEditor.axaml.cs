@@ -15,7 +15,9 @@ using Mavalonia.Markdown.Rendering.Texts;
 namespace Mavalonia.Markdown.Controls;
 
 ///<summary>A control in which a person edits a markdown document, as it is rendered or as its source.</summary>
+#pragma warning disable CA1001 //review: A control is never disposed: its life in a window ends as it is detached from the visual tree. It makes its _renderedEditor only while attached, and disposes it as it is detached (OnDetachedFromVisualTree), so the document stops keeping the control alive.
 public partial class MarkdownEditor : UserControl, IHasFormattingKeys
+#pragma warning restore CA1001
 {
    readonly SourceInput _source;
 

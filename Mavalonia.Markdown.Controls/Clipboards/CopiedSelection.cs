@@ -24,7 +24,9 @@ class CopiedSelection
       item.Set(ClipboardFormats.IsMarkdown, "");
       if(_html.Length > 0) item.Set(ClipboardFormats.Html, HtmlFormatOfWindows.Write(_html));
 
+#pragma warning disable CA2000 //review: The clipboard owns what is put on it, and disposes it once it is no longer used: IClipboard.SetDataAsync says that its caller must not dispose it.
       var content = new DataTransfer();
+#pragma warning restore CA2000
       content.Add(item);
       await clipboard.SetDataAsync(content);
    }

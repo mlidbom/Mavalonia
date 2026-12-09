@@ -6,9 +6,12 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
-public class An_image
+public class An_image : IDisposable
 {
-   static async Task<ViewInAWindow> Show(string markdown, double width = 120)
+   ///<summary>The pictures that <see cref="PictureThatIs"/> has made, disposed as the specification ends: <see cref="MarkdownView.LoadImage"/> leaves the images it loads to whoever loads them.</summary>
+   readonly List<RenderTargetBitmap> _pictures = [];
+
+   async Task<ViewInAWindow> Show(string markdown, double width = 120)
    {
       var view = new ViewInAWindow(markdown) { View = { LoadImage = source => Task.FromResult<IImage?>(source == "missing.png" ? null : PictureThatIs(width)) } };
       await Task.Delay(50);
@@ -16,12 +19,18 @@ public class An_image
       return view;
    }
 
-   static RenderTargetBitmap PictureThatIs(double width)
+   IImage PictureThatIs(double width)
    {
       var picture = new RenderTargetBitmap(new PixelSize((int)width, 60));
+      _pictures.Add(picture);
       using var context = picture.CreateDrawingContext();
       context.FillRectangle(Brushes.Orange, new Rect(picture.Size));
       return picture;
+   }
+
+   public void Dispose()
+   {
+      foreach(var picture in _pictures) picture.Dispose();
    }
 
    [XFOnUIThread] public void is_shown_as_its_description_when_none_are_loaded() => new ViewInAWindow("a ![b c](d.png)").BoundsOf("b c").Must().Satisfy(it => it.Height < 30 && it.Width < 60);

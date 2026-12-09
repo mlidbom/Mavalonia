@@ -44,7 +44,9 @@ public class Using_the_clipboard
       item.SetText(text);
       if(html is not null) item.Set(HtmlFormatOfWindows, Encoding.UTF8.GetBytes($"Version:0.9\r\nStartHTML:0000000030\r\n<html><body>{html}</body></html>"));
 
+#pragma warning disable CA2000 //review: The clipboard owns what is put on it, and disposes it once it is no longer used: IClipboard.SetDataAsync says that its caller must not dispose it.
       var content = new DataTransfer();
+#pragma warning restore CA2000
       content.Add(item);
       await clipboard.SetDataAsync(content);
    }

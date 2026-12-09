@@ -30,8 +30,14 @@ record InsertionOfAQuote(string Markdown, int Offset, string MarkdownAfterwards,
    internal static IEnumerable<InsertionOfAQuote> AtEachOffset(Func<RenderedBlock, bool> isPossible, Action<RenderedEditor> insert) =>
       from document in Documents
       from offset in Enumerable.Range(0, document.Length + 1)
-      where isPossible(EditorOf(document, offset).CaretPosition.Block)
+      where IsPossibleAt(offset, document, isPossible)
       select At(offset, document, insert);
+
+   static bool IsPossibleAt(int offset, string markdown, Func<RenderedBlock, bool> isPossible)
+   {
+      using var editor = EditorOf(markdown, offset);
+      return isPossible(editor.CaretPosition.Block);
+   }
 
    static RenderedEditor EditorOf(string markdown, int offset) => new(new TextDocument(markdown), TextSelection.CaretAt(offset));
 

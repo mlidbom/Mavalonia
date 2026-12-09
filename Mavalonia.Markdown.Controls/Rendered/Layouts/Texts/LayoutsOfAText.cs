@@ -31,7 +31,14 @@ class LayoutsOfAText : IDisposable
    internal LaidOutText At(double width)
    {
       var index = _layouts.FindIndex(it => it.Width.Equals(width) || (!_dependsOnTheWidth && it.Text.WidthIncludingTrailingWhitespace <= Math.Min(width, it.Width) && !it.Text.IsWrapped));
-      return index < 0 ? Use((width, new LaidOutText(_runsAtWidth(width), width))) : UseAgain(index);
+      return index < 0 ? UseANewOne(width) : UseAgain(index);
+   }
+
+   LaidOutText UseANewOne(double width)
+   {
+      var text = new LaidOutText(_runsAtWidth(width), width);
+      Use((width, text));
+      return text;
    }
 
    LaidOutText UseAgain(int index)
@@ -40,15 +47,15 @@ class LayoutsOfAText : IDisposable
       if(index >= _layouts.Count - _countInUse) return layout.Text;
 
       _layouts.RemoveAt(index);
-      return Use(layout);
+      Use(layout);
+      return layout.Text;
    }
 
-   LaidOutText Use((double Width, LaidOutText Text) layout)
+   void Use((double Width, LaidOutText Text) layout)
    {
       _layouts.Add(layout);
       _countInUse++;
       while(_layouts.Count > _countInUse + MostLayoutsKeptBesidesThoseInUse) ForgetTheOldest();
-      return layout.Text;
    }
 
    void ForgetTheOldest()

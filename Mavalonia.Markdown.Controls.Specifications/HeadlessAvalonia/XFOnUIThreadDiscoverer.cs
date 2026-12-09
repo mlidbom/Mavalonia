@@ -19,7 +19,9 @@ class XFOnUIThreadDiscoverer : IXunitTestCaseDiscoverer
 
       var details = TestIntrospectionHelper.GetTestCaseDetails(discoveryOptions, testMethod, factAttribute);
 
+#pragma warning disable CA2000 //review: A discoverer hands the test cases it makes to xunit, which runs them and holds them as long as it needs them: the discoverer must not dispose them. The analyzer doesn't follow them into the collection returned.
       return TestCases([isInherited ? ErrorThatTheSpecificationWouldNeverRun() : SpecificationOnUIThread()]);
+#pragma warning restore CA2000
 
       static ValueTask<IReadOnlyCollection<IXunitTestCase>> TestCases(IReadOnlyCollection<IXunitTestCase> testCases) => ValueTask.FromResult(testCases);
 
