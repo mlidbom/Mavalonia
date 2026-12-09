@@ -11,7 +11,7 @@ class ColoursOfCode
 
    static readonly ConditionalWeakTable<Application, ColoursOfCode> OfApplications = [];
 
-   internal static ColoursOfCode OfTheApplication => OfApplications.GetOrCreateValue(Application.Current!);
+   internal static ColoursOfCode OfTheApplication => OfApplications.GetValue(Application.Current!, _ => new ColoursOfCode());
 
    readonly Lazy<Colourer> _light = new(() => new Colourer(isDark: false));
    readonly Lazy<Colourer> _dark = new(() => new Colourer(isDark: true));

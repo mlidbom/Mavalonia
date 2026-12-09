@@ -5,7 +5,9 @@ using Xunit.v3;
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 ///<summary>Finds the specifications that have <see cref="XFOnUIThreadAttribute"/>, only in the classes that declare them.</summary>
+#pragma warning disable CA1812 //review: xUnit creates the discoverer, by reflection, from the typeof in XFOnUIThreadAttribute's XunitTestCaseDiscoverer attribute. The analyzer sees no code that creates one.
 class XFOnUIThreadDiscoverer : IXunitTestCaseDiscoverer
+#pragma warning restore CA1812
 {
    public ValueTask<IReadOnlyCollection<IXunitTestCase>> Discover(ITestFrameworkDiscoveryOptions discoveryOptions, IXunitTestMethod testMethod, IFactAttribute factAttribute)
    {

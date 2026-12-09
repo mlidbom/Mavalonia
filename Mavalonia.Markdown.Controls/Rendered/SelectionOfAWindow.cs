@@ -12,7 +12,7 @@ class SelectionOfAWindow
 
    internal static void IsNowIn(MarkdownView view)
    {
-      if(TopLevel.GetTopLevel(view) is {} window) OfWindows.GetOrCreateValue(window).MoveTo(view);
+      if(TopLevel.GetTopLevel(view) is {} window) OfWindows.GetValue(window, _ => new SelectionOfAWindow()).MoveTo(view);
    }
 
    void MoveTo(MarkdownView view)
