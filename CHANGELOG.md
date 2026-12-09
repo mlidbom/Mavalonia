@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-09
+
 ### Fixed
 
 - A `MarkdownEditor` given a `Document` while it isn't in a window is no longer kept alive by that document.
