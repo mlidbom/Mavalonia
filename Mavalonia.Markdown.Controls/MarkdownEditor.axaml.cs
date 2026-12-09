@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
@@ -17,6 +18,9 @@ namespace Mavalonia.Markdown.Controls;
 public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 {
    readonly SourceInput _source;
+
+   ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
+   ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
    RenderedEditor? _renderedEditor;
 
    public MarkdownEditor()
@@ -188,7 +192,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
       base.OnAttachedToVisualTree(e);
-      if(_renderedEditor is null) EditAsRendered(Document, SourceView.TextSelection);
+      EditAsRendered(Document, SourceView.TextSelection);
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -203,7 +207,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       SourceView.Document = document;
       SourceView.CaretOffset = document.TextLength;
-      EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
+      if(this.IsAttachedToVisualTree()) EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
    }
 
    void EditAsRendered(TextDocument document, TextSelection selection)
