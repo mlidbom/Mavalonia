@@ -5,7 +5,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
-public class Telling_programs_that_help_people
+public abstract class Telling_programs_that_help_people
 {
    public class what_is_read : Telling_programs_that_help_people
    {

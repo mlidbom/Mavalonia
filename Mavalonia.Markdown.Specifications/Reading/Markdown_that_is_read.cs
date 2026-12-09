@@ -5,7 +5,7 @@ using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Specifications.Reading;
 
-public class Markdown_that_is_read
+public abstract class Markdown_that_is_read
 {
    static MarkdownToRead Read(string markdown)
    {

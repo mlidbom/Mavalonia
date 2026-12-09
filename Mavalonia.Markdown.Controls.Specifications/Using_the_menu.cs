@@ -10,7 +10,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
-public class Using_the_menu
+public abstract class Using_the_menu
 {
    static EditorInAWindow Editor(string markdown, bool inTheSource = false)
    {
