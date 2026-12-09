@@ -210,7 +210,7 @@ public class MarkdownView : RenderedMarkdownView
 
    protected override Size ArrangeOverride(Size finalSize)
    {
-      if(_pointedAt is {} point) ShowWhatIsAt(point, LayOut(finalSize.Width));
+      if(_pointedAt is {} point) ShowWhatIsAt(point, LayOutAt(finalSize.Width));
       _codeBlockButtons?.ArrangeAtItsBlock();
       return base.ArrangeOverride(finalSize);
    }

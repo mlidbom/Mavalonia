@@ -87,9 +87,11 @@ public abstract partial class RenderedMarkdownView : Control
    }
 
    ///<summary>The layout of what is rendered now, also when it has changed since the view was measured.</summary>
-   internal DocumentLayout Layout => LayOut(Bounds.Width);
+   internal DocumentLayout Layout => LayOutAt(Bounds.Width);
 
-   private protected DocumentLayout LayOut(double width) => _latestLayout.LayOut(Rendered, () => Appearance, width, Padding);
+   ///<summary>The layout of what is rendered now, <paramref name="width"/> wide. The latest layout is used again while it is of that.</summary>
+   ///<remarks>review-naming: LayOutAt, renamed from LayOut, as CA1708 refuses two members whose snames differ only in case, and <see cref="Layout"/> is the other.</remarks>
+   private protected DocumentLayout LayOutAt(double width) => _latestLayout.LayOut(Rendered, () => Appearance, width, Padding);
 
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
@@ -100,7 +102,7 @@ public abstract partial class RenderedMarkdownView : Control
    protected override Size MeasureOverride(Size availableSize)
    {
       var width = double.IsInfinity(availableSize.Width) ? WidthWhenAnyIsAvailable : availableSize.Width;
-      var layout = LayOut(width);
+      var layout = LayOutAt(width);
       return new Size(WidthToAskFor(layout), layout.Size.Height);
    }
 
@@ -109,7 +111,7 @@ public abstract partial class RenderedMarkdownView : Control
 
    protected override Size ArrangeOverride(Size finalSize)
    {
-      LayOut(finalSize.Width);
+      LayOutAt(finalSize.Width);
       return finalSize;
    }
 
