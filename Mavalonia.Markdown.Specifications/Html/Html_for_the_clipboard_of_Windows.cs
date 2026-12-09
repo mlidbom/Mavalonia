@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Compze.Must;
@@ -15,5 +16,5 @@ public class Html_for_the_clipboard_of_Windows
    [XF] public void is_read_as_what_was_written() => CopiedHtml.ParseHtmlFormatOfWindows(_written).Markdown.Must().Be("å **b** 😀");
 
    string Between(string start, string end) => Encoding.UTF8.GetString(_written[OffsetOf(start)..OffsetOf(end)]);
-   int OffsetOf(string name) => int.Parse(Regex.Match(Encoding.ASCII.GetString(_written), name + @":(\d+)").Groups[1].Value);
+   int OffsetOf(string name) => int.Parse(Regex.Match(Encoding.ASCII.GetString(_written), name + @":(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
 }
