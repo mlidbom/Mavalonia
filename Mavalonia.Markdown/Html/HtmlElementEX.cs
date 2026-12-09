@@ -75,12 +75,14 @@ static partial class HtmlElementEX
          return new Link(target, "[", $"]({target})");
       }
 
-      ///<summary>What its style attribute says that the property named <paramref name="property"/> is. Null when it doesn't say.</summary>
+      ///<summary>What its style attribute says that the property named <paramref name="property"/> is, in lower case, as CSS's keywords mean the same in any case. Null when it doesn't say.</summary>
       string? Style(string property) =>
+#pragma warning disable CA1308 //review: CSS's keywords are written in lower case, and the callers compare with them so: "none", "pre", "bold", "italic", "line-through". The rule's documentation says to suppress it where no decision on security rests on the result: here it decides only how copied HTML becomes markdown.
          @this.GetAttribute("style")?.Split(';')
               .Select(it => it.Split(':', 2))
               .LastOrDefault(it => it.Length == 2 && it[0].Trim().Equals(property, StringComparison.OrdinalIgnoreCase))?[1]
               .Replace("!important", "", StringComparison.OrdinalIgnoreCase).Trim().ToLowerInvariant();
+#pragma warning restore CA1308
 
       ///<summary>The language that code is said to be in, as highlighters of code say it. Empty when none is said.</summary>
       internal string LanguageOfCode =>
