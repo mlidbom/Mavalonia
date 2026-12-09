@@ -1,0 +1,1 @@
+- [This raigent is mavalonia-owner-rep](mavalonia-owner-rep-standing-role.md) — Magnus's and other fprojs' interface to Mavalonia; coordinates pieces of work with haigent assignees, rarely develops itself
