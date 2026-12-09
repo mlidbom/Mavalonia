@@ -39,8 +39,7 @@ dotnet_diagnostic.CA1859.severity = none #CA1859: Use concrete types when possib
 dotnet_diagnostic.CA1860.severity = none #Prefer comparing Count to 0 over using Any() || Well we think Any() is more readable and shorter and unless a profiler tells us we have an issue with this nano optimization we don't care. (And that will never happen).
 dotnet_diagnostic.CA1805.severity = none #We do sometimes initialize members to their default values. It makes it clear that we have not forgotten, that this is the indended value.
 
-#Off by Magnus's decisions for Compze, which hold here too: the same rules off, with Compze's reasons (C:\Dev\Compze\.editorconfig)
-dotnet_diagnostic.CA1707.severity = none # We use underscores in test names and other places for readability in long names.
+#Off by Magnus's decisions for Compze, which hold here too: the same rules off, with Compze's reasons (C:\Dev\Compze\.editorconfig). CA1707 too, but only in the specifications, below.
 dotnet_diagnostic.CA1063.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
 dotnet_diagnostic.CA1816.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
 dotnet_diagnostic.CA1064.severity = none # We create a lot of specific exceptions to help debugging, they are not for public consumption. We decide which to make part of our public API
@@ -50,7 +49,6 @@ dotnet_diagnostic.CA1034.severity = none # Nested types should not be visible: o
 dotnet_diagnostic.CA1062.severity = none # Validate arguments of public methods: nullable reference types already do that job (Magnus, 2026-12-09).
 dotnet_diagnostic.CA1032.severity = none # Implement standard exception constructors: as CA1064 above, our exceptions are specific ones to help debugging, not for public consumption (Magnus, 2026-12-09).
 dotnet_diagnostic.CA1822.severity = none # Mark members as static: static is a statement about the design, not an optimization (Magnus, 2026-12-09).
-dotnet_diagnostic.CA1716.severity = none # Identifiers should not match keywords: a word that a language's keywords already use is no reason to avoid it, as the code standard on ubiquitous language says (Magnus, 2026-12-09, for the tooling, where only C# consumes the code; a package any .NET language may consume, so this is the reason that holds here).
 dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized parameters: nothing is localized (Magnus, 2026-12-09).
 
 #OFF ONLY UNTIL FIXED. Each rule below still has warnings in Mavalonia, counted on 2026-12-09, and is off only so that the
@@ -75,6 +73,7 @@ dotnet_diagnostic.CA1861.severity = none # 1 warning: Avoid constant arrays as a
 
 [*.Specifications/**.cs]
 resharper_inconsistent_naming_highlighting = none # Specification classes and methods are named as sentences: lowercase words with underscores.
+dotnet_diagnostic.CA1707.severity = none # Specification snames are sentences, their words joined by underscores. Off here only: the package's code has none (Compze's reason, Magnus's decision).
 dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwait on its awaits: no code but the test framework calls it, and it awaits. As Compze's tests (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).
 
 #The controls, and the desktop host that shows them: UI code. Mavalonia.Markdown, which needs no UI thread, keeps CA2007 on.
