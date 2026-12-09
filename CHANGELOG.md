@@ -7,6 +7,11 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- A `MarkdownEditor` given a `Document` while it isn't in a window is no longer kept alive by that document.
+  Before, an editor that was never shown again, such as one in a tab that was closed unseen, lived as long as its document.
+
 ## [0.14.2] - 2026-12-04
 
 ### Fixed
