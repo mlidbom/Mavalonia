@@ -39,5 +39,47 @@ dotnet_diagnostic.CA1859.severity = none #CA1859: Use concrete types when possib
 dotnet_diagnostic.CA1860.severity = none #Prefer comparing Count to 0 over using Any() || Well we think Any() is more readable and shorter and unless a profiler tells us we have an issue with this nano optimization we don't care. (And that will never happen).
 dotnet_diagnostic.CA1805.severity = none #We do sometimes initialize members to their default values. It makes it clear that we have not forgotten, that this is the indended value.
 
+#Off by Magnus's decisions for Compze, which hold here too: the same rules off, with Compze's reasons (C:\Dev\Compze\.editorconfig)
+dotnet_diagnostic.CA1707.severity = none # We use underscores in test names and other places for readability in long names.
+dotnet_diagnostic.CA1063.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
+dotnet_diagnostic.CA1816.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
+dotnet_diagnostic.CA1064.severity = none # We create a lot of specific exceptions to help debugging, they are not for public consumption. We decide which to make part of our public API
+
+#Off by Magnus's decision on rules Compze turns off without a reason, under "Todo review these" in its .editorconfig: made for the tooling, and holding here too (2026-12-09, topic af736f0aad084f69a4f84bfacd553e37)
+dotnet_diagnostic.CA1034.severity = none # Nested types should not be visible: our code standards nest types (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1062.severity = none # Validate arguments of public methods: nullable reference types already do that job (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1032.severity = none # Implement standard exception constructors: as CA1064 above, our exceptions are specific ones to help debugging, not for public consumption (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1822.severity = none # Mark members as static: static is a statement about the design, not an optimization (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1716.severity = none # Identifiers should not match keywords: a word that a language's keywords already use is no reason to avoid it, as the code standard on ubiquitous language says (Magnus, 2026-12-09, for the tooling, where only C# consumes the code; a package any .NET language may consume, so this is the reason that holds here).
+dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized parameters: nothing is localized (Magnus, 2026-12-09).
+
+#OFF ONLY UNTIL FIXED. Each rule below still has warnings in Mavalonia, counted on 2026-12-09, and is off only so that the
+#build has 0 warnings, as CI refuses any (-warnaserror, .github/workflows/build-and-test.yml). A haigent at a time fixes one
+#rule's warnings and deletes its line: pwsh the-warnings-of-every-sproj.ps1 -Rule <rule> tells them, once the line is gone. A
+#rule that should stay off instead is Magnus's decision, with its reason, in a section above. The disposal rules first.
+dotnet_diagnostic.CA2000.severity = none # 8 warnings: Dispose objects before losing scope
+dotnet_diagnostic.CA1001.severity = none # 1 warning: Types that own disposable fields should be disposable
+dotnet_diagnostic.CA5394.severity = none # 46 warnings: Do not use insecure randomness. Proposed to stay off in the specifications and the measurements, which use Random only to make what they check and measure: topic f2bc15c3195340489045e65b5ecf2361.
+dotnet_diagnostic.CA1307.severity = none # 36 warnings: Specify StringComparison for clarity
+dotnet_diagnostic.CA1812.severity = none # 4 warnings: Avoid uninstantiated internal classes
+dotnet_diagnostic.CA1052.severity = none # 3 warnings: Static holder types should be Static or NotInheritable
+dotnet_diagnostic.CA1724.severity = none # 3 warnings: Type names should not match namespaces. Proposed to stay off, as the code standard on ubiquitous language says a word a framework already uses is no reason to rename: topic f2bc15c3195340489045e65b5ecf2361.
+dotnet_diagnostic.CA1308.severity = none # 2 warnings: Normalize strings to uppercase
+dotnet_diagnostic.CA1820.severity = none # 2 warnings: Test for empty strings using string length
+dotnet_diagnostic.CA1826.severity = none # 2 warnings: Do not use Enumerable methods on indexable collections
+dotnet_diagnostic.CA5392.severity = none # 2 warnings: Use DefaultDllImportSearchPaths attribute for P/Invokes
+dotnet_diagnostic.CA1003.severity = none # 1 warning: Use generic event handler instances. It is the public event MarkdownView.OpenCodeBlockRequested: fixing it changes the package's API.
+dotnet_diagnostic.CA1305.severity = none # 1 warning: Specify IFormatProvider
+dotnet_diagnostic.CA1708.severity = none # 1 warning: Identifiers should differ by more than case
+dotnet_diagnostic.CA1861.severity = none # 1 warning: Avoid constant arrays as arguments
+
 [*.Specifications/**.cs]
 resharper_inconsistent_naming_highlighting = none # Specification classes and methods are named as sentences: lowercase words with underscores.
+dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwait on its awaits: no code but the test framework calls it, and it awaits. As Compze's tests (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).
+
+#The controls, and the desktop host that shows them: UI code. Mavalonia.Markdown, which needs no UI thread, keeps CA2007 on.
+[{Mavalonia.Markdown.Controls,Mavalonia.DesktopHost}/**.cs]
+dotnet_diagnostic.CA2007.severity = none # UI code must come back to the UI thread after an await, which ConfigureAwait(false) would leave (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).
+
+[Mavalonia.Markdown.Controls.Measurements/**.cs]
+dotnet_diagnostic.CA2007.severity = none # As in a specification, no code but the measurements' own calls them, and the controls they measure must be on the UI thread (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).

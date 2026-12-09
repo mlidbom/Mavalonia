@@ -4,6 +4,8 @@
       <LangVersion>latest</LangVersion>
       <Nullable>enable</Nullable>
       <ImplicitUsings>enable</ImplicitUsings>
+      <!-- The strictest analysis: every rule of .NET's analyzers is on, as warnings. CI refuses any warning (-warnaserror); a rule is off only by a line in .editorconfig that says why. -->
+      <AnalysisLevel>latest-all</AnalysisLevel>
       <IsPackable>false</IsPackable>
       <!-- Generate the XML doc file so that the build validates the crefs in doc comments: CS1574 flags a broken or stale one. CS1591 ("missing doc on a public member") isn't our policy. -->
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
