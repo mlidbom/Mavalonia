@@ -51,18 +51,20 @@ dotnet_diagnostic.CA1032.severity = none # Implement standard exception construc
 dotnet_diagnostic.CA1822.severity = none # Mark members as static: static is a statement about the design, not an optimization (Magnus, 2026-12-09).
 dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized parameters: nothing is localized (Magnus, 2026-12-09).
 
+#Off by Magnus's decision for Mavalonia (2026-12-09, topic f2bc15c3195340489045e65b5ecf2361). CA5394 too, but only in the specifications and the measurements, below.
+dotnet_diagnostic.CA1724.severity = none # Type names should not match namespaces: the code standard on ubiquitous language says a word a framework already uses is no reason to rename (Magnus, 2026-12-09).
+
 #OFF ONLY UNTIL FIXED. Each rule below still has warnings in Mavalonia, counted on 2026-12-09, and is off only so that the
 #build has 0 warnings, as CI refuses any (-warnaserror, .github/workflows/build-and-test.yml). A haigent at a time fixes one
 #rule's warnings and deletes its line: pwsh the-warnings-of-every-sproj.ps1 -Rule <rule> tells them, once the line is gone. A
 #rule that should stay off instead is Magnus's decision, with its reason, in a section above. The disposal rules first.
-dotnet_diagnostic.CA5394.severity = none # 46 warnings: Do not use insecure randomness. Proposed to stay off in the specifications and the measurements, which use Random only to make what they check and measure: topic f2bc15c3195340489045e65b5ecf2361.
-dotnet_diagnostic.CA1724.severity = none # 3 warnings: Type names should not match namespaces. Proposed to stay off, as the code standard on ubiquitous language says a word a framework already uses is no reason to rename: topic f2bc15c3195340489045e65b5ecf2361.
 dotnet_diagnostic.CA1003.severity = none # 1 warning: Use generic event handler instances. It is the public event MarkdownView.OpenCodeBlockRequested: fixing it changes the package's API.
 
 [*.Specifications/**.cs]
 resharper_inconsistent_naming_highlighting = none # Specification classes and methods are named as sentences: lowercase words with underscores.
 dotnet_diagnostic.CA1707.severity = none # Specification snames are sentences, their words joined by underscores. Off here only: the package's code has none (Compze's reason, Magnus's decision).
 dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwait on its awaits: no code but the test framework calls it, and it awaits. As Compze's tests (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).
+dotnet_diagnostic.CA5394.severity = none # Do not use insecure randomness: a specification at random wants a seeded Random, whose numbers repeat, so that a failure can be reproduced. No secure generator can be seeded (Magnus, 2026-12-09, topic f2bc15c3195340489045e65b5ecf2361).
 
 #The controls, and the desktop host that shows them: UI code. Mavalonia.Markdown, which needs no UI thread, keeps CA2007 on.
 [{Mavalonia.Markdown.Controls,Mavalonia.DesktopHost}/**.cs]
@@ -70,3 +72,4 @@ dotnet_diagnostic.CA2007.severity = none # UI code must come back to the UI thre
 
 [Mavalonia.Markdown.Controls.Measurements/**.cs]
 dotnet_diagnostic.CA2007.severity = none # As in a specification, no code but the measurements' own calls them, and the controls they measure must be on the UI thread (Magnus, 2026-12-08, topic af736f0aad084f69a4f84bfacd553e37).
+dotnet_diagnostic.CA5394.severity = none # Do not use insecure randomness: a measurement wants a seeded Random, whose numbers repeat, so that each run times the same markdown. No secure generator can be seeded (Magnus, 2026-12-09, topic f2bc15c3195340489045e65b5ecf2361).
