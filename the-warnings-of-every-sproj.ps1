@@ -5,8 +5,8 @@ Builds Mavalonia's solution anew and tells its warnings: how many of each rule, 
 each warning; or with -Rule only those of the rules it names.
 
 .DESCRIPTION
-For working down the rules that .editorconfig turns off only until they are fixed, under OFF ONLY UNTIL FIXED: delete a
-rule's line, run this with -Rule and that rule, and fix what it tells.
+For turning on a rule that .editorconfig turns off: delete the rule's line, run this with -Rule and that rule, and fix
+what it tells.
 
 It compiles every sproj anew, as MSBuild reports a sproj's warnings only in a build that compiles it: after a build that
 finds a sproj up to date, its "0 Warning(s)" says nothing of the code. It builds in Debug, as CI does. It ends with the
