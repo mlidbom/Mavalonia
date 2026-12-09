@@ -34,7 +34,7 @@ public class that_is_selected
       [XF] public void leaves_nothing_of_a_table_and_what_follows_it() => Delete("| a‸ |\n|---|\n| b |\n\nc").Must().Be("‸");
       [XF] public void leaves_nothing_of_a_single_heading() => Delete("# a‸").Must().Be("‸");
       [XF] public void leaves_nothing_of_a_single_list_item() => Delete("- a‸").Must().Be("‸");
-      [XF] public void is_undone_at_once() => Of("## a‸\n\nb", it => it.SelectAll(), it => it.DeleteCharacterBefore(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "") == "## a\n\nb");
+      [XF] public void is_undone_at_once() => Of("## a‸\n\nb", it => it.SelectAll(), it => it.DeleteCharacterBefore(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "## a\n\nb");
       [XF] public void and_is_typed_over_leaves_only_what_is_typed() => TypeOver("## a‸\n\n> b").Must().Be("x‸");
       [XF] public void and_is_a_single_heading_that_is_typed_over_leaves_it_a_heading() => TypeOver("# a‸").Must().Be("# x‸");
    }

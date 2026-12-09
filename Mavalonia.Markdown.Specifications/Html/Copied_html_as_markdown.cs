@@ -42,7 +42,7 @@ public static class Copied_html_as_markdown
       [XF] public void is_escaped_where_it_would_become_a_heading() => MarkdownOf("<p># a</p>").Must().Be(@"\# a");
       [XF] public void is_escaped_where_it_would_become_a_list() => MarkdownOf("<div>- a</div><div>1. b</div>").Must().Be(@"\- a" + "\n" + @"1\. b");
       [XF] public void is_escaped_where_it_would_become_html() => MarkdownOf("<p>&lt;div&gt; &amp;amp;</p>").Must().Be(@"\<div\> \&amp;");
-      [XF] public void is_escaped_where_it_would_become_a_table() => MarkdownOf("<div>a | b</div><div>---|---</div>").Must().Satisfy(it => it.Contains(@"\|"));
+      [XF] public void is_escaped_where_it_would_become_a_table() => MarkdownOf("<div>a | b</div><div>---|---</div>").Must().Satisfy(it => it.Contains(@"\|", StringComparison.Ordinal));
       [XF] public void is_escaped_where_it_would_end_a_heading() => MarkdownOf("<h2>C #</h2>").Must().Be(@"## C \#");
    }
 

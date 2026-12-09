@@ -51,7 +51,7 @@ public class Clicking_links_in_the_editor
       [XFOnUIThread] public void puts_the_caret_in_the_link()
       {
          _editor.Window.Click(_link);
-         _editor.Markdown.Must().Satisfy(it => it.IndexOf('‸') < it.IndexOf(']'));
+         _editor.Markdown.Must().Satisfy(it => it.IndexOf('‸', StringComparison.Ordinal) < it.IndexOf(']', StringComparison.Ordinal));
       }
 
       [XFOnUIThread] public void tells_it_as_the_editor()
@@ -220,7 +220,7 @@ public class Clicking_links_in_the_editor
       [XFOnUIThread] public void puts_the_caret_in_the_link()
       {
          _editor.Window.Click(_link);
-         _editor.Markdown.Must().Satisfy(it => it.IndexOf('‸') < it.IndexOf(' '));
+         _editor.Markdown.Must().Satisfy(it => it.IndexOf('‸', StringComparison.Ordinal) < it.IndexOf(' ', StringComparison.Ordinal));
       }
 
       [XFOnUIThread] public void tells_it_as_the_editor()

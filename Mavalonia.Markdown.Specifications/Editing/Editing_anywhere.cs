@@ -24,7 +24,7 @@ public class Editing_anywhere
       "\n\none\n\n\n\n**two**\n\n---\n\n"
    ];
 
-   static IEnumerable<string> DocumentsInEveryForm => Documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n"), string.Join('\n', it.Split('\n').Select(line => "> " + line)), string.Join('\n', it.Split('\n').Select((line, number) => number == 0 ? "- " + line : line.Length == 0 ? "" : "  " + line)) });
+   static IEnumerable<string> DocumentsInEveryForm => Documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)), string.Join('\n', it.Split('\n').Select((line, number) => number == 0 ? "- " + line : line.Length == 0 ? "" : "  " + line)) });
 
    static IReadOnlyList<string> TextsOf(RenderedMarkdown rendered) => [..rendered.Blocks.Select(it => it.Text.Value)];
 

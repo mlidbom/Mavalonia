@@ -47,7 +47,7 @@ class RunsOfABlock
    TextOfABlock TextOf(IEnumerable<TextOfABlock.Run> runs)
    {
       var text = _block.Text.Value;
-      if(text.Length > 0 && !text.EndsWith('\n')) return new TextOfABlock(text, [..runs]);
+      if(text.Length > 0 && !text.EndsWith('\n', StringComparison.Ordinal)) return new TextOfABlock(text, [..runs]);
 
       return new TextOfABlock(text + ZeroWidthSpace, [..runs, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]);
    }

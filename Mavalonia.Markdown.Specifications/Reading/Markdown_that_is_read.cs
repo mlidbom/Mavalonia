@@ -109,7 +109,7 @@ public class Markdown_that_is_read
       [XF] public void blocks_of_HTML_copies_them_as_text() => Copied("⟦<div>\n**a**\n</div>\n\nb⟧").Must().Be("<p>&lt;div&gt;<br />\n**a**<br />\n&lt;/div&gt;</p>\n<p>b</p>");
       [XF] public void a_br_tag_copies_a_line_break() => Copied("⟦a<br>b⟧").Must().Be("<p>a<br />b</p>");
       [XF] public void comments_copies_none_of_them() => Copied("⟦a\n\n<!-- b -->\n\nc <!-- d --> e⟧").Must().Be("<p>a</p>\n<p>c  e</p>");
-      [XF] public void an_alert_copies_its_kind_as_text() => Copied("⟦> [!WARNING]\n> a⟧").Must().Satisfy(it => it.Contains("<strong>Warning</strong>") && !it.Contains("<svg"));
+      [XF] public void an_alert_copies_its_kind_as_text() => Copied("⟦> [!WARNING]\n> a⟧").Must().Satisfy(it => it.Contains("<strong>Warning</strong>", StringComparison.Ordinal) && !it.Contains("<svg", StringComparison.Ordinal));
       [XF] public void an_image_copies_a_link_to_it() => Copied("⟦![b](https://c.d)⟧").Must().Be("<p><a href=\"https://c.d\">b</a></p>");
       [XF] public void an_image_without_a_description_copies_a_link_to_it() => Copied("⟦![](https://c.d)⟧").Must().Be("<p><a href=\"https://c.d\">image</a></p>");
       [XF] public void an_image_in_a_link_copies_the_link() => Copied("⟦[![b](https://c.d)](https://e.f)⟧").Must().Be("<p><a href=\"https://e.f\">b</a></p>");

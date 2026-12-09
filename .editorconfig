@@ -56,7 +56,6 @@ dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized par
 #rule's warnings and deletes its line: pwsh the-warnings-of-every-sproj.ps1 -Rule <rule> tells them, once the line is gone. A
 #rule that should stay off instead is Magnus's decision, with its reason, in a section above. The disposal rules first.
 dotnet_diagnostic.CA5394.severity = none # 46 warnings: Do not use insecure randomness. Proposed to stay off in the specifications and the measurements, which use Random only to make what they check and measure: topic f2bc15c3195340489045e65b5ecf2361.
-dotnet_diagnostic.CA1307.severity = none # 36 warnings: Specify StringComparison for clarity
 dotnet_diagnostic.CA1812.severity = none # 4 warnings: Avoid uninstantiated internal classes
 dotnet_diagnostic.CA1052.severity = none # 3 warnings: Static holder types should be Static or NotInheritable
 dotnet_diagnostic.CA1724.severity = none # 3 warnings: Type names should not match namespaces. Proposed to stay off, as the code standard on ubiquitous language says a word a framework already uses is no reason to rename: topic f2bc15c3195340489045e65b5ecf2361.

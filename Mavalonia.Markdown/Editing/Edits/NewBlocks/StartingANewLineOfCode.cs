@@ -23,7 +23,7 @@ class StartingANewLineOfCode
 
    LineBreaksInside LineBreaks => new(Rendered, _code.Containers);
 
-   bool IsAtAnEmptyLineAtTheEnd => _caret.IsAtTheEndOfItsBlock && _code.Text.Value.EndsWith('\n');
+   bool IsAtAnEmptyLineAtTheEnd => _caret.IsAtTheEndOfItsBlock && _code.Text.Value.EndsWith('\n', StringComparison.Ordinal);
 
    SourceChange LeaveTheCode()
    {

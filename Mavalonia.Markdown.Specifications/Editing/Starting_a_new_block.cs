@@ -67,7 +67,7 @@ public class Starting_a_new_block
    [XF] public void that_makes_a_table_in_a_quote_makes_it_there() => From("> | a | b |‸").Must().Be("> | a | b |\n> |---|---|\n> | ‸ |  |");
    [XF] public void that_makes_a_table_in_a_list_item_makes_it_there() => From("- | a | b |‸").Must().Be("- | a | b |\n  |---|---|\n  | ‸ |  |");
    [XF] public void that_makes_a_table_before_a_list_leaves_the_list_after_it() => From("| a | b |‸\n- c").Must().Be("| a | b |\n|---|---|\n| ‸ |  |\n\n- c");
-   [XF] public void that_makes_a_table_is_undone_at_once() => Of("| a | b |‸", it => it.StartNewBlock(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "") == "| a | b |");
+   [XF] public void that_makes_a_table_is_undone_at_once() => Of("| a | b |‸", it => it.StartNewBlock(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "| a | b |");
    [XF] public void after_a_line_with_a_single_cell_starts_a_paragraph() => From("| a |‸").Must().Be("| a |\n\n‸");
    [XF] public void after_a_line_with_a_pipe_in_it_starts_a_paragraph() => From("a | b | c‸").Must().Be("a | b | c\n\n‸");
    [XF] public void after_text_and_a_line_that_is_written_as_the_header_of_a_table_starts_a_paragraph() => From("a\n| b | c |‸").Must().Be("a\n| b | c |\n\n‸");

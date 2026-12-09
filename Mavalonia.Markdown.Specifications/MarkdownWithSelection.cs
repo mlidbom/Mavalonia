@@ -9,7 +9,7 @@ record MarkdownWithSelection(string Markdown, TextSelection Selection)
    const string StartOfSelection = "⟦";
    const string EndOfSelection = "⟧";
 
-   internal static MarkdownWithSelection Parse(string written) => new(written.Replace(Caret, "").Replace(StartOfSelection, "").Replace(EndOfSelection, ""), SelectionIn(written));
+   internal static MarkdownWithSelection Parse(string written) => new(written.Replace(Caret, "", StringComparison.Ordinal).Replace(StartOfSelection, "", StringComparison.Ordinal).Replace(EndOfSelection, "", StringComparison.Ordinal), SelectionIn(written));
 
    static TextSelection SelectionIn(string written) =>
       written.Contains(StartOfSelection, StringComparison.Ordinal)

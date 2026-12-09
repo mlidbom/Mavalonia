@@ -58,7 +58,7 @@ public class The_source_of_a_rendered_char
       string.Join('\n', markdown.TrimEnd('\n').Split('\n').Select((line, number) => (number == 0 ? ofTheFirst : ofTheOthers) + line)) + "\n";
 
    [XF] public void is_where_changing_it_changes_that_character_only_in_every_CommonMark_example() => LettersWhoseSourceIsNotWhereTheyAre(it => it).Must().BeEmpty();
-   [XF] public void is_where_changing_it_changes_that_character_only_in_every_CommonMark_example_with_windows_line_breaks() => LettersWhoseSourceIsNotWhereTheyAre(it => it.Replace("\n", "\r\n")).Must().BeEmpty();
+   [XF] public void is_where_changing_it_changes_that_character_only_in_every_CommonMark_example_with_windows_line_breaks() => LettersWhoseSourceIsNotWhereTheyAre(it => it.Replace("\n", "\r\n", StringComparison.Ordinal)).Must().BeEmpty();
    [XF] public void is_where_changing_it_changes_that_character_only_in_every_CommonMark_example_inside_a_quote() => LettersWhoseSourceIsNotWhereTheyAre(it => EachLineOf(it, "> ", "> ")).Must().BeEmpty();
    [XF] public void is_where_changing_it_changes_that_character_only_in_every_CommonMark_example_inside_a_list_item() => LettersWhoseSourceIsNotWhereTheyAre(it => EachLineOf(it, "- ", "  ")).Must().BeEmpty();
 

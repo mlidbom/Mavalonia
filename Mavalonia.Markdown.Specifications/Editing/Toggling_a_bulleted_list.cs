@@ -23,5 +23,5 @@ public class Toggling_a_bulleted_list
    [XF] public void takes_each_selected_item_out_of_its_list() => Bulleted("- ⟦a\n- b⟧").Must().Be("⟦a\n\nb⟧");
    [XF] public void turns_a_numbered_list_into_a_bulleted_one() => Bulleted("1. a‸\n2. b").Must().Be("- a‸\n- b");
    [XF] public void leaves_code_blocks_alone() => Bulleted("```\na‸\n```").Must().Be("```\na‸\n```");
-   [XF] public void is_undone_as_one() => Of("⟦a\n\nb⟧", it => it.ToggleList(ListKind.Bulleted), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "") == "a\n\nb");
+   [XF] public void is_undone_as_one() => Of("⟦a\n\nb⟧", it => it.ToggleList(ListKind.Bulleted), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "a\n\nb");
 }

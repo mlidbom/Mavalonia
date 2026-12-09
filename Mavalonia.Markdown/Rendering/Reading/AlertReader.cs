@@ -30,7 +30,7 @@ class AlertReader
       get
       {
          var start = _markdown.IndexOf(BeforeTheName, _alert.Span.Start, StringComparison.Ordinal);
-         return new SourceRange(start, _markdown.IndexOf(']', start) + 1);
+         return new SourceRange(start, _markdown.IndexOf(']', start, StringComparison.Ordinal) + 1);
       }
    }
 

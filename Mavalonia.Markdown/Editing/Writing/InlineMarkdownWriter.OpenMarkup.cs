@@ -8,7 +8,7 @@ partial class InlineMarkdownWriter
       internal static OpenMarkup OfCode(Markup markup, string code)
       {
          var backticks = new string('`', LengthOfTheLongestRunOfBackticks() + 1);
-         var padding = code.StartsWith('`') || code.EndsWith('`') ? " " : "";
+         var padding = code.StartsWith('`', StringComparison.Ordinal) || code.EndsWith('`', StringComparison.Ordinal) ? " " : "";
          return new OpenMarkup(markup, backticks + padding, padding + backticks);
 
          int LengthOfTheLongestRunOfBackticks() => code.Split([..code.Where(it => it != '`').Distinct()]).Max(it => it.Length);

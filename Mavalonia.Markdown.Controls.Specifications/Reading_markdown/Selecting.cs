@@ -89,7 +89,7 @@ public class Selecting
       view.Window.DragAndHold(view.StartOf("line3"), new Point(300, 640));
       for(var time = 0; time < 100 && view.ScrollViewer.Offset.Y < 300; time++) await Task.Delay(10);
 
-      new { view.ScrollViewer.Offset.Y, view.View.SelectedMarkdown }.Must().Satisfy(it => it.Y >= 300 && it.SelectedMarkdown.Contains("line30"));
+      new { view.ScrollViewer.Offset.Y, view.View.SelectedMarkdown }.Must().Satisfy(it => it.Y >= 300 && it.SelectedMarkdown.Contains("line30", StringComparison.Ordinal));
    }
 
    [XFOnUIThread] public void tells_that_something_is_selected_and_that_it_no_longer_is()

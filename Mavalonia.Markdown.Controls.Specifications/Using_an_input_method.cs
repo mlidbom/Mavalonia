@@ -32,7 +32,7 @@ public class Using_an_input_method
    [XFOnUIThread] public void tells_it_where_the_caret_is_after_what_is_selected_across_blocks_is_replaced_and_that_is_undone()
    {
       _editor.Press(PhysicalKey.A, RawInputModifiers.Control).Type("x").Press(PhysicalKey.Z, RawInputModifiers.Control);
-      _editor.Markdown.Must().Satisfy(it => it.Replace("‸", "") == "ab\n\nc");
+      _editor.Markdown.Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "ab\n\nc");
    }
 
    [XFOnUIThread] public void tells_it_where_the_caret_is_after_the_document_is_changed_by_others()

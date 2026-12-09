@@ -51,7 +51,7 @@ class TableReader
 
    int StartOfTable()
    {
-      var firstPipe = _markdown.IndexOf('|', _startsOfLines[0]);
+      var firstPipe = _markdown.IndexOf('|', _startsOfLines[0], StringComparison.Ordinal);
       return StartOfTheTextOfTheHeader is {} startOfText ? Math.Min(firstPipe, startOfText) : firstPipe;
    }
 
@@ -87,7 +87,7 @@ class TableReader
    RenderedText? TextOfAnEmptyCellAfter(int endOfPreviousCell)
    {
       var endOfLine = _markdown.EndOfLineAt(endOfPreviousCell);
-      var startOfCell = _markdown.IndexOf('|', endOfPreviousCell, endOfLine - endOfPreviousCell) + 1;
+      var startOfCell = _markdown.IndexOf('|', endOfPreviousCell, endOfLine - endOfPreviousCell, StringComparison.Ordinal) + 1;
       if(startOfCell == 0 || startOfCell == endOfLine) return null;
 
       return RenderedText.EmptyAt(_markdown[startOfCell] == ' ' ? startOfCell + 1 : startOfCell);

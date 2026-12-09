@@ -93,7 +93,7 @@ public class Copying_at_random
    {
       0 => "**bold**",
       1 => "*it*",
-      2 => "`c|d`".Replace("|", ""),
+      2 => "`c|d`".Replace("|", "", StringComparison.Ordinal),
       3 => "[l](m)",
       4 => "https://x.y",
       5 => "~~s~~",

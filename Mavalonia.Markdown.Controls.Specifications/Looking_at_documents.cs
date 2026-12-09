@@ -45,7 +45,7 @@ public class Looking_at_documents
 
    [XFOnUIThread] public void types_in_a_message_of_9_thousand_characters_in_less_than_a_tenth_of_a_second_a_character()
    {
-      var markdown = string.Join("\n\n", Enumerable.Range(0, 30).Select(it => Message.Replace("agree", $"agree{it}")));
+      var markdown = string.Join("\n\n", Enumerable.Range(0, 30).Select(it => Message.Replace("agree", $"agree{it}", StringComparison.Ordinal)));
       var editor = new EditorInAWindow(markdown.Insert(markdown.Length / 2, "‸")).Type("warm up");
 
       var stopwatch = Stopwatch.StartNew();

@@ -173,7 +173,7 @@ class TextReader
    ///<summary>Finds each char of <paramref name="text"/> in the markdown in <paramref name="range"/>. What there is between them is the backslashes of escaped chars, and, in code of several lines, the line breaks, which code shows as spaces.</summary>
    void ReadCharactersAlong(SourceRange range, string text, TextFormatting formatting)
    {
-      var offset = text.StartsWith(' ') || text.StartsWith('\t') ? range.Start : _markdown.SkipSpaces(range.Start); // Markdig takes the spaces around the text of a cell away, but not from its range.
+      var offset = text.StartsWith(' ', StringComparison.Ordinal) || text.StartsWith('\t', StringComparison.Ordinal) ? range.Start : _markdown.SkipSpaces(range.Start); // Markdig takes the spaces around the text of a cell away, but not from its range.
       foreach(var value in text)
       {
          var end = EndOf(value);
@@ -186,7 +186,7 @@ class TextReader
          if(!formatting.Has(TextFormats.Code)) return _markdown[offset] == value ? offset + 1 : offset + 2;
 
          var isALineBreak = value == ' ' && offset == _markdown.EndOfLineAt(offset);
-         return isALineBreak ? _containers.StartOfTextOnTheLineAfter(_markdown, offset) : _markdown.IndexOf(value, offset) + 1;
+         return isALineBreak ? _containers.StartOfTextOnTheLineAfter(_markdown, offset) : _markdown.IndexOf(value, offset, StringComparison.Ordinal) + 1;
       }
    }
 }
