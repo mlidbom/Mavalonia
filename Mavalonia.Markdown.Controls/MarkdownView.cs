@@ -82,7 +82,8 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Loads the image that the markdown says is at a place, or returns null when there is none to show. Null to load none, so that images are shown as their descriptions.</summary>
    ///<remarks>
    /// What an AI writes can hold an image whose address carries what it knows to somebody else, who gets it as soon as the image is loaded. So load only what can't do that, such as files, or images from places that are known.<br/>
-   /// An exception in it surfaces on the dispatcher.
+   /// An exception in it surfaces on the dispatcher.<br/>
+   /// The view never disposes an image it loads: each stays its loader's to dispose, once no view shows it any more.
    /// </remarks>
    public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
 
