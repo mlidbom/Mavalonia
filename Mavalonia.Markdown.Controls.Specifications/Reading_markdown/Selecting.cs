@@ -69,7 +69,7 @@ public class Selecting
       _ = new HeadlessWindow(new StackPanel { Children = { one, other } });
       one.SelectAll();
       other.SelectAll();
-      new { One = one.SelectedMarkdown, Other = other.SelectedMarkdown }.Must().Satisfy(it => it.One == "" && it.Other == "other");
+      new { One = one.SelectedMarkdown, Other = other.SelectedMarkdown }.Must().Satisfy(it => it.One.Length == 0 && it.Other == "other");
    }
 
    [XFOnUIThread] public void in_a_view_ends_when_another_comes_into_the_window_with_something_selected()
@@ -80,7 +80,7 @@ public class Selecting
       one.SelectAll();
       other.SelectAll();
       panel.Children.Add(other);
-      new { One = one.SelectedMarkdown, Other = other.SelectedMarkdown }.Must().Satisfy(it => it.One == "" && it.Other == "other");
+      new { One = one.SelectedMarkdown, Other = other.SelectedMarkdown }.Must().Satisfy(it => it.One.Length == 0 && it.Other == "other");
    }
 
    [XFOnUIThread] public async Task goes_on_and_scrolls_while_the_pointer_is_held_below_what_is_seen()
