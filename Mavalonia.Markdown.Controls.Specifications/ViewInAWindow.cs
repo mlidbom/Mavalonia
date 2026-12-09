@@ -31,7 +31,7 @@ class ViewInAWindow
    ///<summary>Just after <paramref name="text"/> where it's first shown.</summary>
    internal Point EndOf(string text) => Window.PointOf(View, new Point(BoundsOf(text).Right - 0.5, BoundsOf(text).Center.Y));
 
-   internal Rect BoundsOf(string text) => View.BoundsOf(RangeOf(text)).First();
+   internal Rect BoundsOf(string text) => View.BoundsOf(RangeOf(text))[0];
 
    ///<summary>Where <paramref name="text"/> is first in the <see cref="MarkdownView.PlainText"/> of the view.</summary>
    internal PlainTextRange RangeOf(string text) => new(View.PlainText.Value.IndexOf(text, StringComparison.Ordinal), text.Length);
@@ -47,7 +47,7 @@ class ViewInAWindow
    internal IReadOnlyList<Rect> BoundsOfEach(string text)
    {
       var shown = View.PlainText.Value;
-      return [..Enumerable.Range(0, shown.Length).Where(it => shown.AsSpan(it).StartsWith(text)).Select(it => View.BoundsOf(new PlainTextRange(it, text.Length)).First())];
+      return [..Enumerable.Range(0, shown.Length).Where(it => shown.AsSpan(it).StartsWith(text)).Select(it => View.BoundsOf(new PlainTextRange(it, text.Length))[0])];
    }
 
    ///<summary>Clicks where <paramref name="text"/> is first shown.</summary>
