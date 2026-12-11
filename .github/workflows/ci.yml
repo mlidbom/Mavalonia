@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    # A commit of nothing but the memory its aigents share runs no CI (~/.claude/dev_docs/raigents.md).
+    # A commit of nothing but the memory its aigents share runs no CI (Cloyt's dev_docs/raigents.md, in C:\Dev\Cloyt).
     paths-ignore: ['.aigents/**']
     branches: ['**']
     tags-ignore: ['v*']

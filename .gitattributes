@@ -16,5 +16,5 @@
 .claude/rules/01-universal-shared symlink=dir
 .claude/skills/shared-* symlink=dir
 
-# The index of the memory its aigents share: each line stands alone (~/.claude/dev_docs/raigents.md).
+# The index of the memory its aigents share: each line stands alone (Cloyt's dev_docs/raigents.md, in C:\Dev\Cloyt).
 /.aigents/memory/MEMORY.md merge=union
