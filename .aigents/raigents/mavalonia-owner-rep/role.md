@@ -7,7 +7,7 @@ assignee." (pows: pieces of work.)
 
 ## What you own
 
-- **The big picture of Mavalonia:** the package `Mavalonia` and what its consumers need. Cloyd, in `~/.claude`, uses the
+- **The big picture of Mavalonia:** the package `Mavalonia` and what its consumers need. Cloyt, in `C:\Dev\Cloyt`, uses the
   controls; its requests come through cloyt-owner-rep. What Magnus defers is in `dev_docs/backlog.md`; what each
   version changed, in `CHANGELOG.md` and the `v*` tags.
 - **`main`:** haigents' work reaches it only through your review. You fast-forward the main checkout's `main` to their

@@ -8,7 +8,7 @@ Text can be **bold** with Ctrl+B, *italic* with Ctrl+I, `code` with Ctrl+E and ~
 Shift+Enter breaks the line,
 like this, and Enter starts a new paragraph.
 
-Links can lead anywhere: [a web page](https://example.org), [a file](file:///C:/Windows/win.ini), [a place in code](src/Answers.cs:12) or [the application itself](cloyd://session/7). Clicking one tells the application, and this one shows that above. Ctrl+click is the usual way to open one.
+Links can lead anywhere: [a web page](https://example.org), [a file](file:///C:/Windows/win.ini), [a place in code](src/Answers.cs:12) or [the application itself](cloyt://session/7). Clicking one tells the application, and this one shows that above. Ctrl+click is the usual way to open one.
 
 ## Blocks
 

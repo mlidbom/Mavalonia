@@ -150,7 +150,7 @@ public class Clicking_links_in_the_editor
       [XFOnUIThread] public void tells_nothing_when_the_char_before_a_link_is_clicked() => ClickedIn("a ‸[b](c) d").Must().BeEmpty();
       [XFOnUIThread] public void tells_nothing_when_the_char_after_a_link_is_clicked() => ClickedIn("a [b](c) ‸d").Must().BeEmpty();
       [XFOnUIThread] public void tells_where_a_link_leads_rather_than_the_URL_that_its_label_is() => ClickedIn("a [https://b.inv‸alid](c) d").Must().SequenceEqual(["c"]);
-      [XFOnUIThread] public void tells_where_a_link_of_any_protocol_leads() => ClickedIn("a [b](clo‸yd://session/5) d").Must().SequenceEqual(["cloyd://session/5"]);
+      [XFOnUIThread] public void tells_where_a_link_of_any_protocol_leads() => ClickedIn("a [b](clo‸yt://session/5) d").Must().SequenceEqual(["cloyt://session/5"]);
       [XFOnUIThread] public void tells_where_a_link_in_angle_brackets_leads() => ClickedIn("a <vsco‸de://file/x> d").Must().SequenceEqual(["vscode://file/x"]);
       [XFOnUIThread] public void tells_where_a_link_that_is_defined_elsewhere_leads() => ClickedIn("a [b‸][c] d\n\n[c]: src/x.cs").Must().SequenceEqual(["src/x.cs"]);
       [XFOnUIThread] public void tells_where_a_link_in_bold_text_leads() => ClickedIn("**a [b‸](c)** d").Must().SequenceEqual(["c"]);

@@ -14,7 +14,7 @@ public class Text_shown_as_a_link
 {
    const string Code = "```cs\nreturn some;\n```";
 
-   static ViewInAWindow ViewWithALink(string markdown, string linked, string target = "cloyd://linked")
+   static ViewInAWindow ViewWithALink(string markdown, string linked, string target = "cloyt://linked")
    {
       var view = new ViewInAWindow(markdown);
       view.View.Links = [new TextLink(view.RangeOf(linked), target)];
@@ -65,9 +65,9 @@ public class Text_shown_as_a_link
       (view.View.DesiredSize, Lines: view.View.BoundsOf(everything)).Must().Satisfy(it => it.DesiredSize == before.DesiredSize && it.Lines.SequenceEqual(before.Lines));
    }
 
-   [XFOnUIThread] public void tells_that_it_is_clicked() => ViewWithALink("a two b", "two", "cloyd://two").Click("two").ClickedLinks.Must().SequenceEqual(["cloyd://two"]);
+   [XFOnUIThread] public void tells_that_it_is_clicked() => ViewWithALink("a two b", "two", "cloyt://two").Click("two").ClickedLinks.Must().SequenceEqual(["cloyt://two"]);
    [XFOnUIThread] public void tells_nothing_when_the_text_beside_it_is_clicked() => ViewWithALink("a two b", "two").Click("b").ClickedLinks.Must().BeEmpty();
-   [XFOnUIThread] public void in_code_tells_that_it_is_clicked() => ViewWithALink(Code, "some", "cloyd://some").Click("some").ClickedLinks.Must().SequenceEqual(["cloyd://some"]);
+   [XFOnUIThread] public void in_code_tells_that_it_is_clicked() => ViewWithALink(Code, "some", "cloyt://some").Click("some").ClickedLinks.Must().SequenceEqual(["cloyt://some"]);
    [XFOnUIThread] public void where_a_link_of_the_markdown_is_tells_that_that_is_clicked() => ViewWithALink("a [two](x) b", "two", "y").Click("two").ClickedLinks.Must().SequenceEqual(["x"]);
 
    [XFOnUIThread] public void where_another_overlaps_it_tells_that_the_last_is_clicked()
@@ -86,8 +86,8 @@ public class Text_shown_as_a_link
 
    [XFOnUIThread] public void is_where_the_menu_copies_a_link_from()
    {
-      var view = ViewWithALink("a two b", "two", "cloyd://two");
-      view.View.TargetOfTheLinkAt(view.BoundsOf("two").Center).Must().Be("cloyd://two");
+      var view = ViewWithALink("a two b", "two", "cloyt://two");
+      view.View.TargetOfTheLinkAt(view.BoundsOf("two").Center).Must().Be("cloyt://two");
    }
 
    [XFOnUIThread] public void is_copied_as_the_markdown_it_is()

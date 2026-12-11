@@ -1,12 +1,12 @@
 # Using the controls in an application
 
-Written for the sessions that put them into Cloyd, and for any other application. What Cloyd has was read on 2026-11-25, in its commit 47f6efa9.
+Written for the aigents that put them into Cloyt, and for any other application. What Cloyt has was read on 2026-11-25, in its commit 47f6efa9.
 
 ## Getting them
 
 - Reference the package `Mavalonia`, on nuget.org. It holds both `Mavalonia.Markdown.Controls` and `Mavalonia.Markdown`.
 - In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown` too where its types are used: the controls' reference to it is private, so that the package holds it.
-- They target `net11.0` and need at least: Avalonia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5. Where an application pins a lower version centrally, raise it: Cloyd has Markdig 1.1.2.
+- They target `net11.0` and need at least: Avalonia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
 - Any theme works. Where a brush isn't set, it's the one that the Fluent theme has, or else a fixed one.
 
 ## Showing messages: `MarkdownView`
@@ -17,7 +17,7 @@ Written for the sessions that put them into Cloyd, and for any other application
 
 It is as high as what it shows, and doesn't scroll itself: put it in what scrolls.
 
-| What Cloyd does with LiveMarkdown | What to do with `MarkdownView` |
+| What Cloyt does with LiveMarkdown | What to do with `MarkdownView` |
 | --- | --- |
 | `MarkdownRenderer { MarkdownBuilder = ... }` in `ChatMarkdown.Render` | `MarkdownView { Markdown = ... }` |
 | A new renderer for each piece of a streamed message | Set `Markdown` of the same view again. What is selected then stays selected, and only what is new is laid out. |
@@ -43,7 +43,7 @@ Something is selected in one `MarkdownView` of a window at a time. A selection d
 
 It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes, math and diagrams are shown as they're written. Code and wide tables wrap: there's no horizontal scrolling.
 
-**How many to show at a time:** 100 messages of 700 characters take 0.4 s to show and 15 MB; LiveMarkdown takes 1.5 s and 44 MB for the same. 15,000 would take half a minute and well over a gigabyte, so keep drawing the latest 100 and more on scrolling up, as Cloyd does. `Mavalonia.Markdown.Controls.Measurements` measures it.
+**How many to show at a time:** 100 messages of 700 characters take 0.4 s to show and 15 MB; LiveMarkdown takes 1.5 s and 44 MB for the same. 15,000 would take half a minute and well over a gigabyte, so keep drawing the latest 100 and more on scrolling up, as Cloyt does. `Mavalonia.Markdown.Controls.Measurements` measures it.
 
 ## Links
 
@@ -64,7 +64,7 @@ Other destinations follow Markdown escape rules. For example, `https://example.o
 
 A right-click, or the menu key, opens a small menu: in `MarkdownView` copy, copy link where it's opened at one, and select all; in `MarkdownEditor` cut, copy, paste, paste as text, paste as quote and select all, then bold, italic, code and strikethrough, then bulleted list and numbered list. Each format and kind of list has a check mark when what is selected, or what is typed next, has it, and each item tells the keys that do the same. The right button puts the caret where it's pressed, unless it's pressed in what is selected.
 
-**Adding the application's items:** `MenuOpening`, of both, is raised as the menu opens, with the items it is to show in `Items`, ours first. Add the application's anywhere in them. The menu makes its items anew each time it opens, so add them each time. It bubbles, so one handler on what the controls are in adds to the menus of all of them. Such as an item that quotes into Cloyd's writing box, after Copy:
+**Adding the application's items:** `MenuOpening`, of both, is raised as the menu opens, with the items it is to show in `Items`, ours first. Add the application's anywhere in them. The menu makes its items anew each time it opens, so add them each time. It bubbles, so one handler on what the controls are in adds to the menus of all of them. Such as an item that quotes into Cloyt's writing box, after Copy:
 
 ```csharp
 view.MenuOpening += (_, menu) =>
@@ -95,6 +95,6 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **What the keys and the menu do is public,** for buttons and menus of the application: `Cut()`, `Copy()`, `Paste()`, `PasteText()`, `PasteAsQuote()`, `SelectAll()`, `ToggleFormat(TextFormats)` and `ToggleList(ListKind)`. They do it in the view that is shown.
 - **`LinkClicked`** is the same event as that of `MarkdownView`, so one handler on what both are in is enough. Its `Source` is the `MarkdownEditor` or the `MarkdownView`. A click raises it, in both views, and the editor itself opens nothing. The click puts the caret in the link too, so an application may want to open only what is clicked with Ctrl: see the event's `KeyModifiers`. Links are those that markdown has, and, in the source view, URLs too, wherever they are.
 - **`Quote(markdown)`** adds a quote where the caret is and puts the caret after it. It works while the control isn't shown. It returns the stretch of `Document` that it wrote.
-- **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyd, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
+- **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyt, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
 - **Pasting images** is the application's. The editor takes Ctrl+V also when there's only an image on the clipboard, and then inserts nothing: handle the key before it does, in the tunnel phase.
 - **An exception while using the clipboard,** such as when another program holds it, surfaces on the dispatcher as any other does.
