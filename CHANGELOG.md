@@ -12,8 +12,6 @@ here: see [releasing](dev_docs/releasing.md).
 - **Breaking:** `MarkdownView.OpenCodeBlockRequested` is now an `EventHandler<OpenCodeBlockRequestedEventArgs>`, as each other event
   of the controls has an `EventArgs` class of its own. The code block is its `CodeBlock`: `(_, block) => Open(block)` becomes
   `(_, request) => Open(request.CodeBlock)`.
-- Published to the NuGet feed `https://nuget.deskmancer.com/index.json` alone, no longer to nuget.org, which has the
-  versions up to 0.14.3.
 
 ## [0.14.3] - 2026-12-09
 
