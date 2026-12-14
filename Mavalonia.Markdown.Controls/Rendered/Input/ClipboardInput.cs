@@ -40,7 +40,7 @@ class ClipboardInput : IClipboardInput
    public async Task PasteText()
    {
       var editor = Editor;
-      Insert((await ClipboardContent.ReadFrom(Clipboard)).Text, editor.Paste);
+      Insert((await ClipboardContent.ReadFrom(Clipboard)).Text, editor.PasteText);
    }
 
    public async Task PasteAsQuote()
@@ -49,12 +49,12 @@ class ClipboardInput : IClipboardInput
       Insert((await ClipboardContent.ReadFrom(Clipboard)).Markdown, editor.Quote);
    }
 
-   ///<summary>Inserts <paramref name="markdown"/> with <paramref name="insert"/>, which returns the stretch of the markdown afterwards that it wrote, and tells of it.</summary>
-   void Insert(string markdown, Func<string, SourceRange> insert)
+   ///<summary>Inserts <paramref name="pasted"/>, markdown or text, with <paramref name="insert"/>, which returns the stretch of the markdown afterwards that it wrote, and tells of it.</summary>
+   void Insert(string pasted, Func<string, SourceRange> insert)
    {
-      if(markdown.Length == 0) return;
+      if(pasted.Length == 0) return;
 
-      var written = insert(markdown);
+      var written = insert(pasted);
       _view.BringTheCaretIntoView();
       _view.RaiseEvent(new PastedEventArgs(written));
    }

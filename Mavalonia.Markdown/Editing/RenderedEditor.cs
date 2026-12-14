@@ -91,6 +91,10 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<returns>The stretch of the markdown afterwards that the paste wrote. It may hold markup around what is pasted that is written anew, such as where bold text is split by a list.</returns>
    public SourceRange Paste(string markdown) => Edit(() => new Pasting(Caret).Of(markdown));
 
+   ///<summary>Puts text that isn't markdown in place of the selection, so that it shows as it is: what would be markup in it is escaped, as little as possible.</summary>
+   ///<returns>The stretch of the markdown afterwards that the paste wrote.</returns>
+   internal SourceRange PasteText(string text) => Edit(() => new Pasting(Caret).OfText(text));
+
    ///<summary>Puts a quote of markdown in place of the selection, and the caret in a paragraph after it.</summary>
    ///<returns>The stretch of the markdown afterwards that the quote wrote.</returns>
    public SourceRange Quote(string markdown) => AsOneUndo(() =>

@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Writing;
 
@@ -7,8 +9,19 @@ namespace Mavalonia.Markdown.Editing.Writing;
 ///<remarks>
 /// Most of what could be markup isn't where it is, such as the asterisk of <c>2 * 3</c>, and looks better unescaped. So as little as possible is escaped, and what comes of it is verified by rendering it.
 /// </remarks>
-static class MarkdownOfText
+static partial class MarkdownOfText
 {
+   ///<summary>Markdown that shows <paramref name="text"/>, lines of plain text, as they are: the lines between blank lines are a paragraph, and the blank lines stay.</summary>
+   internal static string OfLines(string text) =>
+      string.Concat(BlankLines().Split(text.ReplaceLineEndings("\n")).Select((part, number) => IsBlankLines(number) || part.Length == 0 ? part : InAParagraph(FormattedText.Typed(part, TextFormatting.None))));
+
+   ///<summary>Whether the part number <paramref name="number"/> of what <see cref="BlankLines"/> splits is what it splits at, as every other part is.</summary>
+   static bool IsBlankLines(int number) => number % 2 == 1;
+
+   ///<summary>The blank lines between paragraphs, and those before the first and after the last, with the line breaks around them.</summary>
+   [GeneratedRegex(@"(^\s*\n|\n\s*\n|\n\s*$)")]
+   private static partial Regex BlankLines();
+
    internal static string InAParagraph(FormattedText text) => FirstWayThatLooksRight(text, it => it, it => it is Paragraph);
 
    internal static string InAHeading(int level, FormattedText text) => FirstWayThatLooksRight(text, it => new string('#', level) + " " + it, it => it is Heading heading && heading.Level == level);

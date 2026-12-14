@@ -15,7 +15,7 @@ interface IClipboardInput
    ///<summary>Pastes what is on the clipboard in place of the selection: rich text as the markdown for it.</summary>
    Task Paste();
 
-   ///<summary>Pastes only the text of what is on the clipboard, in place of the selection.</summary>
+   ///<summary>Pastes only the text of what is on the clipboard, in place of the selection, as it is: where text is rendered, what would be markup in it is escaped.</summary>
    Task PasteText();
 
    ///<summary>Pastes what is on the clipboard as a quote, in place of the selection.</summary>

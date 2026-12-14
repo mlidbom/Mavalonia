@@ -95,7 +95,8 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    [PublicAPI]
    public Task Paste() => ClipboardInputOfTheViewShown.Paste();
 
-   ///<summary>Pastes only the text of what is on the clipboard, in place of the selection.</summary>
+   ///<summary>Pastes only the text of what is on the clipboard, in place of the selection, as it is.</summary>
+   ///<remarks>In the rendered view, what would be markup in the text is escaped, so that it shows as it is. In the source view, the text goes into the markdown as it is.</remarks>
    [PublicAPI]
    public Task PasteText() => ClipboardInputOfTheViewShown.PasteText();
 

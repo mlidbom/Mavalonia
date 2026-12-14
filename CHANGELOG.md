@@ -23,6 +23,10 @@ here: see [releasing](dev_docs/releasing.md).
 
   **It affects what other programs get of a copy,** and Paste as text of what a Mavalonia copied, which now pastes the
   text that is seen.
+- **Paste as text pastes the text as it is** in the rendered view of `MarkdownEditor`, by Ctrl+Shift+V, the menu and
+  `PasteText()`: what would be markup in it is escaped, as little as possible, as when rich text is pasted. Before, the
+  text went into the markdown as it was, so `a*b*c` was pasted with an italic b. The source view still pastes the text
+  into the markdown as it is, since what is seen there is the markdown.
 
 ### Added
 
