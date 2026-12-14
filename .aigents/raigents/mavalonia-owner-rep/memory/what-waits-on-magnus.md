@@ -14,12 +14,11 @@ As of 2026-12-11, nothing of Mavalonia's is running, and `main` (69ab002) is cle
   passes an `OpenCodeBlockRequestedEventArgs` whose `CodeBlock` is the block. I recommended releasing it on topic
   f2bc15c3195340489045e65b5ecf2361; Magnus closed the topic without answering, so it goes out with the next release he
   approves. Tell cloyt-owner-rep when the shared feed serves it: Cloyt's handler changes in one line.
-- **0.15.0 also gets the label of a markdown link** (`TextLink.Label` over a link's whole text, and a public way from a
-  block's stretch to its `PlainTextRange`), for Cloyt's aigent chips (Magnus approved them on topic
-  f1b978d93ca24ef1b11bd797459bf44a). Haigent a-markdown-link-takes-a-label, started 2026-12-14
-  (aigent:81eb1b81d64c4ea19718234db4c0ede7); tell machine-manager when it ends. Once merged, put the release to Magnus.
-  When the shared feed serves 0.15.0, tell both cloyt-owner-rep and the Codex haigent a-topic-names-an-aigent-by-its-title
-  (aigent:2192f77cdbc742f681a47eb81413f823), and tell it the new range API's shape once merged.
+- **0.15.0 also has the label of a markdown link** (`TextLink.Label` over a link's whole text, `PlainText.Links`,
+  `PlainText.RangeOf`), merged 2026-12-14 (90fc55e), for Cloyt's aigent chips (Magnus approved them on topic
+  f1b978d93ca24ef1b11bd797459bf44a). I asked Magnus to release 0.15.0 on topic 3786a6f222e44a858bedea58894f287e.
+  When the shared feed serves it, tell both cloyt-owner-rep and the Codex haigent a-topic-names-an-aigent-by-its-title
+  (aigent:2192f77cdbc742f681a47eb81413f823). Tell machine-manager when haigent a-markdown-link-takes-a-label has ended.
 - **nuget.org is paused, not left** (Magnus, 2026-12-12, topic b31487ed146f4a018724239fe21d2bc7): his account there
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
   run to the list in `dev_docs/releasing.md`, and on his "unlocked" rerun them (`gh run rerun <run> --failed`).
