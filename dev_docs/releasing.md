@@ -30,7 +30,7 @@ nuget.org has kept Magnus's account locked since 2026-12-10, so the nuget.org jo
 until it's unlocked, not for good (2026-12-12). Each release whose nuget.org job failed is listed here, to rerun on his
 word that the account is unlocked:
 
-- None yet. The last release, 0.14.3, reached nuget.org.
+- 0.15.0, 2026-12-14: `gh run rerun 49211210532 --failed`
 
 ## Trusted Publishing
 
