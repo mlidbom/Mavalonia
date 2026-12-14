@@ -30,13 +30,6 @@ public class When_an_application_labels_a_text_link
       view.DisplayedText.Must().Be(view.PlainText.Value);
    }
 
-   [XFOnUIThread] public void a_link_written_in_the_markdown_keeps_its_label_and_target()
-   {
-      var view = new ViewInAWindow("See [alpha](original).");
-      view.View.Links = [new(view.RangeOf("alpha"), "application") { Label = Label }];
-      (view.View.DisplayedText, Target: view.Click("alpha").ClickedLinks.Single()).Must().Be(("See alpha.", "original"));
-   }
-
    [XFOnUIThread] public void a_label_in_code_wraps_across_lines_and_clicking_its_last_line_opens_it()
    {
       var view = new ViewInAWindow("Inline `alpha` code.");

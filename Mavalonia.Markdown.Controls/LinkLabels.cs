@@ -14,11 +14,23 @@ sealed class LinkLabels
       var labelled = links.Where(it => !string.IsNullOrEmpty(it.Label)).OrderBy(it => it.Range.Start);
       foreach(var link in labelled)
       {
-         if(link.Range.Length <= 0 || links.Any(other => other != link && Overlap(link.Range, other.Range))) continue;
-         if(original.PlainText.PartsOf(link.Range).FirstOrDefault() is not { Block: {} block } part || part.End - part.Start != link.Range.Length) continue;
-         if(block.Text.Chars.Skip(part.Start).Take(link.Range.Length).Any(it => it.Formatting is { Link: not null } or { Image: not null })) continue;
+         if(IsOverlapped(link) || !CanBeLabelled(link.Range)) continue;
          if(_labels.Count == 0 || _labels[^1] != link) _labels.Add(link);
       }
+
+      bool IsOverlapped(TextLink link) => links.Any(other => other != link && Overlap(link.Range, other.Range));
+
+      bool CanBeLabelled(PlainTextRange range) =>
+         CharsWithinOneBlock(range) is {} chars
+      && chars.All(it => it.Formatting.Image is null)
+      && (chars.All(it => it.Formatting.Link is null) || IsTheWholeTextOfALinkWrittenInTheMarkdown(range));
+
+      IReadOnlyList<RenderedChar>? CharsWithinOneBlock(PlainTextRange range) =>
+         range.Length > 0 && original.PlainText.PartsOf(range).FirstOrDefault() is { Block: {} block } part && part.End - part.Start == range.Length
+            ? [..block.Text.Chars.Skip(part.Start).Take(range.Length)]
+            : null;
+
+      bool IsTheWholeTextOfALinkWrittenInTheMarkdown(PlainTextRange range) => original.PlainText.Links.Any(it => it.Range == range);
 
       static bool Overlap(PlainTextRange first, PlainTextRange second) => first.Start < second.End && second.Start < first.End;
    }

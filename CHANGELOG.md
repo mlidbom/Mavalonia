@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- A `TextLink.Label` replaces the text of a link written in the markdown, when the `TextLink`'s range is the whole of
+  that link's text: such as `[@name](aigent:id)` shown with what the aigent is named now. A click on the label tells the
+  markdown's target, and copying it copies the link as it is written. A range over part of such a link, or past it, keeps
+  its text, as do links with images in them. Before, every label over a link of the markdown was left out.
+- `PlainText.Links`: the links written in the markdown, each a `LinkInPlainText` with the range of its whole text,
+  whatever formatting is inside it, and its `Link`: the range to give a `TextLink` that labels it.
+- `PlainText.RangeOf(PartOfABlock)`: where a part of a block's text, such as one of its `StretchesOfTheSameFormatting`,
+  is in the plain text. It is the inverse of `PartsOf`.
+
 ### Changed
 
 - **Breaking:** `MarkdownView.OpenCodeBlockRequested` is now an `EventHandler<OpenCodeBlockRequestedEventArgs>`, as each other event

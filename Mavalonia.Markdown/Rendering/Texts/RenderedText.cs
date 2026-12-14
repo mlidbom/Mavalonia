@@ -53,6 +53,21 @@ public class RenderedText
       }
    }
 
+   ///<summary>Each link written in the text: the index of the first char of its text, and the index after its last, whatever formatting is inside it.</summary>
+   internal IEnumerable<(Link Link, int Start, int End)> LinksWrittenInIt
+   {
+      get
+      {
+         for(var start = 0; start < Length;)
+         {
+            var link = Chars[start].Formatting.Link;
+            var end = start + Chars.Skip(start).TakeWhile(it => it.Formatting.Link == link).Count();
+            if(link is not null) yield return (link, start, end);
+            start = end;
+         }
+      }
+   }
+
    ///<summary>Whether the source of each char is after that of the one before it, and within that of the text.</summary>
    internal bool IsOfCharsInOrder =>
       Source.Start <= Source.End

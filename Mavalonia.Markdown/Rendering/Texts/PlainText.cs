@@ -31,4 +31,23 @@ public sealed class PlainText
    public IEnumerable<PartOfABlock> PartsOf(PlainTextRange range) =>
       _blocks.Zip(_starts, (block, start) => new PartOfABlock(block, Math.Max(0, range.Start - start), Math.Min(block.Text.Length, range.End - start)))
              .Where(it => it.Start < it.End);
+
+   ///<summary>Where <paramref name="part"/> is in this text, such as a stretch of a block's text: the range whose <see cref="PartsOf"/> is <paramref name="part"/>.</summary>
+   ///<exception cref="ArgumentException">The block of <paramref name="part"/> isn't one of the blocks of this text.</exception>
+   public PlainTextRange RangeOf(PartOfABlock part) =>
+      StartOf(part.Block) is {} start ? new(start + part.Start, part.End - part.Start) : throw new ArgumentException("Its block isn't one of the blocks of this text.", nameof(part));
+
+   ///<summary>The links written in the markdown, from the first to the last, each over the whole of its text, whatever formatting is inside it.</summary>
+   public IReadOnlyList<LinkInPlainText> Links => field ??= [.._blocks.Zip(_starts, LinksIn).SelectMany(it => it)];
+
+   static IEnumerable<LinkInPlainText> LinksIn(RenderedBlock block, int start) =>
+      block.Text.LinksWrittenInIt.Select(it => new LinkInPlainText(new PlainTextRange(start + it.Start, it.End - it.Start), it.Link));
+
+   ///<summary>Where the text of <paramref name="block"/> starts. Null when it isn't one of the blocks of this text.</summary>
+   int? StartOf(RenderedBlock block)
+   {
+      for(var number = 0; number < _blocks.Count; number++)
+         if(_blocks[number] == block) return _starts[number];
+      return null;
+   }
 }
