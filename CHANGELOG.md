@@ -7,6 +7,16 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
+### Added
+
+- **Named sections of the menus,** for the application to add its own items to without knowing where Mavalonia's are:
+  `MenuOpeningEventArgs.Clipboard`, `Selecting`, `Formats` and `Lists`, each a `MenuSection`. An item added to one,
+  such as with `menu.Clipboard.Add(quote)`, is shown at the section's end, before the separator after it, whatever
+  items Mavalonia has in it or adds later. `Formats` and `Lists` are null in the menu of `MarkdownView`, which has
+  none. `Items` is as before, and also has what is added to the sections.
+
 ## [0.17.0] - 2026-12-14
 
 ### Changed

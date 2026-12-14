@@ -68,16 +68,29 @@ Other destinations follow Markdown escape rules. For example, `https://example.o
 
 A right-click, or the menu key, opens a small menu: in `MarkdownView` copy, copy as markdown, copy link where it's opened at one, and select all; in `MarkdownEditor` cut, copy, copy as markdown (in the rendered view: in the source view, copy copies the markdown), paste, paste as text, paste as quote and select all, then bold, italic, code and strikethrough, then bulleted list and numbered list. Each format and kind of list has a check mark when what is selected, or what is typed next, has it, and each item tells the keys that do the same. The right button puts the caret where it's pressed, unless it's pressed in what is selected.
 
-**Adding the application's items:** `MenuOpening`, of both, is raised as the menu opens, with the items it is to show in `Items`, ours first. Add the application's anywhere in them. The menu makes its items anew each time it opens, so add them each time. It bubbles, so one handler on what the controls are in adds to the menus of all of them. Such as an item that quotes into Cloyt's writing box, after Copy:
+**Adding the application's items:** `MenuOpening`, of both, is raised as the menu opens. The menu makes its items anew each time it opens, so add them each time. It bubbles, so one handler on what the controls are in adds to the menus of all of them.
+
+The menu is in sections, which Mavalonia lays out with a separator between each two. An item added to a section is shown at its end, after those added to it before, wherever Mavalonia's items in it are:
+
+| Section | In `MarkdownView` | In `MarkdownEditor` |
+| --- | --- | --- |
+| `Clipboard` | Copy, Copy as markdown, Copy link | Cut, Copy, Copy as markdown, Paste, Paste as text, Paste as quote |
+| `Selecting` | Select all | Select all |
+| `Formats` | null: there is none | Bold, Italic, Code, Strikethrough |
+| `Lists` | null: there is none | Bulleted list, Numbered list |
+
+Such as an item that quotes into Cloyt's writing box, after the clipboard's items:
 
 ```csharp
 view.MenuOpening += (_, menu) =>
 {
    var quote = new MenuItem { Header = "Quote", IsEnabled = view.IsAnythingSelected };
    quote.Click += (_, _) => editor.Quote(view.SelectedMarkdown);
-   menu.Items.Insert(1, quote);
+   menu.Clipboard.Add(quote);
 };
 ```
+
+`Items` has all the items the menu is to show, separators included, in their order, for adding the application's items anywhere else, such as its own section at the end: `menu.Items.Add(new Separator())`, then its items. A section ends just after its last item, so what is added to it goes before an item that `Items` put after that, also one put before the separator after the section.
 
 **Replacing the menu:** setting `ContextMenu` or `ContextFlyout`, which all Avalonia controls have, does that, and `MenuOpening` isn't raised then. `ContextFlyout = null` turns it off. A menu of the application's own can tell where it was opened, such as at a link (`TargetOfTheLinkAt`), in a handler of `ContextRequested` added in the tunnel phase: one added in the bubble phase isn't called at all when the menu was set before it was added.
 

@@ -1,14 +1,42 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Mavalonia.Markdown.Controls.Menus;
 
 namespace Mavalonia.Markdown.Controls;
 
-///<summary>Tells that the menu of a <see cref="MarkdownView"/> or a <see cref="MarkdownEditor"/> is opening, so that the application can add its own items to it.</summary>
+///<summary>Tells that the menu of a <see cref="MarkdownView"/> or a <see cref="MarkdownEditor"/> is opening, so that the application can add its own items to it.<br/>
+///The menu is in sections, separated by separators, such as <see cref="Clipboard"/>. An item that the application adds to a section,<br/>
+///such as with <c>menu.Clipboard.Add(quote)</c>, is shown at its end, wherever our items in it are.</summary>
+///<remarks>The menu makes its items anew each time it opens, so add them each time.</remarks>
 public class MenuOpeningEventArgs : RoutedEventArgs
 {
-   internal MenuOpeningEventArgs(IList<Control> items) : base(MarkdownView.MenuOpeningEvent) => Items = items;
+   ///<summary>Lays out the sections in the order that they are shown, leaving out those that are null.</summary>
+   internal MenuOpeningEventArgs(IEnumerable<Control> clipboard, IEnumerable<Control> selecting, IEnumerable<Control>? formats = null, IEnumerable<Control>? lists = null) : base(MarkdownView.MenuOpeningEvent)
+   {
+      var items = new ItemsInSections();
+      Items = items;
+      Clipboard = items.AddSection(clipboard);
+      Selecting = items.AddSection(selecting);
+      Formats = formats is null ? null : items.AddSection(formats);
+      Lists = lists is null ? null : items.AddSection(lists);
+   }
 
-   ///<summary>The items that the menu is about to show, ours first. The application can add items anywhere in the list, such as a <see cref="Separator"/> followed by its own items at the end.</summary>
-   ///<remarks>The menu makes its items anew each time it opens, so add them each time.</remarks>
+   ///<summary>The items that cut, copy and paste, first in the menu: such as Copy, and Copy link in a <see cref="MarkdownView"/> opened at a link.</summary>
+   public MenuSection Clipboard { get; }
+
+   ///<summary>The items that select, after <see cref="Clipboard"/>: Select all.</summary>
+   public MenuSection Selecting { get; }
+
+   ///<summary>The formats of text, such as Bold, after <see cref="Selecting"/> in the menu of a <see cref="MarkdownEditor"/>.<br/>
+   ///Null in that of a <see cref="MarkdownView"/>, which has none.</summary>
+   public MenuSection? Formats { get; }
+
+   ///<summary>The kinds of list, such as Bulleted list, after <see cref="Formats"/> in the menu of a <see cref="MarkdownEditor"/>.<br/>
+   ///Null in that of a <see cref="MarkdownView"/>, which has none.</summary>
+   public MenuSection? Lists { get; }
+
+   ///<summary>All the items that the menu is about to show, in their order: ours, those added to the sections, and the separators between the sections.<br/>
+   ///The application can also add items anywhere in it, such as a <see cref="Separator"/> followed by its own items at the end,<br/>
+   ///and each section still ends just after its last item.</summary>
    public IList<Control> Items { get; }
 }

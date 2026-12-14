@@ -121,6 +121,25 @@ public class The_menu
       OpenMenuAt("one", view).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Quote", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    }
 
+   [XFOnUIThread] public void shows_an_item_that_the_application_adds_to_the_clipboard_at_its_end() => SectionsWithAQuoteAddedTo(it => it.Clipboard, openedAt: "link").Must().SequenceEqual(["Copy, Copy as markdown, Copy link, Quote", "Select all"]);
+   [XFOnUIThread] public void shows_an_item_that_the_application_adds_to_selecting_at_its_end() => SectionsWithAQuoteAddedTo(it => it.Selecting, openedAt: "one").Must().SequenceEqual(["Copy, Copy as markdown", "Select all, Quote"]);
+
+   [XFOnUIThread] public void has_no_formats_or_lists_for_the_application_to_add_to()
+   {
+      var view = new ViewInAWindow("one");
+      MenuOpeningEventArgs? opening = null;
+      view.View.MenuOpening += (_, menu) => opening = menu;
+      OpenMenuAt("one", view);
+      opening.Must().Satisfy(it => it is { Formats: null, Lists: null });
+   }
+
+   static IReadOnlyList<string> SectionsWithAQuoteAddedTo(Func<MenuOpeningEventArgs, MenuSection> section, string openedAt)
+   {
+      var view = new ViewInAWindow("one [link](https://b.c)");
+      view.View.MenuOpening += (_, menu) => section(menu).Add(new MenuItem { Header = "Quote" });
+      return OpenMenuAt(openedAt, view).Sections;
+   }
+
    [XFOnUIThread] public void is_not_opened_when_the_application_wants_none()
    {
       var view = new ViewInAWindow("one");

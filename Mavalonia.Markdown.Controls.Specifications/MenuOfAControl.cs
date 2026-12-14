@@ -37,7 +37,23 @@ class MenuOfAControl
    }
 
    ///<summary>Those that are seen.</summary>
-   IEnumerable<MenuItem> Items => _menu.Popup.Child!.GetVisualDescendants().OfType<MenuItem>().Where(it => it is { IsEffectivelyVisible: true, Bounds: { Width: > 50, Height: > 10 } });
+   IEnumerable<MenuItem> Items => ItemsAndSeparators.OfType<MenuItem>();
+
+   ///<summary>Those that are seen, in their order.</summary>
+   IEnumerable<Control> ItemsAndSeparators => _menu.Popup.Child!.GetVisualDescendants().OfType<Control>().Where(it => it is MenuItem { IsEffectivelyVisible: true, Bounds: { Width: > 50, Height: > 10 } } or Separator { IsEffectivelyVisible: true });
+
+   ///<summary>What a person sees in the menu, by section: the items between each two separators, one after the other.</summary>
+   internal IReadOnlyList<string> Sections
+   {
+      get
+      {
+         List<List<string>> sections = [[]];
+         foreach(var it in ItemsAndSeparators)
+            if(it is MenuItem item) sections[^1].Add($"{item.Header}");
+            else sections.Add([]);
+         return [..sections.Select(it => string.Join(", ", it))];
+      }
+   }
 
    ///<summary>What a person sees in the menu: each item, with the keys that do the same.</summary>
    ///<remarks>The keys are told as the menu tells them: as the platform does, such as <c>8</c> for <see cref="Avalonia.Input.Key.D8"/>.</remarks>

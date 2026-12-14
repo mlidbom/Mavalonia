@@ -15,14 +15,14 @@ class MenuOfAMarkdownView : MenuMadeWhenItOpens
 
    string? TargetOfTheLink => RequestedAt is {} point ? _view.TargetOfTheLinkAt(point) : null;
 
-   private protected override IEnumerable<Control> MakeItems()
-   {
-      var keys = _view.Hotkeys;
+   private protected override MenuOpeningEventArgs MakeOurItems() => new(
+      clipboard: ItemsOfTheClipboard(),
+      selecting: [new MenuCommand("Select all", _view.SelectAll, _view.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _view.PlainText.Value.Length > 0 }]);
 
-      yield return new MenuCommand("Copy", _view.Copy, keys.Copy.FirstOrDefault()) { IsEnabled = _view.IsAnythingSelected };
+   IEnumerable<Control> ItemsOfTheClipboard()
+   {
+      yield return new MenuCommand("Copy", _view.Copy, _view.Hotkeys.Copy.FirstOrDefault()) { IsEnabled = _view.IsAnythingSelected };
       yield return new MenuCommand("Copy as markdown", _view.CopyAsMarkdown, _view.CopyAsMarkdownGesture) { IsEnabled = _view.IsAnythingSelected };
       if(TargetOfTheLink is {} target) yield return new MenuCommand("Copy link", () => _view.Clipboard.SetTextAsync(target));
-      yield return new Separator();
-      yield return new MenuCommand("Select all", _view.SelectAll, keys.SelectAll.FirstOrDefault()) { IsEnabled = _view.PlainText.Value.Length > 0 };
    }
 }

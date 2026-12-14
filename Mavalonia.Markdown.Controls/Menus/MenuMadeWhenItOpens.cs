@@ -26,7 +26,8 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
       PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.SlideX | PopupPositionerConstraintAdjustment.SlideY;
    }
 
-   private protected abstract IEnumerable<Control> MakeItems();
+   ///<summary>Our items, in their sections, as the application is told of them.</summary>
+   private protected abstract MenuOpeningEventArgs MakeOurItems();
 
    ///<summary>Just below the caret, from the corner of the control.</summary>
    private protected abstract Point PlaceBelowTheCaret { get; }
@@ -54,9 +55,9 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
    ///<summary>Makes our items, and has the application add its own.</summary>
    void MakeItemsAnew()
    {
-      var items = MakeItems().ToList();
-      _control.RaiseEvent(new MenuOpeningEventArgs(items));
+      var menu = MakeOurItems();
+      _control.RaiseEvent(menu);
       Items.Clear();
-      foreach(var item in items) Items.Add(item);
+      foreach(var item in menu.Items) Items.Add(item);
    }
 }

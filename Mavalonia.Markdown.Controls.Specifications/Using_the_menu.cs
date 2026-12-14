@@ -185,6 +185,63 @@ public abstract class Using_the_menu
       }
    }
 
+   public class Items_that_the_application_adds_to_a_section : Using_the_menu
+   {
+      const string Clipboard = "Cut, Copy, Copy as markdown, Paste, Paste as text, Paste as quote";
+      const string Selecting = "Select all";
+      const string Formats = "Bold, Italic, Code, Strikethrough";
+      const string Lists = "Bulleted list, Numbered list";
+
+      readonly EditorInAWindow _editor = Editor("⟦one⟧");
+
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard() => SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual([$"{Clipboard}, Quote", Selecting, Formats, Lists]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_selecting() => SectionsWhenTheApplication(it => it.Selecting.Add(Item("Select the paragraph"))).Must().SequenceEqual([Clipboard, $"{Selecting}, Select the paragraph", Formats, Lists]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_formats() => SectionsWhenTheApplication(it => it.Formats!.Add(Item("Highlight"))).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight", Lists]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_lists() => SectionsWhenTheApplication(it => it.Lists!.Add(Item("Task list"))).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Task list"]);
+
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard_in_the_source_view()
+      {
+         _editor.Editor.ShowsSource = true;
+         SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual(["Cut, Copy, Paste, Paste as text, Paste as quote, Quote", Selecting, Formats, Lists]);
+      }
+
+      [XFOnUIThread] public void are_shown_in_the_order_that_they_are_added() => SectionsWhenTheApplication(it =>
+      {
+         it.Formats!.Add(Item("Highlight"));
+         it.Formats.Add(Item("Underline"));
+      }).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight, Underline", Lists]);
+
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_section_also_when_the_application_inserts_and_removes_items_anywhere_in_Items() => SectionsWhenTheApplication(it =>
+      {
+         it.Items.Insert(0, Item("First"));
+         it.Items.Remove(it.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Paste as text"));
+         it.Clipboard.Add(Item("Quote"));
+         it.Formats!.Add(Item("Highlight"));
+      }).Must().SequenceEqual(["First, Cut, Copy, Copy as markdown, Paste, Paste as quote, Quote", Selecting, $"{Formats}, Highlight", Lists]);
+
+      [XFOnUIThread] public void are_shown_before_what_the_application_adds_after_ours_with_Items() => SectionsWhenTheApplication(it =>
+      {
+         it.Items.Add(new Separator());
+         it.Items.Add(Item("Edit in a window"));
+         it.Lists!.Add(Item("Task list"));
+      }).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Task list", "Edit in a window"]);
+
+      ///<summary>The section ends just after its last item: what <see cref="MenuOpeningEventArgs.Items"/> puts after that is after the section, also when it's before the separator.</summary>
+      [XFOnUIThread] public void are_shown_before_what_the_application_inserts_with_Items_between_the_section_and_its_separator() => SectionsWhenTheApplication(it =>
+      {
+         it.Items.Insert(it.Items.IndexOf(it.Items.OfType<Separator>().First()), Item("Quote"));
+         it.Clipboard.Add(Item("Quote all"));
+      }).Must().SequenceEqual([$"{Clipboard}, Quote all, Quote", Selecting, Formats, Lists]);
+
+      IReadOnlyList<string> SectionsWhenTheApplication(Action<MenuOpeningEventArgs> addsItsItems)
+      {
+         _editor.Editor.MenuOpening += (_, menu) => addsItsItems(menu);
+         return OpenMenuOf(_editor).Sections;
+      }
+
+      static MenuItem Item(string header) => new() { Header = header };
+   }
+
    public class The_check_marks : Using_the_menu
    {
       ///<summary>The items that the menu shows a check mark beside, with the editor <paramref name="inTheSource"/> or not. The frame of the menu is saved for inspection, named after <paramref name="specification"/>.</summary>

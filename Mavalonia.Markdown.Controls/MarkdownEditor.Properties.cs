@@ -51,7 +51,7 @@ partial class MarkdownEditor
    ///<remarks>Such as for an application that sends what was pasted apart from what was typed.</remarks>
    public event EventHandler<PastedEventArgs>? Pasted { add => AddHandler(PastedEvent, value); remove => RemoveHandler(PastedEvent, value); }
 
-   ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to <see cref="MenuOpeningEventArgs.Items"/>.</summary>
+   ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to a section of it, such as <see cref="MenuOpeningEventArgs.Clipboard"/>, or anywhere in <see cref="MenuOpeningEventArgs.Items"/>.</summary>
    ///<remarks>
    /// It's the same event as that of <see cref="MarkdownView"/>, so one handler on what both are in is enough.<br/>
    /// The event isn't raised while the application has given the editor a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.

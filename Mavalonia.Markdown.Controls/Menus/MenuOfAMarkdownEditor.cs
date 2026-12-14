@@ -15,7 +15,23 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
 
    private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
-   private protected override IEnumerable<Control> MakeItems()
+   private protected override MenuOpeningEventArgs MakeOurItems() => new(
+      clipboard: ItemsOfTheClipboard(),
+      selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
+      formats:
+      [
+         ToggleOf("Bold", TextFormats.Bold, _editor.ToggleBoldGesture),
+         ToggleOf("Italic", TextFormats.Italic, _editor.ToggleItalicGesture),
+         ToggleOf("Code", TextFormats.Code, _editor.ToggleCodeGesture),
+         ToggleOf("Strikethrough", TextFormats.Strikethrough, _editor.ToggleStrikethroughGesture)
+      ],
+      lists:
+      [
+         ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture),
+         ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture)
+      ]);
+
+   IEnumerable<Control> ItemsOfTheClipboard()
    {
       var keys = _editor.Hotkeys;
       var isAnythingSelected = !_editor.Selection.IsEmpty;
@@ -26,16 +42,6 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       yield return new MenuCommand("Paste", _editor.Paste, keys.Paste.FirstOrDefault());
       yield return new MenuCommand("Paste as text", _editor.PasteText, _editor.PasteTextGesture);
       yield return new MenuCommand("Paste as quote", _editor.PasteAsQuote, _editor.PasteAsQuoteGesture);
-      yield return new Separator();
-      yield return new MenuCommand("Select all", _editor.SelectAll, keys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 };
-      yield return new Separator();
-      yield return ToggleOf("Bold", TextFormats.Bold, _editor.ToggleBoldGesture);
-      yield return ToggleOf("Italic", TextFormats.Italic, _editor.ToggleItalicGesture);
-      yield return ToggleOf("Code", TextFormats.Code, _editor.ToggleCodeGesture);
-      yield return ToggleOf("Strikethrough", TextFormats.Strikethrough, _editor.ToggleStrikethroughGesture);
-      yield return new Separator();
-      yield return ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture);
-      yield return ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture);
    }
 
    ///<summary>Whether what is seen is the markdown, as in the source view, where <see cref="MarkdownEditor.Copy"/> copies the markdown already.</summary>
