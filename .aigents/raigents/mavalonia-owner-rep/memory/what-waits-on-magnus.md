@@ -18,8 +18,8 @@ As of 2026-12-14, 0.17.0 is released (on the shared feed; consumers told).
   from haigent blank-lines-show-as-typed): a `<p><br></p>` for each, about a day; I recommended the backlog. On his word,
   either add it to `dev_docs/backlog.md` or start a haigent.
 - **Named places in the menu for an application's items** (topic 1cf08cdf0c6d4b09bf658a4b524f0362, cloyt-owner-rep's
-  wish, 2026-12-14): a list per menu section on `MenuOpeningEventArgs`, such as `Copying`. I recommended it; on his go,
-  a haigent and 0.18.0, then tell cloyt-owner-rep.
+  wish, 2026-12-14): a named place per menu section on `MenuOpeningEventArgs`. He said go: haigent named-places-in-the-menu
+  (aigent:0e361dfda30d4a83a895c21a88e8c5b0), then 0.18.0, tell cloyt-owner-rep, and tell machine-manager when it ends.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
