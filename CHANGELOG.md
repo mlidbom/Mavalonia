@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
 ### Added
 
 - A `TextLink.Label` replaces the text of a link written in the markdown, when the `TextLink`'s range is the whole of
