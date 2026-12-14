@@ -18,7 +18,7 @@ As of 2026-12-11, nothing of Mavalonia's is running, and `main` (69ab002) is cle
   `PlainText.RangeOf`), merged 2026-12-14 (90fc55e), for Cloyt's aigent chips (Magnus approved them on topic
   f1b978d93ca24ef1b11bd797459bf44a). I asked Magnus to release 0.15.0 on topic 3786a6f222e44a858bedea58894f287e.
   When the shared feed serves it, tell both cloyt-owner-rep and the Codex haigent a-topic-names-an-aigent-by-its-title
-  (aigent:2192f77cdbc742f681a47eb81413f823). Tell machine-manager when haigent a-markdown-link-takes-a-label has ended.
+  (aigent:2192f77cdbc742f681a47eb81413f823).
 - **nuget.org is paused, not left** (Magnus, 2026-12-12, topic b31487ed146f4a018724239fe21d2bc7): his account there
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
   run to the list in `dev_docs/releasing.md`, and on his "unlocked" rerun them (`gh run rerun <run> --failed`).
