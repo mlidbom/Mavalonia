@@ -16,7 +16,9 @@ As of 2026-12-14, 0.15.0 is released (on the shared feed; consumers told), and n
   (`gh run rerun <run> --failed`).
 - **Blank lines of a sent message** (topic 38014aa469e841f8a267505182f71c28, moved to me 2026-12-14): the editor saves
   an empty paragraph as extra blank lines, and the ForReading view collapses them. I recommended the view showing them
-  between blocks by `EmptyParagraphs`' rule, released as 0.16.0; on his yes, start a haigent. cloyt-owner-rep knows.
+  between blocks by `EmptyParagraphs`' rule, released as 0.16.0. He said go to both (2026-12-14): haigent
+  blank-lines-show-as-typed, then release 0.16.0 and tell cloyt-owner-rep and the Cloyt haigent
+  blank-lines-in-a-message-stay-as-typed (aigent:980b54e9e1714ee5bafeb6e1cb894ca0), which has the failing fact for it.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
