@@ -43,6 +43,8 @@ Something is selected in one `MarkdownView` of a window at a time. A selection d
 
 It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes, math and diagrams are shown as they're written. Code and wide tables wrap: there's no horizontal scrolling.
 
+Except for the empty paragraphs that a `MarkdownEditor` writes, as blank lines: the view shows those between blocks too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first, so it differs only where there are three or more in a row. Each is an empty line of `PlainText`.
+
 **How many to show at a time:** 100 messages of 700 characters take 0.4 s to show and 15 MB; LiveMarkdown takes 1.5 s and 44 MB for the same. 15,000 would take half a minute and well over a gigabyte, so keep drawing the latest 100 and more on scrolling up, as Cloyt does. `Mavalonia.Markdown.Controls.Measurements` measures it.
 
 ## Links

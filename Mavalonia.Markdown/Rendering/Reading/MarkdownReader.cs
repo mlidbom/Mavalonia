@@ -16,6 +16,10 @@ class MarkdownReader
    readonly string _markdown;
    readonly MarkdownDialect _dialect;
    readonly List<RenderedBlock> _blocks = [];
+
+   ///<summary>Those of <see cref="_blocks"/> that aren't shown, such as comments, where the text is only read.</summary>
+   readonly HashSet<RenderedBlock> _hidden = [];
+
    bool _isTheSourceOfATableUnknown;
 
    MarkdownReader(string markdown, MarkdownDialect dialect)
@@ -29,7 +33,6 @@ class MarkdownReader
       var markdownToShow = markdown.Replace('\0', CharHelper.ReplacementChar); // Markdig does that too, and then reads the replacement.
       var blocks = dialect == MarkdownDialect.PlainText ? ReadPlainText(markdownToShow) : new MarkdownReader(markdownToShow, dialect).ReadBlocks();
 
-      if(dialect == MarkdownDialect.ForEditing) return new EmptyParagraphs(markdownToShow).AddedTo(blocks);
       return blocks.Count > 0 ? blocks : [Paragraph.EmptyAt(0, BlockContainers.None)];
    }
 
@@ -39,13 +42,32 @@ class MarkdownReader
       return text.Length == 0 ? [] : [new Paragraph(BlockContainers.None, TextOfLines.Read(text, [..lines], TextFormatting.None))];
    }
 
+   ///<summary>The blocks that are shown, with the empty paragraphs that are shown with them: where the text is written, wherever a person can write;<br/>
+   /// where it is only read, those that were written between the blocks.</summary>
    IReadOnlyList<RenderedBlock> ReadBlocks()
+   {
+      var blocks = ReadAllBlocks();
+      return IsForReading ? ShownWithTheEmptyParagraphsBetweenThem(blocks) : new EmptyParagraphs(_markdown).AddedBeforeBetweenAndAfter(blocks);
+   }
+
+   ///<summary>The blocks, those that aren't shown too.</summary>
+   IReadOnlyList<RenderedBlock> ReadAllBlocks()
    {
       if(MarkdigParser.Parse(_markdown, _dialect) is not {} document) return [AllAsSource];
 
       ReadBlocksIn(document, PlaceOfBlocks.OutsideAllContainers);
       return BlocksWhoseSourceIsKnown();
    }
+
+   ///<summary>The blocks that are shown, with the empty paragraphs between them that were shown where the text was written.</summary>
+   ///<remarks>Where the text is written, a block that isn't shown here is shown as its source. So the empty paragraphs are those around it there, and it is left out after.</remarks>
+   IReadOnlyList<RenderedBlock> ShownWithTheEmptyParagraphsBetweenThem(IReadOnlyList<RenderedBlock> blocks)
+   {
+      var fromTheFirstShownToTheLast = blocks.SkipWhile(IsHidden).Reverse().SkipWhile(IsHidden).Reverse().ToList();
+      return [..new EmptyParagraphs(_markdown).AddedBetween(fromTheFirstShownToTheLast).Where(it => !IsHidden(it))];
+   }
+
+   bool IsHidden(RenderedBlock block) => _hidden.Contains(block);
 
    bool IsForReading => _dialect == MarkdownDialect.ForReading;
 
@@ -72,8 +94,8 @@ class MarkdownReader
    {
       switch(block)
       {
-         case HtmlBlock html when IsForReading && html.IsNothingButComments: break;
-         case LinkReferenceDefinitionGroup when IsForReading: break;
+         case HtmlBlock html when IsForReading && html.IsNothingButComments: Hide(html, place.Containers); break;
+         case LinkReferenceDefinitionGroup definitions when IsForReading: foreach(var definition in definitions) Hide(definition, place.Containers); break;
          case AlertBlock alert: ReadAlert(alert, place); break;
          case QuoteBlock quote: ReadQuote(quote, place); break;
          case ListBlock list: ReadList(list, place); break;
@@ -86,6 +108,14 @@ class MarkdownReader
          case LeafBlock leaf: _blocks.Add(AsSource(RangeOf(leaf), place.Containers)); break;
          case ContainerBlock container: ReadBlocksIn(container, place); break;
       }
+   }
+
+   ///<summary>Reads <paramref name="block"/> as a block that isn't shown, as the source that it is shown as where the text is written.</summary>
+   void Hide(Block block, BlockContainers containers)
+   {
+      var source = AsSource(RangeOf(block), containers);
+      _blocks.Add(source);
+      _hidden.Add(source);
    }
 
    static SourceRange RangeOf(MarkdownObject it) => new(it.Span.Start, it.Span.End + 1);

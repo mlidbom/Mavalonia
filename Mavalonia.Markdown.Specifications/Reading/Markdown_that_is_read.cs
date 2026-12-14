@@ -89,6 +89,9 @@ public abstract class Markdown_that_is_read
       [XF] public void a_part_of_indented_code_copies_it_without_the_indentation() => Copied("    a⟦b\n    c⟧d").Must().Be("b\nc");
       [XF] public void an_underlined_heading_copies_its_line() => Copied("⟦a\n===\nb⟧").Must().Be("a\n===\nb");
       [XF] public void a_table_copies_it() => Copied("⟦| a | b |\n|---|---|\n| 1 | 2⟧ |").Must().Be("| a | b |\n|---|---|\n| 1 | 2 |");
+      [XF] public void across_an_empty_paragraph_copies_its_blank_lines() => Copied("⟦a\n\n\n\nb⟧").Must().Be("a\n\n\n\nb");
+      [XF] public void from_the_middle_of_a_paragraph_across_an_empty_paragraph_copies_its_blank_lines() => Copied("a⟦b\n\n\n\nc⟧").Must().Be("b\n\n\n\nc");
+      [XF] public void across_an_empty_paragraph_in_a_quote_copies_its_blank_lines() => Copied("> ⟦a\n>\n>\n>\n> b⟧").Must().Be("a\n\n\n\nb");
       [XF] public void all_copies_all() => AllCopied("# a\n\n- b\n  - c\n\n```cs\nd\n```").Must().Be("# a\n\n- b\n  - c\n\n```cs\nd\n```");
 
       static string AllCopied(string markdown)
@@ -116,6 +119,8 @@ public abstract class Markdown_that_is_read
       [XF] public void a_link_to_a_path_that_starts_with_a_drive_letter_copies_the_path_as_written() => Copied(@"⟦[a](C:\b\.c)⟧").Must().Be("<p><a href=\"C:%5Cb%5C.c\">a</a></p>");
       [XF] public void an_image_at_a_path_that_starts_with_a_drive_letter_copies_a_link_to_the_path_as_written() => Copied(@"⟦![a](C:\b\_c.png)⟧").Must().Be("<p><a href=\"C:%5Cb%5C_c.png\">a</a></p>");
       [XF] public void code_in_a_cell_copies_an_escaped_pipe_in_it_without_its_backslash() => Copied("⟦| A |\n|---|\n| `a \\| b` |⟧").Must().Contain("<code>a | b</code>");
+      ///<summary>As from the editor. The markdown that is copied with it has the blank lines.</summary>
+      [XF] public void an_empty_paragraph_copies_no_space_for_it() => Copied("⟦a\n\n\n\nb⟧").Must().Be("<p>a</p>\n<p>b</p>");
       [XF] public void nothing_but_code_copies_none() => Copied("```\n⟦a⟧\n```").Must().Be("");
       [XF] public void nothing_copies_none() => Copied("a‸").Must().Be("");
       [XF] public void hundreds_of_opening_brackets_that_none_closes_copies_them() => Copied($"⟦{new string('[', 500)}⟧").Must().Be($"<p>{new string('[', 500)}</p>");

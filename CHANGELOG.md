@@ -7,6 +7,21 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-14
+
+### Changed
+
+- `MarkdownView`, and `RenderedMarkdown.Of` with `MarkdownDialect.ForReading`, show the empty paragraphs that a
+  `MarkdownEditor` writes between blocks, so that a text looks as it did while it was written, such as a message once
+  it is sent. Of the blank lines between two blocks, every other one after the first is an empty paragraph, inside the
+  quotes and list items whose marks are on its line. Blank lines before the first block and after the last still show
+  nothing.
+
+  **It affects texts with three or more blank lines in a row between two blocks,** which were one paragraph break, as
+  on GitHub, **and their `PlainText`:** it has an empty line for each empty paragraph, so the ranges of `PlainText` after
+  one, as given to `Highlights`, `Links` and `BoundsOf`, are further on than before. Ranges taken from the `PlainText`
+  that the view has fit what it draws.
+
 ## [0.15.0] - 2026-12-14
 
 ### Added

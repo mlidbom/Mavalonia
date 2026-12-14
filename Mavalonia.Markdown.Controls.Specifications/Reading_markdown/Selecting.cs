@@ -12,6 +12,7 @@ public class Selecting
    const RawInputModifiers Shift = RawInputModifiers.Shift;
 
    [XFOnUIThread] public void with_the_pointer_selects_what_it_is_dragged_over() => new ViewInAWindow("# one\n\na **two** b").Select("ne", to: "tw").View.SelectedMarkdown.Must().Be("ne\n\na **tw**");
+   [XFOnUIThread] public void with_the_pointer_across_an_empty_paragraph_selects_its_blank_lines() => new ViewInAWindow("a\n\nb\n\n\n\nc").Select("b", to: "c").View.SelectedMarkdown.Must().Be("b\n\n\n\nc");
 
    [XFOnUIThread] public void with_the_pointer_to_the_right_of_a_line_that_is_wrapped_selects_to_the_end_of_that_line()
    {

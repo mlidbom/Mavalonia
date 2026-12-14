@@ -4,7 +4,8 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Rendering.Reading;
 
-///<summary>The paragraphs that a person is about to write: the blank lines of a markdown text that aren't needed to separate its blocks.</summary>
+///<summary>The empty paragraphs of a markdown text: the blank lines that aren't needed to separate its blocks.<br/>
+/// Where a person writes, they are where to write next. Where the text is read, they are the space that was written between its blocks.</summary>
 ///<remarks>
 /// Two paragraphs need one blank line between them. With a blank line more on each side of it, a blank line can be written on<br/>
 /// without becoming part of the paragraph above or below: so every other of the blank lines is an empty paragraph.
@@ -15,20 +16,15 @@ class EmptyParagraphs
 
    internal EmptyParagraphs(string markdown) => _markdown = markdown;
 
-   internal IReadOnlyList<RenderedBlock> AddedTo(IReadOnlyList<RenderedBlock> blocks)
-   {
-      if(blocks.Count == 0) return [..EveryOther(_markdown.StartsOfLinesFrom(0), first: 0).Select(it => EmptyAt(it, BlockContainers.None))];
+   ///<summary>The blocks with the empty paragraphs before, between and after them: wherever a person can write.</summary>
+   internal IReadOnlyList<RenderedBlock> AddedBeforeBetweenAndAfter(IReadOnlyList<RenderedBlock> blocks) =>
+      blocks.Count == 0
+         ? [..EveryOther(_markdown.StartsOfLinesFrom(0), first: 0).Select(it => EmptyAt(it, BlockContainers.None))]
+         : [..Before(blocks[0]), ..AddedBetween(blocks).SkipLast(1), ..LastBlockAndWhatIsAfterIt(blocks[^1])];
 
-      List<RenderedBlock> all = [..Before(blocks[0])];
-      foreach(var (block, next) in blocks.Zip(blocks.Skip(1)))
-      {
-         all.Add(block);
-         all.AddRange(Between(block, next));
-      }
-
-      all.AddRange(LastBlockAndWhatIsAfterIt(blocks[^1]));
-      return all;
-   }
+   ///<summary>The blocks with the empty paragraphs between them, as they were shown where the text was written.</summary>
+   internal IReadOnlyList<RenderedBlock> AddedBetween(IReadOnlyList<RenderedBlock> blocks) =>
+      [..blocks.Take(1), ..blocks.Zip(blocks.Skip(1)).SelectMany(it => Between(it.First, it.Second).Append(it.Second))];
 
    IEnumerable<RenderedBlock> Before(RenderedBlock first)
    {
