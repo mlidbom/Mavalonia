@@ -19,7 +19,8 @@ As of 2026-12-14, 0.16.0 is released (on the shared feed; consumers told).
   either add it to `dev_docs/backlog.md` or start a haigent.
 - **Copying puts what is seen in plain text** (topic a26e33ed3a6b48168a4cb0d97b11981a, 2026-12-14): plain text = the
   shown text, markdown in the `Mavalonia.Markdown` format, HTML unchanged, a "Copy as markdown" menu item; source view
-  unchanged. I asked for his go; on it, a haigent and 0.17.0.
+  unchanged. He said yes (2026-12-14): haigent copying-puts-what-is-seen-in-plain-text (aigent:2410f315680e4b0d8ed80e8542cbddbd),
+  then release 0.17.0, tell cloyt-owner-rep, and tell machine-manager when the haigent ends.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
