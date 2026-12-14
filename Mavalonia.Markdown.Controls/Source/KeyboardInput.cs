@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Controls.Formatting;
 
 namespace Mavalonia.Markdown.Controls.Source;
 
-///<summary>What a person does with the keyboard in the source view of a <see cref="MarkdownEditor"/>, other than what any <see cref="TextEditor"/> does: formatting, and pasting as the editor does it.</summary>
+///<summary>What a person does with the keyboard in the source view of a <see cref="MarkdownEditor"/>, other than what any <see cref="TextEditor"/> does: formatting, copying as markdown, and pasting as the editor does it.</summary>
 class KeyboardInput
 {
    readonly MarkdownEditor _editor;
@@ -46,6 +46,7 @@ class KeyboardInput
 
    Action? ClipboardActionOf(KeyEventArgs e)
    {
+      if(_editor.CopyAsMarkdownGesture?.Matches(e) == true) return () => _clipboardInput.CopyAsMarkdown().SurfaceExceptions();
       if(_editor.PasteAsQuoteGesture?.Matches(e) == true) return () => _clipboardInput.PasteAsQuote().SurfaceExceptions();
       if(_editor.PasteTextGesture?.Matches(e) == true) return () => _clipboardInput.PasteText().SurfaceExceptions();
       if(_view.Hotkeys.Paste.Any(it => it.Matches(e))) return () => _clipboardInput.Paste().SurfaceExceptions();

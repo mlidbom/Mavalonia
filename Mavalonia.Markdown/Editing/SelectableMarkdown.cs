@@ -28,13 +28,23 @@ public abstract class SelectableMarkdown
    public RenderedPosition CaretPosition => Caret.Position;
 
    internal virtual RenderedMarkdown MarkdownToCopy => Rendered;
-   internal RenderedRange Selected => new(MarkdownToCopy, MarkdownToCopy.PositionAt(Selection.Start), MarkdownToCopy.PositionAt(Selection.End));
+   internal RenderedRange Selected => SelectedIn(MarkdownToCopy);
 
    ///<summary>The markdown of what is selected.</summary>
    public string SelectedMarkdown => Selection.IsEmpty ? "" : new MarkdownOfASelection(Selected).Markdown;
 
    ///<summary>What is selected as HTML, for programs that take rich text. Empty when it's nothing but code, which is text.</summary>
    public string SelectedHtml => Selection.IsEmpty || Selected.IsCode ? "" : HtmlOfMarkdown.Of(SelectedMarkdown, Rendered.Dialect);
+
+   ///<summary>The text that is seen of what is selected, without markup, for programs that take plain text.<br/>
+   /// Within one block, it's the chars that are selected. Across blocks, each is on lines of its own, a list's items with their markers and a table's cells separated by tabs.</summary>
+   ///<remarks><see cref="TextOfASelection"/> says how in full.</remarks>
+   public string SelectedText => Selection.IsEmpty ? "" : new TextOfASelection(SelectedAsShown).Text;
+
+   ///<summary>What is selected of what is shown, which may be other text than that of <see cref="MarkdownToCopy"/>, such as labels in place of links.</summary>
+   RenderedRange SelectedAsShown => SelectedIn(Rendered);
+
+   RenderedRange SelectedIn(RenderedMarkdown rendered) => new(rendered, rendered.PositionAt(Selection.Start), rendered.PositionAt(Selection.End));
 
    ///<summary>Puts the caret at <paramref name="position"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>
    public void MoveTo(RenderedPosition position, bool extendSelection = false)

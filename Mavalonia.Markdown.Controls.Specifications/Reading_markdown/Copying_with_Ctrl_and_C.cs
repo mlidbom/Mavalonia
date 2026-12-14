@@ -12,8 +12,27 @@ public class Copying_with_Ctrl_and_C
 
    static readonly DataFormat<byte[]> HtmlFormat = DataFormat.CreateBytesPlatformFormat("HTML Format");
 
-   [XFOnUIThread] public async Task copies_the_markdown_of_what_is_selected() =>
-      (await CopiedFrom(new ViewInAWindow("- a **two** b").Select("a", to: "two")).TryGetTextAsync()).Must().Be("a **two**");
+   [XFOnUIThread] public async Task copies_the_text_that_is_seen_of_what_is_selected() =>
+      (await CopiedFrom(new ViewInAWindow("- a **two** b").Select("a", to: "two")).TryGetTextAsync()).Must().Be("a two");
+
+   [XFOnUIThread] public async Task copies_code_without_its_backticks() =>
+      (await CopiedFrom(new ViewInAWindow("Look up `SomeSymbol` there").Select("SomeSymbol", to: "SomeSymbol")).TryGetTextAsync()).Must().Be("SomeSymbol");
+
+   [XFOnUIThread] public async Task copies_a_path_without_the_backslashes_of_its_escapes() =>
+      (await CopiedFrom(new ViewInAWindow(@"In C:\Dev\a\_b.cs there").Select("C:", to: "b.cs")).TryGetTextAsync()).Must().Be(@"C:\Dev\a_b.cs");
+
+   [XFOnUIThread] public async Task copies_a_table_as_its_rows_one_to_a_line_and_its_cells_with_tabs_between() =>
+      (await CopiedFrom(new ViewInAWindow("| A | B |\n|---|---|\n| 1 | 2 |").Select("A", to: "2")).TryGetTextAsync()).Must().Be("A\tB\n1\t2");
+
+   [XFOnUIThread] public async Task copies_the_markdown_of_what_is_selected_with_Ctrl_and_Shift_and_C() =>
+      (await new ViewInAWindow("- a **two** b").Select("a", to: "two").Press(PhysicalKey.C, Ctrl | RawInputModifiers.Shift).Window.Clipboard.TryGetTextAsync()).Must().Be("a **two**");
+
+   [XFOnUIThread] public async Task copies_the_markdown_of_what_is_selected_with_the_keys_that_the_application_chooses()
+   {
+      var view = new ViewInAWindow("- a **two** b").Select("a", to: "two");
+      view.View.CopyAsMarkdownGesture = new KeyGesture(Key.F2);
+      (await view.Press(PhysicalKey.F2).Window.Clipboard.TryGetTextAsync()).Must().Be("a **two**");
+   }
 
    [XFOnUIThread] public async Task copies_rich_text_too() =>
       CopiedHtml.ParseHtmlFormatOfWindows((await CopiedFrom(new ViewInAWindow("a **two** b").Select("a", to: "two")).TryGetValueAsync(HtmlFormat))!).Markdown.Must().Be("a **two**");

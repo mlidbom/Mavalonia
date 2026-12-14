@@ -102,6 +102,48 @@ public abstract class Markdown_that_is_read
       }
    }
 
+   public class Copying_as_text : Markdown_that_is_read
+   {
+      static string Copied(string markdown) => Read(markdown).SelectedText;
+
+      [XF] public void copies_code_without_its_backticks() => Copied("Look up ⟦`SomeSymbol`⟧ there").Must().Be("SomeSymbol");
+      [XF] public void copies_a_link_as_its_text() => Copied("See ⟦[the docs](https://e.f)⟧ there").Must().Be("the docs");
+      [XF] public void copies_a_path_without_the_backslashes_of_its_escapes() => Copied(@"In ⟦C:\Dev\a\_b\*.cs⟧ there").Must().Be(@"C:\Dev\a_b*.cs");
+      [XF] public void copies_exactly_the_chars_that_are_selected() => Copied("a **b⟦c** [d](e) `f⟧g` h").Must().Be("c d f");
+      [XF] public void copies_an_image_as_its_description() => Copied("⟦a ![b c](d.png) e⟧").Must().Be("a b c e");
+      [XF] public void copies_a_bare_URL_as_it_is_written() => Copied("a ⟦https://example.org⟧ b").Must().Be("https://example.org");
+      [XF] public void copies_an_entity_as_the_char_it_is() => Copied("⟦a &amp; b⟧").Must().Be("a & b");
+      [XF] public void copies_a_part_of_an_item_of_a_list_without_its_marker() => Copied("1. ⟦a⟧").Must().Be("a");
+      [XF] public void copies_a_part_of_a_cell_of_a_table() => Copied("| A⟦B⟧ |\n|---|").Must().Be("B");
+      [XF] public void copies_a_part_of_code() => Copied("```\na ⟦*b*⟧\n```").Must().Be("*b*");
+      [XF] public void nothing_copies_nothing() => Copied("a‸b").Must().Be("");
+
+      [XF] public void copies_the_lines_of_a_paragraph_on_lines_of_their_own() => Copied("⟦a\nb⟧").Must().Be("a\nb");
+      [XF] public void copies_a_blank_line_between_blocks() => Copied("⟦# a\n\nb\n\nc⟧").Must().Be("a\n\nb\n\nc");
+      [XF] public void copies_one_more_blank_line_for_each_empty_paragraph() => Copied("⟦a\n\n\n\nb\n\n\n\n\n\nc⟧").Must().Be("a\n\n\nb\n\n\n\nc");
+      [XF] public void copies_a_code_block_as_its_code() => Copied("⟦a\n\n```cs\nb\n  c\n```⟧").Must().Be("a\n\nb\n  c");
+      [XF] public void copies_what_is_selected_of_a_code_block() => Copied("⟦a\n\n```cs\nb⟧c\n```").Must().Be("a\n\nb");
+      [XF] public void copies_a_quote_without_its_marks() => Copied("⟦a\n\n> b\n>\n> c⟧").Must().Be("a\n\nb\n\nc");
+      [XF] public void copies_the_title_of_an_alert_as_a_line() => Copied("⟦> [!NOTE]\n> a⟧").Must().Be("Note\n\na");
+      [XF] public void copies_nothing_of_a_block_that_it_ends_at_the_start_of() => Copied("⟦a\n\n- ⟧b").Must().Be("a\n\n");
+      [XF] public void copies_nothing_of_a_block_that_it_starts_at_the_end_of() => Copied("a⟦\n\nb⟧").Must().Be("\n\nb");
+
+      [XF] public void a_list_copies_its_items_one_to_a_line_after_a_bullet() => Copied("⟦- a\n- b⟧").Must().Be("• a\n• b");
+      [XF] public void a_list_copies_its_items_one_to_a_line_after_their_numbers() => Copied("⟦3. a\n4. b⟧").Must().Be("3. a\n4. b");
+      [XF] public void a_list_in_an_item_copies_it_indented_after_the_bullets_of_its_depth() => Copied("⟦- a\n  - b\n    - c\n- d⟧").Must().Be("• a\n  ◦ b\n    ▪ c\n• d");
+      [XF] public void an_item_of_a_list_copies_its_other_lines_indented() => Copied("⟦1. a\n   b\n\n   c\n2. d⟧").Must().Be("1. a\n   b\n\n   c\n2. d");
+      [XF] public void a_list_copies_a_blank_line_between_it_and_the_paragraphs_around_it() => Copied("⟦a\n\n- b\n\nc⟧").Must().Be("a\n\n• b\n\nc");
+      [XF] public void tasks_copies_their_boxes_after_a_bullet() => Copied("⟦- [ ] a\n- [x] b⟧").Must().Be("• ☐ a\n• ☑ b");
+      [XF] public void from_the_middle_of_an_item_of_a_list_copies_no_marker_before_it() => Copied("1. a⟦b\n2. c⟧").Must().Be("b\n2. c");
+      [XF] public void blocks_inside_one_item_of_a_list_copies_no_marker_of_it() => Copied("1. ⟦a\n\n   b⟧").Must().Be("a\n\nb");
+      [XF] public void items_of_a_list_inside_an_item_copies_no_indentation_for_that_item() => Copied("- a\n  - ⟦b\n  - c⟧").Must().Be("◦ b\n◦ c");
+
+      [XF] public void a_table_copies_its_rows_one_to_a_line_and_its_cells_with_tabs_between() => Copied("⟦| A | B |\n|---|---|\n| 1 | 2 |⟧").Must().Be("A\tB\n1\t2");
+      [XF] public void a_table_copies_a_line_break_in_a_cell_as_a_space() => Copied("⟦| A<br>B | C |\n|---|---|⟧").Must().Be("A B\tC");
+      [XF] public void a_table_copies_a_blank_line_between_it_and_the_paragraphs_around_it() => Copied("⟦a\n\n| A |\n|---|\n| 1 |\n\nb⟧").Must().Be("a\n\nA\n1\n\nb");
+      [XF] public void a_table_in_an_item_of_a_list_copies_its_rows_indented() => Copied("⟦- a\n\n  | A | B |\n  |---|---|\n  | 1 | 2 |\n- b⟧").Must().Be("• a\n\n  A\tB\n  1\t2\n• b");
+   }
+
    public class Copying_as_HTML : Markdown_that_is_read
    {
       static string Copied(string markdown) => Read(markdown).SelectedHtml.Trim();

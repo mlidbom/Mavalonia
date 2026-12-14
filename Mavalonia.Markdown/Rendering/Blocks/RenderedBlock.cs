@@ -25,6 +25,10 @@ public abstract class RenderedBlock
    [PublicAPI]
    public bool IsInside(BlockContainer container) => Containers.OutermostFirst.Contains(container);
 
+   ///<summary>Whether the block starts an item of a list right after <paramref name="previous"/>, which is in an item of a list too:<br/>
+   /// the next item of the same list, or the first item of a list inside the item that <paramref name="previous"/> is in. The items of a list are shown close together.</summary>
+   internal bool IsTheNextItemOfAListAfter(RenderedBlock previous) => previous.Containers.OutermostFirst.OfType<ListItem>().Any() && Containers.Innermost is ListItem item && !previous.IsInside(item);
+
    ///<summary>Whether a paragraph typed on the line right after the block would be a block of its own.</summary>
    internal virtual bool EndsWithItsLastLine => true;
 

@@ -8,23 +8,21 @@ namespace Mavalonia.Markdown.Controls;
 
 partial class MarkdownEditor
 {
-   ///<summary>The modifier key of commands on the platform. <see cref="Avalonia.Input.Platform.PlatformHotkeyConfiguration.CommandModifiers"/> says it too, but only of a control in a window, and a default value is the same for every control.</summary>
-   static readonly KeyModifiers ControlOrCommand = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-
    [PublicAPI]
    public static readonly StyledProperty<TextDocument> DocumentProperty = AvaloniaProperty.Register<MarkdownEditor, TextDocument>(nameof(Document));
    public static readonly StyledProperty<bool> ShowsSourceProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(ShowsSource));
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
    public static readonly StyledProperty<KeyGesture?> BreakLineGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(BreakLineGesture), new KeyGesture(Key.Enter, KeyModifiers.Shift));
-   public static readonly StyledProperty<KeyGesture?> ToggleBoldGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBoldGesture), new KeyGesture(Key.B, ControlOrCommand));
-   public static readonly StyledProperty<KeyGesture?> ToggleItalicGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleItalicGesture), new KeyGesture(Key.I, ControlOrCommand));
-   public static readonly StyledProperty<KeyGesture?> ToggleCodeGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleCodeGesture), new KeyGesture(Key.E, ControlOrCommand));
-   public static readonly StyledProperty<KeyGesture?> ToggleStrikethroughGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleStrikethroughGesture), new KeyGesture(Key.X, ControlOrCommand | KeyModifiers.Shift));
-   public static readonly StyledProperty<KeyGesture?> ToggleBulletedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBulletedListGesture), new KeyGesture(Key.D8, ControlOrCommand | KeyModifiers.Shift));
-   public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleNumberedListGesture), new KeyGesture(Key.D7, ControlOrCommand | KeyModifiers.Shift));
-   public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteTextGesture), new KeyGesture(Key.V, ControlOrCommand | KeyModifiers.Shift));
-   public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteAsQuoteGesture), new KeyGesture(Key.Q, ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> ToggleBoldGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBoldGesture), new KeyGesture(Key.B, PlatformKeys.ControlOrCommand));
+   public static readonly StyledProperty<KeyGesture?> ToggleItalicGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleItalicGesture), new KeyGesture(Key.I, PlatformKeys.ControlOrCommand));
+   public static readonly StyledProperty<KeyGesture?> ToggleCodeGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleCodeGesture), new KeyGesture(Key.E, PlatformKeys.ControlOrCommand));
+   public static readonly StyledProperty<KeyGesture?> ToggleStrikethroughGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleStrikethroughGesture), new KeyGesture(Key.X, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> ToggleBulletedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBulletedListGesture), new KeyGesture(Key.D8, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleNumberedListGesture), new KeyGesture(Key.D7, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownView.CopyAsMarkdownGestureProperty.AddOwner<MarkdownEditor>();
+   public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteTextGesture), new KeyGesture(Key.V, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteAsQuoteGesture), new KeyGesture(Key.Q, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
 
    [PublicAPI]
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = MarkdownView.LinkClickedEvent;
@@ -85,6 +83,9 @@ partial class MarkdownEditor
    ///<summary>The keys that make the paragraphs and headings that are selected, or that the caret is in, items of a numbered list, or no longer so, in either view. Null for none.</summary>
    ///<remarks>The key is the one that types 7 without Shift, whatever Shift+7 types.</remarks>
    public KeyGesture? ToggleNumberedListGesture { get => GetValue(ToggleNumberedListGestureProperty); set => SetValue(ToggleNumberedListGestureProperty, value); }
+
+   ///<summary>The keys that copy what is selected with its markdown as the text, in either view: see <see cref="CopyAsMarkdown"/>. Null for none.</summary>
+   public KeyGesture? CopyAsMarkdownGesture { get => GetValue(CopyAsMarkdownGestureProperty); set => SetValue(CopyAsMarkdownGestureProperty, value); }
 
    ///<summary>The keys that paste only the text of what is on the clipboard, when that is rich text. Null for none.</summary>
    public KeyGesture? PasteTextGesture { get => GetValue(PasteTextGestureProperty); set => SetValue(PasteTextGestureProperty, value); }

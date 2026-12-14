@@ -5,6 +5,9 @@ public class BlockContainers
 {
    internal static readonly BlockContainers None = new([]);
 
+   ///<summary>The bullets of the items of bulleted lists, by how many lists the item is inside, over again from the fourth.</summary>
+   static readonly string[] Bullets = ["•", "◦", "▪"];
+
    BlockContainers(IReadOnlyList<BlockContainer> outermostFirst) => OutermostFirst = outermostFirst;
 
    public IReadOnlyList<BlockContainer> OutermostFirst { get; }
@@ -20,6 +23,9 @@ public class BlockContainers
 
    ///<summary>The containers that <paramref name="container"/> is inside. All of them, when it isn't one of them.</summary>
    internal BlockContainers Around(BlockContainer container) => Outermost(OutermostFirst.TakeWhile(it => it != container).Count());
+
+   ///<summary>What is shown before the first line of <paramref name="item"/>, one of these containers: its number, such as <c>1.</c>, or a bullet, which tells how many lists it is inside.</summary>
+   internal string MarkerOf(ListItem item) => item.ShownNumber ?? Bullets[Around(item).OutermostFirst.OfType<ListItem>().Count() % Bullets.Length];
 
    ///<summary>The containers that <paramref name="others"/> has too.</summary>
    internal BlockContainers SharedWith(BlockContainers others) => Outermost(OutermostFirst.Zip(others.OutermostFirst).TakeWhile(it => it.First == it.Second).Count());

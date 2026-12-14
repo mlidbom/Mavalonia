@@ -64,7 +64,7 @@ public class Editing_at_random
          case 15 when editor.CanIndent: editor.Indent(); break;
          case 15 when editor.CanOutdent: editor.Outdent(); break;
          case 16 when random.Next(2) == 0: editor.Undo(); break;
-         case 16: _ = editor.SelectedMarkdown; break;
+         case 16: _ = editor.SelectedMarkdown + editor.SelectedText; break;
       }
 
       T AnyOf<T>(T[] all) => all[random.Next(all.Length)];

@@ -15,6 +15,7 @@ partial class RenderedEditorView
    public static readonly StyledProperty<KeyGesture?> ToggleStrikethroughGestureProperty = MarkdownEditor.ToggleStrikethroughGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> ToggleBulletedListGestureProperty = MarkdownEditor.ToggleBulletedListGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = MarkdownEditor.ToggleNumberedListGestureProperty.AddOwner<RenderedEditorView>();
+   public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownEditor.CopyAsMarkdownGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = MarkdownEditor.PasteTextGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = MarkdownEditor.PasteAsQuoteGestureProperty.AddOwner<RenderedEditorView>();
 
@@ -52,6 +53,10 @@ partial class RenderedEditorView
    ///<inheritdoc cref="MarkdownEditor.ToggleNumberedListGesture"/>
    [PublicAPI]
    public KeyGesture? ToggleNumberedListGesture { get => GetValue(ToggleNumberedListGestureProperty); set => SetValue(ToggleNumberedListGestureProperty, value); }
+
+   ///<inheritdoc cref="MarkdownEditor.CopyAsMarkdownGesture"/>
+   [PublicAPI]
+   public KeyGesture? CopyAsMarkdownGesture { get => GetValue(CopyAsMarkdownGestureProperty); set => SetValue(CopyAsMarkdownGestureProperty, value); }
 
    ///<inheritdoc cref="MarkdownEditor.PasteTextGesture"/>
    [PublicAPI]

@@ -7,6 +7,30 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-14
+
+### Changed
+
+- **Copying puts the text that is seen on the clipboard as text, not the markdown:** in `MarkdownView` and in the rendered
+  view of `MarkdownEditor`, by Ctrl+C, the menu's Copy, `Copy()` and Cut. Pasted where markdown means nothing, such as a
+  name of code into an IDE, it has no backticks, no escapes, and links as their text. Across blocks, each block is on
+  lines of its own, the items of a list after their markers, such as `1.` or `•`, and the cells of a table separated by
+  tabs: [Copying](dev_docs/markdown-view.md) says how in full. A `TextLink.Label` is copied as text as it's shown.
+
+  The markdown goes beside it, in a clipboard format of its own, `Mavalonia.CopiedMarkdown`, so pasting in a
+  `MarkdownEditor` pastes the markdown, as before, also what a Mavalonia before 0.17.0 copied. The rich text is as
+  before, and so is the source view of the editor, which copies the markdown that is seen there.
+
+  **It affects what other programs get of a copy,** and Paste as text of what a Mavalonia copied, which now pastes the
+  text that is seen.
+
+### Added
+
+- **Copy as markdown,** for programs that take markdown as text, such as a terminal: `MarkdownView.CopyAsMarkdown()` and
+  `MarkdownEditor.CopyAsMarkdown()`, an item in the menus of both, after Copy (in the editor's, in its rendered view),
+  and the keys `CopyAsMarkdownGesture` of both, Ctrl+Shift+C unless the application chooses others.
+- `SelectableMarkdown.SelectedText`: the text that is seen of what is selected, as it's copied.
+
 ## [0.16.0] - 2026-12-14
 
 ### Changed

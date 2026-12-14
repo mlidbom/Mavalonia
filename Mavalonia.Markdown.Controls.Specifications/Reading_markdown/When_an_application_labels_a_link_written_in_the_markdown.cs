@@ -46,8 +46,11 @@ public class When_an_application_labels_a_link_written_in_the_markdown
       [XFOnUIThread] public void selecting_from_before_the_label_to_anywhere_within_it_selects_all_of_the_link_or_none_of_it() =>
          SelectedFromTheStartTo([_view.StartOf("@old-name"), _view.CenterOf("@old-name"), _view.EndOf("@old-name")]).Must().Satisfy(it => it.All(selected => selected == "Ask " || selected == $"Ask {Link}"));
 
-      [XFOnUIThread] public async Task copying_the_label_with_Ctrl_and_C_copies_the_link_as_it_is_written() =>
-         (await CopiedFrom(_view.Select("@old-name", to: "@old-name")).TryGetTextAsync()).Must().Be(Link);
+      [XFOnUIThread] public async Task copying_the_label_with_Ctrl_and_C_copies_it_as_text() =>
+         (await CopiedFrom(_view.Select("@old-name", to: "@old-name")).TryGetTextAsync()).Must().Be(Label);
+
+      [XFOnUIThread] public async Task copying_the_label_with_Ctrl_and_Shift_and_C_copies_the_link_as_it_is_written() =>
+         (await _view.Select("@old-name", to: "@old-name").Press(PhysicalKey.C, RawInputModifiers.Control | RawInputModifiers.Shift).Window.Clipboard.TryGetTextAsync()).Must().Be(Link);
 
       [XFOnUIThread] public async Task copying_the_label_with_Ctrl_and_C_copies_rich_text_of_the_link_as_it_is_written() =>
          CopiedHtml.ParseHtmlFormatOfWindows((await CopiedFrom(_view.Select("@old-name", to: "@old-name")).TryGetValueAsync(HtmlFormat))!).Markdown.Must().Be(Link);

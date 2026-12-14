@@ -22,7 +22,7 @@ public class Copying_at_random
          var read = new MarkdownToRead(markdown, MarkdownDialect.ForReading);
          read.Select(new TextSelection(random.Next(markdown.Length + 1), random.Next(markdown.Length + 1)));
 
-         _ = read.SelectedMarkdown + read.SelectedHtml;
+         _ = read.SelectedMarkdown + read.SelectedHtml + read.SelectedText;
       }
    }
 

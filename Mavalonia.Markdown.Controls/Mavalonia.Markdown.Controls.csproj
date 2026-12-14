@@ -4,7 +4,7 @@
    <PropertyGroup>
       <IsPackable>true</IsPackable>
       <PackageId>Mavalonia</PackageId>
-      <Description>Controls for Avalonia for writing and reading messages in markdown, such as in an AI chat: MarkdownEditor, a WYSIWYG markdown editor that switches quickly between the markdown's source and the markdown rendered, and MarkdownView, which shows markdown to be read and copies what is selected in it as markdown.</Description>
+      <Description>Controls for Avalonia for writing and reading messages in markdown, such as in an AI chat: MarkdownEditor, a WYSIWYG markdown editor that switches quickly between the markdown's source and the markdown rendered, and MarkdownView, which shows markdown to be read and copies what is selected in it as the text that is seen, with its markdown beside it, or as markdown.</Description>
       <Authors>MagnusLidbom</Authors>
       <Copyright>Copyright (c) Lidbom Solutions AB. All rights reserved.</Copyright>
       <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

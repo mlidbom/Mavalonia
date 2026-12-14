@@ -82,6 +82,7 @@ class KeyboardInput
 
    Action? ClipboardActionOf(KeyEventArgs e)
    {
+      if(_view.CopyAsMarkdownGesture?.Matches(e) == true) return () => _view.ClipboardInput.CopyAsMarkdown().SurfaceExceptions();
       if(Is(Hotkeys.Copy, e)) return () => _view.ClipboardInput.Copy().SurfaceExceptions();
       if(Is(Hotkeys.Cut, e)) return () => _view.ClipboardInput.Cut().SurfaceExceptions();
       if(_view.PasteAsQuoteGesture?.Matches(e) == true) return () => _view.ClipboardInput.PasteAsQuote().SurfaceExceptions();

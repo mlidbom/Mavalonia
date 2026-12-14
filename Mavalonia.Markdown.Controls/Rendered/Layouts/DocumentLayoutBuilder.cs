@@ -9,8 +9,6 @@ namespace Mavalonia.Markdown.Controls.Rendered.Layouts;
 ///<summary>Lays out rendered markdown from top to bottom.</summary>
 class DocumentLayoutBuilder
 {
-   static readonly string[] Bullets = ["•", "◦", "▪"];
-
    readonly RenderedMarkdown _rendered;
    readonly MarkdownAppearance _appearance;
    readonly TextLayouts _texts;
@@ -93,10 +91,8 @@ class DocumentLayoutBuilder
    void LeaveSpaceBefore(RenderedBlock block)
    {
       _bottomOfPrevious = _top;
-      if(_previous is not null) _top += IsTheNextItemOfAList(block, _previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
+      if(_previous is not null) _top += block.IsTheNextItemOfAListAfter(_previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
    }
-
-   static bool IsTheNextItemOfAList(RenderedBlock block, RenderedBlock previous) => previous.Containers.OutermostFirst.OfType<ListItem>().Any() && block.Containers.Innermost is ListItem item && !previous.IsInside(item);
 
    double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst);
 
@@ -117,18 +113,17 @@ class DocumentLayoutBuilder
          var isTheFirstBlockInside = _previous?.IsInside(container) != true;
 
          if(container is Quote quote) AddBarOf(quote, LeftInside(around), top: isTheFirstBlockInside ? topOfText : _bottomOfPrevious);
-         else if(container is ListItem item && isTheFirstBlockInside) AddMarkerOf(item, around, baseline);
+         else if(container is ListItem item && isTheFirstBlockInside) AddMarkerOf(item, block.Containers, baseline);
       }
    }
 
    void AddBarOf(Quote quote, double left, double top) =>
       _decorations.Add(new ContainerDecoration.QuoteBar(new Rect(left + _appearance.Scaled(2), top, _appearance.Scaled(3), _top - top), quote is Alert alert ? _appearance.BrushOf(alert) : _appearance.LineBrush));
 
-   void AddMarkerOf(ListItem item, IReadOnlyList<BlockContainer> around, double baseline)
+   ///<summary>Adds the marker of <paramref name="item"/>, one of the <paramref name="containers"/> of the first block inside it.</summary>
+   void AddMarkerOf(ListItem item, BlockContainers containers, double baseline)
    {
-      var marker = _texts.OfListMarker(MarkerOf(item, around));
-      _decorations.Add(new ContainerDecoration.ListMarker(marker, new Point(LeftInside(around) + IndentationIn(item) - SpaceAfterAMarker, baseline - marker.Baseline)));
+      var marker = _texts.OfListMarker(containers.MarkerOf(item));
+      _decorations.Add(new ContainerDecoration.ListMarker(marker, new Point(LeftInside(containers.Around(item).OutermostFirst) + IndentationIn(item) - SpaceAfterAMarker, baseline - marker.Baseline)));
    }
-
-   static string MarkerOf(ListItem item, IEnumerable<BlockContainer> around) => item.ShownNumber ?? Bullets[around.OfType<ListItem>().Count() % Bullets.Length];
 }

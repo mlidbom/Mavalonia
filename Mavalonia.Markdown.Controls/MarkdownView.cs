@@ -15,7 +15,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls;
 
-///<summary>A control that shows markdown to be read. A person can select in it, and copies what is selected as the markdown that it is.</summary>
+///<summary>A control that shows markdown to be read. A person can select in it, and copies what is selected as the text that is seen, beside the markdown that it is.</summary>
 ///<remarks>
 /// Setting <see cref="Markdown"/> again is quick, such as for text that is still being written. What is selected stays selected, when the text before it is the same.
 /// </remarks>
@@ -31,6 +31,7 @@ public class MarkdownView : RenderedMarkdownView
    public static readonly StyledProperty<IReadOnlyList<TextLink>> LinksProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextLink>>(nameof(Links), [], coerce: InsteadOfNull<IReadOnlyList<TextLink>>([]));
    [PublicAPI]
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<MarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
+   public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = AvaloniaProperty.Register<MarkdownView, KeyGesture?>(nameof(CopyAsMarkdownGesture), new KeyGesture(Key.C, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly DirectProperty<MarkdownView, bool> IsAnythingSelectedProperty = AvaloniaProperty.RegisterDirect<MarkdownView, bool>(nameof(IsAnythingSelected), it => it.IsAnythingSelected);
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = RoutedEvent.Register<MarkdownView, LinkClickedEventArgs>(nameof(LinkClicked), RoutingStrategies.Bubble);
    public static readonly RoutedEvent<MenuOpeningEventArgs> MenuOpeningEvent = RoutedEvent.Register<MarkdownView, MenuOpeningEventArgs>(nameof(MenuOpening), RoutingStrategies.Bubble);
@@ -152,9 +153,17 @@ public class MarkdownView : RenderedMarkdownView
    [PublicAPI]
    public void SelectNothing() => _read.SelectNothing();
 
-   ///<summary>Puts what is selected on the clipboard: as markdown, and as rich text for programs that take that. Does nothing when nothing is selected.</summary>
+   ///<summary>Puts what is selected on the clipboard as the text that is seen, without markup, for programs that know nothing of markdown. Does nothing when nothing is selected.</summary>
+   ///<remarks>Beside it go the markdown, in a format of our own, which pasting in a <see cref="MarkdownEditor"/> takes, and rich text, for programs that take that.</remarks>
    [PublicAPI]
-   public Task Copy() => IsAnythingSelected ? new CopiedSelection(_read).PutOn(this.Clipboard) : Task.CompletedTask;
+   public Task Copy() => IsAnythingSelected ? CopiedSelection.AsItIsSeen(_read).PutOn(this.Clipboard) : Task.CompletedTask;
+
+   ///<summary>Does what <see cref="Copy"/> does, but with the markdown as the text, for programs that take markdown as text, such as a terminal.</summary>
+   [PublicAPI]
+   public Task CopyAsMarkdown() => IsAnythingSelected ? CopiedSelection.AsMarkdown(_read).PutOn(this.Clipboard) : Task.CompletedTask;
+
+   ///<summary>The keys that do what <see cref="CopyAsMarkdown"/> does. Null for none.</summary>
+   public KeyGesture? CopyAsMarkdownGesture { get => GetValue(CopyAsMarkdownGestureProperty); set => SetValue(CopyAsMarkdownGestureProperty, value); }
 
    internal override SelectableMarkdown Shown => _read;
 

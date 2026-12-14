@@ -22,6 +22,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
 
       yield return new MenuCommand("Cut", _editor.Cut, keys.Cut.FirstOrDefault()) { IsEnabled = isAnythingSelected };
       yield return new MenuCommand("Copy", _editor.Copy, keys.Copy.FirstOrDefault()) { IsEnabled = isAnythingSelected };
+      if(!WhatIsSeenIsTheMarkdown) yield return new MenuCommand("Copy as markdown", _editor.CopyAsMarkdown, _editor.CopyAsMarkdownGesture) { IsEnabled = isAnythingSelected };
       yield return new MenuCommand("Paste", _editor.Paste, keys.Paste.FirstOrDefault());
       yield return new MenuCommand("Paste as text", _editor.PasteText, _editor.PasteTextGesture);
       yield return new MenuCommand("Paste as quote", _editor.PasteAsQuote, _editor.PasteAsQuoteGesture);
@@ -36,6 +37,9 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       yield return ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture);
       yield return ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture);
    }
+
+   ///<summary>Whether what is seen is the markdown, as in the source view, where <see cref="MarkdownEditor.Copy"/> copies the markdown already.</summary>
+   bool WhatIsSeenIsTheMarkdown => _editor.ShowsSource;
 
    MenuToggle ToggleOf(string header, TextFormats format, KeyGesture? gesture) =>
       new(header, () => _editor.ToggleFormat(format), gesture, _editor.HasFormat(format)) { IsEnabled = _editor.CanToggleAFormat };

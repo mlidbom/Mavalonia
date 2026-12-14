@@ -75,9 +75,17 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 
    IClipboardInput ClipboardInputOfTheViewShown => ShowsSource ? _source.ClipboardInput : RenderedView.ClipboardInput;
 
-   ///<summary>Puts what is selected on the clipboard: as markdown, and, from the rendered view, as rich text for programs that take that. Does nothing when nothing is selected.</summary>
+   ///<summary>Puts what is selected on the clipboard as the text that is seen, for programs that know nothing of markdown. Does nothing when nothing is selected.</summary>
+   ///<remarks>
+   /// From the rendered view, that's the text without markup, beside the markdown in a format of our own, which pasting in a <see cref="MarkdownEditor"/> takes,<br/>
+   /// and rich text, for programs that take that. In the source view, what is seen is the markdown.
+   ///</remarks>
    [PublicAPI]
    public Task Copy() => ClipboardInputOfTheViewShown.Copy();
+
+   ///<summary>Does what <see cref="Copy"/> does, but with the markdown as the text, for programs that take markdown as text, such as a terminal.</summary>
+   [PublicAPI]
+   public Task CopyAsMarkdown() => ClipboardInputOfTheViewShown.CopyAsMarkdown();
 
    ///<summary>Does what <see cref="Copy"/> does, and deletes what is selected.</summary>
    [PublicAPI]

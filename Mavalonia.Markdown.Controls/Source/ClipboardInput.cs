@@ -20,7 +20,10 @@ class ClipboardInput : IClipboardInput
 
    IClipboard Clipboard => _view.Clipboard;
 
+   ///<summary>What is seen in the source view is the markdown, so it's that which is copied as text.</summary>
    public Task Copy() => _view.TextSelection.IsEmpty ? Task.CompletedTask : Clipboard.SetTextAsync(_view.SelectedText);
+
+   public Task CopyAsMarkdown() => Copy();
 
    public async Task Cut()
    {

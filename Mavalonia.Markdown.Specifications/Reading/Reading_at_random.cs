@@ -28,7 +28,7 @@ public class Reading_at_random
             read.Show(markdown[..end], MarkdownDialect.ForReading);
             if(random.Next(3) == 0) read.Select(new TextSelection(random.Next(end + 1), random.Next(end + 1)));
             if(random.Next(3) == 0) read.Move(Movements[random.Next(Movements.Length)], extendSelection: true);
-            _ = read.SelectedMarkdown + read.SelectedHtml;
+            _ = read.SelectedMarkdown + read.SelectedHtml + read.SelectedText;
          }
       }
    }

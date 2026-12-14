@@ -8,41 +8,39 @@ using Mavalonia.Markdown.Specifications;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
-public class Using_the_clipboard
+public abstract class Using_the_clipboard
 {
    const RawInputModifiers Ctrl = RawInputModifiers.Control;
    const RawInputModifiers CtrlShift = RawInputModifiers.Control | RawInputModifiers.Shift;
 
    static readonly DataFormat<byte[]> HtmlFormatOfWindows = DataFormat.CreateBytesPlatformFormat("HTML Format");
 
-   [XFOnUIThread] public async Task copies_what_is_selected_as_markdown_with_Ctrl_and_C()
-   {
-      var editor = new EditorInAWindow("a **⟦b⟧** c").Press(PhysicalKey.C, Ctrl);
-      (await editor.Window.Clipboard.TryGetTextAsync()).Must().Be("**b**");
-   }
+   ///<summary>What a Mavalonia older than 0.17.0 put on the clipboard, empty, beside the markdown that it copied as text.</summary>
+   static readonly DataFormat<string> MarkerOfAnOlderMavalonia = DataFormat.CreateStringApplicationFormat("Mavalonia.Markdown");
 
-   [XFOnUIThread] public async Task cuts_what_is_selected_with_Ctrl_and_X()
+   static EditorInAWindow Editor(string markdown, bool inTheSource = false)
    {
-      var editor = new EditorInAWindow("a ⟦b⟧c").Press(PhysicalKey.X, Ctrl);
-      new { Clipboard = await editor.Window.Clipboard.TryGetTextAsync(), editor.Markdown }.Must().Satisfy(it => it.Clipboard == "b" && it.Markdown == "a ‸c");
-   }
-
-   static async Task<string> Press(PhysicalKey key, RawInputModifiers modifiers, string into, string text, string? html = null, bool inTheSource = false)
-   {
-      var editor = new EditorInAWindow(into) { Editor = { ShowsSource = inTheSource } };
+      var editor = new EditorInAWindow(markdown) { Editor = { ShowsSource = inTheSource } };
       editor.Editor.FocusTheView();
-      await PutOnTheClipboard(editor.Window.Clipboard, text, html);
+      return editor;
+   }
+
+   static async Task<string> Press(PhysicalKey key, RawInputModifiers modifiers, string into, string text, string? html = null, bool inTheSource = false, bool asAnOlderMavaloniaCopiedIt = false)
+   {
+      var editor = Editor(into, inTheSource);
+      await PutOnTheClipboard(editor.Window.Clipboard, text, html, asAnOlderMavaloniaCopiedIt);
 
       editor.Press(key, modifiers);
       await Task.Yield();
       return editor.Markdown;
    }
 
-   static async Task PutOnTheClipboard(IClipboard clipboard, string text, string? html)
+   static async Task PutOnTheClipboard(IClipboard clipboard, string text, string? html, bool asAnOlderMavaloniaCopiedIt = false)
    {
       var item = new DataTransferItem();
       item.SetText(text);
       if(html is not null) item.Set(HtmlFormatOfWindows, Encoding.UTF8.GetBytes($"Version:0.9\r\nStartHTML:0000000030\r\n<html><body>{html}</body></html>"));
+      if(asAnOlderMavaloniaCopiedIt) item.Set(MarkerOfAnOlderMavalonia, "");
 
 #pragma warning disable CA2000 //review: The clipboard owns what is put on it, and disposes it once it is no longer used: IClipboard.SetDataAsync says that its caller must not dispose it.
       var content = new DataTransfer();
@@ -51,11 +49,61 @@ public class Using_the_clipboard
       await clipboard.SetDataAsync(content);
    }
 
+   public class Copying : Using_the_clipboard
+   {
+      static async Task<string?> TextCopiedFrom(EditorInAWindow editor, PhysicalKey key, RawInputModifiers modifiers)
+      {
+         editor.Press(key, modifiers);
+         await Task.Yield();
+         return await editor.Window.Clipboard.TryGetTextAsync();
+      }
+
+      [XFOnUIThread] public async Task with_Ctrl_and_C_copies_the_text_that_is_seen() => (await TextCopiedFrom(Editor("a **⟦b `c`⟧** d"), PhysicalKey.C, Ctrl)).Must().Be("b c");
+      [XFOnUIThread] public async Task with_Ctrl_and_C_copies_blocks_on_lines_of_their_own() => (await TextCopiedFrom(Editor("⟦# a\n\nb\n\n1. c\n2. d⟧"), PhysicalKey.C, Ctrl)).Must().Be("a\n\nb\n\n1. c\n2. d");
+      [XFOnUIThread] public async Task with_Ctrl_and_Shift_and_C_copies_the_markdown() => (await TextCopiedFrom(Editor("a **⟦b `c`⟧** d"), PhysicalKey.C, CtrlShift)).Must().Be("**b `c`**");
+
+      [XFOnUIThread] public async Task as_markdown_with_the_keys_that_the_application_chooses()
+      {
+         var editor = Editor("a **⟦b⟧** c");
+         editor.Editor.CopyAsMarkdownGesture = new KeyGesture(Key.F2);
+         (await TextCopiedFrom(editor, PhysicalKey.F2, RawInputModifiers.None)).Must().Be("**b**");
+      }
+
+      [XFOnUIThread] public async Task with_Ctrl_and_C_in_the_source_view_copies_the_markdown_that_is_seen_there() => (await TextCopiedFrom(Editor("a ⟦**b**⟧ c", inTheSource: true), PhysicalKey.C, Ctrl)).Must().Be("**b**");
+      [XFOnUIThread] public async Task with_Ctrl_and_Shift_and_C_in_the_source_view_copies_the_markdown() => (await TextCopiedFrom(Editor("a ⟦**b**⟧ c", inTheSource: true), PhysicalKey.C, CtrlShift)).Must().Be("**b**");
+
+      [XFOnUIThread] public async Task cuts_the_text_that_is_seen_with_Ctrl_and_X()
+      {
+         var editor = Editor("a **⟦b⟧** c");
+         new { Clipboard = await TextCopiedFrom(editor, PhysicalKey.X, Ctrl), editor.Markdown }.Must().Satisfy(it => it.Clipboard == "b" && it.Markdown == "a ‸ c");
+      }
+
+      ///<summary>Copies from one editor with <paramref name="modifiers"/> and C, and pastes into another, with Ctrl and V, or with Ctrl and Shift and V <paramref name="asText"/>.</summary>
+      static async Task<string> PastedInAnotherEditor(string from, RawInputModifiers modifiers = Ctrl, bool asText = false)
+      {
+         var source = Editor(from);
+         source.Press(PhysicalKey.C, modifiers);
+         var copied = await source.Window.Clipboard.TryGetDataAsync();
+
+         var editor = Editor("‸");
+         await editor.Window.Clipboard.SetDataAsync(copied);
+         editor.Press(PhysicalKey.V, asText ? CtrlShift : Ctrl);
+         await Task.Yield();
+         return editor.Markdown;
+      }
+
+      [XFOnUIThread] public async Task and_pasting_in_another_editor_pastes_the_markdown() => (await PastedInAnotherEditor("⟦a **b `c`**\n\n- d⟧")).Must().Be("a **b `c`**\n\n- d‸");
+      [XFOnUIThread] public async Task as_markdown_and_pasting_in_another_editor_pastes_the_markdown() => (await PastedInAnotherEditor("⟦a **b `c`**⟧", modifiers: CtrlShift)).Must().Be("a **b `c`**‸");
+      [XFOnUIThread] public async Task and_pasting_as_text_in_another_editor_pastes_the_text_that_is_seen() => (await PastedInAnotherEditor("⟦a **b** c⟧", asText: true)).Must().Be("a b c‸");
+   }
+
    public class Pasting_with_Ctrl_and_V : Using_the_clipboard
    {
       static Task<string> Paste(string into, string text, string? html = null) => Press(PhysicalKey.V, Ctrl, into, text, html);
 
       [XFOnUIThread] public async Task pastes_text_as_the_markdown_it_is() => (await Paste("> a ‸", "**b**\nc")).Must().Be("> a **b**\n> c‸");
+
+      [XFOnUIThread] public async Task pastes_what_an_older_Mavalonia_copied_as_the_markdown_that_its_text_is() => (await Press(PhysicalKey.V, Ctrl, "a ‸", "**b**", "<i>c</i>", asAnOlderMavaloniaCopiedIt: true)).Must().Be("a **b**‸");
       [XFOnUIThread] public async Task pastes_rich_text_as_markdown() => (await Paste("> a ‸", "b c", "<b>b</b> c")).Must().Be("> a **b** c‸");
       [XFOnUIThread] public async Task pastes_a_table_into_a_quote() => (await Paste("> ‸", "A B", "<table><tr><th>A</th><th>B</th></tr></table>")).Must().Be("> | A | B |\n> |---|---|‸");
       [XFOnUIThread] public async Task pastes_rich_text_that_is_nothing_but_code_as_its_text() => (await Paste("‸", "**b**", "<pre>**b**</pre>")).Must().Be("**b**‸");
@@ -84,8 +132,7 @@ public class Using_the_clipboard
       ///<summary>The markdown afterwards, with what the <see cref="MarkdownEditor.Pasted"/> event says was written by the paste written as selected. Null when it isn't raised.</summary>
       static async Task<string?> WrittenByPressing(PhysicalKey key, RawInputModifiers modifiers, string into, string text, string? html = null, bool inTheSource = false)
       {
-         var editor = new EditorInAWindow(into) { Editor = { ShowsSource = inTheSource } };
-         editor.Editor.FocusTheView();
+         var editor = Editor(into, inTheSource);
          await PutOnTheClipboard(editor.Window.Clipboard, text, html);
          var pastes = new List<PastedEventArgs>();
          editor.Editor.Pasted += (_, paste) => pastes.Add(paste);

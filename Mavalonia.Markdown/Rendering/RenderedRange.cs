@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Rendering;
 
@@ -19,6 +20,9 @@ readonly record struct RenderedRange(RenderedMarkdown Rendered, RenderedPosition
 
    ///<summary>The blocks that the range is in, from the first to the last.</summary>
    internal IReadOnlyList<RenderedBlock> Blocks => [..Rendered.Blocks.SkipWhile(IsNotTheFirst).TakeWhile(IsNotTheLast), End.Block];
+
+   ///<summary>The quotes and list items that all of its blocks are inside.</summary>
+   internal BlockContainers ContainersAllOfItIsInside => Blocks.Select(it => it.Containers).Aggregate((all, it) => all.SharedWith(it));
 
    bool IsNotTheFirst(RenderedBlock block) => block != Start.Block;
    bool IsNotTheLast(RenderedBlock block) => block != End.Block;

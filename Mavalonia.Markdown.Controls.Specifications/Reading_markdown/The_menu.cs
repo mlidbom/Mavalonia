@@ -36,7 +36,7 @@ public class The_menu
       new { Menu = OpenMenuAt("two", view).Place, Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.Center) < 5);
    }
 
-   [XFOnUIThread] public void offers_to_copy_and_to_select_all() => OpenMenuAt("one", new ViewInAWindow("one two").Select("one", to: "two")).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Select all (Ctrl+A)"]);
+   [XFOnUIThread] public void offers_to_copy_and_to_select_all() => OpenMenuAt("one", new ViewInAWindow("one two").Select("one", to: "two")).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    [XFOnUIThread] public void can_not_copy_when_nothing_is_selected() => OpenMenuAt("one", new ViewInAWindow("one two")).Choices.Must().SequenceEqual(["Select all"]);
    [XFOnUIThread] public void can_choose_nothing_when_nothing_is_shown() => OpenedBesideTheText("").Choices.Must().BeEmpty();
    [XFOnUIThread] public void offers_to_copy_a_link_that_it_is_opened_at() => OpenMenuAt("link", new ViewInAWindow("a [link](https://b.c)")).Choices.Must().SequenceEqual(["Copy link", "Select all"]);
@@ -50,13 +50,20 @@ public class The_menu
 
       view.View.Focus();
       view.Press(PhysicalKey.ContextMenu);
-      menu.Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Select all (Ctrl+A)"]);
+      menu.Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    }
 
-   [XFOnUIThread] public async Task copies_what_is_selected()
+   [XFOnUIThread] public async Task copies_the_text_that_is_seen_of_what_is_selected()
    {
       var view = new ViewInAWindow("a **b** c").Select("b", to: "b");
       await OpenMenuAt("b", view).Choose("Copy");
+      (await view.Window.Clipboard.TryGetTextAsync()).Must().Be("b");
+   }
+
+   [XFOnUIThread] public async Task copies_the_markdown_of_what_is_selected()
+   {
+      var view = new ViewInAWindow("a **b** c").Select("b", to: "b");
+      await OpenMenuAt("b", view).Choose("Copy as markdown");
       (await view.Window.Clipboard.TryGetTextAsync()).Must().Be("**b**");
    }
 
@@ -111,7 +118,7 @@ public class The_menu
    {
       var view = new ViewInAWindow("one two").Select("one", to: "two");
       view.View.MenuOpening += (_, menu) => menu.Items.Insert(1, new MenuItem { Header = "Quote" });
-      OpenMenuAt("one", view).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Quote", "Select all (Ctrl+A)"]);
+      OpenMenuAt("one", view).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Quote", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    }
 
    [XFOnUIThread] public void is_not_opened_when_the_application_wants_none()

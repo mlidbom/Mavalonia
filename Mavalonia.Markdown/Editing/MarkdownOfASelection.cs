@@ -56,7 +56,7 @@ class MarkdownOfASelection
    ///<summary>Those that all of the blocks are inside. But the title of an alert isn't one outside the alert, nor is the box of a task one outside its list.</summary>
    BlockContainers ContainersToLeaveOut()
    {
-      var shared = _selected.Blocks.Select(it => it.Containers).Aggregate((all, it) => all.SharedWith(it));
+      var shared = _selected.ContainersAllOfItIsInside;
       return _selected.Start switch
       {
          { Index: 0, Block: AlertTitle title } => shared.Around(title.Alert),

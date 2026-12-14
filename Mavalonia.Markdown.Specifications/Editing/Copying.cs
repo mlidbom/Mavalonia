@@ -12,6 +12,14 @@ public class Copying
       return editor.SelectedMarkdown;
    }
 
+   static string Text(string markdown)
+   {
+      using var editor = EditorOf(markdown);
+      return editor.SelectedText;
+   }
+
+   [XF] public void as_text_copies_what_is_seen() => Text("⟦**a** `b` [c](d)\n\n- e\n- f⟧").Must().Be("a b c\n\n• e\n• f");
+   [XF] public void as_text_copies_the_chars_that_are_selected_of_a_line() => Text("a **⟦b⟧** c").Must().Be("b");
    [XF] public void a_part_of_bold_text_copies_bold_text() => Markdown("**a⟦b⟧c**").Must().Be("**b**");
    [XF] public void a_part_of_a_paragraph_copies_that_part() => Markdown("a ⟦b **c** d⟧ e").Must().Be("b **c** d");
    [XF] public void a_part_of_a_link_copies_a_link() => Markdown("[a⟦b⟧](https://example.org)").Must().Be("[b](https://example.org)");

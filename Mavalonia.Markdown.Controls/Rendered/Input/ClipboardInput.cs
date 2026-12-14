@@ -16,7 +16,9 @@ class ClipboardInput : IClipboardInput
    IClipboard Clipboard => _view.Clipboard;
    RenderedEditor Editor => _view.Editor!;
 
-   public Task Copy() => Editor.Selection.IsEmpty ? Task.CompletedTask : new CopiedSelection(Editor).PutOn(Clipboard);
+   public Task Copy() => Editor.Selection.IsEmpty ? Task.CompletedTask : CopiedSelection.AsItIsSeen(Editor).PutOn(Clipboard);
+
+   public Task CopyAsMarkdown() => Editor.Selection.IsEmpty ? Task.CompletedTask : CopiedSelection.AsMarkdown(Editor).PutOn(Clipboard);
 
    public async Task Cut()
    {

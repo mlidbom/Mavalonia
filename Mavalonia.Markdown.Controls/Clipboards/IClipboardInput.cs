@@ -3,8 +3,11 @@ namespace Mavalonia.Markdown.Controls.Clipboards;
 ///<summary>What a person does with the clipboard in one of the views of a <see cref="MarkdownEditor"/>.</summary>
 interface IClipboardInput
 {
-   ///<summary>Puts what is selected on the clipboard. Does nothing when nothing is selected.</summary>
+   ///<summary>Puts what is selected on the clipboard: as the text that is seen, and as its markdown for our editor. Does nothing when nothing is selected.</summary>
    Task Copy();
+
+   ///<summary>Puts what is selected on the clipboard as <see cref="Copy"/> does, but with its markdown as the text. Does nothing when nothing is selected.</summary>
+   Task CopyAsMarkdown();
 
    ///<summary>Puts what is selected on the clipboard, and deletes it. Does nothing when nothing is selected.</summary>
    Task Cut();
