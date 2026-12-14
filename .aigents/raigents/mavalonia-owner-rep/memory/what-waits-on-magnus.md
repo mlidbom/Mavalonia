@@ -14,6 +14,9 @@ As of 2026-12-14, 0.15.0 is released (on the shared feed; consumers told), and n
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
   run to the list in `dev_docs/releasing.md` (0.15.0's is there), and on his "unlocked" rerun them
   (`gh run rerun <run> --failed`).
+- **Blank lines of a sent message** (topic 38014aa469e841f8a267505182f71c28, moved to me 2026-12-14): the editor saves
+  an empty paragraph as extra blank lines, and the ForReading view collapses them. I recommended the view showing them
+  between blocks by `EmptyParagraphs`' rule, released as 0.16.0; on his yes, start a haigent. cloyt-owner-rep knows.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
