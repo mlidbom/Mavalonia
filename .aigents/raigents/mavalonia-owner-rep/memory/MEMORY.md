@@ -1,1 +1,1 @@
-- [What waits on Magnus](what-waits-on-magnus.md) — unreleased 0.15.0 (breaking event change) and unreviewed suppressions, as of 2026-12-11
+- [What waits on Magnus](what-waits-on-magnus.md) — the nuget.org release runs to rerun on the unlock, and unreviewed suppressions, as of 2026-12-14
