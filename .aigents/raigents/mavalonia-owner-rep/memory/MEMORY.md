@@ -1,1 +1,2 @@
 - [What waits on Magnus](what-waits-on-magnus.md) — the nuget.org release runs to rerun on the unlock, and unreviewed suppressions, as of 2026-12-14
+- [Start a haigent without my topics](start-a-haigent-without-my-topics.md) — --topic on a topic I carry blocks its archiving until Magnus says yes
