@@ -21,7 +21,8 @@ As of 2026-12-14, 0.18.0 is released (on the shared feed; consumers told).
   machine-manager once it has.
 - **Drawing thousands of links stalls the UI** (adopt-loynks-0-3's finding, 2026-12-18; topic 6e697571982746449f665ab8f6caaa0c):
   pow drawing-many-links-stays-fast (765552faf7292fe168e8847e4adb57eb), haigent aigent:02bbbc8c88e88194b9285ec39c0ea227.
-  Once merged, ask Magnus for 0.19.1 with the numbers; tell adopt-loynks-0-3 when served, machine-manager when it ends.
+  Merged 2026-12-18 (5efcd78), in `[Unreleased]`; asked Magnus for 0.19.1 on that topic. On his yes, move `[Unreleased]`
+  into a 0.19.1 section, tag, tell adopt-loynks-0-3. Tell machine-manager when the haigent has archived its pow.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
