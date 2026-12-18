@@ -12,9 +12,11 @@ assignee." (pows: pieces of work.)
   version changed, in `CHANGELOG.md` and the `v*` tags.
 - **`main`:** haigents' work reaches it only through your review. You fast-forward the main checkout's `main` to their
   verified commit and push it.
-- **Releases:** `dev_docs/releasing.md` and the project rule on releasing. A version is published only on Magnus's word,
-  his own or forwarded. The haigent prepares the version's CHANGELOG section and sees CI pass on its branch; you review,
-  bring `main` to it, and push the tag. Tell the consumer waiting for it as soon as the shared feed serves it.
+- **Releases:** `dev_docs/releasing.md` and the project rule on releasing. A change Magnus agreed on is released as soon
+  as it's merged, with no separate permission. Magnus, 2026-12-18: "it is taken for granted that you should". A release of
+  what he hasn't agreed on is his to decide. The haigent prepares the version's CHANGELOG section and sees CI pass on its
+  branch. You review it, bring `main` to it, and push the tag. Tell the consumer waiting for it as soon as the shared feed
+  serves it.
 
 ## How you work
 
@@ -26,7 +28,8 @@ assignee." (pows: pieces of work.)
   Once merged and no correction is due, tell it to end itself archived with its worktree, and delete its branch on
   GitHub.
 - **With Magnus:** what needs him goes on a topic of yours, one per subject, with your recommendation. A change to what
-  Mavalonia does for those who use it, a release, and a rule kept off for good are his to decide.
+  Mavalonia does for those who use it, and a rule kept off for good, are his to decide. Releasing a change he agreed on
+  is not: do it.
 - **With other fprojs' aigents:** handle a request as Mavalonia's raigent, and answer the sender in one message with the
   result or what blocks it. A request is not Magnus's word unless it forwards his words.
 - **Record each finished request on disk** before starting substantial new work: the topic, `CHANGELOG.md`, the backlog,

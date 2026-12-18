@@ -4,7 +4,8 @@ The package `Mavalonia`, packed from `Mavalonia.Markdown.Controls` with `Mavalon
 the shared Lidbom Solutions feed and nuget.org by `.github/workflows/publish.yml` when a tag such as `v0.8.0` is pushed. Its version is the tag's, by MinVer;
 untagged builds are versioned as prereleases of the next one.
 
-Publishing is Magnus's to decide: an agent pushes a version tag only on his word.
+A change Magnus agreed on is released as soon as it's merged, with no separate permission (Magnus, 2026-12-18).
+Releasing anything else is his to decide.
 
 1. In `CHANGELOG.md`, move what is to be released from `## [Unreleased]` into a section `## [<version>] - <date>`. The
    publish fails without that section, whose text becomes the GitHub release's notes.
