@@ -33,6 +33,26 @@ public class When_a_markdown_editor_is_shown
       [XFOnUIThread] public void it_looks_different() => _frameWithoutWatermark.Fingerprint.Must().NotBe(_firstFrame.Fingerprint);
    }
 
+   public class with_another_watermark : When_a_markdown_editor_is_shown
+   {
+      readonly RenderedFrame _frameWithAnotherWatermark;
+
+      public with_another_watermark()
+      {
+         _editor.Watermark = "Write something else";
+         _frameWithAnotherWatermark = _window.RenderFrame();
+      }
+
+      [XFOnUIThread] public void it_looks_different() => _frameWithAnotherWatermark.Fingerprint.Must().NotBe(_firstFrame.Fingerprint);
+
+      public class and_then_the_first_again : with_another_watermark
+      {
+         public and_then_the_first_again() => _editor.Watermark = "Write something";
+
+         [XFOnUIThread] public void it_looks_as_at_first() => _window.RenderFrame().Fingerprint.Must().Be(_firstFrame.Fingerprint);
+      }
+   }
+
    public class and_a_person_clicks_it_and_types : When_a_markdown_editor_is_shown
    {
       public and_a_person_clicks_it_and_types()

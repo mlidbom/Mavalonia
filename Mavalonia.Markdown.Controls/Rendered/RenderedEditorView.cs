@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
@@ -17,6 +16,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly BlinkingCaret _blinkingCaret;
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
+
+   ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
+   LaidOutWatermark? _watermark;
 
    static RenderedEditorView()
    {
@@ -66,8 +68,8 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    void DrawTheWatermark(DrawingContext context, string watermark)
    {
-      using var text = new TextLayout(watermark, new Typeface(FontFamily), FontSize, Appearance.FaintForeground);
-      text.Draw(context, Layout.StartOfTheFirstLine);
+      _watermark = LaidOutWatermark.Of(watermark, new Typeface(FontFamily), FontSize, Appearance.FaintForeground, _watermark);
+      _watermark.Draw(context, Layout.StartOfTheFirstLine);
    }
 
    protected override void OnGotFocus(FocusChangedEventArgs e)
@@ -96,5 +98,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    {
       base.OnDetachedFromVisualTree(e);
       _blinkingCaret.Hide();
+      _watermark?.Dispose();
+      _watermark = null;
    }
 }
