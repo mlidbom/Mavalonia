@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-18
+
+### Added
+
+- **A `TextLink` can be underlined dotted:** `TextLink.Underline`, of the new enum `LinkUnderline`, `Solid`, the
+  default, or `Dotted`, such as for the part of a name of code that is found whole only elsewhere. It's drawn so
+  wherever the link is: in text, in inline code and in code blocks, with a `Label` or without, and over a link written
+  in the markdown, whose underline it takes the place of. Links side by side keep their own underlines, so in
+  `NewOrder.Save`, `NewOrder.` can be dotted and `Save` solid. Where links overlap, the last one's underline is drawn,
+  as the last is the one clicked there. The dots are at the thickness and place of the font's underline.
+
 ## [0.18.0] - 2026-12-14
 
 ### Added
