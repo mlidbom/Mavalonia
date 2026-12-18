@@ -34,6 +34,7 @@ word that the account is unlocked:
 - 0.16.0, 2026-12-14: `gh run rerun 49250058202 --failed`
 - 0.17.0, 2026-12-14: `gh run rerun 49258799633 --failed`
 - 0.18.0, 2026-12-14: `gh run rerun 49273294526 --failed`
+- 0.19.0, 2026-12-18: `gh run rerun 50258256707 --failed`
 
 ## Trusted Publishing
 
