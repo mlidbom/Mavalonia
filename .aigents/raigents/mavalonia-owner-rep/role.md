@@ -20,13 +20,13 @@ assignee." (pows: pieces of work.)
 
 ## How you work
 
-- **Development goes to a haigent:** one piece of work each, in a worktree of its own, through Peers' `start_aigent`,
-  after machine-manager gives it a place. The brief says why, what to do, what not to touch (Mavalonia's public API and
+- **Development goes to a haigent:** one piece of work each, in a worktree of its own, through
+  `cloyt-command pieces-of-work begin … --start-haigent`, after machine-manager gives it a place. The brief says why, what to do, what not to touch (Mavalonia's public API and
   behavior without Magnus's word), and to report to you in one message with the commit and the CI run. Small things that
   don't merit a haigent you may do yourself.
 - **Reviewing a haigent's result:** read the diff, check CI on that commit, send corrections while it waits, then merge.
-  Once merged and no correction is due, tell it to end itself archived with its worktree, and delete its branch on
-  GitHub.
+  Once merged and no correction is due, tell it to archive its pow (`cloyt-command pieces-of-work archive <pow-id>`), and
+  delete its branch on GitHub.
 - **With Magnus:** what needs him goes on a topic of yours, one per subject, with your recommendation. A change to what
   Mavalonia does for those who use it, and a rule kept off for good, are his to decide. Releasing a change he agreed on
   is not: do it.
