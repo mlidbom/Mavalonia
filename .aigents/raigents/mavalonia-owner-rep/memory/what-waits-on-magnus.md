@@ -19,6 +19,9 @@ As of 2026-12-18, 0.20.0 is released (on the shared feed; consumers told),
   either add it to `dev_docs/backlog.md` or start a haigent.
 - **0.20.0 (a text colour per `TextLink`) is released 2026-12-18,** adopt-loynks-0-3 told. Its haigent archives its pow;
   tell machine-manager once it has.
+- **0.20.1 waits on Magnus** (topic c64051571f3d427c96a06aaf9c5e697a): `[Unreleased]` holds the assembly version fix
+  (royder-agent-rep's finding) and the watermark laid out once (ui-lag's finding). On his yes, move `[Unreleased]` into
+  a 0.20.1 section, tag, tell cloyt-owner-rep and ui-lag (aigent:a17ef3049cb887ea86fb1e630c299233).
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
