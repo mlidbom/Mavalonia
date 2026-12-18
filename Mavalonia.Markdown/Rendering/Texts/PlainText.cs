@@ -6,7 +6,7 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 public sealed class PlainText
 {
    readonly IReadOnlyList<RenderedBlock> _blocks;
-   readonly IReadOnlyList<int> _starts;
+   readonly int[] _starts;
 
    internal PlainText(IReadOnlyList<RenderedBlock> blocks)
    {
@@ -28,9 +28,21 @@ public sealed class PlainText
    public string Value { get; }
 
    ///<summary>The parts of <paramref name="range"/> that are in each block, as far as there is any text there.</summary>
-   public IEnumerable<PartOfABlock> PartsOf(PlainTextRange range) =>
-      _blocks.Zip(_starts, (block, start) => new PartOfABlock(block, Math.Max(0, range.Start - start), Math.Min(block.Text.Length, range.End - start)))
-             .Where(it => it.Start < it.End);
+   ///<remarks>It looks at the blocks that <paramref name="range"/> is in alone, so finding the parts of thousands of ranges, such as of links, is quick in a long text too.</remarks>
+   public IEnumerable<PartOfABlock> PartsOf(PlainTextRange range)
+   {
+      for(var number = NumberOfTheBlockAt(range.Start); number < _blocks.Count && _starts[number] < range.End; number++)
+         if(PartOf(number, range) is var part && part.Start < part.End) yield return part;
+   }
+
+   PartOfABlock PartOf(int number, PlainTextRange range)
+   {
+      var (block, start) = (_blocks[number], _starts[number]);
+      return new PartOfABlock(block, Math.Max(0, range.Start - start), Math.Min(block.Text.Length, range.End - start));
+   }
+
+   ///<summary>The number of the block that <paramref name="index"/> is in, or of the last block that starts before it: the first block when none does.</summary>
+   int NumberOfTheBlockAt(int index) => Array.BinarySearch(_starts, index) is var found && found >= 0 ? found : Math.Max(0, ~found - 1);
 
    ///<summary>Where <paramref name="part"/> is in this text, such as a stretch of a block's text: the range whose <see cref="PartsOf"/> is <paramref name="part"/>.</summary>
    ///<exception cref="ArgumentException">The block of <paramref name="part"/> isn't one of the blocks of this text.</exception>

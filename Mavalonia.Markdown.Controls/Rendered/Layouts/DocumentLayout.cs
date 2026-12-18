@@ -31,25 +31,24 @@ class DocumentLayout
 
    internal bool IsOf(RenderedMarkdown rendered, double width) => _rendered == rendered && Size.Width.Equals(width);
 
-   ///<summary>Draws what is in <paramref name="viewport"/>.</summary>
-   internal void Draw(DrawingContext context, SourceRange? selected, IReadOnlyList<TextHighlight> highlights, IReadOnlyList<TextLink> links, Rect viewport)
+   ///<summary>Draws what is in <paramref name="viewport"/>, with <paramref name="highlights"/> and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
+   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<TextHighlight> highlights, PartsByBlock<TextLink> links, Rect viewport)
    {
       var visible = _blocks.Where(it => it.Bounds.Intersects(viewport)).ToList();
 
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
-      foreach(var highlight in highlights)
-         foreach(var part in _rendered.PlainText.PartsOf(highlight.Range)) visible.FirstOrDefault(it => it.Block == part.Block)?.DrawHighlight(context, part, highlight.Background);
+      foreach(var block in visible)
+         foreach(var (highlight, part) in highlights.In(block.Block)) block.DrawHighlight(context, part, highlight.Background);
       if(selected is {} range)
          foreach(var block in visible) block.DrawSelection(context, range);
 
-      var linked = links.SelectMany(StretchesOf).ToLookup(it => it.Block, it => it.Stretch);
-      foreach(var block in visible) block.DrawText(context, viewport, LinkedStretches.Of(linked[block.Block]));
+      foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
    }
 
-   ///<summary>The stretch of <paramref name="link"/> in each block that it's in.</summary>
-   IEnumerable<(RenderedBlock Block, LinkedStretches.Stretch Stretch)> StretchesOf(TextLink link) =>
-      _rendered.PlainText.PartsOf(link.Range).Select(it => (it.Block, new LinkedStretches.Stretch(it.Start, it.End, link.Underline)));
+   ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
+   static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<TextLink> links) =>
+      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, it.Item.Underline)));
 
    BlockLayout LayoutOf(RenderedBlock block) => _blocks.First(it => it.Block == block);
 
@@ -71,11 +70,11 @@ class DocumentLayout
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.
    /// Null when none is there.
    ///</summary>
-   internal string? TargetAt(Point point, IReadOnlyList<TextLink> links) =>
+   internal string? TargetAt(Point point, PartsByBlock<TextLink> links) =>
       _blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is {} block ? block.TargetAt(point) ?? TargetOfTheLinkAt(point, block, links) : null;
 
-   string? TargetOfTheLinkAt(Point point, BlockLayout block, IReadOnlyList<TextLink> links) =>
-      links.Where(link => _rendered.PlainText.PartsOf(link.Range).Any(part => part.Block == block.Block && block.Shows(part, point))).Select(it => it.Target).LastOrDefault();
+   static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<TextLink> links) =>
+      links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();
 
    ///<summary>What is to the left or right of a point is nearer to it than what is above or below.</summary>
    static double DistanceBetween(Rect bounds, Point point)

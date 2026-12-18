@@ -7,10 +7,12 @@ namespace Mavalonia.Markdown.Controls;
 ///<summary>The literal labels displayed in place of ranges of the original plain text.</summary>
 sealed class LinkLabels
 {
+   readonly RenderedMarkdown _original;
    readonly List<TextLink> _labels = [];
 
    internal LinkLabels(RenderedMarkdown original, IReadOnlyList<TextLink> links)
    {
+      _original = original;
       var labelled = links.Where(it => !string.IsNullOrEmpty(it.Label)).OrderBy(it => it.Range.Start);
       foreach(var link in labelled)
       {
@@ -37,6 +39,11 @@ sealed class LinkLabels
 
    internal bool HasLabels => _labels.Count > 0;
 
+   ///<summary>Whether they are the same labels as <paramref name="other"/>, over the same ranges of the same markdown, so that <see cref="Applied"/> of each shows the same.</summary>
+   internal bool AreTheSameAs(LinkLabels? other) => other is not null && other._original == _original && _labels.Select(LabelOver).SequenceEqual(other._labels.Select(LabelOver));
+
+   static (PlainTextRange Range, string? Label) LabelOver(TextLink link) => (link.Range, link.Label);
+
    ///<summary>The range on screen. Any part of a replaced range covers the label that stands for it.</summary>
    internal PlainTextRange Displayed(PlainTextRange range)
    {
@@ -56,11 +63,13 @@ sealed class LinkLabels
       return index + difference;
    }
 
-   ///<summary>A reading copy with the labels applied before layout. Each character of a label selects the original source range.</summary>
-   internal RenderedMarkdown AppliedTo(RenderedMarkdown original)
+   ///<summary>A reading copy of the markdown with the labels applied before layout, or the markdown itself when there are none. Each character of a label selects the original source range.</summary>
+   ///<remarks>It's read from the markdown anew, so it's made once, when it's first needed.</remarks>
+   internal RenderedMarkdown Applied => field ??= HasLabels ? WithTheLabels() : _original;
+
+   RenderedMarkdown WithTheLabels()
    {
-      if(!HasLabels) return original;
-      var copy = RenderedMarkdown.Of(original.Source, original.Dialect);
+      var copy = RenderedMarkdown.Of(_original.Source, _original.Dialect);
       var start = 0;
       var labels = new Queue<TextLink>(_labels);
       foreach(var block in copy.Blocks)

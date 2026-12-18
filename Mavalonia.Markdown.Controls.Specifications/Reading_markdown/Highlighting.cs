@@ -7,7 +7,8 @@ namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
 public class Highlighting
 {
-   readonly ViewInAWindow _view = new("# one two\n\na **two** b\n\n- three");
+   const string Markdown = "# one two\n\na **two** b\n\n- three";
+   readonly ViewInAWindow _view = new(Markdown);
 
    PlainTextRange RangeOf(string text) => _view.RangeOf(text);
 
@@ -40,6 +41,40 @@ public class Highlighting
       var before = _view.Window.RenderFrame().Fingerprint;
       _view.View.Highlights = [new TextHighlight(new PlainTextRange(1000, 5), Brushes.Yellow), new TextHighlight(new PlainTextRange(-10, 5), Brushes.Yellow)];
       _view.Window.RenderFrame().Fingerprint.Must().Be(before);
+   }
+
+   [XFOnUIThread] public void set_anew_shows_the_new_ones()
+   {
+      _view.View.Highlights = [new TextHighlight(RangeOf("two"), Brushes.Yellow)];
+      _view.Window.RenderFrame();
+      _view.View.Highlights = [new TextHighlight(RangeOf("three"), Brushes.Yellow)];
+      _view.Window.RenderFrame().Fingerprint.Must().Be(FrameOf(new ViewInAWindow(Markdown), "three"));
+   }
+
+   ///<summary>They are of the text that is there now: see <see cref="MarkdownView.Highlights"/>.</summary>
+   [XFOnUIThread] public void over_markdown_set_anew_show_the_same_range_of_the_new_text()
+   {
+      _view.View.Highlights = [new TextHighlight(RangeOf("one"), Brushes.Yellow)];
+      _view.Window.RenderFrame();
+      _view.View.Markdown = Markdown.Replace("one", "six", StringComparison.Ordinal);
+      _view.Window.RenderFrame().Fingerprint.Must().Be(FrameOf(new ViewInAWindow(_view.View.Markdown), "six"));
+   }
+
+   [XFOnUIThread] public void move_with_the_labels_of_links_set_after_them()
+   {
+      _view.View.Highlights = [new TextHighlight(RangeOf("three"), Brushes.Yellow)];
+      _view.Window.RenderFrame();
+      _view.View.Links = [new TextLink(RangeOf("one"), "x") { Label = "a long label" }];
+      var labelledFirst = new ViewInAWindow(Markdown);
+      labelledFirst.View.Links = [new TextLink(labelledFirst.RangeOf("one"), "x") { Label = "a long label" }];
+      _view.Window.RenderFrame().Fingerprint.Must().Be(FrameOf(labelledFirst, "three"));
+   }
+
+   ///<summary>A frame of <paramref name="view"/> with <paramref name="highlighted"/> highlighted.</summary>
+   static string FrameOf(ViewInAWindow view, string highlighted)
+   {
+      view.View.Highlights = [new TextHighlight(view.RangeOf(highlighted), Brushes.Yellow)];
+      return view.Window.RenderFrame().Fingerprint;
    }
 
    [XFOnUIThread] public void the_same_text_twice_shows_the_last() => FrameWith(Brushes.Yellow, Brushes.Orange).Must().NotBe(FrameWith(Brushes.Orange, Brushes.Yellow));

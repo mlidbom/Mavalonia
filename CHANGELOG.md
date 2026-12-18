@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A view with thousands of `Links` no longer stalls the UI thread** when it's drawn, when the pointer moves over it,
+  and when its links change. Each frame and each move of the pointer found every link in every block, so their cost
+  grew with the links times the blocks of the whole document, also where little of it was seen. Now each link, and
+  each highlight, is found in its blocks once, when they or the markdown change: a frame costs what the blocks that are
+  drawn hold, and a move of the pointer what the block under it holds. Setting `Links` again with the same labels
+  as before no longer reads the markdown anew and lays it all out.
+
 ## [0.19.0] - 2026-12-18
 
 ### Added

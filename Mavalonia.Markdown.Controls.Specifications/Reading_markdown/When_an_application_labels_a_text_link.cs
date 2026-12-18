@@ -23,6 +23,28 @@ public class When_an_application_labels_a_text_link
    [XFOnUIThread] public void selecting_a_label_copies_its_original_formatted_markdown() =>
       Reading().Select("alpha", "alpha").View.SelectedMarkdown.Must().Be("**alpha**");
 
+   [XFOnUIThread] public void links_set_anew_with_the_same_labels_display_them_and_open_their_new_targets()
+   {
+      var view = Reading();
+      view.View.Links = [new(view.RangeOf("beta"), "new second") { Label = "B" }, new(view.RangeOf("alpha"), "new first") { Label = Label }];
+      new { view.View.DisplayedText, Clicked = view.Click("alpha").Click("beta").Click("gamma").ClickedLinks }
+        .Must().Satisfy(it => it.DisplayedText == $"Read {Label} and B, then gamma." && it.Clicked.SequenceEqual(["new first", "new second"]));
+   }
+
+   [XFOnUIThread] public void links_set_anew_with_another_label_over_the_same_text_display_that_label()
+   {
+      var view = Reading();
+      view.View.Links = [new(view.RangeOf("beta"), "second") { Label = "Another" }, new(view.RangeOf("alpha"), "first") { Label = Label }];
+      view.View.DisplayedText.Must().Be($"Read {Label} and Another, then gamma.");
+   }
+
+   [XFOnUIThread] public void the_same_labels_over_markdown_set_anew_are_displayed_in_it()
+   {
+      var view = Reading();
+      view.View.Markdown = Original + " And delta.";
+      view.View.DisplayedText.Must().Be($"Read {Label} and B, then gamma. And delta.");
+   }
+
    [XFOnUIThread] public void removing_the_links_restores_the_original_text()
    {
       var view = Reading().View;

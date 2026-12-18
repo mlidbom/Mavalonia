@@ -39,7 +39,8 @@ public class MarkdownView : RenderedMarkdownView
    readonly ReadingKeys _keys;
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
    LinkLabels? _labels;
-   IReadOnlyList<TextLink> _linksAsShown = [];
+   PartsByBlock<TextLink> _linksAsShown = PartsByBlock<TextLink>.None;
+   PartsByBlock<TextHighlight> _highlightsAsShown = PartsByBlock<TextHighlight>.None;
 
    ///<summary>Null when none are loaded.</summary>
    LoadedImages? _images;
@@ -112,8 +113,7 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>What is highlighted. Where highlights overlap, the last is uppermost. They are drawn of the text that is there now: when that changes, set them anew.</summary>
    public IReadOnlyList<TextHighlight> Highlights { get => GetValue(HighlightsProperty); set => SetValue(HighlightsProperty, value); }
 
-   private protected override IReadOnlyList<TextHighlight> HighlightsToDraw =>
-      _labels is { HasLabels: true } labels ? [.. Highlights.Select(it => it with { Range = labels.Displayed(it.Range) })] : Highlights;
+   private protected override PartsByBlock<TextHighlight> HighlightsToDraw => _highlightsAsShown;
 
    ///<summary>
    /// Text that is shown as links where the markdown has none, such as names that the application knows. They are drawn as the markdown's links are, in
@@ -127,14 +127,14 @@ public class MarkdownView : RenderedMarkdownView
    ///</remarks>
    public IReadOnlyList<TextLink> Links { get => GetValue(LinksProperty); set => SetValue(LinksProperty, value); }
 
-   private protected override IReadOnlyList<TextLink> TextLinks => _linksAsShown;
+   private protected override PartsByBlock<TextLink> TextLinks => _linksAsShown;
 
    ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line.</summary>
    ///<remarks>Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.</remarks>
    private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
-   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._read.Rendered.PlainText.PartsOf(_labels?.Displayed(range) ?? range).SelectMany(Layout.BoundsOf)];
+   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._read.Rendered.PlainText.PartsOf(Displayed(range)).SelectMany(Layout.BoundsOf)];
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    public string? TargetOfTheLinkAt(Point point) => TargetAt(point);
@@ -177,15 +177,33 @@ public class MarkdownView : RenderedMarkdownView
          ShowTheLinks();
       }
       else if(change.Property == LinksProperty) ShowTheLinks();
+      else if(change.Property == HighlightsProperty) ShowTheHighlights();
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
    }
 
+   ///<summary>To be done when the links change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
-      _labels = Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null;
-      _linksAsShown = _labels is { HasLabels: true } labels ? [.. Links.Select(it => it with { Range = labels.Displayed(it.Range) })] : Links;
-      _read.ShowLabels(_labels?.AppliedTo(_read.Original) ?? _read.Original);
+      ShowTheLabels(Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null);
+      _linksAsShown = new PartsByBlock<TextLink>(_read.Rendered.PlainText, Links, it => Displayed(it.Range));
+      ShowTheHighlights();
    }
+
+   ///<summary>Shows <paramref name="labels"/> in place of the text they're over, or none when it's null.</summary>
+   ///<remarks>The same labels as those shown are left as they are: text with others is read from the markdown anew, and laid out anew.</remarks>
+   void ShowTheLabels(LinkLabels? labels)
+   {
+      if(labels is not null && labels.AreTheSameAs(_labels)) return;
+
+      _labels = labels;
+      _read.ShowLabels(labels?.Applied ?? _read.Original);
+   }
+
+   ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
+   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<TextHighlight>(_read.Rendered.PlainText, Highlights, it => Displayed(it.Range));
+
+   ///<summary>Where <paramref name="range"/> of <see cref="PlainText"/> is in the text that is shown: further on or back where labels before it are longer or shorter than what they replace.</summary>
+   PlainTextRange Displayed(PlainTextRange range) => _labels?.Displayed(range) ?? range;
 
    void LoadAllImagesAnew()
    {

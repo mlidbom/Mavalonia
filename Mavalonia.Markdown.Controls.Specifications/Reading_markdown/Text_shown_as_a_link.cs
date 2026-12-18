@@ -39,6 +39,54 @@ public class Text_shown_as_a_link
       FrameOf(view).Must().Be(before);
    }
 
+   [XFOnUIThread] public void set_anew_looks_as_the_new_ones_do()
+   {
+      var view = ViewWithALink("a two b", "two");
+      view.Window.RenderFrame();
+      view.View.Links = [new TextLink(view.RangeOf("b"), "x")];
+      FrameOf(view).Must().Be(FrameOf(ViewWithALink("a two b", "b")));
+   }
+
+   [XFOnUIThread] public void set_anew_tells_that_the_new_ones_are_clicked_and_not_the_old()
+   {
+      var view = ViewWithALink("a two b", "two", "old");
+      view.View.Links = [new TextLink(view.RangeOf("b"), "new")];
+      view.Click("two").Click("b").ClickedLinks.Must().SequenceEqual(["new"]);
+   }
+
+   ///<summary>They are of the text that is there now: see <see cref="MarkdownView.Links"/>.</summary>
+   [XFOnUIThread] public void over_markdown_set_anew_looks_as_a_link_over_the_same_range_of_the_new_text_does()
+   {
+      var view = ViewWithALink("a two b", "two");
+      view.Window.RenderFrame();
+      view.View.Markdown = "a six b";
+      FrameOf(view).Must().Be(FrameOf(ViewWithALink("a six b", "six")));
+   }
+
+   [XFOnUIThread] public void over_markdown_set_anew_tells_that_it_is_clicked_over_the_same_range_of_the_new_text()
+   {
+      var view = ViewWithALink("one\n\na two b", "two", "cloyt://linked");
+      view.View.Markdown = "two\n\na six b";
+      view.Click("six").ClickedLinks.Must().SequenceEqual(["cloyt://linked"]);
+   }
+
+   [XFOnUIThread] public void across_two_blocks_tells_in_each_that_it_is_clicked()
+   {
+      var view = new ViewInAWindow("one two\n\nthree four");
+      view.View.Links = [new TextLink(view.RangeOf("two\nthree"), "cloyt://across")];
+      view.Click("two").Click("three").Click("four").ClickedLinks.Must().SequenceEqual(["cloyt://across", "cloyt://across"]);
+   }
+
+   [XFOnUIThread] public void far_into_a_long_document_is_where_a_link_leads_from()
+   {
+      var view = new ViewInAWindow(string.Join("\n\n", Enumerable.Range(0, 500).Select(it => $"paragraph {it} of TheHub.Start{it}")));
+      view.View.Links = [..Enumerable.Range(0, 500).Select(it => new TextLink(view.RangeOf($"TheHub.Start{it}"), $"code://{it}"))];
+      view.Window.RenderFrame();
+      new { OnIt = TargetAt("TheHub.Start450"), BesideIt = TargetAt("paragraph 450") }.Must().Satisfy(it => it.OnIt == "code://450" && it.BesideIt is null);
+
+      string? TargetAt(string text) => view.View.TargetOfTheLinkAt(view.BoundsOf(text).Center);
+   }
+
    [XFOnUIThread] public void none_as_a_binding_may_give_looks_as_before()
    {
       var view = new ViewInAWindow("a two b");

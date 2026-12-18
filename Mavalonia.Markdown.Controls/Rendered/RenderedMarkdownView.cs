@@ -8,6 +8,7 @@ using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
@@ -132,11 +133,11 @@ public abstract partial class RenderedMarkdownView : Control
       DrawOver(context);
    }
 
-   ///<summary>What is highlighted, the uppermost last.</summary>
-   private protected virtual IReadOnlyList<TextHighlight> HighlightsToDraw => [];
+   ///<summary>What is highlighted, the uppermost last, in the text that is rendered.</summary>
+   private protected virtual PartsByBlock<TextHighlight> HighlightsToDraw => PartsByBlock<TextHighlight>.None;
 
-   ///<summary>The text that is shown as links where the markdown has none, the uppermost last.</summary>
-   private protected virtual IReadOnlyList<TextLink> TextLinks => [];
+   ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
+   private protected virtual PartsByBlock<TextLink> TextLinks => PartsByBlock<TextLink>.None;
 
    ///<summary>Where what can be clicked at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
    internal string? TargetAt(Point point) => Layout.TargetAt(point, TextLinks);
