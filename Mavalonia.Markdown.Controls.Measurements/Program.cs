@@ -1,9 +1,16 @@
 using System.Diagnostics;
+using System.Globalization;
+using Mavalonia.Markdown.Controls;
 using Mavalonia.Markdown.Controls.Measurements;
+using Mavalonia.Markdown.Rendering;
 
 MeasuredApplication.Start();
 WarmUp();
-foreach(var count in args.Length > 0 ? args.Select(int.Parse) : [100, 1000]) Measure(count);
+foreach(var what in args.Length > 0 ? args : ["100", "1000", "links"])
+{
+   if(what == "links") MeasureAViewWithManyLinks();
+   else Measure(int.Parse(what, CultureInfo.InvariantCulture));
+}
 
 static void WarmUp()
 {
@@ -13,6 +20,7 @@ static void WarmUp()
       chat.Draw();
       chat.Close();
    }
+   TimeAViewWithManyLinks(blocks: 60);
 }
 
 static void Measure(int count)
@@ -48,6 +56,45 @@ static void Measure(int count)
    Console.WriteLine($"   a frame while the last is written: median {writing[writing.Count / 2]:0.0} ms, longest {writing[^1]:0.0} ms");
    Console.WriteLine($"   made narrower in {narrower:0} ms");
    chat.Close();
+}
+
+// One view of a long document with thousands of links, as Cloyt shows names of code: how long a frame takes, also once the links change, and a move of the pointer.
+static void MeasureAViewWithManyLinks()
+{
+   var timed = TimeAViewWithManyLinks(blocks: 1200);
+   Console.WriteLine($"One view with {timed.Blocks} blocks, {timed.Characters / 1000}k characters and {timed.Links} links");
+   Console.WriteLine($"   a frame drawn anew: median {Median(timed.Drawing):0.0} ms, longest {timed.Drawing[^1]:0.0} ms");
+   Console.WriteLine($"   a frame after the links change: median {Median(timed.Changing):0.0} ms, longest {timed.Changing[^1]:0.0} ms");
+   Console.WriteLine($"   the same, with {timed.Labelled} of the links labelled: median {Median(timed.ChangingWithLabels):0.0} ms, longest {timed.ChangingWithLabels[^1]:0.0} ms");
+   Console.WriteLine($"   a move of the pointer: median {Median(timed.Pointing):0.00} ms, longest {timed.Pointing[^1]:0.0} ms");
+
+   static double Median(IReadOnlyList<double> times) => times[times.Count / 2];
+}
+
+static (int Blocks, int Characters, int Links, int Labelled, List<double> Drawing, List<double> Changing, List<double> ChangingWithLabels, List<double> Pointing) TimeAViewWithManyLinks(int blocks)
+{
+   const int Labelled = 3;
+   var markdown = ADocumentWithManyLinks.Create(blocks);
+   var view = new AViewWithManyLinks(markdown);
+   var all = ADocumentWithManyLinks.LinksIn(view.View.PlainText);
+   var allButSome = ButSome(all);
+   view.Links = all;
+
+   var drawing = Enumerable.Range(1, 30).Select(_ => Time(view.DrawAnew)).Order().ToList();
+   var changing = Enumerable.Range(1, 30).Select(it => Time(() => view.Links = it % 2 == 0 ? all : allButSome)).Order().ToList();
+
+   IReadOnlyList<TextLink> labelled = [..all.Select((it, number) => number is > 0 and <= Labelled ? it with { Label = "label" } : it)];
+   var labelledButSome = ButSome(labelled);
+   var changingWithLabels = Enumerable.Range(1, 30).Select(it => Time(() => view.Links = it % 2 == 0 ? labelled : labelledButSome)).Order().ToList();
+
+   view.Links = all;
+   var pointing = AViewWithManyLinks.PointsAllOver().Select(it => Time(() => view.MoveThePointerTo(it))).Order().ToList();
+
+   view.Close();
+   return (RenderedMarkdown.Of(markdown, MarkdownDialect.ForReading).Blocks.Count, view.View.PlainText.Value.Length, all.Count, Labelled, drawing, changing, changingWithLabels, pointing);
+
+   // All but every tenth, which keeps the labelled ones, as when the application learns of more names.
+   static IReadOnlyList<TextLink> ButSome(IReadOnlyList<TextLink> links) => [..links.Where((_, number) => number % 10 != 0)];
 }
 
 static double Time(Action action)

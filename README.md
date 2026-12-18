@@ -40,7 +40,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 - **Try the controls, reloading code changes:** `dotnet watch --project Mavalonia.DesktopHost`
 - **CI:** GitHub Actions builds the solution from a clean checkout and runs all the specifications on every push, on Windows: `.github/workflows/build-and-test.yml`. The build fails on any warning.
 - **See the warnings, all or of some rules:** `pwsh the-warnings-of-every-sproj.ps1 [-Rule CA2000] [-Counts]` builds every sproj anew and tells how many there are of each rule and in each sproj, then each warning. To fix a rule that `.editorconfig` turns off only until it's fixed, delete its line there and run this with `-Rule` and that rule.
-- **Measure how fast the controls are:** `dotnet run -c Release --project Mavalonia.Markdown.Controls.Measurements`, with how many messages as arguments, or none for 100 and 1,000
+- **Measure how fast the controls are:** `dotnet run -c Release --project Mavalonia.Markdown.Controls.Measurements`, with how many messages of a chat as arguments, and `links` for one view of a long document with 6,000 links, or none for 100 and 1,000 messages and the links
 - **Make the picture above again:** `dotnet run --project Mavalonia.DesktopHost -- --screenshot images/desktop-host.png`. It draws the window off the screen, at twice its size.
 - **Check that typing works on the real desktop:** `dotnet run --project Mavalonia.DesktopHost -- --check-typing`. The specifications run on the headless platform, which has no input methods. The window is off the screen and doesn't take the focus. The exit code is 0 when typing works.
 

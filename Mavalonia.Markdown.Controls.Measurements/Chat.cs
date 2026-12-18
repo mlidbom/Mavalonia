@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Threading;
 
 namespace Mavalonia.Markdown.Controls.Measurements;
 
@@ -20,7 +19,7 @@ class Chat
       _scroll = new ScrollViewer { Content = _messages };
       _window = new Window { Width = 800, Height = Height, Content = _scroll };
       _window.Show();
-      DoWhatIsPending();
+      MeasuredApplication.DoWhatIsPending();
    }
 
    internal void ScrollTo(double fromTheEnd)
@@ -31,7 +30,7 @@ class Chat
 
    internal void Draw()
    {
-      DoWhatIsPending();
+      MeasuredApplication.DoWhatIsPending();
       _window.CaptureRenderedFrame()?.Dispose();
    }
 
@@ -40,11 +39,4 @@ class Chat
    internal double Width { set => _window.Width = value; }
 
    internal void Close() => _window.Close();
-
-   static void DoWhatIsPending()
-   {
-      Dispatcher.UIThread.RunJobs();
-      AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-      Dispatcher.UIThread.RunJobs();
-   }
 }
