@@ -20,7 +20,7 @@ As of 2026-12-14, 0.18.0 is released (on the shared feed; consumers told).
 - **Dotted `TextLink` underlines for Cloyt's code links** (asked by Codex haigent adopt-loynks-0-3,
   aigent:0b2675d167ab8fc4901e8f8d48786128, 2026-12-18; Magnus approved the display on topic 132d0b5e1f3b4c859ccc325a58b90c45):
   pow a-text-link-can-be-underlined-dotted (2fe7823453d133a48d3cc43a4fc809e4). Its haigent sends adopt-loynks-0-3 a trial
-  package under %TEMP%. Release 0.19.0 asked on topic cec20d2c49464d878b295a31f029c8b5. Tell machine-manager when it ends.
+  package under %TEMP%. Magnus said go to release 0.19.0 once merged (topic cec20d2c49464d878b295a31f029c8b5). Tell machine-manager when it ends.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
