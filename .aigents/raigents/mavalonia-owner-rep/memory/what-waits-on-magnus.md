@@ -8,20 +8,17 @@ metadata:
   modified: 2026-12-14T04:22:13.804Z
 ---
 
-As of 2026-12-18, 0.20.0 is released (on the shared feed; consumers told), 
+As of 2026-12-18, 0.20.1 is released (on the shared feed; consumers told), 
 
 - **nuget.org is paused, not left** (Magnus, 2026-12-12, topic b31487ed146f4a018724239fe21d2bc7): his account there
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
-  run to the list in `dev_docs/releasing.md` (0.15.0 to 0.20.0 are there), and on his "unlocked" rerun them
+  run to the list in `dev_docs/releasing.md` (0.15.0 to 0.20.1 are there), and on his "unlocked" rerun them
   (`gh run rerun <run> --failed`).
 - **Rich text copied from either control loses the empty paragraphs** (topic 3a58e711adc349d58cfc8d0954f411e7, adopted
   from haigent blank-lines-show-as-typed): a `<p><br></p>` for each, about a day; I recommended the backlog. On his word,
   either add it to `dev_docs/backlog.md` or start a haigent.
 - **0.20.0 (a text colour per `TextLink`) is released 2026-12-18,** adopt-loynks-0-3 told. Its haigent archives its pow;
   tell machine-manager once it has.
-- **0.20.1 waits on Magnus** (topic c64051571f3d427c96a06aaf9c5e697a): `[Unreleased]` holds the assembly version fix
-  (royder-agent-rep's finding) and the watermark laid out once (ui-lag's finding). On his yes, move `[Unreleased]` into
-  a 0.20.1 section, tag, tell cloyt-owner-rep and ui-lag (aigent:a17ef3049cb887ea86fb1e630c299233).
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
