@@ -48,7 +48,7 @@ class DocumentLayout
 
    ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
    static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<TextLink> links) =>
-      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, it.Item.Underline)));
+      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, LinkedStretches.Looks.Of(it.Item))));
 
    BlockLayout LayoutOf(RenderedBlock block) => _blocks.First(it => it.Block == block);
 

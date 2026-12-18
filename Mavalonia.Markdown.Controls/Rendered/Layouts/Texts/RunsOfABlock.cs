@@ -48,7 +48,7 @@ class RunsOfABlock
 
    IEnumerable<TextOfABlock.Run> Runs => FormattedRuns().SelectMany(WithWhatIsDrawn);
 
-   ///<summary>The text in <paramref name="colours"/>: code in its own, and the links that the application shows in the colour of links, underlined.</summary>
+   ///<summary>The text in <paramref name="colours"/>: code in its own, and the links that the application shows in theirs, or else in the colour of links, underlined.</summary>
    internal TextOfABlock TextIn(ColoursOfAText colours) => TextOf((colours.OfCode is {} code ? RunsIn(code) : Runs).SelectMany(it => WithTheLinksIn(it, colours.Links)));
 
    TextOfABlock TextOf(IEnumerable<TextOfABlock.Run> runs)
@@ -116,16 +116,16 @@ class RunsOfABlock
       foreach(var link in links.Between(run.Start, run.End))
       {
          if(link.Start > start) yield return run with { Start = start, Length = link.Start - start };
-         yield return run with { Start = link.Start, Length = link.End - link.Start, Properties = AsALink(run.Properties, link.Underline) };
+         yield return run with { Start = link.Start, Length = link.End - link.Start, Properties = AsALink(run.Properties, link.Looks) };
          start = link.End;
       }
 
       if(run.End > start) yield return run with { Start = start, Length = run.End - start };
    }
 
-   ///<summary>Chars that look as <paramref name="properties"/> say, but in the colour of links, and underlined as <paramref name="underline"/> says.</summary>
-   TextRunProperties AsALink(TextRunProperties properties, LinkUnderline underline) =>
-      new GenericTextRunProperties(properties.Typeface, properties.FontRenderingEmSize, UnderlinedAs(underline, properties.TextDecorations), _appearance.LinkForeground, properties.BackgroundBrush, properties.BaselineAlignment, properties.CultureInfo);
+   ///<summary>Chars that look as <paramref name="properties"/> say, but underlined as <paramref name="looks"/> says, and in its colour, or else in that of links.</summary>
+   TextRunProperties AsALink(TextRunProperties properties, LinkedStretches.Looks looks) =>
+      new GenericTextRunProperties(properties.Typeface, properties.FontRenderingEmSize, UnderlinedAs(looks.Underline, properties.TextDecorations), looks.Foreground ?? _appearance.LinkForeground, properties.BackgroundBrush, properties.BaselineAlignment, properties.CultureInfo);
 
    ///<summary><paramref name="decorations"/> with <paramref name="underline"/> in place of any underline they have, such as that of a link written in the markdown.</summary>
    static TextDecorationCollection UnderlinedAs(LinkUnderline underline, TextDecorationCollection? decorations) =>

@@ -117,8 +117,8 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>
    /// Text that is shown as links where the markdown has none, such as names that the application knows. They are drawn as the markdown's links are, in
-   /// <see cref="RenderedMarkdownView.LinkForeground"/> and underlined, solid or dotted as each <see cref="TextLink.Underline"/> says, in code too,<br/>
-   /// and are clicked as they are: see <see cref="LinkClicked"/>.
+   /// <see cref="RenderedMarkdownView.LinkForeground"/> or each in its own <see cref="TextLink.Foreground"/>, and underlined,<br/>
+   /// solid or dotted as each <see cref="TextLink.Underline"/> says, in code too, and are clicked as they are: see <see cref="LinkClicked"/>.
    ///</summary>
    ///<remarks>
    /// The markdown stays as it is, as does what is copied of it. Where one overlaps a link of the markdown, that of the markdown is clicked. Where they overlap

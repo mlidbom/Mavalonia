@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls;
@@ -25,4 +26,15 @@ public readonly record struct TextLink(PlainTextRange Range, string Target)
    /// Where links of <see cref="MarkdownView.Links"/> overlap one another, the last is underlined as it says, as it's the one that is clicked there.
    ///</remarks>
    public LinkUnderline Underline { get; init; }
+
+   ///<summary>The colour its text is drawn in: the view's <see cref="Rendered.RenderedMarkdownView.LinkForeground"/>, as the links written in the markdown are, unless the application says otherwise.</summary>
+   ///<remarks>
+   /// It's drawn so wherever it is: in text and in code, coloured code too, with a <see cref="Label"/> or without, and over a link written in the markdown,<br/>
+   /// whose colour it takes the place of.<br/>
+   /// Links side by side each keep their own, so a name can be drawn part in one colour and part in another.<br/>
+   /// Where links of <see cref="MarkdownView.Links"/> overlap one another, the last is drawn in its colour, as it's the one that is clicked there.<br/>
+   /// It doesn't follow the theme, as the colour of links that the view takes from the theme does: when the theme changes, set the links again in colours for the new one.<br/>
+   /// To draw a background behind it too, give <see cref="MarkdownView.Highlights"/> a <see cref="TextHighlight"/> over its <see cref="Range"/>.
+   ///</remarks>
+   public IBrush? Foreground { get; init; }
 }

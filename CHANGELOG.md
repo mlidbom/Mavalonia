@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-18
+
+### Added
+
+- **A `TextLink` can be drawn in a colour of its own:** `TextLink.Foreground`, a brush, such as purple for the part
+  of a name of code that is found whole only elsewhere. Null, the default, is the view's `LinkForeground`. It's
+  drawn so wherever the link is: in text, in inline code and in code blocks, coloured code too, with a `Label` or
+  without, and over a link written in the markdown, whose colour it takes the place of. Links side by side keep their
+  own colours, so in `NewOrder.Save`, `NewOrder.` can be purple and `Save` in the colour of links. Where links
+  overlap, the last one's colour is drawn, as the last is the one clicked there. It doesn't follow the theme: set the
+  links again in the new theme's colours when it changes. For a background behind a link, such as lavender, add a
+  `TextHighlight` over its range to `Highlights`, before the highlights of a search, so that they're drawn over it.
+
 ## [0.19.1] - 2026-12-18
 
 ### Fixed

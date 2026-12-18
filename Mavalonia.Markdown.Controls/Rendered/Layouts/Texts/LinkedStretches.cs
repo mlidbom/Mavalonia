@@ -12,7 +12,7 @@ sealed partial class LinkedStretches : IEquatable<LinkedStretches>
 
    ///<summary>
    /// The stretches of the links in one block, as they are drawn: where they overlap, the last is, as it's the one clicked there.<br/>
-   /// Those that touch, underlined alike, are drawn as one.
+   /// Those that touch and look alike are drawn as one.
    ///</summary>
    ///<param name="uppermostLast">The stretches of the links, in the order of the links.</param>
    internal static LinkedStretches Of(IEnumerable<Stretch> uppermostLast)

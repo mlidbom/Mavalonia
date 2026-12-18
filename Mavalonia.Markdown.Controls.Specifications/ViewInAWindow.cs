@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -11,11 +12,11 @@ namespace Mavalonia.Markdown.Controls.Specifications;
 ///<summary>A <see cref="MarkdownView"/> that a person is reading.</summary>
 class ViewInAWindow
 {
-   internal ViewInAWindow(string markdown)
+   internal ViewInAWindow(string markdown, ThemeVariant? theme = null)
    {
       View = new MarkdownView { Markdown = markdown, Padding = new Thickness(10) };
       View.LinkClicked += (_, click) => LinkClicks.Add(click);
-      Window = new HeadlessWindow(new ScrollViewer { Content = View });
+      Window = new HeadlessWindow(new ScrollViewer { Content = View }, theme);
    }
 
    internal MarkdownView View { get; }
@@ -82,6 +83,13 @@ class ViewInAWindow
       View.ClearValue(RenderedMarkdownView.LinkForegroundProperty);
       return new DrawnUnderline(drawnInTheColourOfLinks.Last(row => row.Any(it => it > 0)));
    }
+
+   ///<summary>
+   /// Whether <paramref name="text"/> is drawn where it's first shown as it is in <paramref name="other"/>, which shows it in the same place: pixel for pixel,
+   /// but for a column at either end, which may be of what is beside it.
+   ///</summary>
+   internal bool IsDrawnAsIn(ViewInAWindow other, string text) =>
+      Window.RenderFrame().DifferencesFrom(other.Window.RenderFrame(), PixelsOf(text)).All(row => row.Skip(1).SkipLast(1).All(it => it == 0));
 
    internal ViewInAWindow Select(string from, string to)
    {
