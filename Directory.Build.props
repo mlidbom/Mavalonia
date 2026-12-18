@@ -16,4 +16,11 @@
    <ItemGroup>
       <PackageReference Include="MinVer" PrivateAssets="all" />
    </ItemGroup>
+   <!-- MinVer gives assemblies only the major version, 0.0.0.0 before 1.0, so every release had the same assembly version.
+        Tools that tell assemblies apart by it, such as Rider, then kept an older release's DLL after an upgrade. -->
+   <Target Name="AssemblyVersionIsTheReleaseVersion" AfterTargets="MinVer">
+      <PropertyGroup>
+         <AssemblyVersion>$(MinVerMajor).$(MinVerMinor).$(MinVerPatch).0</AssemblyVersion>
+      </PropertyGroup>
+   </Target>
 </Project>

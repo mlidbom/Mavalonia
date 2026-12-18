@@ -7,6 +7,12 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Each release has its own assembly version,** such as 0.20.1.0, the version without its prerelease part. Before, every
+  assembly was 0.0.0.0, as MinVer gives only the major version, so tools that tell assemblies apart by it, such as Rider,
+  could keep an older release's DLL after an upgrade.
+
 ## [0.20.0] - 2026-12-18
 
 ### Added
