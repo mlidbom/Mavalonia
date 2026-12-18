@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-18
+
 ### Fixed
 
 - **Each release has its own assembly version,** such as 0.20.1.0, the version without its prerelease part. Before, every
