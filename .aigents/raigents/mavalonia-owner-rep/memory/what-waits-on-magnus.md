@@ -19,11 +19,9 @@ As of 2026-12-14, 0.18.0 is released (on the shared feed; consumers told).
   either add it to `dev_docs/backlog.md` or start a haigent.
 - **0.19.0 (dotted `TextLink` underlines) is released 2026-12-18,** everyone told. Its haigent archives its pow; tell
   machine-manager once it has.
-- **Drawing thousands of links stalls the UI** (adopt-loynks-0-3's finding on 0.18.0, 2026-12-18: 161-284 ms stalls,
-  DocumentLayout.Draw maps every link via PlainText.PartsOf on each draw). Brief written at
-  C:\Dev\AgentTMP\aigent_mavalonia-owner-rep_aefb5063\mavalonia-owner-rep\drawing-many-links-stays-fast.md; start it
-  once Peers is back and machine-manager gives a place, branched from main after 0.19.0. Raised with Magnus on topic
-  6e697571982746449f665ab8f6caaa0c; its release, 0.19.1, needs his word.
+- **Drawing thousands of links stalls the UI** (adopt-loynks-0-3's finding, 2026-12-18; topic 6e697571982746449f665ab8f6caaa0c):
+  pow drawing-many-links-stays-fast (765552faf7292fe168e8847e4adb57eb), haigent aigent:02bbbc8c88e88194b9285ec39c0ea227.
+  Once merged, ask Magnus for 0.19.1 with the numbers; tell adopt-loynks-0-3 when served, machine-manager when it ends.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
