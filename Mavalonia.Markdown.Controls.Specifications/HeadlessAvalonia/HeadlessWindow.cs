@@ -40,6 +40,15 @@ class HeadlessWindow
       DoWhatIsPending();
    }
 
+   ///<summary>Clicks with <paramref name="key"/>, a modifier key such as Ctrl, held down as a person holds it: pressed before the click and let go after it.</summary>
+   public void ClickHolding(PhysicalKey key, RawInputModifiers modifier, Point point)
+   {
+      _window.KeyPressQwerty(key, modifier);
+      Click(point, modifier);
+      _window.KeyReleaseQwerty(key, RawInputModifiers.None);
+      DoWhatIsPending();
+   }
+
    ///<summary>Presses the button, and doesn't release it.</summary>
    public void PressTheButton(Point point)
    {

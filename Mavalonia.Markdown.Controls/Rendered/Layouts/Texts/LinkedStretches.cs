@@ -1,5 +1,3 @@
-using Mavalonia.Markdown.Rendering.Texts;
-
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 
 ///<summary>The stretches of the text of a block that the application shows as links (<see cref="MarkdownView.Links"/>), in their order, none overlapping another.</summary>
@@ -12,24 +10,36 @@ sealed partial class LinkedStretches : IEquatable<LinkedStretches>
 
    LinkedStretches(IReadOnlyList<Stretch> stretches) => _stretches = stretches;
 
-   ///<summary>The stretches of <paramref name="parts"/>, of one block: those that overlap or touch one another are one.</summary>
-   internal static LinkedStretches Of(IEnumerable<PartOfABlock> parts)
+   ///<summary>
+   /// The stretches of the links in one block, as they are drawn: where they overlap, the last is, as it's the one clicked there.<br/>
+   /// Those that touch, underlined alike, are drawn as one.
+   ///</summary>
+   ///<param name="uppermostLast">The stretches of the links, in the order of the links.</param>
+   internal static LinkedStretches Of(IEnumerable<Stretch> uppermostLast)
    {
-      var stretches = new List<Stretch>();
-      foreach(var part in parts.OrderBy(it => it.Start))
-      {
-         if(stretches.Count > 0 && part.Start <= stretches[^1].End) stretches[^1] = stretches[^1] with { End = Math.Max(stretches[^1].End, part.End) };
-         else stretches.Add(new Stretch(part.Start, part.End));
-      }
+      var drawn = new List<Stretch>();
+      foreach(var stretch in uppermostLast) drawn = [..drawn.SelectMany(it => it.Outside(stretch)), stretch];
 
-      return new LinkedStretches(stretches);
+      return new LinkedStretches(Joined(drawn.OrderBy(it => it.Start)));
+
+      static List<Stretch> Joined(IEnumerable<Stretch> inOrder)
+      {
+         var joined = new List<Stretch>();
+         foreach(var stretch in inOrder)
+         {
+            if(joined.Count > 0 && joined[^1].IsContinuedBy(stretch)) joined[^1] = joined[^1] with { End = stretch.End };
+            else joined.Add(stretch);
+         }
+
+         return joined;
+      }
    }
 
    internal bool AreAny => _stretches.Count > 0;
 
    ///<summary>Those that are between the char at <paramref name="start"/> and that before <paramref name="end"/>, as far as they are.</summary>
    internal IEnumerable<Stretch> Between(int start, int end) =>
-      _stretches.Where(it => it.End > start && it.Start < end).Select(it => new Stretch(Math.Max(it.Start, start), Math.Min(it.End, end)));
+      _stretches.Where(it => it.End > start && it.Start < end).Select(it => it with { Start = Math.Max(it.Start, start), End = Math.Min(it.End, end) });
 
    public bool Equals(LinkedStretches? other) => other is not null && _stretches.SequenceEqual(other._stretches);
    public override bool Equals(object? other) => Equals(other as LinkedStretches);

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -69,6 +70,14 @@ public class Text_shown_as_a_link
    [XFOnUIThread] public void tells_nothing_when_the_text_beside_it_is_clicked() => ViewWithALink("a two b", "two").Click("b").ClickedLinks.Must().BeEmpty();
    [XFOnUIThread] public void in_code_tells_that_it_is_clicked() => ViewWithALink(Code, "some", "cloyt://some").Click("some").ClickedLinks.Must().SequenceEqual(["cloyt://some"]);
    [XFOnUIThread] public void where_a_link_of_the_markdown_is_tells_that_that_is_clicked() => ViewWithALink("a [two](x) b", "two", "y").Click("two").ClickedLinks.Must().SequenceEqual(["x"]);
+
+   ///<summary>Such as for Cloyt to show every match of a name of code, where a click opens one.</summary>
+   [XFOnUIThread] public void with_Ctrl_tells_that_it_is_clicked_with_Ctrl() => ClickedWithCtrl(ViewWithALink("a two b", "two", "cloyt://two"), "two").Must().SequenceEqual([("cloyt://two", KeyModifiers.Control)]);
+   [XFOnUIThread] public void in_code_of_a_paragraph_with_Ctrl_tells_that_it_is_clicked_with_Ctrl() => ClickedWithCtrl(ViewWithALink("a `TheHub` b", "TheHub", "cloyt://hub"), "TheHub").Must().SequenceEqual([("cloyt://hub", KeyModifiers.Control)]);
+   [XFOnUIThread] public void in_code_with_Ctrl_tells_that_it_is_clicked_with_Ctrl() => ClickedWithCtrl(ViewWithALink(Code, "some", "cloyt://some"), "some").Must().SequenceEqual([("cloyt://some", KeyModifiers.Control)]);
+   [XFOnUIThread] public void with_Ctrl_selects_nothing() => ViewWithALink("a two b", "two").ClickWithCtrl("two").View.IsAnythingSelected.Must().BeFalse();
+
+   static IEnumerable<(string Target, KeyModifiers KeyModifiers)> ClickedWithCtrl(ViewInAWindow view, string text) => view.ClickWithCtrl(text).LinkClicks.Select(it => (it.Target, it.KeyModifiers));
 
    [XFOnUIThread] public void where_another_overlaps_it_tells_that_the_last_is_clicked()
    {

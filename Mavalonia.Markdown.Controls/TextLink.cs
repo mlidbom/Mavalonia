@@ -16,4 +16,13 @@ public readonly record struct TextLink(PlainTextRange Range, string Target)
    /// Links with overlapping ranges keep the original text so each remains reachable by its own range.
    ///</remarks>
    public string? Label { get; init; }
+
+   ///<summary>How it's underlined: <see cref="LinkUnderline.Solid"/>, as the links written in the markdown are, unless the application says otherwise.</summary>
+   ///<remarks>
+   /// It's underlined so wherever it is: in text and in code, with a <see cref="Label"/> or without, and over a link written in the markdown,<br/>
+   /// whose own underline it takes the place of.<br/>
+   /// Links side by side each keep their own, so a name can be underlined part dotted and part solid.<br/>
+   /// Where links of <see cref="MarkdownView.Links"/> overlap one another, the last is underlined as it says, as it's the one that is clicked there.
+   ///</remarks>
+   public LinkUnderline Underline { get; init; }
 }

@@ -43,9 +43,13 @@ class DocumentLayout
       if(selected is {} range)
          foreach(var block in visible) block.DrawSelection(context, range);
 
-      var linked = links.SelectMany(it => _rendered.PlainText.PartsOf(it.Range)).ToLookup(it => it.Block);
+      var linked = links.SelectMany(StretchesOf).ToLookup(it => it.Block, it => it.Stretch);
       foreach(var block in visible) block.DrawText(context, viewport, LinkedStretches.Of(linked[block.Block]));
    }
+
+   ///<summary>The stretch of <paramref name="link"/> in each block that it's in.</summary>
+   IEnumerable<(RenderedBlock Block, LinkedStretches.Stretch Stretch)> StretchesOf(TextLink link) =>
+      _rendered.PlainText.PartsOf(link.Range).Select(it => (it.Block, new LinkedStretches.Stretch(it.Start, it.End, link.Underline)));
 
    BlockLayout LayoutOf(RenderedBlock block) => _blocks.First(it => it.Block == block);
 

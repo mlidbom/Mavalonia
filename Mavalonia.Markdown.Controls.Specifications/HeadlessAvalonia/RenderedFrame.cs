@@ -43,8 +43,21 @@ class RenderedFrame
    public string Fingerprint => Convert.ToHexString(SHA256.HashData(_png));
 
    ///<summary>How many pixels of each row of <paramref name="area"/> differ from those of <paramref name="other"/>, from its top row down: such as to see where something is drawn in a colour that differs between them.</summary>
-   public IReadOnlyList<int> PixelsThatDifferFrom(RenderedFrame other, PixelRect area) =>
-      [..Enumerable.Range(area.Y, area.Height).Select(row => Enumerable.Range(area.X, area.Width).Count(column => !PixelAt(column, row).SequenceEqual(other.PixelAt(column, row))))];
+   public IReadOnlyList<int> PixelsThatDifferFrom(RenderedFrame other, PixelRect area) => [..DifferencesFrom(other, area).Select(row => row.Count(it => it > 0))];
+
+   ///<summary>
+   /// How much each pixel of each row of <paramref name="area"/> differs from that of <paramref name="other"/>, from its top row down and each row from its left:
+   /// the sum of how much its blue, green, red and alpha differ.
+   ///</summary>
+   public IReadOnlyList<IReadOnlyList<int>> DifferencesFrom(RenderedFrame other, PixelRect area) =>
+      [..Enumerable.Range(area.Y, area.Height).Select(row => (IReadOnlyList<int>)[..Enumerable.Range(area.X, area.Width).Select(column => DifferenceBetween(PixelAt(column, row), other.PixelAt(column, row)))])];
+
+   static int DifferenceBetween(ReadOnlySpan<byte> pixel, ReadOnlySpan<byte> other)
+   {
+      var difference = 0;
+      for(var channel = 0; channel < BytesOfAPixel; channel++) difference += Math.Abs(pixel[channel] - other[channel]);
+      return difference;
+   }
 
    ReadOnlySpan<byte> PixelAt(int column, int row) => _pixels.AsSpan(row * _bytesOfARow + column * BytesOfAPixel, BytesOfAPixel);
 

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
+using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -12,13 +14,16 @@ class ViewInAWindow
    internal ViewInAWindow(string markdown)
    {
       View = new MarkdownView { Markdown = markdown, Padding = new Thickness(10) };
-      View.LinkClicked += (_, click) => ClickedLinks.Add(click.Target);
+      View.LinkClicked += (_, click) => LinkClicks.Add(click);
       Window = new HeadlessWindow(new ScrollViewer { Content = View });
    }
 
    internal MarkdownView View { get; }
    internal HeadlessWindow Window { get; }
-   internal List<string> ClickedLinks { get; } = [];
+   internal List<LinkClickedEventArgs> LinkClicks { get; } = [];
+
+   ///<summary>The <see cref="LinkClickedEventArgs.Target"/> of each of <see cref="LinkClicks"/>.</summary>
+   internal IReadOnlyList<string> ClickedLinks => [..LinkClicks.Select(it => it.Target)];
 
    internal ScrollViewer ScrollViewer => (ScrollViewer)View.Parent!;
 
@@ -55,6 +60,27 @@ class ViewInAWindow
    {
       Window.Click(CenterOf(text));
       return this;
+   }
+
+   ///<summary>Clicks where <paramref name="text"/> is first shown, with Ctrl held down as a person holds it: pressed before the click and let go after it.</summary>
+   internal ViewInAWindow ClickWithCtrl(string text)
+   {
+      Window.ClickHolding(PhysicalKey.ControlLeft, RawInputModifiers.Control, CenterOf(text));
+      return this;
+   }
+
+   ///<summary>
+   /// How <paramref name="text"/> is underlined where it's first shown: the lowest row of pixels of its first line that are drawn in the colour of links.<br/>
+   /// That is its underline when none of its chars reaches below the line, as g does.
+   ///</summary>
+   internal DrawnUnderline UnderlineOf(string text)
+   {
+      View.LinkForeground = Brushes.Orange;
+      var orange = Window.RenderFrame();
+      View.LinkForeground = Brushes.Blue;
+      var drawnInTheColourOfLinks = orange.DifferencesFrom(Window.RenderFrame(), PixelsOf(text));
+      View.ClearValue(RenderedMarkdownView.LinkForegroundProperty);
+      return new DrawnUnderline(drawnInTheColourOfLinks.Last(row => row.Any(it => it > 0)));
    }
 
    internal ViewInAWindow Select(string from, string to)
