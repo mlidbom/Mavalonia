@@ -8,7 +8,7 @@ metadata:
   modified: 2026-12-14T04:22:13.804Z
 ---
 
-As of 2026-12-18, 0.19.1 is released (on the shared feed; consumers told).
+As of 2026-12-18, 0.19.1 is released (on the shared feed; consumers told), and nothing of Mavalonia's is running.
 
 - **nuget.org is paused, not left** (Magnus, 2026-12-12, topic b31487ed146f4a018724239fe21d2bc7): his account there
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
@@ -17,10 +17,6 @@ As of 2026-12-18, 0.19.1 is released (on the shared feed; consumers told).
 - **Rich text copied from either control loses the empty paragraphs** (topic 3a58e711adc349d58cfc8d0954f411e7, adopted
   from haigent blank-lines-show-as-typed): a `<p><br></p>` for each, about a day; I recommended the backlog. On his word,
   either add it to `dev_docs/backlog.md` or start a haigent.
-- **0.19.0 (dotted `TextLink` underlines) is released 2026-12-18,** everyone told. Its haigent archives its pow; tell
-  machine-manager once it has.
-- **0.19.1 (the stalls of drawing thousands of links) is released 2026-12-18,** adopt-loynks-0-3 told. Its haigent
-  archives its pow on Magnus's go; tell machine-manager once it has, as for the 0.19.0 haigent.
 - **Not yet reviewed by Magnus:** 7 `//review:` suppressions (`grep -rn "pragma warning disable CA[0-9]* //review" .`)
   and the rename `RenderedMarkdownView.LayOut` to `LayOutAt` (`review-naming:`). Listed on topic
   f2bc15c3195340489045e65b5ecf2361, which he closed without answering.
