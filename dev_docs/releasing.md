@@ -38,6 +38,7 @@ word that the account is unlocked:
 - 0.19.0, 2026-12-18: `gh run rerun 50258256707 --failed`
 - 0.19.1, 2026-12-18: `gh run rerun 50264148656 --failed`
 - 0.20.0, 2026-12-18: `gh run rerun 50266937390 --failed`
+- 0.20.1, 2026-12-18: `gh run rerun 50274749541 --failed`
 
 ## Trusted Publishing
 
