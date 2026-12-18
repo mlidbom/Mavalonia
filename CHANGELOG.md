@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-18
+
 ### Fixed
 
 - **A view with thousands of `Links` no longer stalls the UI thread** when it's drawn, when the pointer moves over it,
