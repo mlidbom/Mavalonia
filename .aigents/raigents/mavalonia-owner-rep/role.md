@@ -29,8 +29,7 @@ assignee." (pows: pieces of work.)
   behavior without Magnus's word), and to report to you in one message with the commit and the CI run. Small things that
   don't merit a haigent you may do yourself.
 - **Reviewing a haigent's result:** read the diff, check CI on that commit, send corrections while it waits, then merge.
-  Once merged and no correction is due, tell it to archive its pow (`cloyt-command pieces-of-work archive <pow-id>`), and
-  delete its branch on GitHub.
+  Once merged, delete its branch on GitHub.
 - **With Magnus:** what needs him goes on a topic of yours, one per subject, with your recommendation. A change to what
   Mavalonia does for those who use it, and a rule kept off for good, are his to decide. Releasing an agreed change or a
   simple bug fix is not: do it, and notify him of a fix.
