@@ -8,11 +8,11 @@ metadata:
   modified: 2026-12-14T04:22:13.804Z
 ---
 
-As of 2026-12-18, 0.20.1 is released (on the shared feed; consumers told), 
+As of 2026-12-19, 0.21.0 is released (on the shared feed; consumers told), by Magnus's haigent newline-vs-blank-line-in-markdown (pow 9a28220babb341c299c07f0a8d89b4be), which also owns the open Shift+Enter question (topic 3ec0ac9776824659a66af8f053c7bf39)., 
 
 - **nuget.org is paused, not left** (Magnus, 2026-12-12, topic b31487ed146f4a018724239fe21d2bc7): his account there
   is locked since 2026-12-10, so publish.yml's `nuget-org` job fails, and nothing waits for it. Add each such release
-  run to the list in `dev_docs/releasing.md` (0.15.0 to 0.20.1 are there), and on his "unlocked" rerun them
+  run to the list in `dev_docs/releasing.md` (0.15.0 to 0.21.0 are there), and on his "unlocked" rerun them
   (`gh run rerun <run> --failed`).
 - **Rich text copied from either control loses the empty paragraphs** (topic 3a58e711adc349d58cfc8d0954f411e7, adopted
   from haigent blank-lines-show-as-typed): a `<p><br></p>` for each, about a day; I recommended the backlog. On his word,
