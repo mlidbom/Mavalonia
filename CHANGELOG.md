@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-19
+
 ### Changed
 
 - **Blocks are 1 em apart, and a heading has 1.5 em above it,** as browsers and GitHub space them, so that markdown
