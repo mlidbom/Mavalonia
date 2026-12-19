@@ -27,6 +27,9 @@ record MarkdownAppearance(
    ///<summary>A length that is <paramref name="length"/> where text has a font size of 14, and in proportion where it has another.</summary>
    internal double Scaled(double length) => length * FontSize / 14;
 
+   ///<summary>A length of <paramref name="ems"/> times the font size of text.</summary>
+   internal double Ems(double ems) => ems * FontSize;
+
    internal double FontSizeOfHeading(int level) => HeadingFontSizes is { Count: > 0 } sizes ? sizes[Math.Min(level, sizes.Count) - 1] : FontSize * InProportion(level);
 
    static double InProportion(int level) => level switch

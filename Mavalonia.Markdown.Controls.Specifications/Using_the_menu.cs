@@ -60,7 +60,7 @@ public abstract class Using_the_menu
       {
          var editor = Editor("one\n\ntwo\n\n‸three");
          var place = OpenMenuOf(editor).Place;
-         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 2 * 25 + 17)) < 8);
+         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 2 * (17 + 14) + 17)) < 8);
       }
 
       [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard_in_the_source_view()

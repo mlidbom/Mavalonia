@@ -7,6 +7,13 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Changed
+
+- **Blocks are 1 em apart, and a heading has 1.5 em above it,** as browsers and GitHub space them, so that markdown
+  looks the same in the controls as where it's read elsewhere. Before, they were 8/14 em apart, and a heading had
+  12/14 em above it, so that a new paragraph looked almost like a line break here and like a blank line elsewhere. Items
+  of a list stay as close as they were. A view of several paragraphs is higher than before.
+
 ## [0.20.1] - 2026-12-18
 
 ### Fixed

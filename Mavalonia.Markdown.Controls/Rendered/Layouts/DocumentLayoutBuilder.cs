@@ -40,8 +40,12 @@ class DocumentLayoutBuilder
 
    double RightOfWhatIsShown => _blocks.Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
 
-   double SpaceBetweenBlocks => _appearance.Scaled(8);
-   double SpaceAboveAHeading => _appearance.Scaled(12);
+   ///<summary>As browsers and GitHub leave between paragraphs, so that markdown looks the same here as where it's read elsewhere.</summary>
+   double SpaceBetweenBlocks => _appearance.Ems(1);
+
+   ///<summary>As GitHub leaves.</summary>
+   double SpaceAboveAHeading => _appearance.Ems(1.5);
+
    double SpaceBetweenListItems => _appearance.Scaled(3);
    double IndentationInAQuote => _appearance.Scaled(16);
    double SmallestIndentationInAListItem => _appearance.Scaled(24);
