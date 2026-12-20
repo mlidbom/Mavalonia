@@ -37,6 +37,13 @@ partial class MainWindow : Window
 
    void ChangeTheTheme(object? sender, RoutedEventArgs e) => Application.Current!.RequestedThemeVariant = IsDark.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
 
+   void ReadFrontMatterOrNot(object? sender, RoutedEventArgs e)
+   {
+      var reads = ReadsFrontMatter.IsChecked == true;
+      Editor.ReadsFrontMatter = reads;
+      foreach(var tab in Tabs.Items.OfType<TabWithAMarkdownView>()) tab.View.ReadsFrontMatter = reads;
+   }
+
    void TellOfTheClickedLink(object? sender, LinkClickedEventArgs click)
    {
       ClickedLink.Text = $"Clicked a link to {click.Target}{WithWhatKeys()}, in {InWhat()}";
