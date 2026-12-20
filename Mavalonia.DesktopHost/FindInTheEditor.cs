@@ -32,7 +32,7 @@ sealed class FindInTheEditor
       {
          if(change.Property == MarkdownEditor.ShowsSourceProperty || change.Property == MarkdownEditor.ReadsFrontMatterProperty) FindAnew();
       };
-      window.AddHandler(InputElement.KeyDownEvent, TakeTheKeysOfFinding, RoutingStrategies.Tunnel); // Before the source view, whose own search box takes them otherwise.
+      window.AddHandler(InputElement.KeyDownEvent, TakeTheKeysOfFinding, RoutingStrategies.Tunnel); // Before the box and the editor, so that the keys are the find bar's wherever the focus is.
    }
 
    void TakeTheKeysOfFinding(object? sender, KeyEventArgs press)

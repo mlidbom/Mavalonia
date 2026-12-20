@@ -34,3 +34,17 @@ formats it with a click. This is the design as it stood when deferred. Nothing o
 - **What it costs:** the link is about a third of the work. Its address box needs focus handling of its own, since
   nothing else on the bar takes the focus. The options were to build it all at once, or the bar first and the link as a
   step of its own.
+
+## Rendered-view edits that change only what differs
+
+Deferred by Magnus, 2026-12-20, as polishing for if it ever becomes annoying: "having to refresh the search for edited
+text to be search does not sound too bad to me". Topic: [Mavalonia: rendered-view edits replace more text than they
+change](cloyt:topic?id=9151ea0dbd044a8d9320a3cba38ad68d).
+
+- **What happens:** an edit in the rendered view replaces the whole stretch of markdown it writes anew in one
+  `Document.Replace`. Making `two` bold replaces `two` with `**two**`, so to the document the text `two` was removed.
+- **What that costs:** a `MarkdownEditor.Highlights` entry over `two` goes away until the application searches anew
+  (`Highlighting_in_the_editor.that_is_over_a_word.goes_away_as_all_of_it_is_made_bold` pins it). So do `TextSegment`s
+  that an application tracks, and the caret of another editor of the document jumps out of the text.
+- **The idea:** write each edit as the few insertions and removals that it makes, such as `**` before `two` and `**`
+  after it, so that what follows the text stays on it. It touches every edit and how undo groups them.

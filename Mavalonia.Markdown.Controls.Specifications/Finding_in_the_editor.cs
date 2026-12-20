@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
@@ -114,50 +113,41 @@ public class Finding_in_the_editor
       }
    }
 
-   ///<summary>
-   /// The source view is AvaloniaEdit's, whose own search box takes Ctrl+F, F3 and Shift+F3. An application that steps through what it has found with them
-   /// takes them first, in the tunnel phase, as it does any key that the editor uses.
-   ///</summary>
-   public class an_application_that_takes_Ctrl_F_F3_and_Shift_F3_in_the_tunnel_phase : Finding_in_the_editor
+   ///<summary>The keys of a find bar go on to the application in both views. The source view is AvaloniaEdit's, which has a search box of its own that the editor takes away.</summary>
+   public class pressing_Ctrl_F_F3_and_Shift_F3 : Finding_in_the_editor
    {
-      readonly List<KeyGesture> _taken = [];
+      readonly List<KeyGesture> _received = [];
 
-      public an_application_that_takes_Ctrl_F_F3_and_Shift_F3_in_the_tunnel_phase() => _editor.Editor.AddHandler(InputElement.KeyDownEvent, TakeTheKeysOfFinding, RoutingStrategies.Tunnel);
-
-      void TakeTheKeysOfFinding(object? sender, KeyEventArgs press)
-      {
-         if(!TheKeys.Any(it => it.Matches(press))) return;
-
-         _taken.Add(new KeyGesture(press.Key, press.KeyModifiers));
-         press.Handled = true;
-      }
+      public pressing_Ctrl_F_F3_and_Shift_F3() => _editor.Editor.KeyDown += (_, press) => _received.Add(new KeyGesture(press.Key, press.KeyModifiers));
 
       static readonly KeyGesture[] TheKeys = [new(Key.F, KeyModifiers.Control), new(Key.F3), new(Key.F3, KeyModifiers.Shift)];
 
-      IReadOnlyList<KeyGesture> TakenOfThemAll()
+      IReadOnlyList<KeyGesture> ReceivedOfThemAll()
       {
          _editor.Press(PhysicalKey.F, RawInputModifiers.Control).Press(PhysicalKey.F3).Press(PhysicalKey.F3, RawInputModifiers.Shift);
-         return _taken;
+         return _received;
       }
 
-      [XFOnUIThread] public void gets_them_in_the_rendered_view() => TakenOfThemAll().Must().SequenceEqual(TheKeys);
+      [XFOnUIThread] public void in_the_rendered_view_leaves_them_to_the_application() => ReceivedOfThemAll().Must().SequenceEqual(TheKeys);
 
-      [XFOnUIThread] public void gets_them_in_the_source_view()
+      [XFOnUIThread] public void in_the_source_view_leaves_them_to_the_application()
       {
          _editor.Editor.ShowsSource = true;
-         TakenOfThemAll().Must().SequenceEqual(TheKeys);
+         ReceivedOfThemAll().Must().SequenceEqual(TheKeys);
       }
 
-      [XFOnUIThread] public void leaves_the_search_box_of_the_source_view_closed()
+      [XFOnUIThread] public void in_the_source_view_opens_no_search_box()
       {
          _editor.Editor.ShowsSource = true;
-         TakenOfThemAll();
+         ReceivedOfThemAll();
          _editor.Editor.GetVisualDescendants().OfType<TextEditor>().Single().SearchPanel.IsClosed.Must().BeTrue();
       }
 
-      [XFOnUIThread] public void leaves_the_markdown_as_it_is()
+      [XFOnUIThread] public void in_either_view_leaves_the_markdown_as_it_is()
       {
-         TakenOfThemAll();
+         ReceivedOfThemAll();
+         _editor.Editor.ShowsSource = true;
+         ReceivedOfThemAll();
          _editor.Markdown.Must().Be(Markdown);
       }
    }

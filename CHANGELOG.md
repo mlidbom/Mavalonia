@@ -24,6 +24,12 @@ here: see [releasing](dev_docs/releasing.md).
   selected to be seen, such as a match that `Selection` has been set to.
 - **The desktop host finds text in its editor:** Ctrl+F, then F3 and Shift+F3, as an application would do it.
 
+### Changed
+
+- **The source view of `MarkdownEditor` has no search box of its own any more,** so Ctrl+F, F3 and Shift+F3 go on to
+  the application in both views, for its own find bar. AvaloniaEdit puts a search box in each of its editors, which took
+  those keys in the source view, also while it was closed.
+
 ### Fixed
 
 - **`RenderedEditor.Rendered` is of the new text when the document tells of a change made in the rendered view,** such

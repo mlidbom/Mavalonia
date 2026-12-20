@@ -11,7 +11,14 @@ class SourceInput
       ClipboardInput = new ClipboardInput(editor, view);
       _ = new PointerInput(editor, view);
       _ = new KeyboardInput(editor, view, ClipboardInput);
+      LeaveFindingToTheApplication(view);
    }
 
    internal IClipboardInput ClipboardInput { get; }
+
+   ///<summary>
+   /// AvaloniaEdit puts a search box of its own in each <see cref="TextEditor"/> as its template is applied, which takes Ctrl+F, F3 and Shift+F3, also while it's closed.<br/>
+   /// Finding is the application's, as it is in the rendered view: the keys go on to it, and it highlights what it finds in <see cref="MarkdownEditor.Highlights"/>.
+   ///</summary>
+   static void LeaveFindingToTheApplication(TextEditor view) => view.TemplateApplied += (_, _) => view.SearchPanel.Uninstall();
 }
