@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-20
+
 ### Fixed
 
 - **A quote or paste in the rendered editor reports whole Windows line breaks.** In text with mixed line endings,
