@@ -22,6 +22,7 @@
          <Button Click="QuoteWhatIsSelected" HotKey="Ctrl+Shift+E" ToolTip.Tip="Ctrl+Shift+E: quotes in the editor what is selected in the tab that is shown">Quote</Button>
          <ToggleButton x:Name="IsDark" IsCheckedChanged="ChangeTheTheme">Dark</ToggleButton>
          <ToggleButton x:Name="ReadsFrontMatter" IsCheckedChanged="ReadFrontMatterOrNot" ToolTip.Tip="Shows the YAML between two --- lines at the very start as code, in the editor and in every tab, as in the tab A skill">Front matter</ToggleButton>
+         <TextBox x:Name="Find" Width="220" PlaceholderText="Find in the editor (Ctrl+F)" ToolTip.Tip="F3 or Enter: the next one. Shift+F3: the one before. Escape: back to the editor." />
          <TextBlock x:Name="ClickedLink" VerticalAlignment="Center" Margin="8,0" />
       </StackPanel>
       <Grid ColumnDefinitions="*,*" Margin="8,0,8,8">

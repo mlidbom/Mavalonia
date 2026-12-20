@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Specifications;
 using Mavalonia.Markdown.Specifications.Rendering;
 
@@ -50,6 +51,14 @@ class EditorInAWindow
 
    ///<summary>Each block that the rendered view shows, described as <see cref="RenderedMarkdownDescriptionEX"/> describes it.</summary>
    internal IReadOnlyList<string> Blocks => RenderedView.Editor!.Rendered.Described;
+
+   ///<summary>Where <paramref name="markdown"/> is first in the <see cref="MarkdownEditor.Document"/>.</summary>
+   internal SourceRange RangeOf(string markdown) => Editor.Document.Text.IndexOf(markdown, StringComparison.Ordinal) is var start and >= 0
+                                                       ? new SourceRange(start, start + markdown.Length)
+                                                       : throw new ArgumentException($"The document has no {markdown}.", nameof(markdown));
+
+   ///<summary>The markdown that each of <see cref="MarkdownEditor.Highlights"/> is over now.</summary>
+   internal IReadOnlyList<string> Highlighted => [..Editor.Highlights.Select(it => Editor.Document.Text[it.Range.Start..it.Range.End])];
 
    internal EditorInAWindow Type(string text)
    {

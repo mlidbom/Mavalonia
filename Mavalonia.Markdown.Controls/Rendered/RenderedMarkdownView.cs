@@ -133,8 +133,8 @@ public abstract partial class RenderedMarkdownView : Control
       DrawOver(context);
    }
 
-   ///<summary>What is highlighted, the uppermost last, in the text that is rendered.</summary>
-   private protected virtual PartsByBlock<TextHighlight> HighlightsToDraw => PartsByBlock<TextHighlight>.None;
+   ///<summary>What is drawn behind what is highlighted, the uppermost last, in the text that is rendered.</summary>
+   private protected virtual PartsByBlock<IBrush> HighlightsToDraw => PartsByBlock<IBrush>.None;
 
    ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<TextLink> TextLinks => PartsByBlock<TextLink>.None;
@@ -152,6 +152,16 @@ public abstract partial class RenderedMarkdownView : Control
    {
       UpdateLayout();
       this.BringIntoView(CaretRectangle.Inflate(new Thickness(0, 4)));
+   }
+
+   ///<summary>Scrolls as little as it takes for what is selected to be seen, and the caret at an end of it.</summary>
+   internal void BringTheSelectionIntoView()
+   {
+      UpdateLayout();
+      if(Shown is not {} shown) return;
+
+      var selected = shown.Rendered.PartsShowing(shown.Selection.Range).SelectMany(Layout.BoundsOf).Aggregate(CaretRectangle, (all, it) => all.Union(it));
+      this.BringIntoView(selected.Inflate(new Thickness(0, 4)));
    }
 
    ///<summary>A view that gets the focus is to be brought into view as a whole. What is higher than the place it's in would be scrolled to its start by that.</summary>

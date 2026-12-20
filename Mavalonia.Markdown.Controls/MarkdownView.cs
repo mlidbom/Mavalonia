@@ -22,15 +22,15 @@ namespace Mavalonia.Markdown.Controls;
 public class MarkdownView : RenderedMarkdownView
 {
    [PublicAPI]
-   public static readonly StyledProperty<string> MarkdownProperty = AvaloniaProperty.Register<MarkdownView, string>(nameof(Markdown), "", coerce: InsteadOfNull(""));
+   public static readonly StyledProperty<string> MarkdownProperty = AvaloniaProperty.Register<MarkdownView, string>(nameof(Markdown), "", coerce: Coercion.InsteadOfNull(""));
    [PublicAPI]
-   public static readonly StyledProperty<MarkdownDialect> DialectProperty = AvaloniaProperty.Register<MarkdownView, MarkdownDialect>(nameof(Dialect), MarkdownDialect.ForReading, coerce: InsteadOfNull(MarkdownDialect.ForReading));
+   public static readonly StyledProperty<MarkdownDialect> DialectProperty = AvaloniaProperty.Register<MarkdownView, MarkdownDialect>(nameof(Dialect), MarkdownDialect.ForReading, coerce: Coercion.InsteadOfNull(MarkdownDialect.ForReading));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = AvaloniaProperty.Register<MarkdownView, bool>(nameof(ReadsFrontMatter));
    [PublicAPI]
-   public static readonly StyledProperty<IReadOnlyList<TextHighlight>> HighlightsProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextHighlight>>(nameof(Highlights), [], coerce: InsteadOfNull<IReadOnlyList<TextHighlight>>([]));
+   public static readonly StyledProperty<IReadOnlyList<TextHighlight>> HighlightsProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextHighlight>>(nameof(Highlights), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<TextHighlight>>([]));
    [PublicAPI]
-   public static readonly StyledProperty<IReadOnlyList<TextLink>> LinksProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextLink>>(nameof(Links), [], coerce: InsteadOfNull<IReadOnlyList<TextLink>>([]));
+   public static readonly StyledProperty<IReadOnlyList<TextLink>> LinksProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<TextLink>>([]));
    [PublicAPI]
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<MarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = AvaloniaProperty.Register<MarkdownView, KeyGesture?>(nameof(CopyAsMarkdownGesture), new KeyGesture(Key.C, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
@@ -42,7 +42,7 @@ public class MarkdownView : RenderedMarkdownView
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
    LinkLabels? _labels;
    PartsByBlock<TextLink> _linksAsShown = PartsByBlock<TextLink>.None;
-   PartsByBlock<TextHighlight> _highlightsAsShown = PartsByBlock<TextHighlight>.None;
+   PartsByBlock<IBrush> _highlightsAsShown = PartsByBlock<IBrush>.None;
 
    ///<summary>Null when none are loaded.</summary>
    LoadedImages? _images;
@@ -74,9 +74,6 @@ public class MarkdownView : RenderedMarkdownView
       InvalidateWhatIsShown();
       IsAnythingSelected = !_read.Selection.IsEmpty;
    }
-
-   ///<summary>A binding may give null for what can't be null.</summary>
-   static Func<AvaloniaObject, TValue, TValue> InsteadOfNull<TValue>(TValue value) where TValue : class => (_, given) => (TValue?)given ?? value;
 
    public string Markdown { get => GetValue(MarkdownProperty); set => SetValue(MarkdownProperty, value); }
 
@@ -122,7 +119,7 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>What is highlighted. Where highlights overlap, the last is uppermost. They are drawn of the text that is there now: when that changes, set them anew.</summary>
    public IReadOnlyList<TextHighlight> Highlights { get => GetValue(HighlightsProperty); set => SetValue(HighlightsProperty, value); }
 
-   private protected override PartsByBlock<TextHighlight> HighlightsToDraw => _highlightsAsShown;
+   private protected override PartsByBlock<IBrush> HighlightsToDraw => _highlightsAsShown;
 
    ///<summary>
    /// Text that is shown as links where the markdown has none, such as names that the application knows. They are drawn as the markdown's links are, in
@@ -143,7 +140,7 @@ public class MarkdownView : RenderedMarkdownView
    private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
-   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._read.Rendered.PlainText.PartsOf(Displayed(range)).SelectMany(Layout.BoundsOf)];
+   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [..PartsOf(range).SelectMany(Layout.BoundsOf)];
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    public string? TargetOfTheLinkAt(Point point) => TargetAt(point);
@@ -194,7 +191,7 @@ public class MarkdownView : RenderedMarkdownView
    void ShowTheLinks()
    {
       ShowTheLabels(Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null);
-      _linksAsShown = new PartsByBlock<TextLink>(_read.Rendered.PlainText, Links, it => Displayed(it.Range));
+      _linksAsShown = new PartsByBlock<TextLink>(Links.Select(it => (it, PartsOf(it.Range))));
       ShowTheHighlights();
    }
 
@@ -209,7 +206,10 @@ public class MarkdownView : RenderedMarkdownView
    }
 
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
-   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<TextHighlight>(_read.Rendered.PlainText, Highlights, it => Displayed(it.Range));
+   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, PartsOf(it.Range))));
+
+   ///<summary>The parts of the blocks that show <paramref name="range"/> of <see cref="PlainText"/>.</summary>
+   IEnumerable<PartOfABlock> PartsOf(PlainTextRange range) => _read.Rendered.PlainText.PartsOf(Displayed(range));
 
    ///<summary>Where <paramref name="range"/> of <see cref="PlainText"/> is in the text that is shown: further on or back where labels before it are longer or shorter than what they replace.</summary>
    PlainTextRange Displayed(PlainTextRange range) => _labels?.Displayed(range) ?? range;

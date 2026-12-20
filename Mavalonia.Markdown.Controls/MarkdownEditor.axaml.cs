@@ -20,6 +20,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 #pragma warning restore CA1001
 {
    readonly SourceInput _source;
+   readonly DrawnHighlights _highlightsInTheSource;
 
    ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
    ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
@@ -30,6 +31,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       InitializeComponent();
       SourceView.Options.AllowScrollBelowDocument = false;
       _source = new SourceInput(this, SourceView);
+      _highlightsInTheSource = new DrawnHighlights(SourceView);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));
@@ -184,6 +186,22 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(ShowsSource) SourceView.TextArea.Caret.BringCaretToView();
    }
 
+   ///<summary>Scrolls the view that is shown as little as it takes for what is selected to be seen, such as what a search has found, once <see cref="Selection"/> is set to it.</summary>
+   ///<remarks>Only while the editor is in a window.</remarks>
+   public void BringTheSelectionIntoView()
+   {
+      UpdateLayout(); // A view that has just been made visible has no place for the selection before it is laid out.
+      if(RenderedEditorShown is not null) RenderedView.BringTheSelectionIntoView();
+      else if(ShowsSource) SourceView.BringTheSelectionIntoView();
+   }
+
+   ///<summary>
+   /// The text that the rendered view shows, without the markup, such as to search in what a person sees there.<br/>
+   /// <see cref="Rendering.Texts.PlainText.SourceOf"/> says what markdown of <see cref="Document"/> a range of it is shown from, such as to highlight or select it.
+   ///</summary>
+   ///<remarks>It's of the text that is there now: when that changes, get it anew.</remarks>
+   public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, Dialect)).PlainText;
+
    ///<summary>Puts the keyboard focus in the view that is shown.</summary>
    public void FocusTheView()
    {
@@ -195,10 +213,11 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(change.Property == DocumentProperty) Edit(change.GetNewValue<TextDocument>());
+      if(change.Property == DocumentProperty) Edit(change.GetOldValue<TextDocument?>(), change.GetNewValue<TextDocument>());
       else if(change.Property == ShowsSourceProperty) Show(source: change.GetNewValue<bool>());
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
       else if(change.Property == ReadsFrontMatterProperty && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
+      else if(change.Property == HighlightsProperty) ShowTheHighlights();
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -215,11 +234,32 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       StopEditingAsRendered();
    }
 
-   void Edit(TextDocument document)
+   void Edit(TextDocument? before, TextDocument document)
    {
       SourceView.Document = document;
       SourceView.CaretOffset = document.TextLength;
       if(this.IsAttachedToVisualTree()) EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
+      HighlightIn(before, document);
+   }
+
+   ///<summary>The highlights are of the markdown of <paramref name="before"/>, and none are of that of <paramref name="document"/> yet.</summary>
+   ///<remarks>They're moved with the changes of the document by a weak handler, as the document may outlive the control and must not keep it alive.</remarks>
+   void HighlightIn(TextDocument? before, TextDocument document)
+   {
+      if(before is not null) TextDocumentWeakEventManager.Changed.RemoveHandler(before, MoveTheHighlights);
+      TextDocumentWeakEventManager.Changed.AddHandler(document, MoveTheHighlights);
+      if(Highlights.Count > 0) SetCurrentValue(HighlightsProperty, []);
+   }
+
+   void MoveTheHighlights(object? sender, DocumentChangeEventArgs change)
+   {
+      if(Highlights.Count > 0) SetCurrentValue(HighlightsProperty, [..Highlights.Select(it => it.MovedBy(change)).OfType<SourceHighlight>()]);
+   }
+
+   void ShowTheHighlights()
+   {
+      RenderedView.Highlights = Highlights;
+      _highlightsInTheSource.Show(Highlights);
    }
 
    void EditAsRendered(TextDocument document, TextSelection selection)
@@ -228,7 +268,10 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
    }
 
-   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing);
+   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, Dialect);
+
+   ///<summary>What is markup in <see cref="Document"/>, as the rendered view reads it.</summary>
+   MarkdownDialect Dialect => ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
 
    void StopEditingAsRendered()
    {

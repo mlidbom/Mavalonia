@@ -1,6 +1,7 @@
 using Avalonia;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Rendering;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Source;
@@ -27,6 +28,15 @@ static class TextEditorEX
             @this.TextArea.Selection = Selection.Create(@this.TextArea, value.Anchor, value.Caret);
             @this.TextArea.Caret.Offset = value.Caret;
          }
+      }
+
+      ///<summary>Scrolls as little as it takes for the lines of what is selected to be seen.</summary>
+      internal void BringTheSelectionIntoView()
+      {
+         var (view, selection) = (@this.TextArea.TextView, @this.TextSelection);
+         var top = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(selection.Start)), VisualYPosition.LineTop);
+         var bottom = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(selection.End)), VisualYPosition.LineBottom);
+         view.MakeVisible(new Rect(0, top.Y, 1, bottom.Y - top.Y));
       }
    }
 }

@@ -3,7 +3,7 @@ using Mavalonia.Markdown.Rendering.Blocks;
 namespace Mavalonia.Markdown.Rendering.Texts;
 
 ///<summary>
-/// Items that are each over a range of a <see cref="PlainText"/>, such as the links or the highlights that an application shows, with the part of each in each block that it's in,
+/// Items that are each over parts of blocks, such as the links or the highlights that an application shows, with the part of each in each block that it's in,
 /// found by the block.<br/>
 /// The parts are found once, when it's made, so that what draws a block, or finds what is at a point in it, looks at the parts in that block alone.
 ///</summary>
@@ -13,13 +13,12 @@ sealed class PartsByBlock<TItem>
 
    readonly Dictionary<RenderedBlock, List<(TItem Item, PartOfABlock Part)>> _byBlock = [];
 
-   ///<param name="text">The text that the ranges are of.</param>
-   ///<param name="items">In the order that their parts are to be in, in each block.</param>
-   ///<param name="rangeOf">The range of <paramref name="text"/> that an item is over.</param>
-   internal PartsByBlock(PlainText text, IEnumerable<TItem> items, Func<TItem, PlainTextRange> rangeOf)
+   ///<param name="items">In the order that their parts are to be in, in each block, each with the parts of the blocks that it's over,
+   /// such as those that <see cref="PlainText.PartsOf"/> finds of a range of a <see cref="PlainText"/>.</param>
+   internal PartsByBlock(IEnumerable<(TItem Item, IEnumerable<PartOfABlock> Parts)> items)
    {
-      foreach(var item in items)
-         foreach(var part in text.PartsOf(rangeOf(item))) PartsIn(part.Block).Add((item, part));
+      foreach(var (item, parts) in items)
+         foreach(var part in parts) PartsIn(part.Block).Add((item, part));
    }
 
    PartsByBlock() {}

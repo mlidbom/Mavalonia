@@ -54,6 +54,34 @@ public class RenderedMarkdown
       return position.IsAtTheEndOfItsBlock ? offset : Math.Min(offset, text.Chars[position.Index].Source.Start);
    }
 
+   ///<summary>
+   /// The parts of the blocks that show the markdown of <paramref name="range"/>: in each block that it reaches into, from the first char that doesn't stand for markdown before it,<br/>
+   /// up to the first that doesn't stand for markdown inside it, as far as there is any char there.
+   ///</summary>
+   ///<remarks>It looks at the blocks that <paramref name="range"/> reaches into alone, so finding the parts of thousands of ranges, such as of what a search has found, is quick in a long text too.</remarks>
+   internal IEnumerable<PartOfABlock> PartsShowing(SourceRange range)
+   {
+      for(var number = NumberOfTheFirstBlockEndingAtOrAfter(range.Start); number < Blocks.Count && Blocks[number].Text.Source.Start <= range.End; number++)
+      {
+         var (block, text) = (Blocks[number], Blocks[number].Text);
+         if(new PartOfABlock(block, text.IndexAt(range.Start), text.IndexAt(range.End)) is var part && part.Start < part.End) yield return part;
+      }
+   }
+
+   ///<summary>The number of the first block whose text ends at <paramref name="offset"/> or after it: <see cref="Blocks"/>' count when none does.</summary>
+   ///<remarks>The blocks are in the order of the markdown, so it's found by halving.</remarks>
+   int NumberOfTheFirstBlockEndingAtOrAfter(int offset)
+   {
+      var (low, high) = (0, Blocks.Count);
+      while(low < high)
+      {
+         var middle = (low + high) / 2;
+         if(Blocks[middle].Text.Source.End < offset) low = middle + 1;
+         else high = middle;
+      }
+      return low;
+   }
+
    ///<summary>The link that is written at <paramref name="offset"/>: its label, or the markup around that. Null when none is.</summary>
    internal Link? LinkWrittenAt(int offset) => Blocks.FirstOrDefault(it => it.Text.Source.Contains(offset))?.Text.LinkWrittenAt(offset);
 

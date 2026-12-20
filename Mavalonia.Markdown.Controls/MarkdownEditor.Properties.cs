@@ -11,6 +11,9 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly StyledProperty<TextDocument> DocumentProperty = AvaloniaProperty.Register<MarkdownEditor, TextDocument>(nameof(Document));
    public static readonly StyledProperty<bool> ShowsSourceProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(ShowsSource));
+   [PublicAPI]
+   public static readonly StyledProperty<IReadOnlyList<SourceHighlight>> HighlightsProperty =
+      AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceHighlight>>(nameof(Highlights), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceHighlight>>([]));
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
@@ -38,6 +41,18 @@ partial class MarkdownEditor
 
    ///<summary>Whether the source is shown, rather than what it's rendered as.</summary>
    public bool ShowsSource { get => GetValue(ShowsSourceProperty); set => SetValue(ShowsSourceProperty, value); }
+
+   ///<summary>
+   /// What is highlighted, in both views, such as what a search has found. Where highlights overlap, the last is uppermost.<br/>
+   /// The selection is drawn over them all, and the text over the selection.
+   ///</summary>
+   ///<remarks>
+   /// They move with the edits, as the selection does: text typed inside one becomes part of it, and text typed at either end of it doesn't.<br/>
+   /// One whose text is all removed goes away. So does one over text that is made bold, which is written anew inside its markup.<br/>
+   /// They're over the text they were set over, as far as it's left, which a search may no longer find, or find more of: search anew when the text changes.<br/>
+   /// Setting <see cref="Document"/> takes them all away, as they're of the markdown of the document it was.
+   ///</remarks>
+   public IReadOnlyList<SourceHighlight> Highlights { get => GetValue(HighlightsProperty); set => SetValue(HighlightsProperty, value); }
 
    ///<summary>What is shown while the document is empty.</summary>
    public string? Watermark { get => GetValue(WatermarkProperty); set => SetValue(WatermarkProperty, value); }

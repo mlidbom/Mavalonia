@@ -16,7 +16,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 | `Mavalonia.Markdown` | Everything about markdown that needs no controls: reading it, rendering it and editing it. |
 | `Mavalonia.Markdown.Controls` | The Avalonia controls |
 | `Mavalonia.Markdown.Controls.Measurements` | Measures how fast the controls are. |
-| `Mavalonia.DesktopHost` | The application in which to try the controls by hand: an editor that starts with a sample of all it does, and beside it tabs of what is written there as it's to be read and of sample documents to copy from. Each file in `Samples/Tabs` is a tab. |
+| `Mavalonia.DesktopHost` | The application in which to try the controls by hand: an editor that starts with a sample of all it does, with a box to find text in it, and beside it tabs of what is written there as it's to be read and of sample documents to copy from. Each file in `Samples/Tabs` is a tab. |
 | `Mavalonia.Markdown.Specifications` | Run in parallel, without UI. Most specifications belong here. |
 | `Mavalonia.Markdown.Controls.Specifications` | Use real controls in windows that exist only in memory, one specification at a time. |
 
@@ -32,6 +32,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 - **Rich text is pasted as markdown** (`CopiedHtml`). What has no markdown that we render loses its looks and keeps its text, and text that looks like markup is escaped, as little as possible: what is written is verified by rendering it. Paste as text escapes the clipboard's text the same way (`MarkdownOfText.OfLines`). What is copied from an editor of code is pasted as its text, since it may be markdown. Only the clipboard of Windows is read for rich text; elsewhere its text is pasted.
 - **The application can add a quote** (`MarkdownEditor.Quote`), and a person can paste one. The caret goes after it, to write what there is to say about it.
 - **The application decides the keys** that start a new block and that break the line, and gets every key that the editor doesn't use, such as one that sends the message.
+- **The application finds text in it,** as a find bar does: in the text that the rendered view shows (`MarkdownEditor.PlainText`), or in the markdown in the source view, and highlights what it finds in the markdown (`MarkdownEditor.Highlights`). The highlights move with the edits.
 
 ## Working with it
 

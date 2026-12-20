@@ -7,6 +7,29 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-20
+
+### Added
+
+- **Highlights in `MarkdownEditor`, for a find bar that steps through what it finds while a person edits:**
+  `MarkdownEditor.Highlights`, a list of `SourceHighlight`, each a range of the markdown of `Document` with a brush.
+  They're drawn in both views, behind the selection, the last uppermost; in the rendered view, behind the text that the
+  range shows, and not its markup. They move with the edits, over the text they were set over: text typed inside one
+  becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is
+  made bold does, which is written anew inside its markup. Setting `Document` takes them away.
+- **`MarkdownEditor.PlainText`,** the text that the rendered view shows, to search in what a person sees there, and
+  **`PlainText.SourceOf(range)`,** the markdown that a range of it is shown from, to highlight or select. In the source
+  view, search `Document.Text` itself.
+- **`MarkdownEditor.BringTheSelectionIntoView()`** scrolls the view that is shown as little as it takes for what is
+  selected to be seen, such as a match that `Selection` has been set to.
+- **The desktop host finds text in its editor:** Ctrl+F, then F3 and Shift+F3, as an application would do it.
+
+### Fixed
+
+- **`RenderedEditor.Rendered` is of the new text when the document tells of a change made in the rendered view,** such
+  as in `TextDocument.TextChanged`. Before, it was of the text before the change there, as the editor took the new
+  rendering only after the document had told of it.
+
 ## [0.23.0] - 2026-12-20
 
 ### Added

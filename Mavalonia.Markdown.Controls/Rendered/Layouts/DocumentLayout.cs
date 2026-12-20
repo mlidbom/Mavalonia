@@ -31,15 +31,15 @@ class DocumentLayout
 
    internal bool IsOf(RenderedMarkdown rendered, double width) => _rendered == rendered && Size.Width.Equals(width);
 
-   ///<summary>Draws what is in <paramref name="viewport"/>, with <paramref name="highlights"/> and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
-   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<TextHighlight> highlights, PartsByBlock<TextLink> links, Rect viewport)
+   ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
+   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<TextLink> links, Rect viewport)
    {
       var visible = _blocks.Where(it => it.Bounds.Intersects(viewport)).ToList();
 
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
       foreach(var block in visible)
-         foreach(var (highlight, part) in highlights.In(block.Block)) block.DrawHighlight(context, part, highlight.Background);
+         foreach(var (background, part) in highlights.In(block.Block)) block.DrawHighlight(context, part, background);
       if(selected is {} range)
          foreach(var block in visible) block.DrawSelection(context, range);
 

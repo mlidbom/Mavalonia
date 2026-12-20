@@ -29,13 +29,14 @@ sealed class RenderedDocument : IDisposable
 
    public void Dispose() => Document.Changed -= FollowTheChange;
 
+   ///<remarks>What is rendered is what <paramref name="change"/> leads to before the document tells of it, so that whoever it tells, such as an application that searches anew, gets what is rendered of the text that is there.</remarks>
    internal void Make(SourceChange change)
    {
+      _rendered = change.After;
+
       _isMakingAChange = true;
       if(!change.ChangesNothing) Document.Replace(change.Replaced.Start, change.Replaced.Length, change.Replacement);
       _isMakingAChange = false;
-
-      _rendered = change.After;
    }
 
    void FollowTheChange(object? sender, DocumentChangeEventArgs change)

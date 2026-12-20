@@ -1,3 +1,5 @@
+using AvaloniaEdit.Document;
+
 namespace Mavalonia.Markdown.Rendering;
 
 ///<summary>A stretch of a markdown text: from <paramref name="Start"/> up to, and not including, <paramref name="End"/>.</summary>
@@ -15,4 +17,16 @@ public readonly record struct SourceRange(int Start, int End)
 
    ///<summary>Whether <paramref name="offset"/> is in the range or at either end of it.</summary>
    internal bool Touches(int offset) => Start <= offset && offset <= End;
+
+   ///<summary>
+   /// Where the text of the range is after <paramref name="change"/>: what is inserted inside it is part of it, and what is inserted at either end of it isn't.<br/>
+   /// Empty when all of its text is removed.
+   ///</summary>
+   internal SourceRange MovedBy(DocumentChangeEventArgs change)
+   {
+      var (changed, inserted, removed) = (change.Offset, change.InsertionLength, change.RemovalLength);
+      var start = Start < changed ? Start : Start >= changed + removed ? Start + inserted - removed : changed + inserted;
+      var end = End <= changed ? End : End >= changed + removed ? End + inserted - removed : changed;
+      return new SourceRange(start, Math.Max(start, end));
+   }
 }
