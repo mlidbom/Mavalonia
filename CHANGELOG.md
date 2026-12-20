@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-20
+
+### Added
+
+- **`MarkdownView.EffectiveDialect` and `MarkdownEditor.EffectiveDialect`:** what is markup in the markdown as the
+  control reads it. The view's is `Dialect`, and the editor's is `MarkdownDialect.ForEditing`, each with front matter
+  where `ReadsFrontMatter` is on. `RenderedMarkdown.Of(markdown, control.EffectiveDialect)`, such as off the UI thread,
+  has the same `PlainText` as the control, so an application needn't work the dialect out again.
+
 ## [0.24.0] - 2026-12-20
 
 ### Added

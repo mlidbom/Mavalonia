@@ -40,6 +40,14 @@ public class In_a_view_that_reads_it
    [XFOnUIThread] public void its_plain_text_is_that_of_the_markdown_rendered_for_reading_with_front_matter() =>
       _view.View.PlainText.Value.Must().Be(RenderedMarkdown.Of(ASkill.Markdown, MarkdownDialect.ForReading.WithFrontMatter).PlainText.Value);
 
+   [XFOnUIThread] public void its_effective_dialect_is_that_for_reading_with_front_matter() => _view.View.EffectiveDialect.Must().Be(MarkdownDialect.ForReading.WithFrontMatter);
+
+   [XFOnUIThread] public void its_effective_dialect_is_plain_text_where_the_dialect_is_plain_text()
+   {
+      _view.View.Dialect = MarkdownDialect.PlainText;
+      _view.View.EffectiveDialect.Must().Be(MarkdownDialect.PlainText);
+   }
+
    [XFOnUIThread] public void there_is_no_front_matter_where_the_dialect_is_plain_text()
    {
       _view.View.Dialect = MarkdownDialect.PlainText;

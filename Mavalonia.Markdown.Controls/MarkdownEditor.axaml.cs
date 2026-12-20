@@ -200,7 +200,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    /// <see cref="Rendering.Texts.PlainText.SourceOf"/> says what markdown of <see cref="Document"/> a range of it is shown from, such as to highlight or select it.
    ///</summary>
    ///<remarks>It's of the text that is there now: when that changes, get it anew.</remarks>
-   public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, Dialect)).PlainText;
+   public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect)).PlainText;
 
    ///<summary>Puts the keyboard focus in the view that is shown.</summary>
    public void FocusTheView()
@@ -268,10 +268,12 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
    }
 
-   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, Dialect);
+   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, EffectiveDialect);
 
-   ///<summary>What is markup in <see cref="Document"/>, as the rendered view reads it.</summary>
-   MarkdownDialect Dialect => ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
+   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on.<br/>
+   /// <c>RenderedMarkdown.Of(Document.Text, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the editor.</summary>
+   [PublicAPI]
+   public MarkdownDialect EffectiveDialect => ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
 
    void StopEditingAsRendered()
    {

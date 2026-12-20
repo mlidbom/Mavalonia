@@ -17,6 +17,15 @@ public class In_an_editor_that_reads_it
    [XFOnUIThread] public void there_is_no_front_matter_without_a_line_that_ends_it() => BlocksOf("---\nname: a").Must().SequenceEqual(["break \"\"", "paragraph \"name: a\""]);
    [XFOnUIThread] public void there_is_no_front_matter_after_other_text() => BlocksOf("d\n\n---\nname: a\n---").Must().SequenceEqual(["paragraph \"d\"", "break \"\"", "paragraph \"name: a\n---\""]);
 
+   [XFOnUIThread] public void its_plain_text_is_that_of_the_markdown_rendered_in_its_effective_dialect()
+   {
+      var editor = EditorOf(ASkill.Markdown + "‸").Editor;
+      editor.PlainText.Value.Must().Be(Rendering.RenderedMarkdown.Of(ASkill.Markdown, editor.EffectiveDialect).PlainText.Value);
+   }
+
+   [XFOnUIThread] public void its_effective_dialect_is_that_for_editing_with_front_matter() =>
+      EditorOf(ASkill.Markdown + "‸").Editor.EffectiveDialect.Must().Be(Rendering.MarkdownDialect.ForEditing.WithFrontMatter);
+
    [XFOnUIThread] public async Task front_matter_is_drawn_as_a_block_of_YAML_code_is()
    {
       await ViewInAWindow.WorkOutTheColoursOf("name: drawn in an editor", "yaml");

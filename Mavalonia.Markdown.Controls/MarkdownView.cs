@@ -85,7 +85,10 @@ public class MarkdownView : RenderedMarkdownView
    /// In <see cref="MarkdownDialect.PlainText"/>, nothing is markup, and there is no front matter either.</summary>
    public bool ReadsFrontMatter { get => GetValue(ReadsFrontMatterProperty); set => SetValue(ReadsFrontMatterProperty, value); }
 
-   MarkdownDialect DialectShown => ReadsFrontMatter ? Dialect.WithFrontMatter : Dialect;
+   ///<summary>What is markup in <see cref="Markdown"/> as the view reads it: <see cref="Dialect"/>, with front matter where <see cref="ReadsFrontMatter"/> is on.<br/>
+   /// <c>RenderedMarkdown.Of(Markdown, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the view.</summary>
+   [PublicAPI]
+   public MarkdownDialect EffectiveDialect => ReadsFrontMatter ? Dialect.WithFrontMatter : Dialect;
 
    ///<summary>Loads the image that the markdown says is at a place, or returns null when there is none to show. Null to load none, so that images are shown as their descriptions.</summary>
    ///<remarks>
@@ -179,7 +182,7 @@ public class MarkdownView : RenderedMarkdownView
       base.OnPropertyChanged(change);
       if(change.Property == MarkdownProperty || change.Property == DialectProperty || change.Property == ReadsFrontMatterProperty)
       {
-         _read.Show(Markdown, DialectShown);
+         _read.Show(Markdown, EffectiveDialect);
          ShowTheLinks();
       }
       else if(change.Property == LinksProperty) ShowTheLinks();
