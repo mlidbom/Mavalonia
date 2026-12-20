@@ -17,7 +17,8 @@ here: see [releasing](dev_docs/releasing.md).
   range shows, and not its markup. They move with the edits, over the text they were set over: text typed inside one
   becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is
   made bold does, which is written anew inside its markup. Setting `Document` takes them away.
-- **`MarkdownEditor.PlainText`,** the text that the rendered view shows, to search in what a person sees there, and
+- **`MarkdownEditor.PlainText`,** the text that the rendered view shows, with the front matter as it shows it where
+  `ReadsFrontMatter` is on, to search in what a person sees there, also while the editor is in no window, and
   **`PlainText.SourceOf(range)`,** the markdown that a range of it is shown from, to highlight or select. In the source
   view, search `Document.Text` itself.
 - **`MarkdownEditor.BringTheSelectionIntoView()`** scrolls the view that is shown as little as it takes for what is
