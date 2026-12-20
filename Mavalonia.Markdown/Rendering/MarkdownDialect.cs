@@ -32,7 +32,10 @@ public sealed class MarkdownDialect
 
    ///<summary>This dialect, in which YAML between two <c>---</c> lines at the very start of a text is front matter, as in a skill: shown as YAML code.<br/>
    /// <see cref="PlainText"/> has none.</summary>
-   internal MarkdownDialect WithFrontMatter { get; }
+   ///<remarks>What a view that reads front matter shows: so <c>RenderedMarkdown.Of(markdown, MarkdownDialect.ForReading.WithFrontMatter)</c>,<br/>
+   /// such as off the UI thread, has the same <see cref="RenderedMarkdown.PlainText"/> as a <c>MarkdownView</c> with <c>ReadsFrontMatter</c> on.</remarks>
+   [PublicAPI]
+   public MarkdownDialect WithFrontMatter { get; }
 
    ///<summary>This dialect, in which a <c>---</c> at the very start of a text is a line across the page, as anywhere else.</summary>
    internal MarkdownDialect WithoutFrontMatter { get; }

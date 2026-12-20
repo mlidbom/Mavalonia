@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-20
+
+### Added
+
+- **`MarkdownDialect.WithFrontMatter` is public,** so that markdown read without a control, such as off the UI thread,
+  reads front matter as a view does that reads it: `RenderedMarkdown.Of(markdown, MarkdownDialect.ForReading.WithFrontMatter)`
+  has the same `PlainText` as a `MarkdownView` with `ReadsFrontMatter` on. Ranges found in it, such as the matches of a
+  search, are then those of the view.
+
 ## [0.22.0] - 2026-12-20
 
 ### Added
