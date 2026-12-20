@@ -16,6 +16,7 @@
    </ItemGroup>
    <ItemGroup>
       <Compile Include="..\Mavalonia.Markdown.Specifications\MarkdownWithSelection.cs" Link="MarkdownWithSelection.cs" />
+      <Compile Include="..\Mavalonia.Markdown.Specifications\Rendering\RenderedMarkdownDescriptionEX.cs" Link="RenderedMarkdownDescriptionEX.cs" />
       <Content Include="..\Mavalonia.DesktopHost\Samples\Tabs\*.md" LinkBase="SampleDocuments" CopyToOutputDirectory="PreserveNewest" />
       <AssemblyMetadata Include="RenderedFramesDirectory" Value="$(MSBuildThisFileDirectory)..\artifacts\rendered-frames" />
    </ItemGroup>

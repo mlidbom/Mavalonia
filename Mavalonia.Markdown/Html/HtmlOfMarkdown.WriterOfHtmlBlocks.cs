@@ -17,7 +17,7 @@ static partial class HtmlOfMarkdown
 
       protected override void Write(HtmlRenderer renderer, HtmlBlock block)
       {
-         if(_dialect == MarkdownDialect.ForReading && block.IsNothingButComments) return;
+         if(_dialect.IsForReading && block.IsNothingButComments) return;
 
          renderer.Write("<p>");
          foreach(var (number, line) in block.Lines.Lines.Take(block.Lines.Count).Index())

@@ -3,7 +3,8 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Rendering.Blocks;
 
-///<summary>A block of code: what is between two fences such as <c>```</c>, or, where markdown is only read, lines that are indented.</summary>
+///<summary>A block of code: what is between two fences such as <c>```</c>, or, where markdown is only read, lines that are indented.<br/>
+/// Front matter is one too, of YAML, where the dialect reads it: what is between two <c>---</c> lines at the very start of a text.</summary>
 public class CodeBlock : RenderedBlock
 {
    ///<summary>The fence that we write. A person may write another.</summary>

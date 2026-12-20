@@ -26,6 +26,8 @@ public class MarkdownView : RenderedMarkdownView
    [PublicAPI]
    public static readonly StyledProperty<MarkdownDialect> DialectProperty = AvaloniaProperty.Register<MarkdownView, MarkdownDialect>(nameof(Dialect), MarkdownDialect.ForReading, coerce: InsteadOfNull(MarkdownDialect.ForReading));
    [PublicAPI]
+   public static readonly StyledProperty<bool> ReadsFrontMatterProperty = AvaloniaProperty.Register<MarkdownView, bool>(nameof(ReadsFrontMatter));
+   [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<TextHighlight>> HighlightsProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextHighlight>>(nameof(Highlights), [], coerce: InsteadOfNull<IReadOnlyList<TextHighlight>>([]));
    [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<TextLink>> LinksProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextLink>>(nameof(Links), [], coerce: InsteadOfNull<IReadOnlyList<TextLink>>([]));
@@ -80,6 +82,13 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>What is markup in <see cref="Markdown"/>. <see cref="MarkdownDialect.PlainText"/> shows text that isn't markdown.</summary>
    public MarkdownDialect Dialect { get => GetValue(DialectProperty); set => SetValue(DialectProperty, value); }
+
+   ///<summary>Whether YAML between two <c>---</c> lines at the very start of <see cref="Markdown"/> is front matter, as in a skill or a memory:<br/>
+   /// shown in a box as code is, with YAML's colours. Otherwise the first <c>---</c> is a line across the page.<br/>
+   /// In <see cref="MarkdownDialect.PlainText"/>, nothing is markup, and there is no front matter either.</summary>
+   public bool ReadsFrontMatter { get => GetValue(ReadsFrontMatterProperty); set => SetValue(ReadsFrontMatterProperty, value); }
+
+   MarkdownDialect DialectShown => ReadsFrontMatter ? Dialect.WithFrontMatter : Dialect;
 
    ///<summary>Loads the image that the markdown says is at a place, or returns null when there is none to show. Null to load none, so that images are shown as their descriptions.</summary>
    ///<remarks>
@@ -171,9 +180,9 @@ public class MarkdownView : RenderedMarkdownView
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(change.Property == MarkdownProperty || change.Property == DialectProperty)
+      if(change.Property == MarkdownProperty || change.Property == DialectProperty || change.Property == ReadsFrontMatterProperty)
       {
-         _read.Show(Markdown, Dialect);
+         _read.Show(Markdown, DialectShown);
          ShowTheLinks();
       }
       else if(change.Property == LinksProperty) ShowTheLinks();

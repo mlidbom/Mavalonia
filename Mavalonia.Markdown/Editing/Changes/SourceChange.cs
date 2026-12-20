@@ -16,7 +16,7 @@ class SourceChange
 
    internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, string replacement)
    {
-      var after = RenderedMarkdown.Of(rendered.Source[..replaced.Start] + replacement + rendered.Source[replaced.End..]);
+      var after = RenderedMarkdown.Of(rendered.Source[..replaced.Start] + replacement + rendered.Source[replaced.End..], rendered.Dialect);
       var written = WrittenOver(rendered.Source.AsSpan(replaced.Start, replaced.Length), replaced.Start, replacement);
       return new SourceChange(replaced, replacement, written.IncludingWholeLineBreaksIn(after.Source), after, caret: replaced.Start + replacement.Length);
    }

@@ -1,4 +1,5 @@
 using Markdig.Extensions.Alerts;
+using Markdig.Extensions.Yaml;
 using Markdig.Helpers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
@@ -32,6 +33,7 @@ static partial class HtmlOfMarkdown
       renderer.ObjectRenderers.Replace<LinkInlineRenderer>(new WriterOfLinks());
       renderer.ObjectRenderers.Replace<HtmlBlockRenderer>(new WriterOfHtmlBlocks(dialect));
       renderer.ObjectRenderers.Replace<HtmlInlineRenderer>(new WriterOfInlineHtml(dialect));
+      renderer.ObjectRenderers.RemoveAll(it => it is YamlFrontMatterHtmlRenderer); // Markdig leaves front matter out. Where it's shown, it's code, so it's written as code.
 
       return renderer;
    }

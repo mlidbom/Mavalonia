@@ -21,9 +21,14 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
 
-   public RenderedEditor(TextDocument document, TextSelection selection)
+   public RenderedEditor(TextDocument document, TextSelection selection) : this(document, selection, MarkdownDialect.ForEditing) {}
+
+   ///<param name="document">The markdown.</param>
+   ///<param name="selection">What is selected at first.</param>
+   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter.</param>
+   internal RenderedEditor(TextDocument document, TextSelection selection, MarkdownDialect dialect)
    {
-      _document = new RenderedDocument(document);
+      _document = new RenderedDocument(document, dialect);
       _undoSteps = new UndoSteps(document);
       Selection = WhereItIsShown(selection);
       _document.ChangedByOthers += FollowTheChange;

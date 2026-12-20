@@ -14,9 +14,17 @@ static class MarkdigParser
    const int Deepest = 100;
 
    static readonly MarkdownPipeline PipelineForEditing = PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo().Build();
-   static readonly MarkdownPipeline PipelineForReading = PipelineOfAllDialects().UseAutoLinks().UseTaskLists().UseAlertBlocks().Build();
+   static readonly MarkdownPipeline PipelineForEditingWithFrontMatter = PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo().UseYamlFrontMatter().Build();
+   static readonly MarkdownPipeline PipelineForReading = PipelineOfWhatIsOnlyRead().Build();
+   static readonly MarkdownPipeline PipelineForReadingWithFrontMatter = PipelineOfWhatIsOnlyRead().UseYamlFrontMatter().Build();
 
-   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => dialect == MarkdownDialect.ForReading ? PipelineForReading : PipelineForEditing;
+   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => (dialect.IsForReading, dialect.ReadsFrontMatter) switch
+   {
+      (true, true) => PipelineForReadingWithFrontMatter,
+      (true, false) => PipelineForReading,
+      (false, true) => PipelineForEditingWithFrontMatter,
+      (false, false) => PipelineForEditing
+   };
 
    ///<summary>Null when blocks or inlines are inside one another deeper than they can be read, which nobody writes: hundreds deep.</summary>
    internal static MarkdownDocument? Parse(string markdown, MarkdownDialect dialect)
@@ -51,6 +59,8 @@ static class MarkdigParser
    static MarkdownPipelineBuilder PipelineOfAllDialects() => new MarkdownPipelineBuilder().UsePreciseSourceLocation()
                                                                                          .UsePipeTables()
                                                                                          .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough);
+
+   static MarkdownPipelineBuilder PipelineOfWhatIsOnlyRead() => PipelineOfAllDialects().UseAutoLinks().UseTaskLists().UseAlertBlocks();
 
    static MarkdownPipelineBuilder PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo()
    {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Markdig.Extensions.Alerts;
+using Markdig.Extensions.Yaml;
 using Markdig.Helpers;
 using Markdig.Syntax;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -69,7 +70,7 @@ class MarkdownReader
 
    bool IsHidden(RenderedBlock block) => _hidden.Contains(block);
 
-   bool IsForReading => _dialect == MarkdownDialect.ForReading;
+   bool IsForReading => _dialect.IsForReading;
 
    ///<summary>The blocks from the first to the last, or, when the source of one isn't known, all of the markdown as source.</summary>
    ///<remarks>
@@ -102,6 +103,7 @@ class MarkdownReader
          case MarkdigTable table: ReadTable(table, place.Containers); break;
          case HeadingBlock heading: ReadHeading(heading, place.Containers); break;
          case ParagraphBlock paragraph: ReadParagraph(paragraph, place.Containers); break;
+         case YamlFrontMatterBlock frontMatter: _blocks.Add(FrontMatterReader.Read(_markdown, frontMatter)); break;
          case FencedCodeBlock code: _blocks.Add(new FencedCodeReader(_markdown, place.Containers).Read(code)); break;
          case MarkdigCodeBlock code: _blocks.Add(new IndentedCodeReader(_markdown, place).Read(code)); break;
          case ThematicBreakBlock thematicBreak: _blocks.Add(new ThematicBreak(place.Containers, RangeOf(thematicBreak))); break;

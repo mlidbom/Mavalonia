@@ -7,6 +7,25 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-20
+
+### Added
+
+- **YAML front matter, where the application turns it on:** `ReadsFrontMatter` on `MarkdownEditor` and `MarkdownView`,
+  off by default. With it on, YAML between two `---` lines at the very start of the markdown, as skills and memories
+  start with, is shown in a box as a block of YAML code is, in YAML's colours. Before, and still with it off, it was
+  shown as a line across the page and a paragraph or a heading. The `---` lines aren't shown, as the fences of code
+  aren't; the source view shows them.
+  - **In the editor, it's edited as code is:** what is typed, pasted or deleted in it goes into the YAML as it is, Enter
+    adds a line, with the document's own line breaks, and Enter on an empty last line leaves it.
+  - **The document stays as it's written:** showing it changes nothing, so a file opened and saved without an edit is
+    the same, byte for byte.
+  - **Copied** as markdown, it's its source, `---` lines included; as rich text, a block of code.
+  - **It must end** at a line of `---` or `...`. Two `---` lines with nothing between them are no front matter, as
+    Markdig reads them.
+  - **Why it's off by default:** a chat message that starts with a `---` line keeps it as a line across the page.
+    GitHub reads front matter in files, but not in comments, likewise.
+
 ## [0.21.1] - 2026-12-20
 
 ### Fixed

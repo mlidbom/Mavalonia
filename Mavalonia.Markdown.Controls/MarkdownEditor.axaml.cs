@@ -144,14 +144,14 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       if(RenderedEditorShown is {} rendered) return read(rendered);
 
-      using var editor = new RenderedEditor(Document, Selection);
+      using var editor = RenderedEditorOf(Document, Selection);
       return read(editor);
    }
 
    ///<summary>Edits also while the source is shown, and while the control isn't.</summary>
    void EditInEitherView(Action<RenderedEditor> edit)
    {
-      using var editor = new RenderedEditor(Document, Selection); // Another than that of the rendered view, which there is none of while the control isn't shown.
+      using var editor = RenderedEditorOf(Document, Selection); // Another than that of the rendered view, which there is none of while the control isn't shown.
       edit(editor);
       Selection = editor.Selection;
       BringTheCaretIntoView();
@@ -161,7 +161,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<returns>What <paramref name="edit"/> returns.</returns>
    TResult EditInEitherView<TResult>(Func<RenderedEditor, TResult> edit)
    {
-      using var editor = new RenderedEditor(Document, Selection); // Another than that of the rendered view, which there is none of while the control isn't shown.
+      using var editor = RenderedEditorOf(Document, Selection); // Another than that of the rendered view, which there is none of while the control isn't shown.
       var result = edit(editor);
       Selection = editor.Selection;
       BringTheCaretIntoView();
@@ -198,6 +198,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       if(change.Property == DocumentProperty) Edit(change.GetNewValue<TextDocument>());
       else if(change.Property == ShowsSourceProperty) Show(source: change.GetNewValue<bool>());
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
+      else if(change.Property == ReadsFrontMatterProperty && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -224,8 +225,10 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    void EditAsRendered(TextDocument document, TextSelection selection)
    {
       StopEditingAsRendered();
-      RenderedView.Editor = _renderedEditor = new RenderedEditor(document, selection);
+      RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
    }
+
+   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing);
 
    void StopEditingAsRendered()
    {

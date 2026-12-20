@@ -29,7 +29,7 @@ class TextReader
 
    internal MarkdownDialect Dialect { private get; init; } = MarkdownDialect.ForEditing;
 
-   bool IsForReading => Dialect == MarkdownDialect.ForReading;
+   bool IsForReading => Dialect.IsForReading;
 
    ///<summary>The text of <paramref name="inlines"/>, or null when there is none.</summary>
    internal RenderedText? Read(ContainerInline? inlines, bool includeTrailingSpaces = true)

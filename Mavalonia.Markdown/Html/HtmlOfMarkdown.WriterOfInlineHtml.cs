@@ -17,9 +17,9 @@ static partial class HtmlOfMarkdown
 
       protected override void Write(HtmlRenderer renderer, HtmlInline html)
       {
-         if(_dialect == MarkdownDialect.ForReading && html.IsAComment) return;
+         if(_dialect.IsForReading && html.IsAComment) return;
 
-         if(_dialect == MarkdownDialect.ForReading && html.IsALineBreak) renderer.Write("<br />");
+         if(_dialect.IsForReading && html.IsALineBreak) renderer.Write("<br />");
          else renderer.WriteEscape(html.Tag);
       }
    }

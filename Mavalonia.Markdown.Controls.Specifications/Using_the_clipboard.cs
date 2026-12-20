@@ -28,25 +28,21 @@ public abstract class Using_the_clipboard
    static async Task<string> Press(PhysicalKey key, RawInputModifiers modifiers, string into, string text, string? html = null, bool inTheSource = false, bool asAnOlderMavaloniaCopiedIt = false)
    {
       var editor = Editor(into, inTheSource);
-      await PutOnTheClipboard(editor.Window.Clipboard, text, html, asAnOlderMavaloniaCopiedIt);
+      await PutOnTheClipboard(editor.Window, text, html, asAnOlderMavaloniaCopiedIt);
 
       editor.Press(key, modifiers);
       await Task.Yield();
       return editor.Markdown;
    }
 
-   static async Task PutOnTheClipboard(IClipboard clipboard, string text, string? html, bool asAnOlderMavaloniaCopiedIt = false)
+   static Task PutOnTheClipboard(HeadlessWindow window, string text, string? html, bool asAnOlderMavaloniaCopiedIt = false)
    {
       var item = new DataTransferItem();
       item.SetText(text);
       if(html is not null) item.Set(HtmlFormatOfWindows, Encoding.UTF8.GetBytes($"Version:0.9\r\nStartHTML:0000000030\r\n<html><body>{html}</body></html>"));
       if(asAnOlderMavaloniaCopiedIt) item.Set(MarkerOfAnOlderMavalonia, "");
 
-#pragma warning disable CA2000 //review: The clipboard owns what is put on it, and disposes it once it is no longer used: IClipboard.SetDataAsync says that its caller must not dispose it.
-      var content = new DataTransfer();
-#pragma warning restore CA2000
-      content.Add(item);
-      await clipboard.SetDataAsync(content);
+      return window.PutOnTheClipboard(item);
    }
 
    public class Copying : Using_the_clipboard
@@ -119,7 +115,7 @@ public abstract class Using_the_clipboard
       static async Task<string> ShownAfterPasting(string text, string into)
       {
          var editor = Editor(into);
-         await PutOnTheClipboard(editor.Window.Clipboard, text, html: null);
+         await PutOnTheClipboard(editor.Window, text, html: null);
          editor.Press(PhysicalKey.V, CtrlShift);
          await Task.Yield();
          return editor.Shown;
@@ -149,7 +145,7 @@ public abstract class Using_the_clipboard
       static async Task<string?> WrittenByPressing(PhysicalKey key, RawInputModifiers modifiers, string into, string text, string? html = null, bool inTheSource = false)
       {
          var editor = Editor(into, inTheSource);
-         await PutOnTheClipboard(editor.Window.Clipboard, text, html);
+         await PutOnTheClipboard(editor.Window, text, html);
          var pastes = new List<PastedEventArgs>();
          editor.Editor.Pasted += (_, paste) => pastes.Add(paste);
 

@@ -12,6 +12,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<TextDocument> DocumentProperty = AvaloniaProperty.Register<MarkdownEditor, TextDocument>(nameof(Document));
    public static readonly StyledProperty<bool> ShowsSourceProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(ShowsSource));
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
+   [PublicAPI]
+   public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
    public static readonly StyledProperty<KeyGesture?> BreakLineGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(BreakLineGesture), new KeyGesture(Key.Enter, KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleBoldGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBoldGesture), new KeyGesture(Key.B, PlatformKeys.ControlOrCommand));
@@ -39,6 +41,11 @@ partial class MarkdownEditor
 
    ///<summary>What is shown while the document is empty.</summary>
    public string? Watermark { get => GetValue(WatermarkProperty); set => SetValue(WatermarkProperty, value); }
+
+   ///<summary>Whether YAML between two <c>---</c> lines at the very start of the document is front matter, as in a skill or a memory:<br/>
+   /// shown in a box as code is, with YAML's colours, and edited as it is written. Otherwise the first <c>---</c> is a line across the page.</summary>
+   ///<remarks>The <c>---</c> lines aren't shown in the rendered view, as the fences of code aren't. They stay in the document, and the source view shows them.</remarks>
+   public bool ReadsFrontMatter { get => GetValue(ReadsFrontMatterProperty); set => SetValue(ReadsFrontMatterProperty, value); }
 
    ///<summary>A person has clicked a link. The editor itself opens nothing.</summary>
    ///<remarks>

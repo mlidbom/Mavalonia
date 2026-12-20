@@ -6,20 +6,23 @@ using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Specifications;
+using Mavalonia.Markdown.Specifications.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
 ///<summary>A <see cref="MarkdownEditor"/> that a person is writing in. What it edits is said as <see cref="MarkdownWithSelection"/>.</summary>
 class EditorInAWindow
 {
-   internal EditorInAWindow(string markdown) : this(MarkdownWithSelection.Parse(markdown)) {}
+   ///<param name="markdown">The document, with what is selected of it.</param>
+   ///<param name="readsFrontMatter">The editor's <see cref="MarkdownEditor.ReadsFrontMatter"/>, from the start, so that what is selected is where it is in what is rendered with it.</param>
+   internal EditorInAWindow(string markdown, bool readsFrontMatter = false) : this(MarkdownWithSelection.Parse(markdown), readsFrontMatter) {}
 
-   EditorInAWindow(MarkdownWithSelection markdown) : this(new TextDocument(markdown.Markdown)) => Editor.Selection = markdown.Selection;
+   EditorInAWindow(MarkdownWithSelection markdown, bool readsFrontMatter) : this(new TextDocument(markdown.Markdown), readsFrontMatter) => Editor.Selection = markdown.Selection;
 
    ///<summary>An editor of <paramref name="document"/>, such as one that another editor edits too. Its caret is at the end.</summary>
-   internal EditorInAWindow(TextDocument document)
+   internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false)
    {
-      Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10) };
+      Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10), ReadsFrontMatter = readsFrontMatter };
       Window = new HeadlessWindow(Editor);
       Editor.FocusTheView();
    }
@@ -44,6 +47,9 @@ class EditorInAWindow
 
    ///<summary>The text that the rendered view shows, without the markup.</summary>
    internal string Shown => RenderedView.Editor!.Rendered.PlainText.Value;
+
+   ///<summary>Each block that the rendered view shows, described as <see cref="RenderedMarkdownDescriptionEX"/> describes it.</summary>
+   internal IReadOnlyList<string> Blocks => RenderedView.Editor!.Rendered.Described;
 
    internal EditorInAWindow Type(string text)
    {

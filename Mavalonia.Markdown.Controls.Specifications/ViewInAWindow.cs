@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -5,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
@@ -17,6 +19,21 @@ class ViewInAWindow
       View = new MarkdownView { Markdown = markdown, Padding = new Thickness(10) };
       View.LinkClicked += (_, click) => LinkClicks.Add(click);
       Window = new HeadlessWindow(new ScrollViewer { Content = View }, theme);
+   }
+
+   ///<summary>Waits until the colours of <paramref name="code"/> in <paramref name="language"/> are known: they are worked out off the UI thread the first time the code is shown,<br/>
+   /// and then kept for all that the application shows. Known once the code is drawn otherwise than code without a language is.</summary>
+   internal static async Task WorkOutTheColoursOf(string code, string language)
+   {
+      var withoutColours = new ViewInAWindow($"```\n{code}\n```").Window.RenderFrame().Fingerprint;
+      var coloured = new ViewInAWindow($"```{language}\n{code}\n```");
+
+      var watch = Stopwatch.StartNew();
+      while(coloured.Window.RenderFrame().Fingerprint == withoutColours)
+      {
+         if(watch.Elapsed > TimeSpan.FromSeconds(10)) throw new TimeoutException($"The colours of {language} weren't worked out in 10 seconds.");
+         await Task.Delay(10);
+      }
    }
 
    internal MarkdownView View { get; }
@@ -41,6 +58,9 @@ class ViewInAWindow
 
    ///<summary>Where <paramref name="text"/> is first in the <see cref="MarkdownView.PlainText"/> of the view.</summary>
    internal PlainTextRange RangeOf(string text) => new(View.PlainText.Value.IndexOf(text, StringComparison.Ordinal), text.Length);
+
+   ///<summary>The block that <paramref name="text"/> is first shown in.</summary>
+   internal RenderedBlock BlockOf(string text) => View.PlainText.PartsOf(RangeOf(text)).Single().Block;
 
    ///<summary>The pixels of a frame of the window that the first line of <paramref name="text"/> is drawn on, where it's first shown.</summary>
    internal PixelRect PixelsOf(string text)

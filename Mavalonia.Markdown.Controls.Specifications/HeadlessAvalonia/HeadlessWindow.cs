@@ -22,6 +22,22 @@ class HeadlessWindow
 
    public IClipboard Clipboard => _window.Clipboard!;
 
+   public Task PutOnTheClipboard(string text)
+   {
+      var item = new DataTransferItem();
+      item.SetText(text);
+      return PutOnTheClipboard(item);
+   }
+
+   public async Task PutOnTheClipboard(DataTransferItem item)
+   {
+#pragma warning disable CA2000 //review: The clipboard owns what is put on it, and disposes it once it is no longer used: IClipboard.SetDataAsync says that its caller must not dispose it.
+      var content = new DataTransfer();
+#pragma warning restore CA2000
+      content.Add(item);
+      await Clipboard.SetDataAsync(content);
+   }
+
    public Control Content
    {
       set
@@ -124,7 +140,6 @@ class HeadlessWindow
       using var frame = _window.CaptureRenderedFrame()!;
       return new RenderedFrame(frame);
    }
-
    internal static void DoWhatIsPending()
    {
       Dispatcher.UIThread.RunJobs();
