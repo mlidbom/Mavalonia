@@ -5,6 +5,14 @@ static class MarkdownTextEX
 {
    static readonly char[] CharactersOfLineBreaks = ['\r', '\n'];
 
+   extension(SourceRange range)
+   {
+      ///<summary>Includes both characters of a Windows line break wherever the range includes one of them.</summary>
+      internal SourceRange IncludingWholeLineBreaksIn(string markdown) =>
+         new(markdown.IsInsideALineBreak(range.Start) ? range.Start - 1 : range.Start,
+             markdown.IsInsideALineBreak(range.End) ? range.End + 1 : range.End);
+   }
+
    extension(ReadOnlySpan<char> @this)
    {
       internal bool IsWhiteSpaceWithoutLineBreak() => @this.IndexOfAnyExcept(' ', '\t') < 0;

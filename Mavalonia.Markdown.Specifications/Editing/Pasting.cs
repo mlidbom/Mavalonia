@@ -28,6 +28,8 @@ public class Pasting
    [XF] public void tells_what_it_wrote_in_place_of_what_was_selected() => WrittenByPasting("x", into: "a⟦b⟧c").Must().Be("a⟦x⟧c");
    [XF] public void tells_what_it_wrote_into_a_quote_with_the_marks_of_the_lines_of_the_quote() => WrittenByPasting("x\ny", into: "> a ‸").Must().Be("> a ⟦x\n> y⟧");
    [XF] public void tells_what_it_wrote_with_the_markup_around_it_that_it_wrote_anew() => WrittenByPasting("- x", into: "**a‸b**").Must().Be("**a⟦**\n\n- x\n\n**⟧b**");
+   [XF] public void over_a_carriage_return_reports_the_whole_Windows_line_break_before_the_paste() =>
+      WrittenByPasting("> x", into: "a‸\rb\r\nc").Must().Be("a⟦\r\n\r\n> x\r\n\r\n⟧b\r\nc");
 
    [XF] public void anywhere_tells_what_it_wrote_and_leaves_the_markdown_before_and_after_that_as_it_was()
    {

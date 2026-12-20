@@ -17,7 +17,8 @@ class SourceChange
    internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, string replacement)
    {
       var after = RenderedMarkdown.Of(rendered.Source[..replaced.Start] + replacement + rendered.Source[replaced.End..]);
-      return new SourceChange(replaced, replacement, WrittenOver(rendered.Source[replaced.Start..replaced.End], replaced.Start, replacement), after, caret: replaced.Start + replacement.Length);
+      var written = WrittenOver(rendered.Source.AsSpan(replaced.Start, replaced.Length), replaced.Start, replacement);
+      return new SourceChange(replaced, replacement, written.IncludingWholeLineBreaksIn(after.Source), after, caret: replaced.Start + replacement.Length);
    }
 
    internal static SourceChange Insert(RenderedMarkdown rendered, int offset, string text) => Replace(rendered, SourceRange.EmptyAt(offset), text);
@@ -31,8 +32,8 @@ class SourceChange
    internal string Replacement { get; }
 
    ///<summary>
-   /// Where the text after the change differs from the text before it: <see cref="Replacement"/>, without what it starts and ends with that <see cref="Replaced"/> did too.
-   /// Such as the markup around a paste that is written anew.
+   /// The part of <see cref="Replacement"/> that differs from what was <see cref="Replaced"/>.<br/>
+   /// A Windows line break belongs to the range in full even when one of its characters was already there.
    ///</summary>
    internal SourceRange Written { get; }
 
@@ -50,10 +51,10 @@ class SourceChange
    internal SourceChange WithTheCaretAt(PositionByNumbers position) => WithTheCaretAt(After.PositionNearestTo(position).Offset);
 
    ///<summary>The stretch of <paramref name="replacement"/>, put in at <paramref name="start"/>, that differs from <paramref name="replaced"/>, which it replaces.</summary>
-   static SourceRange WrittenOver(string replaced, int start, string replacement)
+   static SourceRange WrittenOver(ReadOnlySpan<char> replaced, int start, ReadOnlySpan<char> replacement)
    {
-      var sameAtTheStart = replaced.AsSpan().CommonPrefixLength(replacement);
-      var sameAtTheEnd = CommonSuffixLength(replaced.AsSpan(sameAtTheStart), replacement.AsSpan(sameAtTheStart));
+      var sameAtTheStart = replaced.CommonPrefixLength(replacement);
+      var sameAtTheEnd = CommonSuffixLength(replaced[sameAtTheStart..], replacement[sameAtTheStart..]);
       return new SourceRange(start + sameAtTheStart, start + replacement.Length - sameAtTheEnd);
 
       static int CommonSuffixLength(ReadOnlySpan<char> first, ReadOnlySpan<char> second)

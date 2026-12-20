@@ -7,6 +7,12 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A quote or paste in the rendered editor reports whole Windows line breaks.** In text with mixed line endings,
+  the reported range could split a carriage return from its line feed. An application converting the quoted or
+  pasted text and the surrounding text separately could then send two line breaks where the editor showed one.
+
 ## [0.21.0] - 2026-12-19
 
 ### Changed
