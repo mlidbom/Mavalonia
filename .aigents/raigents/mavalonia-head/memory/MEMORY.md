@@ -1,1 +1,2 @@
 - [What waits on Magnus](what-waits-on-magnus.md) — the nuget.org release runs to rerun on the unlock, and unreviewed suppressions, as of 2026-12-14
+- [Say whether there is a decision](say-whether-there-is-a-decision.md) — when a topic asks Magnus for a go, say outright whether there is a choice or only the one sane design
