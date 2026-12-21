@@ -22,8 +22,8 @@ package. Nothing waits for it, so a release goes ahead when it fails, and the fa
 `gh run rerun <run> --failed`.
 
 The shared feed deletes old versions daily, and keeps at least each package's newest 3: see
-[nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job uses Mavalonia's write-enabled deploy key on
-`mlidbom/nuget-feed`, whose private half is Mavalonia's Actions secret `NUGET_FEED_DEPLOY_KEY`.
+[nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job uses the feed's key, which can
+write to the feed's storage at Cloudflare and nothing else, from Mavalonia's Actions secret `NUGET_FEED_KEY`.
 
 ## While nuget.org keeps the account locked
 
