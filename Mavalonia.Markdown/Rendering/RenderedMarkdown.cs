@@ -69,18 +69,7 @@ public class RenderedMarkdown
    }
 
    ///<summary>The number of the first block whose text ends at <paramref name="offset"/> or after it: <see cref="Blocks"/>' count when none does.</summary>
-   ///<remarks>The blocks are in the order of the markdown, so it's found by halving.</remarks>
-   int NumberOfTheFirstBlockEndingAtOrAfter(int offset)
-   {
-      var (low, high) = (0, Blocks.Count);
-      while(low < high)
-      {
-         var middle = (low + high) / 2;
-         if(Blocks[middle].Text.Source.End < offset) low = middle + 1;
-         else high = middle;
-      }
-      return low;
-   }
+   int NumberOfTheFirstBlockEndingAtOrAfter(int offset) => Blocks.BinarySearchForTheFirst(it => it.Text.Source.End >= offset); // The blocks are in the order of the markdown.
 
    ///<summary>The link that is written at <paramref name="offset"/>: its label, or the markup around that. Null when none is.</summary>
    internal Link? LinkWrittenAt(int offset) => Blocks.FirstOrDefault(it => it.Text.Source.Contains(offset))?.Text.LinkWrittenAt(offset);

@@ -99,7 +99,7 @@ public class RenderedText
    }
 
    ///<summary>The index of the first char that is not before <paramref name="offset"/>.</summary>
-   public int IndexAt(int offset) => Chars.TakeWhile(it => it.Source.End <= offset).Count();
+   public int IndexAt(int offset) => Chars.BinarySearchForTheFirst(it => it.Source.End > offset); // The chars are in the order of the markdown.
 
    ///<summary>The index of the first of the chars that stand for the same markdown as the char at <paramref name="index"/> does, as those of an image's description do. No caret can be between them.</summary>
    internal int StartOfCharsWithTheSameSourceAs(int index)
