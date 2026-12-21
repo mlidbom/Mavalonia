@@ -2,7 +2,7 @@ using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
-namespace Mavalonia.Markdown.Controls;
+namespace Mavalonia.Markdown.Controls.Links;
 
 ///<summary>The literal labels displayed in place of ranges of the original plain text.</summary>
 sealed class LinkLabels

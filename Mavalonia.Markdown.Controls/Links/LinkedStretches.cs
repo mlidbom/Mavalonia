@@ -1,6 +1,6 @@
-namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
+namespace Mavalonia.Markdown.Controls.Links;
 
-///<summary>The stretches of the text of a block that the application shows as links (<see cref="MarkdownView.Links"/>), in their order, none overlapping another.</summary>
+///<summary>The stretches of a text, such as that of a block, that the application shows as links (<see cref="MarkdownView.Links"/>), in their order, none overlapping another.</summary>
 ///<remarks>
 /// Two are equal when their stretches are, so that lines drawn with some links are drawn again only when the links in them are others.
 ///</remarks>
@@ -11,7 +11,7 @@ sealed partial class LinkedStretches : IEquatable<LinkedStretches>
    LinkedStretches(IReadOnlyList<Stretch> stretches) => _stretches = stretches;
 
    ///<summary>
-   /// The stretches of the links in one block, as they are drawn: where they overlap, the last is, as it's the one clicked there.<br/>
+   /// The stretches of the links in the text, as they are drawn: where they overlap, the last is, as it's the one clicked there.<br/>
    /// Those that touch and look alike are drawn as one.
    ///</summary>
    ///<param name="uppermostLast">The stretches of the links, in the order of the links.</param>

@@ -1,12 +1,12 @@
-namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
+namespace Mavalonia.Markdown.Controls.Links;
 
 partial class LinkedStretches
 {
-   ///<summary>Chars of the text of a block that are shown as a link.</summary>
+   ///<summary>Chars of the text that are shown as a link.</summary>
    ///<param name="Start">The index of the first of them.</param>
    ///<param name="End">The index of the char after the last of them.</param>
    ///<param name="Looks">How they look.</param>
-   internal readonly record struct Stretch(int Start, int End, Looks Looks)
+   internal readonly record struct Stretch(int Start, int End, LinkLooks Looks)
    {
       ///<summary>What of it isn't covered by <paramref name="other"/>: itself, the part before or after <paramref name="other"/>, both, or nothing.</summary>
       internal IEnumerable<Stretch> Outside(Stretch other)

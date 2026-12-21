@@ -1,3 +1,4 @@
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;

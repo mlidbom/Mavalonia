@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Mavalonia.Markdown.Controls;
+namespace Mavalonia.Markdown.Controls.Links;
 
 ///<summary>The button has been pressed on a link, or on an image, that leads to <see cref="Target"/>. Released on it again, near where it was pressed, it has clicked it.</summary>
 ///<param name="At">Where the button was pressed.</param>

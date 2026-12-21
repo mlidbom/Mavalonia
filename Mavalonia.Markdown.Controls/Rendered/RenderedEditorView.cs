@@ -18,6 +18,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly BlinkingCaret _blinkingCaret;
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
+   readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range));
 
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
@@ -66,37 +67,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       }
    } = [];
 
-   ///<summary>The parts of the blocks that the <see cref="Highlights"/> were last found in, with what they were found in. Null until they're first drawn.</summary>
-   HighlightsInTheBlocks? _highlightsAsShown;
-
-   private protected override PartsByBlock<IBrush> HighlightsToDraw
-   {
-      get
-      {
-         if(Editor is not {} editor) return PartsByBlock<IBrush>.None;
-         if(_highlightsAsShown?.AreOf(editor.Rendered, Highlights) != true) _highlightsAsShown = new HighlightsInTheBlocks(editor.Rendered, Highlights);
-         return _highlightsAsShown.Backgrounds;
-      }
-   }
-
-   ///<summary>Highlights as they're found in the blocks of what is rendered: once, for each frame that is drawn until either changes.</summary>
-   sealed class HighlightsInTheBlocks
-   {
-      readonly RenderedMarkdown _rendered;
-      readonly IReadOnlyList<SourceHighlight> _highlights;
-
-      internal HighlightsInTheBlocks(RenderedMarkdown rendered, IReadOnlyList<SourceHighlight> highlights)
-      {
-         _rendered = rendered;
-         _highlights = highlights;
-         Backgrounds = new PartsByBlock<IBrush>(highlights.Select(it => (it.Background, rendered.PartsShowing(it.Range))));
-      }
-
-      internal PartsByBlock<IBrush> Backgrounds { get; }
-
-      ///<summary>Whether they're of <paramref name="rendered"/>, and are the very <paramref name="highlights"/>: a list that is set anew is found anew, whatever it holds.</summary>
-      internal bool AreOf(RenderedMarkdown rendered, IReadOnlyList<SourceHighlight> highlights) => rendered == _rendered && ReferenceEquals(highlights, _highlights);
-   }
+   private protected override PartsByBlock<IBrush> HighlightsToDraw => Editor is {} editor ? _highlightsInTheBlocks.Of(Highlights, editor.Rendered) : PartsByBlock<IBrush>.None;
 
    void ShowTheChange(object? sender, EventArgs e)
    {

@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Rendered.Input;
@@ -41,7 +42,7 @@ public class MarkdownView : RenderedMarkdownView
    readonly ReadingKeys _keys;
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
    LinkLabels? _labels;
-   PartsByBlock<TextLink> _linksAsShown = PartsByBlock<TextLink>.None;
+   PartsByBlock<LinkOfTheApplication> _linksAsShown = PartsByBlock<LinkOfTheApplication>.None;
    PartsByBlock<IBrush> _highlightsAsShown = PartsByBlock<IBrush>.None;
 
    ///<summary>Null when none are loaded.</summary>
@@ -136,7 +137,7 @@ public class MarkdownView : RenderedMarkdownView
    ///</remarks>
    public IReadOnlyList<TextLink> Links { get => GetValue(LinksProperty); set => SetValue(LinksProperty, value); }
 
-   private protected override PartsByBlock<TextLink> TextLinks => _linksAsShown;
+   private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => _linksAsShown;
 
    ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line.</summary>
    ///<remarks>Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.</remarks>
@@ -194,7 +195,7 @@ public class MarkdownView : RenderedMarkdownView
    void ShowTheLinks()
    {
       ShowTheLabels(Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null);
-      _linksAsShown = new PartsByBlock<TextLink>(Links.Select(it => (it, PartsOf(it.Range))));
+      _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), PartsOf(it.Range))));
       ShowTheHighlights();
    }
 
@@ -267,7 +268,7 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the buttons for a code block.</summary>
    void ShowWhatIsAt(Point point, DocumentLayout layout)
    {
-      Cursor = layout.TargetAt(point, TextLinks) is null ? Cursors.OfText : Cursors.OfALink;
+      Cursor = layout.TargetAt(point, LinksOfTheApplication) is null ? Cursors.OfText : Cursors.OfALink;
 
       if(layout.CodeAt(point) is {} code)
       {

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Input;

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;

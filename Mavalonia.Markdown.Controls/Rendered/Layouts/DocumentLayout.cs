@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
@@ -32,7 +33,7 @@ class DocumentLayout
    internal bool IsOf(RenderedMarkdown rendered, double width) => _rendered == rendered && Size.Width.Equals(width);
 
    ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
-   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<TextLink> links, Rect viewport)
+   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<LinkOfTheApplication> links, Rect viewport)
    {
       var visible = _blocks.Where(it => it.Bounds.Intersects(viewport)).ToList();
 
@@ -47,8 +48,8 @@ class DocumentLayout
    }
 
    ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
-   static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<TextLink> links) =>
-      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, LinkedStretches.Looks.Of(it.Item))));
+   static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<LinkOfTheApplication> links) =>
+      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, it.Item.Looks)));
 
    BlockLayout LayoutOf(RenderedBlock block) => _blocks.First(it => it.Block == block);
 
@@ -70,10 +71,10 @@ class DocumentLayout
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.
    /// Null when none is there.
    ///</summary>
-   internal string? TargetAt(Point point, PartsByBlock<TextLink> links) =>
+   internal string? TargetAt(Point point, PartsByBlock<LinkOfTheApplication> links) =>
       _blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is {} block ? block.TargetAt(point) ?? TargetOfTheLinkAt(point, block, links) : null;
 
-   static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<TextLink> links) =>
+   static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
       links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();
 
    ///<summary>What is to the left or right of a point is nearer to it than what is above or below.</summary>

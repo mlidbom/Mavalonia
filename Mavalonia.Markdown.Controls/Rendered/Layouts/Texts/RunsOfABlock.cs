@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -13,13 +14,6 @@ class RunsOfABlock
    const string ZeroWidthSpace = "\u200B";
 
    const double SizeOfMonospace = 0.93;
-
-   ///<summary>
-   /// Dots as long as the line is thick, with gaps twice as long, at the thickness and place that the font gives a solid underline.<br/>
-   /// So a dotted part of a name and a solid part beside it read as one underline. Gaps as long as the dots blur into a faint solid line at 100%,
-   /// and longer dots read as dashes from 150% on.
-   ///</summary>
-   static readonly TextDecorationCollection DottedUnderline = [new TextDecoration { Location = TextDecorationLocation.Underline, StrokeDashArray = [1, 2] }];
 
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
@@ -124,19 +118,12 @@ class RunsOfABlock
    }
 
    ///<summary>Chars that look as <paramref name="properties"/> say, but underlined as <paramref name="looks"/> says, and in its colour, or else in that of links.</summary>
-   TextRunProperties AsALink(TextRunProperties properties, LinkedStretches.Looks looks) =>
-      new GenericTextRunProperties(properties.Typeface, properties.FontRenderingEmSize, UnderlinedAs(looks.Underline, properties.TextDecorations), looks.Foreground ?? _appearance.LinkForeground, properties.BackgroundBrush, properties.BaselineAlignment, properties.CultureInfo);
+   TextRunProperties AsALink(TextRunProperties properties, LinkLooks looks) =>
+      new GenericTextRunProperties(properties.Typeface, properties.FontRenderingEmSize, UnderlinedAs(looks, properties.TextDecorations), looks.Foreground ?? _appearance.LinkForeground, properties.BackgroundBrush, properties.BaselineAlignment, properties.CultureInfo);
 
-   ///<summary><paramref name="decorations"/> with <paramref name="underline"/> in place of any underline they have, such as that of a link written in the markdown.</summary>
-   static TextDecorationCollection UnderlinedAs(LinkUnderline underline, TextDecorationCollection? decorations) =>
-      [..DecorationsOf(underline), ..decorations?.Where(it => it.Location != TextDecorationLocation.Underline) ?? []];
-
-   static TextDecorationCollection DecorationsOf(LinkUnderline underline) => underline switch
-   {
-      LinkUnderline.Solid => TextDecorations.Underline,
-      LinkUnderline.Dotted => DottedUnderline,
-      _ => throw new ArgumentOutOfRangeException(nameof(underline), underline, "No such underline.")
-   };
+   ///<summary><paramref name="decorations"/> with the underline of <paramref name="looks"/> in place of any that they have, such as that of a link written in the markdown.</summary>
+   static TextDecorationCollection UnderlinedAs(LinkLooks looks, TextDecorationCollection? decorations) =>
+      [..looks.DrawnUnderline, ..decorations?.Where(it => it.Location != TextDecorationLocation.Underline) ?? []];
 
    TextRunProperties PropertiesOf(TextFormatting formatting)
    {

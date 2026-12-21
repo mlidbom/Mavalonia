@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
@@ -129,7 +130,7 @@ public abstract partial class RenderedMarkdownView : Control
       _drawn = _viewport.Inflate(new Thickness(0, HeightDrawnBeyondWhatIsSeen));
       if(Shown is not {} shown) return;
 
-      Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, TextLinks, _drawn);
+      Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, _drawn);
       DrawOver(context);
    }
 
@@ -137,10 +138,10 @@ public abstract partial class RenderedMarkdownView : Control
    private protected virtual PartsByBlock<IBrush> HighlightsToDraw => PartsByBlock<IBrush>.None;
 
    ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
-   private protected virtual PartsByBlock<TextLink> TextLinks => PartsByBlock<TextLink>.None;
+   private protected virtual PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => PartsByBlock<LinkOfTheApplication>.None;
 
    ///<summary>Where what can be clicked at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
-   internal string? TargetAt(Point point) => Layout.TargetAt(point, TextLinks);
+   internal string? TargetAt(Point point) => Layout.TargetAt(point, LinksOfTheApplication);
 
    ///<summary>Draws what is to be over the text.</summary>
    private protected virtual void DrawOver(DrawingContext context) {}
