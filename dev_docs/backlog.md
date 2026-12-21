@@ -44,7 +44,9 @@ change](cloyt:topic?id=9151ea0dbd044a8d9320a3cba38ad68d).
 - **What happens:** an edit in the rendered view replaces the whole stretch of markdown it writes anew in one
   `Document.Replace`. Making `two` bold replaces `two` with `**two**`, so to the document the text `two` was removed.
 - **What that costs:** a `MarkdownEditor.Highlights` entry over `two` goes away until the application searches anew
-  (`Highlighting_in_the_editor.that_is_over_a_word.goes_away_as_all_of_it_is_made_bold` pins it). So do `TextSegment`s
-  that an application tracks, and the caret of another editor of the document jumps out of the text.
+  (`Highlighting_in_the_editor.that_is_over_a_word.goes_away_as_all_of_it_is_made_bold` pins it). A
+  `MarkdownEditor.Links` entry goes away in the same way (`A_link_over_text_that_is_edited.goes_away_as_it_is_made_bold`),
+  until the application finds links anew. So do `TextSegment`s that an application tracks, and the caret of another
+  editor of the document jumps out of the text.
 - **The idea:** write each edit as the few insertions and removals that it makes, such as `**` before `two` and `**`
   after it, so that what follows the text stays on it. It touches every edit and how undo groups them.

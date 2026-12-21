@@ -5,7 +5,7 @@ namespace Mavalonia.Markdown.Controls.Links;
 
 ///<summary>How the chars of a link that the application shows look: how they're underlined, and in what colour they're drawn.</summary>
 ///<param name="Underline">How they're underlined.</param>
-///<param name="Foreground">The colour they're drawn in. Null for the colour of links, <see cref="MarkdownAppearance.LinkForeground"/>.</param>
+///<param name="Foreground">The colour they're drawn in. Null for the colour of links that the view has, <see cref="RenderedMarkdownView.EffectiveLinkForeground"/>.</param>
 readonly record struct LinkLooks(LinkUnderline Underline, IBrush? Foreground)
 {
    ///<summary>

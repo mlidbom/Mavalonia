@@ -7,6 +7,23 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-21
+
+### Added
+
+- **Links that the application finds, in `MarkdownEditor`,** such as paths and names of code, as `MarkdownView.Links` has
+  them: `MarkdownEditor.Links`, a list of `SourceLink`, each a range of the markdown of `Document` with a target, and an
+  underline and a colour if it's to have its own. They're shown and clicked in both views, and raise
+  `MarkdownEditor.LinkClicked` as the links written in the markdown do. They move with the edits, and one whose text is
+  changed goes away until the application finds links anew, as its target was found for the text that it was. Text typed
+  at either end of one leaves it. Setting `Document` takes them away.
+- **The desktop host shows the paths in its editor as links,** as an application would do it.
+
+### Changed
+
+- **Finding where ranges of the markdown are shown is quicker in long paragraphs,** such as for thousands of `Highlights`:
+  `RenderedText.IndexAt` finds a char by halving.
+
 ## [0.25.0] - 2026-12-20
 
 ### Added

@@ -1,0 +1,54 @@
+using AvaloniaEdit;
+using AvaloniaEdit.Document;
+using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.Source;
+
+namespace Mavalonia.Markdown.Controls;
+
+///<summary>What the application shows over the text of a <see cref="MarkdownEditor"/>, its <see cref="MarkdownEditor.Highlights"/> and <see cref="MarkdownEditor.Links"/>: has both views draw them, and moves them with the edits of the document.</summary>
+sealed class ShownOverTheText
+{
+   readonly MarkdownEditor _editor;
+   readonly RenderedEditorView _renderedView;
+   readonly DrawnHighlights _highlightsInTheSource;
+   readonly DrawnLinks _linksInTheSource;
+
+   internal ShownOverTheText(MarkdownEditor editor, RenderedEditorView renderedView, TextEditor sourceView)
+   {
+      _editor = editor;
+      _renderedView = renderedView;
+      _highlightsInTheSource = new DrawnHighlights(sourceView);
+      _linksInTheSource = new DrawnLinks(sourceView, renderedView);
+   }
+
+   internal void DrawTheHighlights()
+   {
+      _renderedView.Highlights = _editor.Highlights;
+      _highlightsInTheSource.Show(_editor.Highlights);
+   }
+
+   internal void DrawTheLinks()
+   {
+      _renderedView.Links = _editor.Links;
+      _linksInTheSource.Show(_editor.Links);
+   }
+
+   ///<summary>To be done when the editor has another document: what is shown is of the markdown of <paramref name="before"/>, and nothing is of that of <paramref name="document"/> yet.</summary>
+   ///<remarks>The changes of the document are followed by a weak handler, as the document may outlive the editor and must not keep it alive.</remarks>
+   internal void GoOnTo(TextDocument document, TextDocument? before)
+   {
+      if(before is not null) TextDocumentWeakEventManager.Changed.RemoveHandler(before, MoveWithTheText);
+      TextDocumentWeakEventManager.Changed.AddHandler(document, MoveWithTheText);
+      Show([], []);
+   }
+
+   void MoveWithTheText(object? sender, DocumentChangeEventArgs change) =>
+      Show([.._editor.Highlights.Select(it => it.MovedBy(change)).OfType<SourceHighlight>()], [.._editor.Links.Select(it => it.MovedBy(change)).OfType<SourceLink>()]);
+
+   ///<summary>Sets what is shown in place of what was, where there was any.</summary>
+   void Show(IReadOnlyList<SourceHighlight> highlights, IReadOnlyList<SourceLink> links)
+   {
+      if(_editor.Highlights.Count > 0) _editor.SetCurrentValue(MarkdownEditor.HighlightsProperty, highlights);
+      if(_editor.Links.Count > 0) _editor.SetCurrentValue(MarkdownEditor.LinksProperty, links);
+   }
+}

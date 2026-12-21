@@ -1,6 +1,6 @@
 namespace Mavalonia.Markdown.Controls.Links;
 
-///<summary>The stretches of a text, such as that of a block, that the application shows as links (<see cref="MarkdownView.Links"/>), in their order, none overlapping another.</summary>
+///<summary>The stretches of a text, such as that of a block, that the application shows as links (<see cref="MarkdownView.Links"/>, <see cref="MarkdownEditor.Links"/>), in their order, none overlapping another.</summary>
 ///<remarks>
 /// Two are equal when their stretches are, so that lines drawn with some links are drawn again only when the links in them are others.
 ///</remarks>

@@ -6,4 +6,5 @@ namespace Mavalonia.Markdown.Controls.Links;
 readonly record struct LinkOfTheApplication(string Target, LinkLooks Looks)
 {
    internal static LinkOfTheApplication Of(TextLink link) => new(link.Target, new LinkLooks(link.Underline, link.Foreground));
+   internal static LinkOfTheApplication Of(SourceLink link) => new(link.Target, new LinkLooks(link.Underline, link.Foreground));
 }

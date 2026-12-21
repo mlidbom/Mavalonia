@@ -1,3 +1,8 @@
+using Avalonia;
+using Avalonia.Media;
+using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+
 namespace Mavalonia.Markdown.Controls.Specifications;
 
 ///<summary>The underline that some text is drawn with, as a row of pixels.</summary>
@@ -7,7 +12,21 @@ class DrawnUnderline
    readonly IReadOnlyList<bool> _pixels;
 
    ///<param name="strengths">How strongly each pixel of the row is drawn, from the left. One at either end may be of what is beside the text, so they're left out.</param>
-   internal DrawnUnderline(IReadOnlyList<int> strengths) => _pixels = [..strengths.Skip(1).SkipLast(1).Select(it => it >= strengths.Max() / 4)];
+   DrawnUnderline(IReadOnlyList<int> strengths) => _pixels = [..strengths.Skip(1).SkipLast(1).Select(it => it >= strengths.Max() / 4)];
+
+   ///<summary>
+   /// The underline of the text in <paramref name="pixels"/> of <paramref name="window"/>: the lowest row of pixels that are drawn in the colour of links, which is that of <paramref name="view"/>.<br/>
+   /// That is its underline when none of its chars reaches below the line, as g does.
+   ///</summary>
+   internal static DrawnUnderline In(HeadlessWindow window, RenderedMarkdownView view, PixelRect pixels)
+   {
+      view.LinkForeground = Brushes.Orange;
+      var orange = window.RenderFrame();
+      view.LinkForeground = Brushes.Blue;
+      var drawnInTheColourOfLinks = orange.DifferencesFrom(window.RenderFrame(), pixels);
+      view.ClearValue(RenderedMarkdownView.LinkForegroundProperty);
+      return new DrawnUnderline(drawnInTheColourOfLinks.Last(row => row.Any(it => it > 0)));
+   }
 
    internal bool IsSolid => _pixels.All(it => it);
 

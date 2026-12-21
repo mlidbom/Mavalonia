@@ -1,6 +1,6 @@
 namespace Mavalonia.Markdown.Controls;
 
-///<summary>How a <see cref="TextLink"/> is underlined.</summary>
+///<summary>How a <see cref="TextLink"/> or a <see cref="SourceLink"/> is underlined.</summary>
 public enum LinkUnderline
 {
    ///<summary>With a solid line, as the links written in the markdown are.</summary>

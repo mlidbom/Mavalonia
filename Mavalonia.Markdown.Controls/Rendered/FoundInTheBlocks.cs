@@ -5,7 +5,7 @@ namespace Mavalonia.Markdown.Controls.Rendered;
 
 ///<summary>
 /// What the application shows over ranges of the markdown, such as the <see cref="MarkdownEditor.Highlights"/>, as it's found in the blocks of what is rendered.<br/>
-/// It's found once, for each frame that is drawn until either changes.
+/// It's found when a frame is drawn, and kept for the next ones, until the application shows something else or something else is rendered.
 ///</summary>
 ///<typeparam name="TItem">What the application gives, with its range of the markdown, such as a <see cref="SourceHighlight"/>.</typeparam>
 ///<typeparam name="TShown">What is shown of it in a block, such as the brush of a highlight.</typeparam>

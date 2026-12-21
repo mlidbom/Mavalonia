@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Input;
+using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
@@ -24,6 +26,7 @@ public class Using_the_keyboard_and_pointer_at_random
       {
          var random = new Random(seed);
          var editor = new EditorInAWindow(Markdown);
+         ShowSomethingOverTheText(editor, random);
          for(var time = 0; time < 60; time++) DoSomethingAtRandom(editor, random);
          editor.Editor.Document.Text.Must().NotBeNull();
       }
@@ -31,14 +34,25 @@ public class Using_the_keyboard_and_pointer_at_random
 
    static void DoSomethingAtRandom(EditorInAWindow editor, Random random)
    {
-      switch(random.Next(6))
+      switch(random.Next(7))
       {
          case 0 or 1: editor.Type(AnyOf(Typed)); break;
          case 2 or 3: editor.Press(AnyOf(Keys), AnyOf(Modifiers)); break;
          case 4: editor.Window.Click(new Point(random.Next(800), random.Next(600)), AnyOf(Modifiers)); break;
          case 5: editor.Editor.ShowsSource = !editor.Editor.ShowsSource; break;
+         case 6: ShowSomethingOverTheText(editor, random); break;
       }
 
       T AnyOf<T>(T[] all) => all[random.Next(all.Length)];
+   }
+
+   ///<summary>As an application does that finds links and matches in the text now and then: in between, they move with the edits.</summary>
+   static void ShowSomethingOverTheText(EditorInAWindow editor, Random random)
+   {
+      editor.Editor.Links = [..AnyRanges().Select(it => new SourceLink(it, "x") { Underline = (LinkUnderline)random.Next(2) })];
+      editor.Editor.Highlights = [..AnyRanges().Select(it => new SourceHighlight(it, Brushes.Yellow))];
+      editor.Window.RenderFrame();
+
+      IEnumerable<SourceRange> AnyRanges() => Enumerable.Range(0, 6).Select(_ => random.Next(editor.Editor.Document.TextLength + 1)).Select(start => new SourceRange(start, start + random.Next(12))).ToList();
    }
 }

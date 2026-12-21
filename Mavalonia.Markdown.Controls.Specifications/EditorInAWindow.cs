@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
 using Avalonia.VisualTree;
+using AvaloniaEdit;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Rendering;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering;
@@ -24,12 +26,17 @@ class EditorInAWindow
    internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false)
    {
       Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10), ReadsFrontMatter = readsFrontMatter };
+      Editor.LinkClicked += (_, click) => LinkClicks.Add(click);
       Window = new HeadlessWindow(Editor);
       Editor.FocusTheView();
    }
 
    internal MarkdownEditor Editor { get; }
    internal HeadlessWindow Window { get; }
+   internal List<LinkClickedEventArgs> LinkClicks { get; } = [];
+
+   ///<summary>The <see cref="LinkClickedEventArgs.Target"/> of each of <see cref="LinkClicks"/>.</summary>
+   internal IReadOnlyList<string> ClickedLinks => [..LinkClicks.Select(it => it.Target)];
 
    internal RenderedEditorView RenderedView => Editor.GetVisualDescendants().OfType<RenderedEditorView>().Single();
 
@@ -59,6 +66,62 @@ class EditorInAWindow
 
    ///<summary>The markdown that each of <see cref="MarkdownEditor.Highlights"/> is over now.</summary>
    internal IReadOnlyList<string> Highlighted => [..Editor.Highlights.Select(it => Editor.Document.Text[it.Range.Start..it.Range.End])];
+
+   ///<summary>Shows each of <paramref name="markdown"/> as a link, where it's first in the <see cref="MarkdownEditor.Document"/>, to the target <c>to: </c> and itself.</summary>
+   internal EditorInAWindow Link(params string[] markdown)
+   {
+      Editor.Links = [..markdown.Select(LinkOver)];
+      return this;
+   }
+
+   internal SourceLink LinkOver(string markdown) => new(RangeOf(markdown), $"to: {markdown}");
+
+   ///<summary>The markdown that each of <see cref="MarkdownEditor.Links"/> is over now.</summary>
+   internal IReadOnlyList<string> Linked => [..Editor.Links.Select(it => Editor.Document.Text[it.Range.Start..it.Range.End])];
+
+   ///<summary>What the source view shows its lines in.</summary>
+   internal TextView TextViewOfTheSource => Editor.GetVisualDescendants().OfType<TextEditor>().Single().TextArea.TextView;
+
+   ///<summary>
+   /// Where in the window <paramref name="markdown"/> is shown, in the view that is, where it's first in the <see cref="MarkdownEditor.Document"/>:<br/>
+   /// a rectangle for each row of it in the source view, and one in the rendered view, where it's to be on one line.
+   ///</summary>
+   internal IReadOnlyList<Rect> BoundsOf(string markdown)
+   {
+      Window.RenderFrame();
+      return Editor.ShowsSource ? BoundsInTheSourceOf(RangeOf(markdown)) : [BoundsInTheRenderedViewOf(RangeOf(markdown))];
+   }
+
+   IReadOnlyList<Rect> BoundsInTheSourceOf(SourceRange range) =>
+      [..BackgroundGeometryBuilder.GetRectsForSegment(TextViewOfTheSource, new TextSegment { StartOffset = range.Start, EndOffset = range.End }).Select(it => new Rect(Window.PointOf(TextViewOfTheSource, it.TopLeft), it.Size))];
+
+   ///<summary>From where the caret is at the start of <paramref name="range"/> to where it is at the end.</summary>
+   Rect BoundsInTheRenderedViewOf(SourceRange range)
+   {
+      var selection = Editor.Selection;
+      var (start, end) = (CaretAt(range.Start), CaretAt(range.End));
+      Editor.Selection = selection;
+      return new Rect(Window.PointOf(Editor, start.TopLeft), Window.PointOf(Editor, new Point(end.Left, end.Bottom)));
+
+      Rect CaretAt(int offset)
+      {
+         Editor.Selection = new(offset, offset);
+         return Editor.CaretRectangle;
+      }
+   }
+
+   ///<summary>The pixels of a frame of the window that the first line of <paramref name="markdown"/> is drawn on: see <see cref="BoundsOf"/>.</summary>
+   internal PixelRect PixelsOf(string markdown) => PixelRect.FromRect(BoundsOf(markdown)[0], scale: 1);
+
+   ///<summary>How the first line of <paramref name="markdown"/> is underlined, in the view that is shown: see <see cref="DrawnUnderline.In"/>.</summary>
+   internal DrawnUnderline UnderlineOf(string markdown) => DrawnUnderline.In(Window, RenderedView, PixelsOf(markdown));
+
+   ///<summary>Clicks in the middle of the first line of <paramref name="markdown"/>, in the view that is shown: see <see cref="BoundsOf"/>.</summary>
+   internal EditorInAWindow Click(string markdown, RawInputModifiers modifiers = RawInputModifiers.None)
+   {
+      Window.Click(BoundsOf(markdown)[0].Center, modifiers);
+      return this;
+   }
 
    internal EditorInAWindow Type(string text)
    {

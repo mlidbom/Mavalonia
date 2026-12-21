@@ -5,6 +5,7 @@ using Avalonia.Media;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
+using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
@@ -19,6 +20,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range));
+   readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range));
 
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
@@ -69,6 +71,19 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override PartsByBlock<IBrush> HighlightsToDraw => Editor is {} editor ? _highlightsInTheBlocks.Of(Highlights, editor.Rendered) : PartsByBlock<IBrush>.None;
 
+   ///<summary>What the application shows as links, the uppermost last: see <see cref="MarkdownEditor.Links"/>.</summary>
+   internal IReadOnlyList<SourceLink> Links
+   {
+      get;
+      set
+      {
+         field = value;
+         InvalidateVisual();
+      }
+   } = [];
+
+   private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
+
    void ShowTheChange(object? sender, EventArgs e)
    {
       InvalidateWhatIsShown();
@@ -105,7 +120,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
    ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor.</summary>
-   internal override void PointAt(Point point, KeyModifiers modifiers) => Cursor = modifiers == this.Hotkeys.CommandModifiers && TargetAt(point) is not null ? Cursors.OfALink : Cursors.OfText;
+   internal override void PointAt(Point point, KeyModifiers modifiers) => Cursor = this.FollowsLinksWith(modifiers) && TargetAt(point) is not null ? Cursors.OfALink : Cursors.OfText;
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);
    protected override void OnKeyDown(KeyEventArgs e) => _keyboard.Press(e);

@@ -68,6 +68,20 @@ partial class RenderedMarkdownView
 
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
+   ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
+   internal IBrush EffectiveLinkForeground => LinkForeground ?? FromTheTheme(IsDark ? "SystemAccentColorLight2" : "SystemAccentColor", Brushes.RoyalBlue);
+
+   ///<summary>Has <paramref name="react"/> done each time <see cref="EffectiveLinkForeground"/> may be another than it was: when <see cref="LinkForeground"/>, the theme or a resource is another.</summary>
+   internal void WhenEffectiveLinkForegroundMayHaveChanged(Action react)
+   {
+      PropertyChanged += (_, change) =>
+      {
+         if(change.Property == LinkForegroundProperty) react();
+      };
+      ActualThemeVariantChanged += (_, _) => react();
+      ResourcesChanged += (_, _) => react();
+   }
+
    private protected MarkdownAppearance Appearance =>
       new(FontFamily,
           MonospaceFontFamily,
@@ -75,7 +89,7 @@ partial class RenderedMarkdownView
           HeadingFontSizes,
           Foreground ?? FromTheTheme("TextControlForeground", Brushes.Black),
           FaintForeground ?? FromTheTheme("TextControlPlaceholderForeground", Brushes.Gray),
-          LinkForeground ?? FromTheTheme(IsDark ? "SystemAccentColorLight2" : "SystemAccentColor", Brushes.RoyalBlue),
+          EffectiveLinkForeground,
           CodeBackground,
           LineBrush,
           SelectionBrush,

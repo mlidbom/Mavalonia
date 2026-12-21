@@ -14,6 +14,9 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<SourceHighlight>> HighlightsProperty =
       AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceHighlight>>(nameof(Highlights), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceHighlight>>([]));
+   [PublicAPI]
+   public static readonly StyledProperty<IReadOnlyList<SourceLink>> LinksProperty =
+      AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceLink>>([]));
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
@@ -54,6 +57,21 @@ partial class MarkdownEditor
    ///</remarks>
    public IReadOnlyList<SourceHighlight> Highlights { get => GetValue(HighlightsProperty); set => SetValue(HighlightsProperty, value); }
 
+   ///<summary>
+   /// What the application shows as links where the markdown has none, in both views, such as paths that it finds in the text.<br/>
+   /// They're drawn in the colour of links, or each in its own <see cref="SourceLink.Foreground"/>, and underlined, solid or dotted as each <see cref="SourceLink.Underline"/> says,<br/>
+   /// and are clicked as the links written in the markdown are: see <see cref="LinkClicked"/>.
+   ///</summary>
+   ///<remarks>
+   /// They move with the edits. One whose text is changed goes away, as its target was found for the text that it was, and might be another for the new text.<br/>
+   /// So does one over text that is made bold, which is written anew inside its markup. Text typed at either end of one changes nothing about it.<br/>
+   /// So find the links anew when the text changes, such as in <see cref="TextDocument.TextChanged"/> of <see cref="Document"/>.<br/>
+   /// Setting <see cref="Document"/> takes them all away, as they're of the markdown of the document it was.<br/>
+   /// Where one overlaps a link written in the markdown, that is the one that is clicked. Where they overlap one another, the last is.<br/>
+   /// The source view shows URLs as links by itself. Where one overlaps a URL, it's shown and clicked rather than the URL.
+   ///</remarks>
+   public IReadOnlyList<SourceLink> Links { get => GetValue(LinksProperty); set => SetValue(LinksProperty, value); }
+
    ///<summary>What is shown while the document is empty.</summary>
    public string? Watermark { get => GetValue(WatermarkProperty); set => SetValue(WatermarkProperty, value); }
 
@@ -65,7 +83,7 @@ partial class MarkdownEditor
    ///<summary>A person has clicked a link. The editor itself opens nothing.</summary>
    ///<remarks>
    /// A click puts the caret in the link too, to edit it. So an application may want to open only what is clicked with Ctrl pressed: see <see cref="LinkClickedEventArgs.KeyModifiers"/>.<br/>
-   /// Links are those that markdown has, and, in the source view, URLs too, wherever they are.
+   /// Links are those that markdown has, those that the application shows in <see cref="Links"/>, and, in the source view, URLs too, wherever they are.
    /// </remarks>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
 

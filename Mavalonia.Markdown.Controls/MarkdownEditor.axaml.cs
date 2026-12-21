@@ -20,7 +20,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 #pragma warning restore CA1001
 {
    readonly SourceInput _source;
-   readonly DrawnHighlights _highlightsInTheSource;
+   readonly ShownOverTheText _shownOverTheText;
 
    ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
    ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
@@ -31,7 +31,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       InitializeComponent();
       SourceView.Options.AllowScrollBelowDocument = false;
       _source = new SourceInput(this, SourceView);
-      _highlightsInTheSource = new DrawnHighlights(SourceView);
+      _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));
@@ -170,8 +170,8 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       return result;
    }
 
-   ///<summary>The link that the markdown has at <paramref name="offset"/>. Null when it has none there. Only while the control is in a window.</summary>
-   internal Link? LinkWrittenAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset);
+   ///<summary>Where the link at <paramref name="offset"/> of the markdown leads: one that the markdown has, or else the last of <see cref="Links"/> there. Null when none is there. Only while the control is in a window.</summary>
+   internal string? TargetOfTheLinkAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset)?.Target ?? Links.Where(it => it.Range.Contains(offset)).Select(it => it.Target).LastOrDefault();
 
    ///<summary>Where the caret of the view that is shown is, from the corner of the editor: such as to show something beside it.</summary>
    ///<remarks>Only while the editor is in a window. It is outside of the editor's bounds while the caret is scrolled out of sight.</remarks>
@@ -217,7 +217,8 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == ShowsSourceProperty) Show(source: change.GetNewValue<bool>());
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
       else if(change.Property == ReadsFrontMatterProperty && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
-      else if(change.Property == HighlightsProperty) ShowTheHighlights();
+      else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
+      else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -239,27 +240,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       SourceView.Document = document;
       SourceView.CaretOffset = document.TextLength;
       if(this.IsAttachedToVisualTree()) EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
-      HighlightIn(before, document);
-   }
-
-   ///<summary>The highlights are of the markdown of <paramref name="before"/>, and none are of that of <paramref name="document"/> yet.</summary>
-   ///<remarks>They're moved with the changes of the document by a weak handler, as the document may outlive the control and must not keep it alive.</remarks>
-   void HighlightIn(TextDocument? before, TextDocument document)
-   {
-      if(before is not null) TextDocumentWeakEventManager.Changed.RemoveHandler(before, MoveTheHighlights);
-      TextDocumentWeakEventManager.Changed.AddHandler(document, MoveTheHighlights);
-      if(Highlights.Count > 0) SetCurrentValue(HighlightsProperty, []);
-   }
-
-   void MoveTheHighlights(object? sender, DocumentChangeEventArgs change)
-   {
-      if(Highlights.Count > 0) SetCurrentValue(HighlightsProperty, [..Highlights.Select(it => it.MovedBy(change)).OfType<SourceHighlight>()]);
-   }
-
-   void ShowTheHighlights()
-   {
-      RenderedView.Highlights = Highlights;
-      _highlightsInTheSource.Show(Highlights);
+      _shownOverTheText.GoOnTo(document, before);
    }
 
    void EditAsRendered(TextDocument document, TextSelection selection)

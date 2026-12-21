@@ -18,6 +18,12 @@ public readonly record struct SourceRange(int Start, int End)
    ///<summary>Whether <paramref name="offset"/> is in the range or at either end of it.</summary>
    internal bool Touches(int offset) => Start <= offset && offset <= End;
 
+   ///<summary>Whether the range starts before the end of <paramref name="other"/>, and ends after its start. Two that only touch don't overlap.</summary>
+   internal bool Overlaps(SourceRange other) => Start < other.End && End > other.Start;
+
+   ///<summary>Whether <paramref name="change"/> changes the text of the range: inserts something inside it, or removes any of it. What is inserted at either end of it doesn't.</summary>
+   internal bool IsChangedBy(DocumentChangeEventArgs change) => change.Offset < End && change.Offset + change.RemovalLength > Start;
+
    ///<summary>
    /// Where the text of the range is after <paramref name="change"/>: what is inserted inside it is part of it, and what is inserted at either end of it isn't.<br/>
    /// Empty when all of its text is removed.

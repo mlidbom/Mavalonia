@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 
@@ -15,5 +16,8 @@ static class VisualEX
 
       ///<summary>The keys that the platform has for what any control does, such as copying, or moving by words.</summary>
       internal PlatformHotkeyConfiguration Hotkeys => @this.GetPlatformSettings()!.HotkeyConfiguration;
+
+      ///<summary>Whether <paramref name="modifiers"/> are the keys that links are followed with in any editor, where a click alone puts the caret in them: such as Ctrl, on Windows.</summary>
+      internal bool FollowsLinksWith(KeyModifiers modifiers) => modifiers == @this.Hotkeys.CommandModifiers;
    }
 }

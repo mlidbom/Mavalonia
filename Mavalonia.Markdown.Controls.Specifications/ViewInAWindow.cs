@@ -90,19 +90,8 @@ class ViewInAWindow
       return this;
    }
 
-   ///<summary>
-   /// How <paramref name="text"/> is underlined where it's first shown: the lowest row of pixels of its first line that are drawn in the colour of links.<br/>
-   /// That is its underline when none of its chars reaches below the line, as g does.
-   ///</summary>
-   internal DrawnUnderline UnderlineOf(string text)
-   {
-      View.LinkForeground = Brushes.Orange;
-      var orange = Window.RenderFrame();
-      View.LinkForeground = Brushes.Blue;
-      var drawnInTheColourOfLinks = orange.DifferencesFrom(Window.RenderFrame(), PixelsOf(text));
-      View.ClearValue(RenderedMarkdownView.LinkForegroundProperty);
-      return new DrawnUnderline(drawnInTheColourOfLinks.Last(row => row.Any(it => it > 0)));
-   }
+   ///<summary>How <paramref name="text"/> is underlined where it's first shown, on its first line: see <see cref="DrawnUnderline.In"/>.</summary>
+   internal DrawnUnderline UnderlineOf(string text) => DrawnUnderline.In(Window, View, PixelsOf(text));
 
    ///<summary>
    /// Whether <paramref name="text"/> is drawn where it's first shown as it is in <paramref name="other"/>, which shows it in the same place: pixel for pixel,

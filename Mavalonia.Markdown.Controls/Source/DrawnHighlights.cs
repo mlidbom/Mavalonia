@@ -32,7 +32,7 @@ sealed class DrawnHighlights : IBackgroundRenderer
       if(_highlights.Count == 0 || textView is not { VisualLinesValid: true, VisualLines.Count: > 0, Document: {} document }) return;
 
       var shown = new SourceRange(textView.VisualLines[0].FirstDocumentLine.Offset, textView.VisualLines[^1].LastDocumentLine.EndOffset);
-      foreach(var highlight in _highlights.Where(it => it.Range.End > shown.Start && it.Range.Start < shown.End))
+      foreach(var highlight in _highlights.Where(it => it.Range.Overlaps(shown)))
       {
          var geometry = new BackgroundGeometryBuilder { AlignToWholePixels = true, CornerRadius = 2 };
          geometry.AddSegment(textView, SegmentOf(highlight.Range, document));
