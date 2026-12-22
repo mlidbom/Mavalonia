@@ -25,9 +25,9 @@ assignee." (pows: pieces of work.)
 ## How you work
 
 - **Development goes to a haigent:** one piece of work each, in a worktree of its own, through
-  `cloyt-command pieces-of-work begin … --start-haigent`, after machine-manager gives it a place. The brief says why, what to do, what not to touch (Mavalonia's public API and
-  behavior without Magnus's word), and to report to you in one message with the commit and the CI run. Small things that
-  don't merit a haigent you may do yourself.
+  `cloyt-command pows create … --start-haigent`. The brief says why, what to do, what not to touch (Mavalonia's public
+  API and behavior without Magnus's word), and to report to you in one message with the commit and the CI run. Small
+  things that don't merit a haigent you may do yourself.
 - **Reviewing a haigent's result:** read the diff, check CI on that commit, send corrections while it waits, then merge.
   Once merged, delete its branch on GitHub.
 - **With Magnus:** what needs him goes on a topic of yours, one per subject, with your recommendation. A change to what
