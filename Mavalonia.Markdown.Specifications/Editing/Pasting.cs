@@ -22,10 +22,28 @@ public class Pasting
    [XF] public void blocks_at_the_start_of_a_heading_puts_them_before_it() => Paste("- x", into: "# ‸a").Must().Be("- x‸\n\n# a");
    [XF] public void blocks_in_the_middle_of_bold_text_leaves_both_halves_bold() => Paste("- x", into: "**a‸b**").Must().Be("**a**\n\n- x‸\n\n**b**");
 
+   [XF] public void text_over_the_first_word_of_a_paragraph_keeps_the_space_after_it() => Paste("Xy", into: "a\n\n⟦Here⟧ the").Must().Be("a\n\nXy‸ the");
+   [XF] public void text_over_the_first_word_of_a_heading_keeps_the_space_after_it() => Paste("Xy", into: "# ⟦Here⟧ the").Must().Be("# Xy‸ the");
+   [XF] public void text_over_the_first_word_of_a_later_line_keeps_the_space_after_it() => Paste("Xy", into: "a\n⟦Here⟧ the").Must().Be("a\nXy‸ the");
+   [XF] public void text_over_the_last_word_of_a_cell_keeps_the_space_before_it() => Paste("Xy", into: "| the ⟦Here⟧ |\n|---|").Must().Be("| the Xy‸ |\n|---|");
+   [XF] public void markdown_over_the_first_word_keeps_its_formatting_and_the_space_after_it() => Paste("**Xy**", into: "⟦Here⟧ the").Must().Be("**Xy**‸ the");
+   [XF] public void text_over_all_of_a_bold_text_is_not_made_bold() => Paste("Xy", into: "a **⟦b⟧** c").Must().Be("a Xy‸ c");
+   [XF] public void text_over_a_bold_first_word_is_not_made_bold_and_keeps_the_space_after_it() => Paste("Xy", into: "**⟦Here⟧** the").Must().Be("Xy‸ the");
+   [XF] public void text_over_the_first_word_of_bold_text_leaves_the_rest_of_it_bold() => Paste("Xy", into: "**⟦Here⟧ the** b").Must().Be("Xy‸ **the** b");
+   [XF] public void text_over_a_part_of_an_italic_word_in_a_link_leaves_it_one_link() => Paste("Xy", into: "[a *⟦l⟧ink*](u)").Must().Be("[a Xy‸*ink*](u)");
+   [XF] public void text_over_the_last_word_of_a_cell_after_code_is_not_code() => Paste("Xy", into: "| `cc` ⟦dd⟧ |\n|---|").Must().Be("| `cc` Xy‸ |\n|---|");
+   [XF] public void a_dash_over_the_first_word_shows_the_dash() => Paste("-", into: "⟦Here⟧ the").Must().Be("\\-‸ the");
+   [XF] public void a_dash_over_the_first_line_of_a_paragraph_leaves_it_one_paragraph() => Paste("-", into: "⟦Here⟧\nb").Must().Be("\\-‸\nb");
+   [XF] public void the_number_of_a_list_item_alone_over_the_first_word_shows_it() => Paste("1.", into: "⟦Here⟧ the").Must().Be("1\\.‸ the");
+   [XF] public void a_list_over_the_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "⟦Here⟧ the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
+
    static string WrittenByPasting(string markdown, string into) => WrittenBy(it => it.Paste(markdown), into);
 
    [XF] public void tells_what_it_wrote() => WrittenByPasting("x", into: "a‸b").Must().Be("a⟦x⟧b");
    [XF] public void tells_what_it_wrote_in_place_of_what_was_selected() => WrittenByPasting("x", into: "a⟦b⟧c").Must().Be("a⟦x⟧c");
+   [XF] public void tells_all_that_it_wrote_when_some_of_it_is_the_same_as_what_was_selected() => WrittenByPasting("Image 2", into: "a\n\n⟦Image 1⟧ b").Must().Be("a\n\n⟦Image 2⟧ b");
+   [XF] public void tells_all_that_it_wrote_in_code_when_some_of_it_is_the_same_as_what_was_selected() => WrittenByPasting("Image 2", into: "```\n⟦Image 1⟧ b\n```").Must().Be("```\n⟦Image 2⟧ b\n```");
+   [XF] public void tells_all_that_it_wrote_in_a_cell_when_some_of_it_is_the_same_as_what_was_selected() => WrittenByPasting("Image 2", into: "| a ⟦Image 1⟧ |\n|---|").Must().Be("| a ⟦Image 2⟧ |\n|---|");
    [XF] public void tells_what_it_wrote_into_a_quote_with_the_marks_of_the_lines_of_the_quote() => WrittenByPasting("x\ny", into: "> a ‸").Must().Be("> a ⟦x\n> y⟧");
    [XF] public void tells_what_it_wrote_with_the_markup_around_it_that_it_wrote_anew() => WrittenByPasting("- x", into: "**a‸b**").Must().Be("**a⟦**\n\n- x\n\n**⟧b**");
    [XF] public void over_a_carriage_return_reports_the_whole_Windows_line_break_before_the_paste() =>

@@ -13,6 +13,9 @@ public readonly record struct RenderedPosition(RenderedBlock Block, int Index)
    [PublicAPI]
    public bool IsAtTheEndOfItsBlock => Index == Block.Text.Length;
 
+   ///<summary>The text before the position, on the line of its block that it is on.</summary>
+   internal string TextBeforeItOnItsLine => Block.Text.Value[..Index].Split('\n')[^1];
+
    ///<summary>The offset in the markdown at which text typed at the position goes: it continues what is before the position.</summary>
    public int Offset => Block.Text.OffsetAt(Index);
 

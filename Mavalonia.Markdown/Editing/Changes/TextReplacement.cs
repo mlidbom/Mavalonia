@@ -65,7 +65,7 @@ class TextReplacement
       var range = new SourceRange(FirstText.StartOfSourceFrom(startIndex), LastText.EndOfSourceUpTo(endIndex));
       var text = _textBefore[startIndex..].Followed(by: _text).Followed(by: _textAfter[..(endIndex - _end.Index)]);
 
-      return InlineMarkdownWriter.WaysToWrite(text).Select(it => SourceChange.Replace(_rendered, range, it).WithTheCaretAt(EndOfTheNewText));
+      return InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
    }
 
    ///<summary>In markdown, an empty list item can't follow a paragraph without a blank line between them.</summary>
@@ -77,12 +77,17 @@ class TextReplacement
       var range = SourceOfTheRange with { Start = previous.Source.End };
       var sourceUpToTheRange = _rendered.Source[range.Start..SourceOfTheRange.Start];
 
-      return [SourceChange.Replace(_rendered, range, blankLine + sourceUpToTheRange + _text.MarkdownWithoutFormatting).WithTheCaretAt(EndOfTheNewText)];
+      return [WithTheNewTextInserted(SourceChange.Replace(_rendered, range, blankLine + sourceUpToTheRange + _text.MarkdownWithoutFormatting))];
    }
 
    RenderedBlock FirstBlock => _start.Block;
    RenderedText FirstText => _start.Block.Text;
    RenderedText LastText => _end.Block.Text;
 
-   PositionByNumbers EndOfTheNewText => _rendered.NumbersOf(_start with { Index = _start.Index + _text.Length });
+   SourceChange WithTheNewTextInserted(SourceChange change)
+   {
+      return change.WithInserted(new SourceRange(OffsetAfterwards(_start.Index), OffsetAfterwards(_start.Index + _text.Length)));
+
+      int OffsetAfterwards(int index) => change.After.PositionNearestTo(_rendered.NumbersOf(_start with { Index = index })).Offset;
+   }
 }

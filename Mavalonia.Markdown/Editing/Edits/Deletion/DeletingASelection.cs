@@ -12,20 +12,23 @@ class DeletingASelection
    internal DeletingASelection(RenderedRange selected) => _selected = selected;
 
    ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it.</summary>
-   internal IEnumerable<Func<RenderedMarkdown, SourceChange>> Changes()
-   {
-      if(_selected.IsInOneBlock || CanBecomeOneBlock) return [DeletionOfText(_selected)];
-      if(IsAllOfOneTable) return [RemovalOf(_selected)];
+   internal IEnumerable<Func<RenderedMarkdown, SourceChange>> Changes() =>
+      TextAtItsStart is {} text ? [..ChangesAfterTheTextAtItsStart(), DeletionOfText(text)] : [RemovalOf(_selected)];
 
-      return DeletionsFromTheLastBlockToTheFirst();
-   }
+   ///<summary>The part of the selection that can be replaced by text in one change. Null when the selection is a table, which goes away as a whole.</summary>
+   internal RenderedRange? TextAtItsStart => IsInOneText ? _selected : IsAllOfOneTable ? null : _selected.PartInEachBlock[0];
+
+   ///<summary>The changes that delete all but <see cref="TextAtItsStart"/>.</summary>
+   internal IEnumerable<Func<RenderedMarkdown, SourceChange>> ChangesAfterTheTextAtItsStart() => IsInOneText ? [] : DeletionsFromTheLastBlockToTheSecond();
+
+   bool IsInOneText => _selected.IsInOneBlock || CanBecomeOneBlock;
 
    bool CanBecomeOneBlock => _selected is { Start.Block: Paragraph or Heading, End.Block: Paragraph or Heading };
 
    bool IsAllOfOneTable => _selected.Start.Block is TableCell { Table: var table } && _selected == AllOf(table);
 
-   IEnumerable<Func<RenderedMarkdown, SourceChange>> DeletionsFromTheLastBlockToTheFirst() =>
-      _selected.PartInEachBlock.Reverse()
+   IEnumerable<Func<RenderedMarkdown, SourceChange>> DeletionsFromTheLastBlockToTheSecond() =>
+      _selected.PartInEachBlock.Skip(1).Reverse()
                .GroupBy(it => AllOfTheBlockOrTableOf(it.Start.Block))
                .SelectMany(it => GoesAwayAsAWhole(it.Key) ? [RemovalOf(it.Key)] : it.Select(DeletionOfText));
 

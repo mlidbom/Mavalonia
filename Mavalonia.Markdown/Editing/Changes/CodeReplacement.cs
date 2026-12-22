@@ -25,6 +25,12 @@ class CodeReplacement
 
    internal SourceChange Change()
    {
+      var change = ChangeOfTheSource();
+      return change.WithInserted(new SourceRange(change.Caret - _code.Length, change.Caret));
+   }
+
+   SourceChange ChangeOfTheSource()
+   {
       if(!IsThereCodeOnTheLineAfterwards) return SourceChange.Remove(_rendered, _replaced);
       if(_block.HasNoLine) return SourceChange.Replace(_rendered, _replaced, new LineBreaksInside(_rendered, _block.Containers).NewLine + _code);
 

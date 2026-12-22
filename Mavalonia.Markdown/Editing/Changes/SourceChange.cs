@@ -32,7 +32,7 @@ class SourceChange
    internal string Replacement { get; }
 
    ///<summary>
-   /// The part of <see cref="Replacement"/> that differs from what was <see cref="Replaced"/>.<br/>
+   /// The part of <see cref="Replacement"/> that differs from what was <see cref="Replaced"/>, and all of the text that is inserted, also what of it is the same as before.<br/>
    /// A Windows line break belongs to the range in full even when one of its characters was already there.
    ///</summary>
    internal SourceRange Written { get; }
@@ -43,9 +43,27 @@ class SourceChange
    ///<summary>The offset of the caret after the change. Unless said otherwise, it is after the text that is inserted.</summary>
    internal int Caret { get; }
 
+   internal bool PutsTheCaretAtTheStartOfABlock => After.PositionAt(Caret).IsAtTheStartOfItsBlock;
    internal bool ChangesNothing => Replaced.Length == 0 && Replacement.Length == 0;
 
    internal SourceChange WithTheCaretAt(int offset) => new(Replaced, Replacement, Written, After, offset);
+
+   ///<summary>Says that the text in <paramref name="inserted"/>, a range of the markdown afterwards, is what the change inserts, and puts the caret after it.</summary>
+   internal SourceChange WithInserted(SourceRange inserted)
+   {
+      var written = new SourceRange(Math.Min(Written.Start, inserted.Start), Math.Max(Written.End, inserted.End));
+      return new SourceChange(Replaced, Replacement, written.IncludingWholeLineBreaksIn(After.Source), After, inserted.End);
+   }
+
+   ///<summary>This change and <paramref name="next"/>, a change to what is rendered <see cref="After"/> it, as one.</summary>
+   internal SourceChange FollowedBy(SourceChange next)
+   {
+      var start = Math.Min(Replaced.Start, next.Replaced.Start);
+      var lengthUnchangedAfterBoth = After.Source.Length - Math.Max(Replaced.Start + Replacement.Length, next.Replaced.End);
+      var lengthBeforeBoth = After.Source.Length - Replacement.Length + Replaced.Length;
+
+      return new SourceChange(new SourceRange(start, lengthBeforeBoth - lengthUnchangedAfterBoth), next.After.Source[start..^lengthUnchangedAfterBoth], next.Written, next.After, next.Caret);
+   }
 
    ///<summary>Puts the caret at <paramref name="position"/> of what is rendered after the change, or as near to there as it can be.</summary>
    internal SourceChange WithTheCaretAt(PositionByNumbers position) => WithTheCaretAt(After.PositionNearestTo(position).Offset);

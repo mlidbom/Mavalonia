@@ -51,11 +51,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       var formatting = FormattingToType;
 
-      _undoSteps.AsPartOfTyping(() =>
-      {
-         DeleteTheSelection();
-         Make(new Typing(Caret, formatting).Of(text));
-      });
+      _undoSteps.AsPartOfTyping(() => Make(new Typing(PrepareToInsertText(), formatting).Of(text)));
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
 
@@ -94,11 +90,11 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    ///<summary>Puts markdown, which may be of several blocks, in place of the selection.</summary>
    ///<returns>The stretch of the markdown afterwards that the paste wrote. It may hold markup around what is pasted that is written anew, such as where bold text is split by a list.</returns>
-   public SourceRange Paste(string markdown) => Edit(() => new Pasting(Caret).Of(markdown));
+   public SourceRange Paste(string markdown) => AsOneUndo(() => Make(new Pasting(PrepareToInsertText()).Of(markdown)));
 
    ///<summary>Puts text that isn't markdown in place of the selection, so that it shows as it is: what would be markup in it is escaped, as little as possible.</summary>
    ///<returns>The stretch of the markdown afterwards that the paste wrote.</returns>
-   internal SourceRange PasteText(string text) => Edit(() => new Pasting(Caret).OfText(text));
+   internal SourceRange PasteText(string text) => AsOneUndo(() => Make(new Pasting(PrepareToInsertText()).OfText(text)));
 
    ///<summary>Puts a quote of markdown in place of the selection, and the caret in a paragraph after it.</summary>
    ///<returns>The stretch of the markdown afterwards that the quote wrote.</returns>
@@ -175,7 +171,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(Selection.IsEmpty) return;
 
       var selected = Selected;
-      if(selected is { IsAllThatIsRendered: true, IsInOneBlock: false })
+      if(IsAllOfSeveralBlocks(selected))
       {
          DeleteAll();
          return;
@@ -183,6 +179,23 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
       MakeAll(new DeletingASelection(selected).Changes());
       Selection = TextSelection.CaretAt(selected.ByNumbers.In(Rendered).Start.Offset);
+   }
+
+   static bool IsAllOfSeveralBlocks(RenderedRange selected) => selected is { IsAllThatIsRendered: true, IsInOneBlock: false };
+
+   ///<summary>Deletes what is selected, except the text at its start that the text to insert can replace.</summary>
+   InsertionTarget PrepareToInsertText()
+   {
+      var selected = Selected;
+      var deleting = new DeletingASelection(selected);
+      if(Selection.IsEmpty || IsAllOfSeveralBlocks(selected) || deleting.TextAtItsStart is not {} text)
+      {
+         DeleteTheSelection();
+         return InsertionTarget.At(Caret);
+      }
+
+      MakeAll(deleting.ChangesAfterTheTextAtItsStart());
+      return InsertionTarget.InPlaceOf(text.ByNumbers.In(Rendered));
    }
 
    ///<returns>The stretch of the markdown afterwards that <paramref name="change"/> wrote.</returns>

@@ -5,6 +5,7 @@ using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
 
@@ -67,6 +68,47 @@ public class Editing_anywhere
 
    [XF] public void by_deleting_the_character_before_the_caret_takes_that_character_away_and_nothing_else_changes() =>
       Exceptions(it => it.DeleteCharacterBefore(), (block, index) => index == 0 || !IsBetweenCharacters(block, index) || LeavesASpaceAtTheStart(block, index) ? null : [block.Text.Value.Remove(block.Text.Boundaries.StartOfCharacterBefore(index), index - block.Text.Boundaries.StartOfCharacterBefore(index))]).Must().BeEmpty();
+
+   ///<summary>Each word of each document, and each punctuation that stands where a word could.</summary>
+   static IEnumerable<(string Document, int Block, int Start, int End)> WordsIn(string document) =>
+      from block in RenderedMarkdown.Of(document).Blocks.Index()
+      from start in Enumerable.Range(0, block.Item.Text.Length)
+      where block.Item.Text.Boundaries.StartOfWordBefore(start + 1) == start && !block.Item.Text.Chars[start].IsWhiteSpace
+      select (document, block.Index, start, block.Item.Text.Boundaries.EndOfWordWithoutSpacesAfter(start));
+
+   ///<summary>What is shown of each block, with <c>◌</c> in place of what is from <paramref name="start"/> to <paramref name="end"/> of the text of block number <paramref name="number"/>.</summary>
+   static IReadOnlyList<string> ShownWithout(RenderedMarkdown rendered, int number, int start, int end) =>
+   [
+      ..rendered.Blocks.Index().Select(block => string.Concat(block.Item.Containers.OutermostFirst.Select(it => it.GetType().Name + " > ")) + block.Item.GetType().Name + ": " + string.Concat(
+                                          block.Item.Text.Chars.Index().Where(it => block.Index != number || it.Index <= start || it.Index >= end)
+                                               .Select(it => block.Index == number && it.Index == start ? "◌" : Shown(it.Item))))
+   ];
+
+   ///<summary>Bold and italic don't show on white space.</summary>
+   static string Shown(RenderedChar it) => it.IsWhiteSpace ? it.Value.ToString() : $"{it.Value}{(it.Formatting.Formats == TextFormats.None ? "" : $"[{it.Formatting.Formats}]")}{it.Formatting.Link?.Target}";
+
+   ///<summary>Where writing <c>Xy</c> over a word changes anything but that word that is shown.</summary>
+   static IReadOnlyList<string> ExceptionsWritingOverEachWord(Action<RenderedEditor> writeXy)
+   {
+      return [..DocumentsInEveryForm.SelectMany(WordsIn).Select(ExceptionAt).OfType<string>()];
+
+      string? ExceptionAt((string Document, int Block, int Start, int End) word)
+      {
+         var before = RenderedMarkdown.Of(word.Document);
+         var selected = new TextSelection(new RenderedPosition(before.Blocks[word.Block], word.Start).Offset, new RenderedPosition(before.Blocks[word.Block], word.End).Offset);
+         using var editor = new RenderedEditor(new TextDocument(word.Document), selected);
+         writeXy(editor);
+
+         var isOnlyTheWordChanged = editor.Rendered.Blocks.Count == before.Blocks.Count
+                                 && editor.Rendered.Blocks[word.Block].Text.Value[word.Start..].StartsWith("Xy", StringComparison.Ordinal)
+                                 && editor.CaretPosition == new RenderedPosition(editor.Rendered.Blocks[word.Block], word.Start + 2)
+                                 && ShownWithout(before, word.Block, word.Start, word.End).SequenceEqual(ShownWithout(editor.Rendered, word.Block, word.Start, word.Start + 2));
+         return isOnlyTheWordChanged ? null : $"{word.Document.Insert(selected.End, "⟧").Insert(selected.Start, "⟦")} => {editor.Document.Text}";
+      }
+   }
+
+   [XF] public void by_typing_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord(Editing.Type("Xy")).Must().BeEmpty();
+   [XF] public void by_pasting_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord(it => it.Paste("Xy")).Must().BeEmpty();
 
    [XF] public void by_starting_a_new_block_inside_text_makes_two_blocks_of_it_and_nothing_else_changes() =>
       Exceptions(it => it.StartNewBlock(), (block, index) => IsTextThatCanBeSplit(block, index) ? [block.Text.Value[..index], block.Text.Value[index..]] : null).Must().BeEmpty();

@@ -1,0 +1,113 @@
+using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits.Deletion;
+using Mavalonia.Markdown.Editing.Edits.NewBlocks;
+using Mavalonia.Markdown.Editing.Writing;
+using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Texts;
+
+namespace Mavalonia.Markdown.Editing.Edits;
+
+///<summary>Where text that is typed or pasted goes: to the caret, or in place of text that is selected.</summary>
+///<remarks>
+/// Selected text is replaced in one change, rather than deleted before the new text is inserted. Markdown shows no white space at the start of a line, nor at either end of a cell,<br/>
+/// so with the first word of <c>Here the</c> deleted, the space after it isn't shown, and the caret can only be after it: what is inserted there ends up joined to the next word.
+/// </remarks>
+class InsertionTarget
+{
+   ///<summary>Stands for the text to insert while we find out what to write around it. White space beside a letter is shown, so that it can be seen to stay.</summary>
+   const string Letter = "x";
+
+   ///<summary>Null when there is text to replace.</summary>
+   readonly Caret? _caret;
+
+   InsertionTarget(RenderedRange replaced, Caret? caret)
+   {
+      Replaced = replaced;
+      _caret = caret;
+   }
+
+   internal static InsertionTarget At(Caret caret) => new(caret.EmptyRange, caret);
+
+   ///<param name="text">The text to replace. The blocks that it starts and ends in become one.</param>
+   internal static InsertionTarget InPlaceOf(RenderedRange text) => new(text, caret: null);
+
+   ///<summary>The text that goes away. Empty at the caret.</summary>
+   internal RenderedRange Replaced { get; }
+
+   internal RenderedMarkdown Rendered => Replaced.Rendered;
+   internal RenderedBlock Block => Replaced.Start.Block;
+   internal bool IsAtTheEndOfItsBlock => Replaced.End.IsAtTheEndOfItsBlock;
+   internal string TextBeforeItOnItsLine => Replaced.Start.TextBeforeItOnItsLine;
+
+   ///<summary>The formatting that the markup around it, without that of <see cref="Replaced"/> alone, gives text that is inserted.</summary>
+   internal TextFormatting Formatting
+   {
+      get
+      {
+         if(Replaced.IsEmpty) return CaretWithoutTheReplacedText.Formatting;
+         if(CaretWithoutTheReplacedText.Index < Replaced.Start.Index) return TextFormatting.None; // The space before it isn't shown at the end of a cell, so the caret is before that, maybe in other markup.
+
+         var formatting = CaretWithoutTheReplacedText.Formatting;
+         return formatting.Link is null ? formatting : formatting with { Link = Block.Text.FormattingAt(Replaced.Start.Offset).Link }; // The same link as that of the text around it, so that it stays one.
+      }
+   }
+
+   ///<summary>What is rendered when <see cref="Replaced"/> is deleted, and nothing inserted.</summary>
+   internal RenderedMarkdown RenderedWithoutTheReplacedText => CaretWithoutTheReplacedText.Rendered;
+
+   ///<summary>Where the caret is when <see cref="Replaced"/> is deleted, and nothing inserted.</summary>
+   Caret CaretWithoutTheReplacedText => field ??= _caret ?? new Caret(Deletion.After, Replaced.ByNumbers.In(Deletion.After).Start.Offset);
+
+   SourceChange Deletion => field ??= new DeletingText(Replaced).Change();
+
+   ///<summary>Inserts <paramref name="markdown"/> into the text. Nothing around it is written anew but the markup that <see cref="Replaced"/> was in.</summary>
+   ///<remarks>A <see cref="BlockMarker"/> is escaped where a space or a line break that is there already would make a list item or a heading of the line. Only a space that is inserted with it, or after it, does that.</remarks>
+   internal SourceChange Insert(string markdown)
+   {
+      var insertion = InsertAsItIs(markdown);
+      return BlockMarker.IsAllOf(TextBeforeItOnItsLine + markdown) ? AsText(FormattedText.Typed(markdown, Formatting)) ?? insertion : insertion;
+
+      SourceChange? AsText(FormattedText marker)
+      {
+         var replacement = new TextReplacement(Replaced, marker);
+         return replacement.LooksRight(insertion) ? insertion : InsertAsItIs(marker.WithTheStartOfItsLinesEscaped.MarkdownWithoutFormatting) is var escaped && replacement.LooksRight(escaped) ? escaped : null;
+      }
+   }
+
+   ///<summary>Inserts <paramref name="markdown"/> as blocks of their own.</summary>
+   internal SourceChange InsertBlocks(string markdown)
+   {
+      var insertion = new InsertingBlocks(CaretWithoutTheReplacedText, markdown).WithTheCaretAtTheirEnd();
+      return Replaced.IsEmpty ? insertion : Deletion.FollowedBy(insertion);
+   }
+
+   SourceChange InsertAsItIs(string markdown)
+   {
+      var insertion = Replaced.IsEmpty ? SourceChange.Insert(Rendered, CaretWithoutTheReplacedText.Offset, markdown) : ReplaceBy(markdown);
+      return insertion.WithTheCaretAt(insertion.After.SkipWhiteSpaceToTheStartOfALine(insertion.Caret));
+   }
+
+   SourceChange ReplaceBy(string markdown)
+   {
+      var (replaced, replacement) = (ReplacementByALetter.Replaced, ReplacementByALetter.Replacement);
+      var start = ReplacementByALetter.Caret - Letter.Length;
+      var (before, after) = (replacement[..(start - replaced.Start)], replacement[(start - replaced.Start + Letter.Length)..]);
+
+      return SourceChange.Replace(Rendered, replaced, before + markdown + after).WithInserted(new SourceRange(start, start + markdown.Length));
+   }
+
+   SourceChange ReplacementByALetter
+   {
+      get
+      {
+         return field ??= Replace();
+
+         SourceChange Replace()
+         {
+            var replacement = new TextReplacement(Replaced, FormattedText.Typed(Letter, Formatting));
+            return replacement.ThatLooksRight() ?? replacement.Plain();
+         }
+      }
+   }
+}

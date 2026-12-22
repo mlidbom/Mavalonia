@@ -54,6 +54,15 @@ public class RenderedMarkdown
       return position.IsAtTheEndOfItsBlock ? offset : Math.Min(offset, text.Chars[position.Index].Source.Start);
    }
 
+   ///<summary>The offset at which the text of a line starts that only white space separates from <paramref name="offset"/>, which isn't shown there. <paramref name="offset"/> where there is no such line.</summary>
+   internal int SkipWhiteSpaceToTheStartOfALine(int offset)
+   {
+      var offsetsInTheWhiteSpace = Enumerable.Range(offset, Source.SkipSpaces(offset) - offset + 1);
+      return offsetsInTheWhiteSpace.Where(IsTheStartOfALine).Append(offset).First();
+
+      bool IsTheStartOfALine(int it) => PositionAt(it) is { TextBeforeItOnItsLine: "" } position && position.Offset == it;
+   }
+
    ///<summary>
    /// The parts of the blocks that show the markdown of <paramref name="range"/>: in each block that it reaches into, from the first char that doesn't stand for markdown before it,<br/>
    /// up to the first that doesn't stand for markdown inside it, as far as there is any char there.
