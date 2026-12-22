@@ -21,6 +21,19 @@ class DeletingText
       var replacement = new TextReplacement(_deleted, FormattedText.Empty);
       var plain = replacement.Plain();
 
-      return replacement.ThatLooksRight(tryFirst: plain) ?? plain;
+      var change = replacement.ThatLooksRight(tryFirst: plain) ?? WithTheBlockMarkerBeforeItEscaped() ?? plain;
+      return change.WithTheCaretAt(change.After.SkipWhiteSpaceToTheStartOfALine(change.Caret));
+   }
+
+   ///<summary>
+   /// With <c>5</c> deleted, the dash of <c>-5 the</c> is before a space, which would make a list item of the line. Only a space that is typed is to do that: see <see cref="InsertionTarget.Insert"/>.<br/>
+   /// Null when there is no <see cref="BlockMarker"/> before the text.
+   ///</summary>
+   SourceChange? WithTheBlockMarkerBeforeItEscaped()
+   {
+      if(!BlockMarker.IsAllOf(_deleted.Start.TextBeforeItOnItsLine)) return null;
+
+      var marker = _deleted with { Start = _deleted.Start.StartOfItsLine, End = _deleted.Start };
+      return new TextReplacement(marker with { End = _deleted.End }, FormattedText.In(marker).WithTheStartOfItsLinesEscaped).ThatLooksRight();
    }
 }

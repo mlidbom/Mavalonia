@@ -53,6 +53,7 @@ public class Typing_over_a_word
       [XF] public void such_as_a_dash_shows_the_dash() => BlocksAfterTypingOverTheFirstWord("-").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"- the\""]);
       [XF] public void such_as_a_dash_and_a_digit_shows_them() => Of("⟦Here⟧ the", Type("-5")).Must().Be("-5‸ the");
       [XF] public void such_as_a_number_sign_and_a_digit_shows_them() => Of("⟦Here⟧ the", Type("#5")).Must().Be("#5‸ the");
+      [XF] public void such_as_a_dash_and_a_digit_that_is_deleted_and_typed_anew_shows_them() => Of("a\n\n⟦Here⟧ the", Type("-5"), it => it.DeleteCharacterBefore(), Type("4")).Must().Be("a\n\n-4‸ the");
       [XF] public void such_as_two_number_signs_and_a_digit_shows_them() => Of("⟦Here⟧ the", Type("##5")).Must().Be("##5‸ the");
       [XF] public void such_as_a_number_with_a_decimal_shows_it() => Of("⟦Here⟧ the", Type("1.5")).Must().Be("1.5‸ the");
       [XF] public void such_as_a_dash_and_a_digit_on_a_later_line_shows_them() => Of("a\n⟦Here⟧ the", Type("-5")).Must().Be("a\n-5‸ the");

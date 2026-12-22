@@ -16,6 +16,9 @@ public readonly record struct RenderedPosition(RenderedBlock Block, int Index)
    ///<summary>The text before the position, on the line of its block that it is on.</summary>
    internal string TextBeforeItOnItsLine => Block.Text.Value[..Index].Split('\n')[^1];
 
+   ///<summary>The start of the line of its block that the position is on.</summary>
+   internal RenderedPosition StartOfItsLine => this with { Index = Index - TextBeforeItOnItsLine.Length };
+
    ///<summary>The offset in the markdown at which text typed at the position goes: it continues what is before the position.</summary>
    public int Offset => Block.Text.OffsetAt(Index);
 

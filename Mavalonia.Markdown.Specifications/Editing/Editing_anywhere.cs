@@ -22,7 +22,8 @@ public class Editing_anywhere
       "one\n\n```cs\nvar x = 1;\n\n  y();\n```\n\n- two\n\n  ```\n  z\n  ```",
       "one **two three** four **five**\n**six**\\\nseven  \neight \nnine",
       "a \\* b &amp; c \\_d\\_ 👩‍👩‍👧 åäö 日本語 **é**",
-      "\n\none\n\n\n\n**two**\n\n---\n\n"
+      "\n\none\n\n\n\n**two**\n\n---\n\n",
+      "a b\n\n# c d\n\n- e f\n\n**g** h i\nj **k**\n\n| l m | `n` o |\n|---|---|\n| p **q** | r |"
    ];
 
    static IEnumerable<string> DocumentsInEveryForm => Documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)), string.Join('\n', it.Split('\n').Select((line, number) => number == 0 ? "- " + line : line.Length == 0 ? "" : "  " + line)) });
@@ -32,7 +33,7 @@ public class Editing_anywhere
    static IEnumerable<(string Document, int Block, int Index)> PositionsIn(string document) =>
       RenderedMarkdown.Of(document).Blocks.Index().SelectMany(block => Enumerable.Range(0, block.Item.Text.Length + 1).Select(index => (document, block.Index, index)));
 
-   ///<summary>Where the edit does something else than what <paramref name="expected"/> says it should.</summary>
+   ///<summary>Where the edit does something else than what <paramref name="expected"/> says it should, or leaves the caret elsewhere than in the last of the blocks that it makes of the one that it edits.</summary>
    static IReadOnlyList<string> Exceptions(Action<RenderedEditor> edit, Func<RenderedBlock, int, IReadOnlyList<string>?> expected) =>
    [
       ..from position in DocumentsInEveryForm.SelectMany(PositionsIn)
@@ -42,15 +43,15 @@ public class Editing_anywhere
         where expectedTexts is not null
         let actual = After(edit, position.Document, new RenderedPosition(block, position.Index).Offset)
         let allExpected = TextsOf(before).Take(position.Block).Concat(expectedTexts).Concat(TextsOf(before).Skip(position.Block + 1)).ToList()
-        where !allExpected.SequenceEqual(actual.Texts)
+        where !allExpected.SequenceEqual(actual.Texts) || actual.BlockOfTheCaret != position.Block + expectedTexts.Count - 1
         select $"{position.Document.Insert(new RenderedPosition(block, position.Index).Offset, "‸")} => {actual.Markdown}"
    ];
 
-   static (string Markdown, IReadOnlyList<string> Texts) After(Action<RenderedEditor> edit, string document, int caret)
+   static (string Markdown, IReadOnlyList<string> Texts, int BlockOfTheCaret) After(Action<RenderedEditor> edit, string document, int caret)
    {
       using var editor = new RenderedEditor(new TextDocument(document), TextSelection.CaretAt(caret));
       edit(editor);
-      return (editor.Document.Text, TextsOf(editor.Rendered));
+      return (editor.Document.Text, TextsOf(editor.Rendered), editor.Rendered.Blocks.Index().Single(it => it.Item == editor.CaretPosition.Block).Index);
    }
 
    static bool IsTextThatCanBeSplit(RenderedBlock block, int index) => block is Paragraph or Heading && index > 0 && index < block.Text.Length && !block.Text.Chars[index - 1].IsWhiteSpace && !block.Text.Chars[index].IsWhiteSpace && IsBetweenCharacters(block, index);

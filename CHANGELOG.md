@@ -7,6 +7,20 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-22
+
+### Fixed
+
+- **Typing or pasting over a word keeps the space beside it, in the rendered view of `MarkdownEditor`.** Over the first
+  word of a paragraph, a heading, a list item, a quote, a line or a cell, and over the last word of a cell, the new text
+  was joined to the next word: `Xy` typed over the `Here` of `Here the delegator` gave `Xythe delegator`. Over a first
+  word that is bold, code or a link, half of its markup was left as text too, as in `Xy** the`.
+- **A `-`, `#` or `1.` before a space that is there already is shown as it is typed,** such as over the first word of a
+  paragraph: `-5` over `Here` shows `-5 the delegator`. It takes a space that is typed after it to make a list item or a
+  heading. The same goes for a `-` that is left before a space as the `5` of `-5 the` is deleted.
+- **Deleting a first word that is bold, code or a link deletes its markup with it,** and deleting the only letter of the
+  first word of a paragraph leaves the caret in that paragraph, not in the one before it.
+
 ## [0.26.0] - 2026-12-21
 
 ### Added

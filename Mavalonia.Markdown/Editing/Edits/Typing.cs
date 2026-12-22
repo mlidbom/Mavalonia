@@ -36,6 +36,9 @@ class Typing
 
    SourceChange OfCode(CodeBlock block, string code) => new CodeReplacement(_target.Rendered, block, new SourceRange(_target.Replaced.Start.Offset, _target.Replaced.End.Offset), code).Change();
 
+   //bug: A space typed at the end of a cell is lost when a letter is typed after it: typing "a b" in an empty cell, a char at a time, gives | ab |.
+   //   The space isn't shown at the end of the cell, so the text that is expected to be shown is that without it. The Backspace key
+   //   deletes the letter before such a space, rather than the space.
    SourceChange OfTheTextOfACell(string text)
    {
       var written = FormattedText.Typed(text, _formatting).Select(it => it.Value == '|' ? it.WrittenEscaped : it);
@@ -74,12 +77,14 @@ class Typing
       var marker = _target.TextBeforeItOnItsLine;
       if(!BlockMarker.IsAllOf(marker)) return null;
 
-      var (start, end) = (_target.Replaced.Start with { Index = _target.Replaced.Start.Index - marker.Length }, _target.Replaced.End);
-      if(FormattedText.In(new RenderedRange(_target.Rendered, start, _target.Replaced.Start)) is var written && (written.MarkdownWithoutFormatting == marker || written.Chars.Any(it => it.Formatting != TextFormatting.None))) return null;
+      var (start, end) = (_target.Replaced.Start.StartOfItsLine, _target.Replaced.End);
+      var writtenMarker = FormattedText.In(_target.Replaced with { Start = start, End = _target.Replaced.Start });
+      var isEscaped = writtenMarker.MarkdownWithoutFormatting != marker;
+      if(!isEscaped || writtenMarker.Chars.Any(it => it.Formatting != TextFormatting.None)) return null;
 
       return text == " " ? MakeABlock() : InPlaceOfTheMarkerUpTo(end);
 
-      SourceChange InPlaceOfTheMarkerUpTo(RenderedPosition position) => InsertionTarget.InPlaceOf(new RenderedRange(_target.Rendered, start, position)).Insert(marker + text);
+      SourceChange InPlaceOfTheMarkerUpTo(RenderedPosition position) => InsertionTarget.InPlaceOf(_target.Replaced with { Start = start, End = position }).Insert(marker + text);
 
       SourceChange? MakeABlock()
       {
