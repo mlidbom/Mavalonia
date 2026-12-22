@@ -17,6 +17,11 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
       new(renderedChar.Value, renderedChar.Formatting, rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
 
    internal bool IsWhiteSpace => char.IsWhiteSpace(Value);
+   internal bool IsLineBreak => Value == '\n';
+
+   ///<summary>Whether it's white space that markdown shows between other text only: not at the start of a line, nor at either end of a cell. In code and in the label of a link it's shown there too, and so is an entity such as <c>&amp;#32;</c>.</summary>
+   internal bool IsShownOnlyInsideText => Markdown is " " or "\t" && !IsCode && Formatting.Link is null;
+
    internal bool IsCode => Formatting.Has(TextFormats.Code);
 
    internal FormattedChar With(TextFormats format) => this with { Formatting = Formatting.With(format) };

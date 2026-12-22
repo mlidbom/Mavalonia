@@ -11,6 +11,7 @@ public class before_the_caret
    [XF] public void deletes_the_character_before_it() => From("ab‸c").Must().Be("a‸c");
    [XF] public void deletes_a_character_of_bold_text() => From("**ab‸c**").Must().Be("**a‸c**");
    [XF] public void deletes_the_markup_with_the_last_character_of_bold_text() => From("a **b‸** c").Must().Be("a ‸ c");
+   [XF] public void deletes_the_markup_with_the_last_character_of_bold_text_before_a_space_at_the_start() => From("**a‸** b").Must().Be(" ‸b");
    [XF] public void leaves_the_rest_bold_when_it_ends_with_a_space() => From("**a b‸**").Must().Be("**a** ‸");
    [XF] public void deletes_an_emoji_of_several_chars_as_one() => From("a👩‍👩‍👧‸b").Must().Be("a‸b");
    [XF] public void deletes_an_entity_as_one() => From("a&amp;‸b").Must().Be("a‸b");

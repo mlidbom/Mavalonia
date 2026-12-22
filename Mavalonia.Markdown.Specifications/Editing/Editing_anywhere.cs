@@ -57,8 +57,17 @@ public class Editing_anywhere
 
    static bool IsBetweenCharacters(RenderedBlock block, int index) => index == block.Text.Length || block.Text.Boundaries.StartOfCharacterBefore(index + 1) == index || block.Text.Boundaries.StartOfCharacterBefore(block.Text.Boundaries.EndOfCharacterAfter(index)) == index;
 
-   ///<summary>Markdown shows no space at the start of text.</summary>
-   static bool LeavesASpaceAtTheStart(RenderedBlock block, int index) => block is not CodeBlock && block.Text.Boundaries.StartOfCharacterBefore(index) == 0 && index < block.Text.Length && block.Text.Chars[index].IsWhiteSpace;
+   ///<summary>What is shown of the text of <paramref name="block"/> without what is from <paramref name="start"/> to <paramref name="end"/>. Markdown shows no space at the start of a line, nor at the end of a cell.</summary>
+   static string ShownWithout(RenderedBlock block, int start, int end)
+   {
+      var text = block.Text.Value.Remove(start, end - start);
+      if(block is CodeBlock) return text;
+
+      var lines = string.Join('\n', text.Split('\n').Select(it => it.TrimStart(' ')));
+      return block is TableCell ? lines.TrimEnd(' ') : lines;
+   }
+
+   static bool HasAnEmptyLine(string text) => text.Split('\n').Any(string.IsNullOrWhiteSpace);
 
    [XF] public void by_typing_a_letter_shows_that_letter_there_and_nothing_else_changes() =>
       Exceptions(it => it.Type("x"), (block, index) => block is ThematicBreak || !IsBetweenCharacters(block, index) ? null : [block.Text.Value.Insert(index, "x")]).Must().BeEmpty();
@@ -67,14 +76,25 @@ public class Editing_anywhere
       Exceptions(it => it.Type(" "), (block, index) => index == 0 || index == block.Text.Length || !char.IsLetter(block.Text.Value[index - 1]) || !char.IsLetter(block.Text.Value[index]) || !IsBetweenCharacters(block, index) ? null : [block.Text.Value.Insert(index, " ")]).Must().BeEmpty();
 
    [XF] public void by_deleting_the_character_before_the_caret_takes_that_character_away_and_nothing_else_changes() =>
-      Exceptions(it => it.DeleteCharacterBefore(), (block, index) => index == 0 || !IsBetweenCharacters(block, index) || LeavesASpaceAtTheStart(block, index) ? null : [block.Text.Value.Remove(block.Text.Boundaries.StartOfCharacterBefore(index), index - block.Text.Boundaries.StartOfCharacterBefore(index))]).Must().BeEmpty();
+      Exceptions(it => it.DeleteCharacterBefore(), (block, index) => index == 0 || !IsBetweenCharacters(block, index) ? null : [ShownWithout(block, block.Text.Boundaries.StartOfCharacterBefore(index), index)]).Must().BeEmpty();
+
+   ///<summary>A line that is left empty ends the paragraph, so those words are left out.</summary>
+   [XF] public void by_deleting_the_word_after_the_caret_without_the_space_after_it_takes_that_word_away_and_nothing_else_changes() =>
+      Exceptions(it =>
+      {
+         it.Select(new TextSelection(it.Selection.Caret, (it.CaretPosition with { Index = EndOfTheWordAt(it.CaretPosition.Block, it.CaretPosition.Index) }).Offset));
+         it.DeleteCharacterAfter();
+      }, (block, index) => IsTheStartOfAWord(block, index) && ShownWithout(block, index, EndOfTheWordAt(block, index)) is var shown && !HasAnEmptyLine(shown) ? [shown] : null).Must().BeEmpty();
+
+   static bool IsTheStartOfAWord(RenderedBlock block, int index) => index < block.Text.Length && block.Text.Boundaries.StartOfWordBefore(index + 1) == index && !block.Text.Chars[index].IsWhiteSpace;
+   static int EndOfTheWordAt(RenderedBlock block, int index) => block.Text.Boundaries.EndOfWordWithoutSpacesAfter(index);
 
    ///<summary>Each word of each document, and each punctuation that stands where a word could.</summary>
    static IEnumerable<(string Document, int Block, int Start, int End)> WordsIn(string document) =>
       from block in RenderedMarkdown.Of(document).Blocks.Index()
       from start in Enumerable.Range(0, block.Item.Text.Length)
-      where block.Item.Text.Boundaries.StartOfWordBefore(start + 1) == start && !block.Item.Text.Chars[start].IsWhiteSpace
-      select (document, block.Index, start, block.Item.Text.Boundaries.EndOfWordWithoutSpacesAfter(start));
+      where IsTheStartOfAWord(block.Item, start)
+      select (document, block.Index, start, EndOfTheWordAt(block.Item, start));
 
    ///<summary>What is shown of each block, with <c>◌</c> in place of what is from <paramref name="start"/> to <paramref name="end"/> of the text of block number <paramref name="number"/>.</summary>
    static IReadOnlyList<string> ShownWithout(RenderedMarkdown rendered, int number, int start, int end) =>

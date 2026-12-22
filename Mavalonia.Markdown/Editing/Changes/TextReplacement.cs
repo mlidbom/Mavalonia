@@ -20,7 +20,7 @@ class TextReplacement
    readonly FormattedText _text;
    readonly FormattedText _textBefore;
    readonly FormattedText _textAfter;
-   readonly ExpectedLooks _expectedLooks;
+   readonly IReadOnlyList<ExpectedLooks> _looksThatAreRight;
 
    internal TextReplacement(RenderedRange replaced, FormattedText text)
    {
@@ -28,7 +28,12 @@ class TextReplacement
       _text = text;
       _textBefore = FormattedText.Of(_rendered, _start.Block)[.._start.Index];
       _textAfter = FormattedText.Of(_rendered, _end.Block)[_end.Index..];
-      _expectedLooks = ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, _textBefore.Followed(by: text).Followed(by: _textAfter)));
+
+      var textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
+      var isADeletion = text.Length == 0;
+      _looksThatAreRight = isADeletion ? [LooksWith(textAfterwards), LooksWith(textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(textAfterwards)]; // White space that was beside what is deleted may no longer be shown.
+
+      ExpectedLooks LooksWith(FormattedText textOfTheBlock) => ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, textOfTheBlock));
    }
 
    ///<summary>The least change that looks right. Null when none does.</summary>
@@ -43,7 +48,7 @@ class TextReplacement
           ?? AllMarkupWrittenAnew().Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
    }
 
-   internal bool LooksRight(SourceChange change) => _expectedLooks.AreThoseOf(change.After);
+   internal bool LooksRight(SourceChange change) => _looksThatAreRight.Any(it => it.AreThoseOf(change.After));
 
    ///<summary>Replaces only the source of the range.</summary>
    internal SourceChange Plain() => SourceChange.Replace(_rendered, SourceOfTheRange, _text.MarkdownWithoutFormatting);

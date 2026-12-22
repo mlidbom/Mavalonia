@@ -65,6 +65,28 @@ class FormattedText
    ///<summary>The text as it would be had a person just typed it: without the escapes it was written with.</summary>
    internal FormattedText AsIfTyped => Select(it => FormattedChar.Typed(it.Value, it.Formatting));
 
+   ///<summary>The text as <paramref name="block"/> shows it: markdown shows no white space at the start of a line, nor at either end of a cell.</summary>
+   internal FormattedText WithoutWhiteSpaceThatIsNotShownIn(RenderedBlock block) => block switch
+   {
+      TableCell => WithoutWhiteSpaceAtTheStartOfItsLines.WithoutWhiteSpaceAtItsEnd,
+      Paragraph or Heading => WithoutWhiteSpaceAtTheStartOfItsLines,
+      _ => this
+   };
+
+   FormattedText WithoutWhiteSpaceAtItsEnd => new([..Chars.Reverse().SkipWhile(it => it.IsShownOnlyInsideText).Reverse()]);
+
+   FormattedText WithoutWhiteSpaceAtTheStartOfItsLines
+   {
+      get
+      {
+         var shown = new List<FormattedChar>();
+         foreach(var formattedChar in Chars)
+            if(!formattedChar.IsShownOnlyInsideText || shown is [.., { IsLineBreak: false }]) shown.Add(formattedChar);
+
+         return new FormattedText(shown);
+      }
+   }
+
    ///<summary>The text without the white space at its start and its end.</summary>
    internal FormattedText Trimmed => new([..Chars.SkipWhile(it => it.IsWhiteSpace).Reverse().SkipWhile(it => it.IsWhiteSpace).Reverse()]);
 

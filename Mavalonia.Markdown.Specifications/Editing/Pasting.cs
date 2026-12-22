@@ -37,6 +37,8 @@ public class Pasting
    [XF] public void the_number_of_a_list_item_alone_over_the_first_word_shows_it() => Paste("1.", into: "⟦Here⟧ the").Must().Be("1\\.‸ the");
    [XF] public void a_list_over_the_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "⟦Here⟧ the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
 
+   [XF] public void a_list_over_a_bold_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "**⟦Here⟧** the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
+
    static string WrittenByPasting(string markdown, string into) => WrittenBy(it => it.Paste(markdown), into);
 
    [XF] public void tells_what_it_wrote() => WrittenByPasting("x", into: "a‸b").Must().Be("a⟦x⟧b");
