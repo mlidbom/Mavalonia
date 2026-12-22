@@ -41,6 +41,13 @@ class LaidOutText : IDisposable
    ///<summary>Where the character at <paramref name="index"/> is.</summary>
    internal Rect BoundsAt(int index) => _layout.HitTestTextPosition(index);
 
+   ///<summary>How wide <paramref name="spaces"/> would be, were they shown in the text.</summary>
+   internal double WidthOfSpaces(string spaces)
+   {
+      using var layout = new TextLayout(_runs.TextOfSpaces(spaces), _runs.PropertiesOfTheParagraph(TextWrapping.NoWrap));
+      return layout.WidthIncludingTrailingWhitespace;
+   }
+
    ///<summary>Draws the lines that are in <paramref name="viewport"/>, in <paramref name="colours"/> when there are any.</summary>
    internal void Draw(DrawingContext context, Point origin, ColoursOfAText colours, Rect viewport)
    {

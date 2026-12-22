@@ -178,7 +178,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       }
 
       MakeAll(new DeletingASelection(selected).Changes());
-      Selection = TextSelection.CaretAt(selected.ByNumbers.In(Rendered).Start.Offset);
+      if(Caret.SpacesBeforeItThatAreNotShown.Length == 0) Selection = TextSelection.CaretAt(selected.ByNumbers.In(Rendered).Start.Offset); // After such spaces, it stays there, as after the Backspace key: they are before what is typed next.
    }
 
    static bool IsAllOfSeveralBlocks(RenderedRange selected) => selected is { IsAllThatIsRendered: true, IsInOneBlock: false };

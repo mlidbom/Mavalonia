@@ -14,8 +14,11 @@ here: see [releasing](dev_docs/releasing.md).
 - **Several words can be typed in a cell of a table, in the rendered view of `MarkdownEditor`.** A space typed at the end
   of a cell was lost with the next letter: `a b` gave `ab`. The same went for words typed at the end of a line that ends
   in two spaces.
+- **The caret moves on with each space typed there,** though the spaces aren't shown until there's text after them.
 - **Backspace after such a space deletes the space,** not the letter before it. Spaces that only align the columns of a
   table are still neither shown nor deleted.
+- **Deleting the selected last word of a cell keeps the space before it for what is typed next,** as deleting it with
+  Backspace does. What was typed was joined to the word before.
 - **A space typed at the end of bold text in a cell leaves the text bold.** Until the next letter was typed, its
   asterisks were shown.
 

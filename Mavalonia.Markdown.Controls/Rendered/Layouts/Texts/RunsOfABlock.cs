@@ -42,6 +42,9 @@ class RunsOfABlock
 
    IEnumerable<TextOfABlock.Run> Runs => FormattedRuns().SelectMany(WithWhatIsDrawn);
 
+   ///<summary><paramref name="spaces"/> as they would look in the text of the block.</summary>
+   internal TextOfABlock TextOfSpaces(string spaces) => new(spaces, [new TextOfABlock.Run(0, spaces.Length, PropertiesOf(TextFormatting.None))]);
+
    ///<summary>The text in <paramref name="colours"/>: code in its own, and the links that the application shows in theirs, or else in the colour of links, underlined.</summary>
    internal TextOfABlock TextIn(ColoursOfAText colours) => TextOf((colours.OfCode is {} code ? RunsIn(code) : Runs).SelectMany(it => WithTheLinksIn(it, colours.Links)));
 

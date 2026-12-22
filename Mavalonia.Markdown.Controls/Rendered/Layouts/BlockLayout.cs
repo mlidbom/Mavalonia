@@ -84,13 +84,23 @@ class BlockLayout
 
    ///<summary>
    /// Where <paramref name="caret"/> is drawn: over the start of the char after it, or, <see cref="Caret.IsOnTheSideOfTheCharBefore"/>, over the end of the one before it, as inside code where it ends.<br/>
-   /// Inside code in a line of text it's drawn wider, so a person sees whether what they type will be code.
+   /// Inside code in a line of text it's drawn wider, so a person sees whether what they type will be code.<br/>
+   /// It's drawn after the <see cref="Caret.SpacesBeforeItThatAreNotShown"/>, where what is typed next will be, so a person sees that each was typed. However many they are, it stays inside the block.
    ///</summary>
    internal Rect CaretAt(Caret caret)
    {
       var width = caret.IsInCode ? WidthOfACaretInCode : WidthOfACaret;
       var drawn = CaretAt(caret.Index).WithWidth(width);
-      return caret.IsOnTheSideOfTheCharBefore ? drawn.Translate(new Vector(-width, 0)) : drawn;
+      return caret.IsOnTheSideOfTheCharBefore ? drawn.Translate(new Vector(-width, 0)) : drawn.WithX(LeftAfterTheSpaces());
+
+      double LeftAfterTheSpaces()
+      {
+         var spaces = caret.IsAtTheStartOfItsBlock ? "" : caret.SpacesBeforeItThatAreNotShown; // At the start, text typed after them doesn't show them either.
+         if(spaces.Length == 0) return drawn.X;
+
+         var furthestInside = Bounds.Right - ThicknessOfLines - width;
+         return Math.Max(drawn.X, Math.Min(drawn.X + _text.WidthOfSpaces(spaces), furthestInside));
+      }
    }
 
    ///<summary>Where a caret is drawn that is before the char at <paramref name="index"/>: over the start of that char.</summary>

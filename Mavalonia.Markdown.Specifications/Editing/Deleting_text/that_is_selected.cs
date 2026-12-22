@@ -14,8 +14,11 @@ public class that_is_selected
    [XF] public void deletes_a_bold_first_word_with_its_markup() => From("**⟦Here⟧** the").Must().Be(" ‸the");
    [XF] public void deletes_a_first_word_that_is_code_with_its_markup() => From("a\n\n`⟦Here⟧` the").Must().Be("a\n\n ‸the");
    [XF] public void deletes_a_first_word_that_is_a_link_with_its_markup() => From("# [⟦Here⟧](u) the").Must().Be("#  ‸the");
-   [XF] public void deletes_a_bold_last_word_of_a_cell_with_its_markup() => From("| the **⟦Here⟧** |\n|---|").Must().Be("| the‸  |\n|---|");
+   [XF] public void deletes_a_bold_last_word_of_a_cell_with_its_markup() => From("| the **⟦Here⟧** |\n|---|").Must().Be("| the ‸ |\n|---|");
    [XF] public void deletes_the_first_word_of_bold_text_and_leaves_the_rest_bold() => From("**⟦Here⟧ the** b").Must().Be(" ‸**the** b");
+   [XF] public void deletes_the_last_word_of_a_cell_and_leaves_the_caret_after_the_space_before_it() => From("| the ⟦Here⟧   |\n|---|").Must().Be("| the ‸   |\n|---|");
+   [XF] public void deletes_the_last_word_of_a_cell_and_what_is_selected_after_it_and_leaves_the_caret_after_the_space_before_it() => From("| the ⟦Here | a⟧ b |\n|---|---|").Must().Be("| the ‸ |  b |\n|---|---|");
+   [XF] public void deletes_the_last_word_of_a_line_before_two_spaces_and_leaves_the_caret_after_the_space_before_it() => From("the ⟦Here⟧  \nb").Must().Be("the ‸  \nb");
    [XF] public void joins_what_is_left_of_two_paragraphs() => From("a⟦b\n\nc⟧d").Must().Be("a‸d");
    [XF] public void joins_what_is_left_of_two_paragraphs_with_others_between_them() => From("a⟦b\n\nx\n\n- y\n\nc⟧d").Must().Be("a‸d");
    [XF] public void joins_what_is_left_of_two_list_items() => From("- a⟦b\n- c⟧d").Must().Be("- a‸d");

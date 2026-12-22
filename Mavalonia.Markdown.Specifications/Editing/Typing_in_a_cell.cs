@@ -26,6 +26,8 @@ public class Typing_in_a_cell
    [XF] public void several_words_before_spaces_that_align_the_columns_leaves_those_after_them() => InTheCell(" 1‸    ", Type(" a b")).Must().Be("| 1 a b‸    | 2 |");
    [XF] public void several_words_with_a_pipe_between_them_escapes_it() => InTheCell(" ‸ ", Type("a | b")).Must().Be("| a \\| b‸ | 2 |");
    [XF] public void several_words_in_the_last_cell_of_a_quote_with_windows_line_breaks_keeps_the_spaces_between_them() => Of("> | A |\r\n> |---|\r\n> | 1‸ |\r\n", Type(" a b")).Must().Be("> | A |\r\n> |---|\r\n> | 1 a b‸ |\r\n");
+   [XF] public void after_deleting_its_last_word_that_was_selected_keeps_the_space_before_that() => InTheCell(" the ⟦Here⟧ ", Backspace, Type("a b")).Must().Be("| the a b‸ | 2 |");
+   [XF] public void after_deleting_all_of_its_text_that_was_selected_makes_it_all_of_the_cell() => InTheCell(" ⟦the Here⟧ ", Backspace, Type("a b")).Must().Be("| a b‸ | 2 |");
    [XF] public void a_space_at_its_start_before_a_word_shows_the_word() => InTheCell(" ‸ ", Type(" a")).Must().Be("|  a‸ | 2 |");
 
    [XF] public void several_words_at_the_end_of_bold_text_continues_the_bold_text() => InTheCell(" **1‸** ", Type(" a b")).Must().Be("| **1 a b‸** | 2 |");
