@@ -108,28 +108,34 @@ public class Editing_anywhere
    ///<summary>Bold and italic don't show on white space.</summary>
    static string Shown(RenderedChar it) => it.IsWhiteSpace ? it.Value.ToString() : $"{it.Value}{(it.Formatting.Formats == TextFormats.None ? "" : $"[{it.Formatting.Formats}]")}{it.Formatting.Link?.Target}";
 
-   ///<summary>Where writing <c>Xy</c> over a word changes anything but that word that is shown.</summary>
-   static IReadOnlyList<string> ExceptionsWritingOverEachWord(Action<RenderedEditor> writeXy)
+   ///<summary>Where writing <paramref name="text"/> over a word changes anything but that word that is shown.</summary>
+   static IReadOnlyList<string> ExceptionsWritingOverEachWord(string text, Action<RenderedEditor> write) => ExceptionsWritingOver(DocumentsInEveryForm.SelectMany(WordsIn), text, write);
+
+   static IReadOnlyList<string> ExceptionsWritingOver(IEnumerable<(string Document, int Block, int Start, int End)> words, string text, Action<RenderedEditor> write)
    {
-      return [..DocumentsInEveryForm.SelectMany(WordsIn).Select(ExceptionAt).OfType<string>()];
+      return [..words.Select(ExceptionAt).OfType<string>()];
 
       string? ExceptionAt((string Document, int Block, int Start, int End) word)
       {
          var before = RenderedMarkdown.Of(word.Document);
          var selected = new TextSelection(new RenderedPosition(before.Blocks[word.Block], word.Start).Offset, new RenderedPosition(before.Blocks[word.Block], word.End).Offset);
          using var editor = new RenderedEditor(new TextDocument(word.Document), selected);
-         writeXy(editor);
+         write(editor);
 
          var isOnlyTheWordChanged = editor.Rendered.Blocks.Count == before.Blocks.Count
-                                 && editor.Rendered.Blocks[word.Block].Text.Value[word.Start..].StartsWith("Xy", StringComparison.Ordinal)
-                                 && editor.CaretPosition == new RenderedPosition(editor.Rendered.Blocks[word.Block], word.Start + 2)
-                                 && ShownWithout(before, word.Block, word.Start, word.End).SequenceEqual(ShownWithout(editor.Rendered, word.Block, word.Start, word.Start + 2));
+                                 && editor.Rendered.Blocks[word.Block].Text.Value[word.Start..].StartsWith(text, StringComparison.Ordinal)
+                                 && editor.CaretPosition == new RenderedPosition(editor.Rendered.Blocks[word.Block], word.Start + text.Length)
+                                 && ShownWithout(before, word.Block, word.Start, word.End).SequenceEqual(ShownWithout(editor.Rendered, word.Block, word.Start, word.Start + text.Length));
          return isOnlyTheWordChanged ? null : $"{word.Document.Insert(selected.End, "⟧").Insert(selected.Start, "⟦")} => {editor.Document.Text}";
       }
    }
 
-   [XF] public void by_typing_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord(Editing.Type("Xy")).Must().BeEmpty();
-   [XF] public void by_pasting_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord(it => it.Paste("Xy")).Must().BeEmpty();
+   [XF] public void by_typing_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord("Xy", Editing.Type("Xy")).Must().BeEmpty();
+   [XF] public void by_typing_several_words_over_a_word_that_is_not_before_a_space_that_ends_a_line_changes_that_word_and_nothing_else() =>
+      ExceptionsWritingOver(DocumentsInEveryForm.SelectMany(WordsIn).Where(it => !IsBeforeASpaceThatEndsALine(it)), "Xy z", Editing.Type("Xy z")).Must().BeEmpty();
+
+   static bool IsBeforeASpaceThatEndsALine((string Document, int Block, int Start, int End) word) => RenderedMarkdown.Of(word.Document).Blocks[word.Block].Text.Value[word.End..].StartsWith(" \n", StringComparison.Ordinal);
+   [XF] public void by_pasting_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord("Xy", it => it.Paste("Xy")).Must().BeEmpty();
 
    [XF] public void by_starting_a_new_block_inside_text_makes_two_blocks_of_it_and_nothing_else_changes() =>
       Exceptions(it => it.StartNewBlock(), (block, index) => IsTextThatCanBeSplit(block, index) ? [block.Text.Value[..index], block.Text.Value[index..]] : null).Must().BeEmpty();

@@ -18,20 +18,31 @@ class TextReplacement
    readonly RenderedPosition _start;
    readonly RenderedPosition _end;
    readonly FormattedText _text;
+   readonly int _endOfSpacesAfterTheRange;
    readonly FormattedText _textBefore;
    readonly FormattedText _textAfter;
    readonly IReadOnlyList<ExpectedLooks> _looksThatAreRight;
 
-   internal TextReplacement(RenderedRange replaced, FormattedText text)
+   internal TextReplacement(RenderedRange replaced, FormattedText text) : this(replaced, text, endOfSpacesAfterTheRange: replaced.End.Offset) {}
+
+   ///<summary>Inserts <paramref name="text"/> at <paramref name="caret"/>, and with it the <see cref="Caret.SpacesBeforeItThatAreNotShown"/>, which are shown before it.</summary>
+   internal TextReplacement(Caret caret, FormattedText text) :
+      this(caret.EmptyRange, FormattedText.Typed(caret.SpacesBeforeItThatAreNotShown, TextFormatting.None).Followed(by: text), endOfSpacesAfterTheRange: caret.SpacesBeforeItThatAreNotShown.Length > 0 ? caret.Offset : caret.Position.Offset) {}
+
+   ///<param name="replaced">What is replaced of what is shown.</param>
+   ///<param name="text">What is shown there instead.</param>
+   ///<param name="endOfSpacesAfterTheRange">The offset after the spaces after the range that aren't shown, and are replaced with it. That of the end of the range when there are none.</param>
+   TextReplacement(RenderedRange replaced, FormattedText text, int endOfSpacesAfterTheRange)
    {
       (_rendered, _start, _end) = replaced;
       _text = text;
+      _endOfSpacesAfterTheRange = endOfSpacesAfterTheRange;
       _textBefore = FormattedText.Of(_rendered, _start.Block)[.._start.Index];
       _textAfter = FormattedText.Of(_rendered, _end.Block)[_end.Index..];
 
       var textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
-      var isADeletion = text.Length == 0;
-      _looksThatAreRight = isADeletion ? [LooksWith(textAfterwards), LooksWith(textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(textAfterwards)]; // White space that was beside what is deleted may no longer be shown.
+      var mayLeaveWhiteSpaceThatIsNotShown = text.Length == 0 || _start.Block is TableCell; // White space that was beside what is deleted, or that is typed at the end of a cell.
+      _looksThatAreRight = mayLeaveWhiteSpaceThatIsNotShown ? [LooksWith(textAfterwards), LooksWith(textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(textAfterwards)];
 
       ExpectedLooks LooksWith(FormattedText textOfTheBlock) => ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, textOfTheBlock));
    }
@@ -53,7 +64,7 @@ class TextReplacement
    ///<summary>Replaces only the source of the range.</summary>
    internal SourceChange Plain() => SourceChange.Replace(_rendered, SourceOfTheRange, _text.MarkdownWithoutFormatting);
 
-   SourceRange SourceOfTheRange => new(_start.IsAtTheEndOfItsBlock && _start.Block != _end.Block ? _start.Block.Text.Source.End : _start.Offset, _end.Offset);
+   SourceRange SourceOfTheRange => new(_start.IsAtTheEndOfItsBlock && _start.Block != _end.Block ? _start.Block.Text.Source.End : _start.Offset, _endOfSpacesAfterTheRange);
 
    ///<summary>The markup that the range touches, or that only white space separates from it.</summary>
    IEnumerable<SourceChange> MarkupThatTouchesTheRangeWrittenAnew() =>
@@ -67,7 +78,7 @@ class TextReplacement
    ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
    IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex)
    {
-      var range = new SourceRange(FirstText.StartOfSourceFrom(startIndex), LastText.EndOfSourceUpTo(endIndex));
+      var range = new SourceRange(FirstText.StartOfSourceFrom(startIndex), Math.Max(LastText.EndOfSourceUpTo(endIndex), _endOfSpacesAfterTheRange));
       var text = _textBefore[startIndex..].Followed(by: _text).Followed(by: _textAfter[..(endIndex - _end.Index)]);
 
       return InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
@@ -91,8 +102,17 @@ class TextReplacement
 
    SourceChange WithTheNewTextInserted(SourceChange change)
    {
-      return change.WithInserted(new SourceRange(OffsetAfterwards(_start.Index), OffsetAfterwards(_start.Index + _text.Length)));
+      return change.WithInserted(new SourceRange(OffsetOfTheEndOf(_textBefore), OffsetOfTheEndOf(_textBefore.Followed(by: _text))));
 
-      int OffsetAfterwards(int index) => change.After.PositionNearestTo(_rendered.NumbersOf(_start with { Index = index })).Offset;
+      int OffsetOfTheEndOf(FormattedText textUpToThere)
+      {
+         var index = _start.Block is TableCell ? textUpToThere.WithoutPlainSpacesAtItsStart.Length : textUpToThere.Length;
+         var position = change.After.PositionNearestTo(_rendered.NumbersOf(_start with { Index = index }));
+         return position.Block is TableCell && index > position.Index ? OffsetAfterSpaces(count: index - position.Index, position.Offset) : position.Offset;
+      }
+
+      // The text ends in spaces that aren't shown at the end of the cell. They are after the markup that ends there.
+      int OffsetAfterSpaces(int count, int endOfWhatIsShown) =>
+         change.After.Source.IndexOf(new string(' ', count), endOfWhatIsShown, StringComparison.Ordinal) is var startOfTheSpaces and >= 0 ? startOfTheSpaces + count : endOfWhatIsShown;
    }
 }

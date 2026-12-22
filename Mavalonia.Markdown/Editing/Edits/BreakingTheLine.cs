@@ -14,7 +14,7 @@ class BreakingTheLine
 
    internal SourceChange Change() => _caret.Block switch
    {
-      TableCell => SourceChange.OnlyMoveTheCaretTo(_caret.Rendered, _caret.Position), // A cell has a single line.
+      TableCell => SourceChange.Nothing(_caret), // A cell has a single line.
       CodeBlock or Paragraph { Text.IsEmpty: false } => Break(),
       _ => new StartingANewBlock(_caret).Change() // Where a line break would not be shown.
    };

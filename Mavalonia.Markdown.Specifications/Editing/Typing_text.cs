@@ -16,6 +16,8 @@ public class Typing_text
    [XF] public void replaces_what_is_selected_across_paragraphs() => Of("a⟦b\n\nc⟧d", Type("x")).Must().Be("ax‸d");
    [XF] public void in_an_empty_document_makes_it_all_of_the_document() => Of("‸", Type("x")).Must().Be("x‸");
 
+   [XF] public void of_several_words_at_the_end_of_a_line_before_two_spaces_keeps_the_spaces_between_them() => Of("a‸  \nb", Type(" x y")).Must().Be("a x y‸  \nb");
+
    [XF] public void inside_bold_text_continues_the_bold_text() => Of("**bo‸ld**", Type("X")).Must().Be("**boX‸ld**");
    [XF] public void at_the_end_of_bold_text_continues_the_bold_text() => Of("**bold‸** b", Type("X")).Must().Be("**boldX‸** b");
    [XF] public void after_the_markup_that_ends_bold_text_does_not_continue_it() => Of("**bold**‸", Type("X")).Must().Be("**bold**X‸");

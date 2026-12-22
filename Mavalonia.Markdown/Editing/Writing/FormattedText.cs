@@ -68,20 +68,22 @@ class FormattedText
    ///<summary>The text as <paramref name="block"/> shows it: markdown shows no white space at the start of a line, nor at either end of a cell.</summary>
    internal FormattedText WithoutWhiteSpaceThatIsNotShownIn(RenderedBlock block) => block switch
    {
-      TableCell => WithoutWhiteSpaceAtTheStartOfItsLines.WithoutWhiteSpaceAtItsEnd,
-      Paragraph or Heading => WithoutWhiteSpaceAtTheStartOfItsLines,
+      TableCell => WithoutPlainSpacesAtItsStart.WithoutPlainSpacesAtItsEnd,
+      Paragraph or Heading => WithoutPlainSpacesAtTheStartOfItsLines,
       _ => this
    };
 
-   FormattedText WithoutWhiteSpaceAtItsEnd => new([..Chars.Reverse().SkipWhile(it => it.IsShownOnlyInsideText).Reverse()]);
+   internal FormattedText WithoutPlainSpacesAtItsStart => new([..Chars.SkipWhile(it => it.IsPlainSpace)]);
+   FormattedText WithoutPlainSpacesAtItsEnd => new([..Chars.Reverse().SkipWhile(it => it.IsPlainSpace).Reverse()]);
 
-   FormattedText WithoutWhiteSpaceAtTheStartOfItsLines
+   ///<summary>The label of a link isn't at the start of the line, even when it's the first that is shown there: its opening is.</summary>
+   FormattedText WithoutPlainSpacesAtTheStartOfItsLines
    {
       get
       {
          var shown = new List<FormattedChar>();
          foreach(var formattedChar in Chars)
-            if(!formattedChar.IsShownOnlyInsideText || shown is [.., { IsLineBreak: false }]) shown.Add(formattedChar);
+            if(!formattedChar.IsPlainSpace || formattedChar.Formatting.Link is not null || shown is [.., { IsLineBreak: false }]) shown.Add(formattedChar);
 
          return new FormattedText(shown);
       }

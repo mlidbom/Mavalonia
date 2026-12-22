@@ -25,6 +25,9 @@ class SourceChange
 
    internal static SourceChange Remove(RenderedMarkdown rendered, SourceRange removed) => Replace(rendered, removed, "");
 
+   ///<summary>Changes nothing, and leaves <paramref name="caret"/> where it is.</summary>
+   internal static SourceChange Nothing(Caret caret) => OnlyMoveTheCaretTo(caret.Rendered, caret.Position).WithTheCaretAt(caret.Offset);
+
    ///<summary>Changes nothing but where the caret is.</summary>
    internal static SourceChange OnlyMoveTheCaretTo(RenderedMarkdown rendered, RenderedPosition position) => new(SourceRange.EmptyAt(position.Offset), "", SourceRange.EmptyAt(position.Offset), rendered, position.Offset);
 

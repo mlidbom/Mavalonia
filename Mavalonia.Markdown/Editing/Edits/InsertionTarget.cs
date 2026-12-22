@@ -69,12 +69,15 @@ class InsertionTarget
       if(!BlockMarker.IsAllOf(TextBeforeItOnItsLine + markdown)) return insertion;
 
       var marker = FormattedText.Typed(markdown, Formatting);
-      var markerShownAsText = new TextReplacement(Replaced, marker);
+      var markerShownAsText = ReplacementBy(marker);
       if(markerShownAsText.LooksRight(insertion)) return insertion;
 
       var escapedInsertion = InsertAsItIs(marker.WithTheStartOfItsLinesEscaped.MarkdownWithoutFormatting);
       return markerShownAsText.LooksRight(escapedInsertion) ? escapedInsertion : insertion;
    }
+
+   ///<summary>Inserts <paramref name="text"/>, so that it's shown as it is formatted.</summary>
+   internal TextReplacement ReplacementBy(FormattedText text) => _caret is {} caret ? new TextReplacement(caret, text) : new TextReplacement(Replaced, text);
 
    ///<summary>Inserts <paramref name="markdown"/> as blocks of their own.</summary>
    internal SourceChange InsertBlocks(string markdown)
@@ -106,7 +109,7 @@ class InsertionTarget
 
          SourceChange Replace()
          {
-            var replacement = new TextReplacement(Replaced, FormattedText.Typed(Letter, Formatting));
+            var replacement = ReplacementBy(FormattedText.Typed(Letter, Formatting));
             return replacement.ThatLooksRight() ?? replacement.Plain();
          }
       }

@@ -19,10 +19,25 @@ class Deleting
    RenderedBlock Block => _caret.Block;
    TextBoundaries Boundaries => Block.Text.Boundaries;
 
-   internal SourceChange TheCharacterBefore() => Position.IsAtTheStartOfItsBlock ? WhatIsBeforeTheBlock() : TheTextFrom(Boundaries.StartOfCharacterBefore(Position.Index));
-   internal SourceChange TheWordBefore() => Position.IsAtTheStartOfItsBlock ? WhatIsBeforeTheBlock() : TheTextFrom(Boundaries.StartOfWordBefore(Position.Index));
+   internal SourceChange TheCharacterBefore() => CountOfSpacesThatAreNotShown > 0 ? TheSpacesThatAreNotShown(count: 1) : Position.IsAtTheStartOfItsBlock ? WhatIsBeforeTheBlock() : TheTextFrom(Boundaries.StartOfCharacterBefore(Position.Index));
+   internal SourceChange TheWordBefore() => CountOfSpacesThatAreNotShown > 0 ? TheWordAndTheSpacesThatAreNotShown() : Position.IsAtTheStartOfItsBlock ? WhatIsBeforeTheBlock() : TheTextFrom(Boundaries.StartOfWordBefore(Position.Index));
    internal SourceChange TheCharacterAfter() => Position.IsAtTheEndOfItsBlock ? WhatIsAfterTheBlock() : TheTextUpTo(Boundaries.EndOfCharacterAfter(Position.Index));
    internal SourceChange TheWordAfter() => Position.IsAtTheEndOfItsBlock ? WhatIsAfterTheBlock() : TheTextUpTo(Boundaries.EndOfWordAfter(Position.Index));
+
+   int CountOfSpacesThatAreNotShown => _caret.SpacesBeforeItThatAreNotShown.Length;
+
+   ///<summary>Deletes the last <paramref name="count"/> of the <see cref="Caret.SpacesBeforeItThatAreNotShown"/>.</summary>
+   SourceChange TheSpacesThatAreNotShown(int count)
+   {
+      var deletion = SourceChange.Remove(Rendered, new SourceRange(_caret.Offset - count, _caret.Offset));
+      return count == CountOfSpacesThatAreNotShown ? deletion.WithTheCaretAt(Position.Offset) : deletion;
+   }
+
+   SourceChange TheWordAndTheSpacesThatAreNotShown()
+   {
+      var deletionOfTheSpaces = TheSpacesThatAreNotShown(CountOfSpacesThatAreNotShown);
+      return Block.Text.IsEmpty ? deletionOfTheSpaces : deletionOfTheSpaces.FollowedBy(new Deleting(new Caret(deletionOfTheSpaces.After, deletionOfTheSpaces.Caret)).TheWordBefore());
+   }
 
    SourceChange TheTextFrom(int start) => TextBetween(Position with { Index = start }, Position);
    SourceChange TheTextUpTo(int end) => TextBetween(Position, Position with { Index = end });
@@ -40,7 +55,7 @@ class Deleting
 
    SourceChange WhatIsAfterTheBlock() => Rendered.BlockAfter(Block) is {} next ? Join(Block, next) : Nothing();
 
-   SourceChange Nothing() => SourceChange.OnlyMoveTheCaretTo(Rendered, Position);
+   SourceChange Nothing() => SourceChange.Nothing(_caret);
 
    SourceChange GoToTheCellBefore(TableCell cell) => cell == cell.Table.FirstCell ? Nothing() : GoToTheEndOfTheBlockBefore();
 

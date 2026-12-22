@@ -30,6 +30,28 @@ class Caret
    internal bool IsAtTheStartOfItsBlock => Position.IsAtTheStartOfItsBlock;
    internal bool IsAtTheEndOfItsBlock => Position.IsAtTheEndOfItsBlock;
 
+   ///<summary>The spaces between what is shown before the caret and the caret. Markdown shows none at the end of a cell, nor before some line breaks, but does as soon as there is text after them.</summary>
+   ///<remarks>
+   /// These are spaces that a person types between words. Those that only align the columns of a table, or make a line break, are after the caret:<br/>
+   /// it gets among such spaces by typing and deleting alone, as moving it puts it at the end of what is shown.
+   /// </remarks>
+   internal string SpacesBeforeItThatAreNotShown
+   {
+      get
+      {
+         if(!IsWhereSpacesMayBeBetweenWords) return "";
+
+         var endOfTheText = Block.Text.EndOfSourceUpTo(Index) is var endWithItsMarkup && endWithItsMarkup <= Offset ? endWithItsMarkup : Position.Offset; // The caret may be inside the label of a link.
+         return endOfTheText < Offset && Rendered.Source.AsSpan(endOfTheText..Offset).IsWhiteSpaceWithoutLineBreak() ? Rendered.Source[endOfTheText..Offset] : "";
+      }
+   }
+
+   ///<summary>At the start of a line of a paragraph, a space isn't shown whatever follows it.</summary>
+   bool IsWhereSpacesMayBeBetweenWords => Block is TableCell || (Block is Paragraph or Heading && Position.TextBeforeItOnItsLine.Length > 0);
+
+   ///<summary>The text of its block before the caret, with the <see cref="SpacesBeforeItThatAreNotShown"/>.</summary>
+   internal string TextBeforeIt => Block.Text.Value[..Index] + SpacesBeforeItThatAreNotShown;
+
    ///<summary>The formatting that the markup around the caret gives.</summary>
    internal TextFormatting Formatting => Block.Text.FormattingAt(Offset);
 

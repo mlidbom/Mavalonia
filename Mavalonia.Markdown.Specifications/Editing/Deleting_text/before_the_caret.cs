@@ -13,6 +13,7 @@ public class before_the_caret
    [XF] public void deletes_the_markup_with_the_last_character_of_bold_text() => From("a **b‸** c").Must().Be("a ‸ c");
    [XF] public void deletes_the_markup_with_the_last_character_of_bold_text_before_a_space_at_the_start() => From("**a‸** b").Must().Be(" ‸b");
    [XF] public void that_leaves_a_space_at_the_start_of_a_paragraph_puts_the_caret_in_that_paragraph() => From("a\n\nb‸ c").Must().Be("a\n\n ‸c");
+   [XF] public void after_a_space_typed_at_the_end_of_a_line_before_two_spaces_deletes_that_space() => Of("a‸  \nb", Type(" "), it => it.DeleteCharacterBefore()).Must().Be("a‸  \nb");
    [XF] public void that_leaves_a_dash_before_a_space_leaves_it_text() => From("a\n\n-5‸ b").Must().Be("a\n\n\\-‸ b");
    [XF] public void that_leaves_a_number_sign_before_a_space_leaves_it_text() => From("#5‸ b").Must().Be("\\#‸ b");
    [XF] public void that_leaves_the_number_of_a_list_item_before_a_space_leaves_it_text() => From("1.5‸ b").Must().Be("1\\.‸ b");

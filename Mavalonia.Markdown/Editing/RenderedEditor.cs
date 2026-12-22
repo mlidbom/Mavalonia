@@ -55,7 +55,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
 
-      bool IsShownAsTyped() => Caret is { Index: > 0 } caret && caret.Index >= text.Length && caret.Block.Text.Value[(caret.Index - text.Length)..caret.Index] == text;
+      bool IsShownAsTyped() => Caret.TextBeforeIt.EndsWith(text, StringComparison.Ordinal);
    }
 
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>
