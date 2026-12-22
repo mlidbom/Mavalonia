@@ -66,13 +66,14 @@ class InsertionTarget
    internal SourceChange Insert(string markdown)
    {
       var insertion = InsertAsItIs(markdown);
-      return BlockMarker.IsAllOf(TextBeforeItOnItsLine + markdown) ? AsText(FormattedText.Typed(markdown, Formatting)) ?? insertion : insertion;
+      if(!BlockMarker.IsAllOf(TextBeforeItOnItsLine + markdown)) return insertion;
 
-      SourceChange? AsText(FormattedText marker)
-      {
-         var replacement = new TextReplacement(Replaced, marker);
-         return replacement.LooksRight(insertion) ? insertion : InsertAsItIs(marker.WithTheStartOfItsLinesEscaped.MarkdownWithoutFormatting) is var escaped && replacement.LooksRight(escaped) ? escaped : null;
-      }
+      var marker = FormattedText.Typed(markdown, Formatting);
+      var markerShownAsText = new TextReplacement(Replaced, marker);
+      if(markerShownAsText.LooksRight(insertion)) return insertion;
+
+      var escapedInsertion = InsertAsItIs(marker.WithTheStartOfItsLinesEscaped.MarkdownWithoutFormatting);
+      return markerShownAsText.LooksRight(escapedInsertion) ? escapedInsertion : insertion;
    }
 
    ///<summary>Inserts <paramref name="markdown"/> as blocks of their own.</summary>

@@ -62,36 +62,10 @@ class Typing
    {
       var typed = FormattedText.Typed(text, _formatting);
       var replacement = ReplacementWith(typed);
-      var inserted = InsertAfterAnEscapedBlockMarker(text) ?? _target.Insert(text);
+      var inserted = EscapedBlockMarker.Before(_target)?.FollowedBy(text) ?? _target.Insert(text);
 
       var isMarkup = MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted);
       return isMarkup ? inserted : replacement.ThatLooksRight(tryFirst: inserted) ?? ReplacementWith(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
-   }
-
-   ///<summary>
-   /// Takes the backslash away from a <see cref="BlockMarker"/> before the text, as a person sees none: they see what they typed.<br/>
-   /// So a space makes a list item or a heading of the line, and <c>*b*</c> is italic, also when <see cref="InsertionTarget.Insert"/> escaped the <c>*</c> as it was typed. Null when there is no such marker.
-   ///</summary>
-   SourceChange? InsertAfterAnEscapedBlockMarker(string text)
-   {
-      var marker = _target.TextBeforeItOnItsLine;
-      if(!BlockMarker.IsAllOf(marker)) return null;
-
-      var (start, end) = (_target.Replaced.Start.StartOfItsLine, _target.Replaced.End);
-      var writtenMarker = FormattedText.In(_target.Replaced with { Start = start, End = _target.Replaced.Start });
-      var isEscaped = writtenMarker.MarkdownWithoutFormatting != marker;
-      if(!isEscaped || writtenMarker.Chars.Any(it => it.Formatting != TextFormatting.None)) return null;
-
-      return text == " " ? MakeABlock() : InPlaceOfTheMarkerUpTo(end);
-
-      SourceChange InPlaceOfTheMarkerUpTo(RenderedPosition position) => InsertionTarget.InPlaceOf(_target.Replaced with { Start = start, End = position }).Insert(marker + text);
-
-      SourceChange? MakeABlock()
-      {
-         var isBeforeASpace = !end.IsAtTheEndOfItsBlock && end.Block.Text.Chars[end.Index] is { IsWhiteSpace: true, IsLineBreak: false };
-         var change = InPlaceOfTheMarkerUpTo(isBeforeASpace ? end with { Index = end.Index + 1 } : end);
-         return change.PutsTheCaretAtTheStartOfABlock ? change : null;
-      }
    }
 
    ///<summary>The first part of the line under a header is enough for that, so the rest of the line would end up in a cell. See <see cref="MakingATable"/>.</summary>
