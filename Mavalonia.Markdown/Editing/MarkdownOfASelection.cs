@@ -52,9 +52,10 @@ class MarkdownOfASelection
    ///<summary>The markdown of the text from <paramref name="start"/> to <paramref name="end"/>, which are in one block. A part of a <see cref="PathOnWindows"/> may be read otherwise by itself, and a pipe after one otherwise than in a table.</summary>
    string MarkdownOfTextBetween(RenderedPosition start, RenderedPosition end)
    {
-      var text = FormattedText.In(_selected with { Start = start, End = end });
+      var range = _selected with { Start = start, End = end };
+      var text = FormattedText.In(range);
       var markdown = InlineMarkdownWriter.PreferredWayToWrite(text);
-      var isOfAPath = PathOnWindows.IsInTheWordAt(start.Offset, _rendered.Source) || PathOnWindows.IsInTheWordAt(end.Offset, _rendered.Source) || PathOnWindows.In(markdown).Any();
+      var isOfAPath = range.IsInAWordWithAPath || PathOnWindows.In(markdown).Any();
 
       return isOfAPath ? MarkdownOfText.OfAPart(start.Block is TableCell ? text.WithPipesAsTheyAre : text) : markdown;
    }

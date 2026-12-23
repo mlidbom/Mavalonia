@@ -38,7 +38,6 @@ class InsertionTarget
    internal RenderedMarkdown Rendered => Replaced.Rendered;
    internal RenderedBlock Block => Replaced.Start.Block;
    internal bool IsAtTheEndOfItsBlock => Replaced.End.IsAtTheEndOfItsBlock;
-   internal bool IsInAWordWithAPath => PathOnWindows.IsInTheWordAt(Replaced.Start.Offset, Rendered.Source) || PathOnWindows.IsInTheWordAt(Replaced.End.Offset, Rendered.Source);
    internal string TextBeforeItOnItsLine => Replaced.Start.TextBeforeItOnItsLine;
 
    ///<summary>The formatting that the markup around it, without that of <see cref="Replaced"/> alone, gives text that is inserted.</summary>

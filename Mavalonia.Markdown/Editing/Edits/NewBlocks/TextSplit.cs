@@ -52,7 +52,7 @@ class TextSplit
    IEnumerable<SourceChange> WithTheWholeBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, start: 0, _text.Length, _block.Source.End);
 
    ///<summary>Whether the word that is split has a <see cref="PathOnWindows"/>, or has one after the split.</summary>
-   bool IsInAWordWithAPath => PathOnWindows.IsInTheWordAt(_caret.Offset, _rendered.Source) || PathOnWindows.IsInTheWordAt(0, Second.MarkdownWithoutFormatting);
+   bool IsInAWordWithAPath => _caret.EmptyRange.IsInAWordWithAPath || PathOnWindows.IsInTheWordAt(0, Second.MarkdownWithoutFormatting);
 
    int StartOfMarkupThatIsSplit => _block.Text.StartOfMarkupThatTouches(_endOfFirst);
 

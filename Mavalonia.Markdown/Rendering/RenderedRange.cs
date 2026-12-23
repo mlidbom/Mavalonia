@@ -11,6 +11,9 @@ readonly record struct RenderedRange(RenderedMarkdown Rendered, RenderedPosition
    ///<summary>All of the blocks from <paramref name="first"/> to <paramref name="last"/>.</summary>
    internal static RenderedRange OfAll(RenderedMarkdown rendered, RenderedBlock first, RenderedBlock last) => new(rendered, RenderedPosition.AtTheStartOf(first), RenderedPosition.AtTheEndOf(last));
 
+   ///<summary>Whether there is a <see cref="PathOnWindows"/> in the word that the range starts in or the one that it ends in, or beside either. If so, the backslashes of that word may be read otherwise when the text of the range is changed, or is used elsewhere.</summary>
+   internal bool IsInAWordWithAPath => PathOnWindows.IsInTheWordAt(Start.Offset, Rendered.Source) || PathOnWindows.IsInTheWordAt(End.Offset, Rendered.Source);
+
    internal bool IsEmpty => Start == End;
    internal bool IsInOneBlock => Start.Block == End.Block;
    internal bool IsCode => IsInOneBlock && Start.Block is CodeBlock;

@@ -21,7 +21,7 @@ class Pasting
    {
       CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
       TableCell => new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
-      _ when IsNothingButTextOnOneLine(markdown) && (_target.IsInAWordWithAPath || PathOnWindows.In(markdown).Any()) => _target.InsertText(FormattedText.Typed(markdown, _target.Formatting)),
+      _ when IsNothingButTextOnOneLine(markdown) && (_target.Replaced.IsInAWordWithAPath || PathOnWindows.In(markdown).Any()) => _target.InsertText(FormattedText.Typed(markdown, _target.Formatting)),
       _ when IsTextOfOneParagraph(markdown) => _target.Insert(InTheLinesOfTheBlock(markdown)),
       _ => _target.InsertBlocks(markdown)
    };
