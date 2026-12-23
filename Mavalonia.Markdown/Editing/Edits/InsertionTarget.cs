@@ -76,17 +76,15 @@ class InsertionTarget
       return markerShownAsText.LooksRight(escapedInsertion) ? escapedInsertion : insertion;
    }
 
-   ///<summary>Inserts <paramref name="text"/>, which has no markup, so that nothing changes but that it's shown. Where no markdown shows it as it is formatted, it gets the format of the text that it replaces.</summary>
-   internal SourceChange InsertText(FormattedText text) => InsertText(text, text.MarkdownWithoutFormatting);
-
-   ///<summary>Inserts <paramref name="text"/> as <paramref name="markdown"/>, which shows it by itself. Where that shows it otherwise there, it's written anew.</summary>
+   ///<summary>Inserts <paramref name="text"/> as <paramref name="markdown"/>, which shows it by itself. Where that shows it otherwise there, it's written anew.<br/>
+   /// Where no markdown shows it as it's formatted, it gets the format of the text that it replaces too.</summary>
    internal SourceChange InsertText(FormattedText text, string markdown)
    {
       var insertion = Insert(markdown);
-      return ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Select(FormattedAsTheReplacedText)).ThatLooksRight() ?? insertion;
-
-      FormattedChar FormattedAsTheReplacedText(FormattedChar it) => it with { Formatting = Replaced.Start.IsAtTheEndOfItsBlock ? Formatting : Block.Text.Chars[Replaced.Start.Index].Formatting };
+      return ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Inside(FormattingOfTheReplacedText)).ThatLooksRight() ?? insertion;
    }
+
+   TextFormatting FormattingOfTheReplacedText => Replaced.IsEmpty || Replaced.Start.IsAtTheEndOfItsBlock ? Formatting : Block.Text.Chars[Replaced.Start.Index].Formatting;
 
    ///<summary>Inserts <paramref name="text"/>, so that it's shown as it is formatted.</summary>
    internal TextReplacement ReplacementBy(FormattedText text) => _caret is {} caret ? new TextReplacement(caret, text) : new TextReplacement(Replaced, text);

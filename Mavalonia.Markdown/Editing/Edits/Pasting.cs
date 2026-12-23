@@ -20,9 +20,8 @@ class Pasting
    internal SourceChange Of(string markdown) => Block switch
    {
       CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
-      TableCell => new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
-      _ when MakesOrTouchesAPath(markdown) && IsNothingButTextOnOneLine(markdown) => _target.InsertText(FormattedText.Typed(markdown, _target.Formatting)),
-      _ when IsTextOfOneParagraph(markdown) => _target.Insert(InTheLinesOfTheBlock(markdown)),
+      TableCell => OfTextWithOrBesideAPath(OnOneLine(markdown).Replace("|", @"\|", StringComparison.Ordinal)) ?? new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
+      _ when IsTextOfOneParagraph(markdown) => OfTextWithOrBesideAPath(markdown) ?? _target.Insert(InTheLinesOfTheBlock(markdown)),
       _ => _target.InsertBlocks(markdown)
    };
 
@@ -30,17 +29,22 @@ class Pasting
    internal SourceChange OfText(string text) => Block switch
    {
       CodeBlock => Of(text),
-      TableCell => OfTextWrittenAs(MarkdownOfText.InACell(FormattedText.Typed(OnOneLine(text), TextFormatting.None)), OnOneLine(text)),
-      _ when MarkdownOfText.OfLines(text) is var markdown && IsTextOfOneParagraph(markdown) => OfTextWrittenAs(InTheLinesOfTheBlock(markdown), text.ReplaceLineEndings("\n")),
+      TableCell => OfTextInACell(MarkdownOfText.InACell(FormattedText.Typed(OnOneLine(text), TextFormatting.None))),
       _ => Of(MarkdownOfText.OfLines(text))
    };
 
-   ///<summary>What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word.</summary>
-   SourceChange OfTextWrittenAs(string markdown, string text) => MakesOrTouchesAPath(text) ? _target.InsertText(InTheLinesOfTheBlock(FormattedText.Typed(text, _target.Formatting)), markdown) : _target.Insert(markdown);
+   SourceChange OfTextInACell(string markdown) => OfTextWithOrBesideAPath(markdown) ?? _target.Insert(markdown);
 
-   bool MakesOrTouchesAPath(string text) => _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(text).Any();
+   ///<summary>
+   /// What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word, and an escape that is pasted into a path is none there. So what it shows by itself is verified to be shown.<br/>
+   /// Null when there is no path in it or beside it, so that it's read as it is by itself.
+   ///</summary>
+   SourceChange? OfTextWithOrBesideAPath(string markdown)
+   {
+      if(!_target.Replaced.TouchesATokenWithAPath && !PathOnWindows.In(markdown).Any()) return null;
 
-   static bool IsNothingButTextOnOneLine(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0, Text: { IsEmpty: false } text }] && text.Value == markdown && !markdown.Contains('\n', StringComparison.Ordinal);
+      return FormattedText.ShownBy(markdown, inACell: Block is TableCell) is {} shown ? _target.InsertText(InTheLinesOfTheBlock(shown.Inside(_target.Formatting)), InTheLinesOfTheBlock(markdown)) : null;
+   }
 
    static bool IsTextOfOneParagraph(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0 }];
 
@@ -48,5 +52,5 @@ class Pasting
 
    ///<summary>With the prefix that each line must have to be in the block.</summary>
    string InTheLinesOfTheBlock(string markdown) => LineBreaks.Between(markdown.ReplaceLineEndings("\n").Split('\n'));
-   FormattedText InTheLinesOfTheBlock(FormattedText text) => text.Select(it => it.IsLineBreak ? it with { Markdown = LineBreaks.NewLine } : it);
+   FormattedText InTheLinesOfTheBlock(FormattedText text) => text.Select(it => it.IsLineBreak ? it with { Markdown = it.Markdown.TrimEnd('\r', '\n') + LineBreaks.NewLine } : it);
 }

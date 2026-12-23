@@ -28,6 +28,8 @@ public class that_is_copied
    [InlineData(@"C:\Dev\⟦__pycache__⟧\a", "__pycache__")]
    [InlineData(@"C:\Dev\⟦*.cs and D:\Dev\*⟧.md", @"*.cs and D:\Dev\*")]
    [InlineData("C:\\Dev⟦\\_a\n\nb⟧", "\\_a\nb")]
+   [InlineData("> C:\\Dev⟦\\_a b\n> c⟧", "\\_a b\nc")]
+   [InlineData("- C:\\Dev⟦\\_a b\n  c⟧", "\\_a b\nc")]
    [InlineData("a\n\n⟦b\n\n\\\\ser⟧ver\\_a", "b\n\\\\ser")]
    public void as_markdown_in_part_shows_that_part(string markdown, string shown) => Shown("‸" + Copied(markdown, it => it.SelectedMarkdown)).Must().Be(shown);
 }

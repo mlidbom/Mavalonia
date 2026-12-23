@@ -53,6 +53,12 @@ partial class FormattedText
    ///<summary>The text from a cell, to be used outside the table, where a pipe needs no escape.</summary>
    internal FormattedText WithPipesAsTheyAre => Select(it => it.Value == '|' ? it.WrittenAsItIs : it);
 
+   ///<summary>The text, with its line breaks written as they are outside all containers: without what the lines after them start with inside those.</summary>
+   internal FormattedText WithBareLineBreaks => Select(it => it.IsLineBreak ? it.WrittenAsItIs : it);
+
+   ///<summary>The text, with each <see cref="PathOnWindows"/> in <paramref name="range"/> written as it is, without the escapes that it had when it was none.</summary>
+   internal FormattedText WithPathsAsTheyAreIn(SourceRange range) => Select((it, index) => range.Contains(index) && IsInAPath(index) ? it.WrittenAsItIs : it);
+
    internal bool IsInAPath(int index) => Paths.At(index) is not null;
 
    ///<summary>Code is markup to a path beside it: it's between backticks.</summary>

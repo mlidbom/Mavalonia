@@ -22,13 +22,25 @@ partial class FormattedText
       return new FormattedText([..chars.Select((it, index) => index > 0 && chars[index - 1].Source == it.Source ? FormattedChar.In(rendered, it) with { Markdown = "" } : FormattedChar.In(rendered, it))]);
    }
 
+   ///<summary>The text that <paramref name="markdown"/> shows by itself, in a paragraph or in a cell, with the white space around it that isn't shown. Null when that isn't all that it shows, such as when it's a list.</summary>
+   internal static FormattedText? ShownBy(string markdown, bool inACell)
+   {
+      var (before, after) = inACell ? ("| ", " |\n|---|") : ("", "");
+      var rendered = RenderedMarkdown.Of(before + markdown + after);
+      if(rendered.Blocks is not [Paragraph or TableCell] || rendered.Blocks[0] is not { Containers.Count: 0, Text.Source: var shown } block) return null;
+
+      return Typed(rendered.Source[before.Length..shown.Start], TextFormatting.None)
+            .Followed(by: Of(rendered, block))
+            .Followed(by: Typed(rendered.Source[shown.End..(before.Length + markdown.Length)], TextFormatting.None));
+   }
+
    ///<summary>The text in <paramref name="range"/>, which must be in one block.</summary>
    internal static FormattedText In(RenderedRange range) => Of(range.Rendered, range.Start.Block)[range.Start.Index..range.End.Index];
 
    internal IReadOnlyList<FormattedChar> Chars { get; }
 
    ///<summary>The chars as a string.</summary>
-   internal string Value => new([..Chars.Select(it => it.Value)]);
+   internal string Value => field ??= new([..Chars.Select(it => it.Value)]);
 
    internal int Length => Chars.Count;
 
@@ -43,6 +55,9 @@ partial class FormattedText
    internal FormattedText WithoutBold => Without(TextFormats.Bold);
 
    internal FormattedText With(TextFormats format) => Select(it => it.With(format));
+
+   ///<summary>The text as it's formatted inside markup that gives <paramref name="formatting"/>.</summary>
+   internal FormattedText Inside(TextFormatting formatting) => Select(it => it with { Formatting = it.Formatting.With(formatting.Formats) with { Link = it.Formatting.Link ?? formatting.Link } });
 
    ///<summary>The text without <paramref name="format"/>. In what was code, what could be taken for markup is escaped.</summary>
    internal FormattedText Without(TextFormats format)

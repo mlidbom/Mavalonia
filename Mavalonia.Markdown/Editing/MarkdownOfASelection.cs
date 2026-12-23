@@ -63,7 +63,7 @@ class MarkdownOfASelection
    ///<summary>As it's written, unless it's shown otherwise without what is around it, as the <c>__a__</c> of <c>C:\__a__\b</c> is.</summary>
    static string MarkdownThatShows(FormattedText text)
    {
-      return InlineMarkdownWriter.PreferredWayToWrite(text.WaysToWriteElsewhere.FirstOrDefault(it => IsShown(it.Trimmed)) ?? text);
+      return InlineMarkdownWriter.PreferredWayToWrite(text.WaysToWriteElsewhere.FirstOrDefault(it => IsShown(it.Trimmed.WithBareLineBreaks)) ?? text);
 
       static bool IsShown(FormattedText text) => RenderedMarkdown.Of(InlineMarkdownWriter.PreferredWayToWrite(text)).Blocks is [{ Containers.Count: 0 } block] && text.LooksLike(block.Text);
    }

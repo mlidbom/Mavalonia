@@ -28,7 +28,7 @@ readonly partial record struct PathOnWindows(int Start, int End)
    [GeneratedRegex("""
                    (?:
                         # Not in the middle of a word:
-                        (?<! [\p{L}\d\\] | [\p{L}\d]_ ) [a-z]:                    # C:\
+                        (?<! [\p{L}\d\\]_? ) [a-z]:                              # C:\
 
                       | # At the start of a word, or after a bracket, a quote, markup, an equals sign or a colon:
                         (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~=:] )

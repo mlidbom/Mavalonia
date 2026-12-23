@@ -57,6 +57,7 @@ class TextReplacement
    ///<summary>As <see cref="ThatLooksRight(SourceChange)"/>, but null too when what is around the new text has to be escaped otherwise than it is, as beside a <see cref="PathOnWindows"/>.</summary>
    internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
    {
+      if(PathThatIsMadeWrittenAsItIs().FirstOrDefault(LooksRight) is {} withThePathAsItIs) return withThePathAsItIs;
       if(LooksRight(tryFirst)) return tryFirst;
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
@@ -79,14 +80,54 @@ class TextReplacement
 
    IEnumerable<SourceChange> AllMarkupWrittenAnew() => MarkupWrittenAnew(0, LastText.Length);
 
-   IEnumerable<SourceChange> AllEscapesWrittenAnew() => _textAfterwards.WaysToWriteElsewhere.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
+   ///<summary>With a space typed after the <c>in</c> of <c>inC:\Dev\\_a</c>, there is a <see cref="PathOnWindows"/> that was none. A path is written without escapes, so they go away. None when there is no such path, or it has no escapes.</summary>
+   IEnumerable<SourceChange> PathThatIsMadeWrittenAsItIs()
+   {
+      if(IsShownWithAPathBefore || !IsToBeShownWithAPath) return [];
+
+      var withPathsAsTheyAre = _textAfterwards.WithPathsAsTheyAreIn(ChangedTokens);
+      return withPathsAsTheyAre.MarkdownWithoutFormatting == _textAfterwards.MarkdownWithoutFormatting ? [] : ChangedTokensOrAllWrittenAnewAs(withPathsAsTheyAre);
+   }
+
+   IEnumerable<SourceChange> AllEscapesWrittenAnew() => _textAfterwards.WaysToWriteElsewhere.SelectMany(ChangedTokensOrAllWrittenAnewAs);
+
+   ///<summary>Only the tokens that are changed, and all of the block, written as they are in <paramref name="textAfterwards"/>.</summary>
+   IEnumerable<SourceChange> ChangedTokensOrAllWrittenAnewAs(FormattedText textAfterwards)
+   {
+      var (start, end) = ChangedTokens;
+      return [..WrittenAnew(SourceFrom(start, LastText.Length - (textAfterwards.Length - end)), textAfterwards[start..end]), ..WrittenAnew(SourceFrom(0, LastText.Length), textAfterwards)];
+   }
+
+   ///<summary>Where the new text is in that of the block afterwards.</summary>
+   SourceRange NewText => new(_textBefore.Length, _textBefore.Length + _text.Length);
+
+   ///<summary>Where the tokens that the new text is in or beside are in the text of the block afterwards.</summary>
+   SourceRange ChangedTokens => new(_textAfterwards.Value.TokenAt(NewText.Start).Start, _textAfterwards.Value.TokenAt(NewText.End).End);
+
+   bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
+   bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);
 
    ///<summary>Whether the new text, or a token that is changed, has a <see cref="PathOnWindows"/>: as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other token, a backslash is read as before.</summary>
-   bool IsOfAPath(SourceChange change) =>
+   internal bool IsOfAPath(SourceChange change) =>
       PathOnWindows.In(_text.Value).Any()
    || new RenderedRange(_rendered, _start, _end).TouchesATokenWithAPath
    || PathOnWindows.IsInATokenAtAnEndOf(change.Written, change.After.Source)
-   || PathOnWindows.IsInATokenAtAnEndOf(new SourceRange(_textBefore.Length, _textBefore.Length + _text.Length), _textAfterwards.Value);
+   || IsToBeShownWithAPath;
+
+   ///<summary>Whether all text is shown after <paramref name="change"/> that is to be shown, but for backslashes that are missing or too many.</summary>
+   internal bool IsWrongOnlyInBackslashes(SourceChange change)
+   {
+      return WithoutBackslashes(change.After.Blocks.Select(it => it.Text.Value)) == WithoutBackslashes(TextsToBeShown());
+
+      IEnumerable<string> TextsToBeShown() =>
+      [
+         .._rendered.Blocks.Take(_rendered.NumberOf(_start.Block)).Select(it => it.Text.Value),
+         _textAfterwards.Value,
+         .._rendered.Blocks.Skip(_rendered.NumberOf(_end.Block) + 1).Select(it => it.Text.Value)
+      ];
+
+      static string WithoutBackslashes(IEnumerable<string> texts) => string.Join('\n', texts).Replace(@"\", "", StringComparison.Ordinal);
+   }
 
    ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
    IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex) =>

@@ -15,6 +15,9 @@ class Typing
 {
    const string CharactersOfMarkup = @"\`*_~[]()<>#+-.!|&:=";
 
+   ///<summary>Those of <see cref="CharactersOfMarkup"/> that change nothing inside a line when they are typed after what is there.</summary>
+   const string CharactersOfMarkupOfBlocksOnly = "(#+-.!&:=";
+
    readonly InsertionTarget _target;
    readonly TextFormatting _formatting;
 
@@ -36,7 +39,14 @@ class Typing
 
    SourceChange OfCode(CodeBlock block, string code) => new CodeReplacement(_target.Rendered, block, new SourceRange(_target.Replaced.Start.Offset, _target.Replaced.End.Offset), code).Change();
 
-   SourceChange OfTheTextOfACell(string text) => _target.InsertText(FormattedText.Typed(text, _formatting).Select(it => it.Value == '|' ? it.WrittenEscaped : it));
+   SourceChange OfTheTextOfACell(string text)
+   {
+      var written = FormattedText.Typed(text, _formatting).Select(it => it.Value == '|' ? it.WrittenEscaped : it);
+      var replacement = _target.ReplacementBy(written);
+      var inserted = _target.Insert(written.MarkdownWithoutFormatting);
+
+      return (IsMarkup(text, inserted, replacement) ? replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) : replacement.ThatLooksRight(tryFirst: inserted)) ?? inserted;
+   }
 
    ///<summary>The third backtick of a code fence. The fence that ends the code comes with it: without that, all the rest of the document would be code.</summary>
    SourceChange? OfACodeFence(string text)
@@ -58,8 +68,22 @@ class Typing
       var replacement = _target.ReplacementBy(typed);
       var inserted = EscapedBlockMarker.Before(_target)?.FollowedBy(text) ?? _target.Insert(text);
 
-      var isMarkup = MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted);
-      return isMarkup ? inserted : replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
+      return IsMarkup(text, inserted, replacement)
+                ? inserted
+                : replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
+   }
+
+   ///<summary>Whether <paramref name="inserted"/> shows <paramref name="text"/> otherwise than as text since it's markup.</summary>
+   bool IsMarkup(string text, SourceChange inserted, TextReplacement replacement) =>
+      MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted) && !IsOnlyInTheWayOfAPath(text, inserted, replacement);
+
+   ///<summary>Whether <paramref name="text"/> is no markup, though what is around it is shown otherwise: it makes a <see cref="PathOnWindows"/> of what was none, or the other way around, as the dot of <c>$env:A.\_a</c> does.</summary>
+   bool IsOnlyInTheWayOfAPath(string text, SourceChange inserted, TextReplacement replacement)
+   {
+      var mayBeAnEscapeOrStartCodeOrABlock = text is @"\" or "`" or " " || (_target.Block is not TableCell && BlockMarker.IsAllOf(_target.TextBeforeItOnItsLine + text));
+      if(mayBeAnEscapeOrStartCodeOrABlock || !replacement.IsOfAPath(inserted)) return false;
+
+      return text.All(it => CharactersOfMarkupOfBlocksOnly.Contains(it, StringComparison.Ordinal)) || replacement.IsWrongOnlyInBackslashes(inserted);
    }
 
    ///<summary>The first part of the line under a header is enough for that, so the rest of the line would end up in a cell. See <see cref="MakingATable"/>.</summary>
