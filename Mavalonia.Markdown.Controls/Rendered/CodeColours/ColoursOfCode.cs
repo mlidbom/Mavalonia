@@ -69,7 +69,8 @@ class ColoursOfCode
 
       _beingWorkedOut = code;
       var colourer = code.IsDark ? _dark : _light;
-      _known.Keep(code, new ColouredCode(code, await Task.Run(() => colourer.Value.StretchesOf(code))));
+      var stretches = await Task.Run(() => colourer.Value.StretchesOf(code)).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding); // Colours are asked for while drawing. What waits for them draws anew, which can't be asked for then, so it's never done at once, even if they are worked out by now.
+      _known.Keep(code, new ColouredCode(code, stretches));
 
       _waiting.Remove(code, out var waiting);
       foreach(var whenKnown in waiting!) whenKnown();
