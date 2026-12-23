@@ -15,12 +15,14 @@ class DocumentLayout
    readonly RenderedMarkdown _rendered;
    readonly IReadOnlyList<BlockLayout> _blocks;
    readonly IReadOnlyList<ContainerDecoration> _decorations;
+   readonly IReadOnlyList<BoxLayout> _boxes;
 
-   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, Size size, double widthOfWhatItShows)
+   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, IReadOnlyList<BoxLayout> boxes, Size size, double widthOfWhatItShows)
    {
       _rendered = rendered;
       _blocks = blocks;
       _decorations = decorations;
+      _boxes = boxes;
       Size = size;
       WidthOfWhatItShows = Math.Min(size.Width, widthOfWhatItShows);
    }
@@ -38,6 +40,7 @@ class DocumentLayout
       var visible = _blocks.Where(it => it.Bounds.Intersects(viewport)).ToList();
 
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
+      foreach(var box in _boxes.Where(it => it.Bounds.Intersects(viewport))) box.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
       foreach(var block in visible)
          foreach(var (background, part) in highlights.In(block.Block)) block.DrawHighlight(context, part, background);
@@ -76,6 +79,9 @@ class DocumentLayout
 
    static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
       links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();
+
+   ///<summary>The task whose box is at <paramref name="point"/>. Null when none is.</summary>
+   internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => _boxes.FirstOrDefault(it => it.Bounds.Contains(point))?.Task;
 
    ///<summary>What is to the left or right of a point is nearer to it than what is above or below.</summary>
    static double DistanceBetween(Rect bounds, Point point)

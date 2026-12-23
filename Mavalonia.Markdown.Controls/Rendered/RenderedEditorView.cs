@@ -119,8 +119,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
-   ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor.</summary>
-   internal override void PointAt(Point point, KeyModifiers modifiers) => Cursor = this.FollowsLinksWith(modifiers) && TargetAt(point) is not null ? Cursors.OfALink : Cursors.OfText;
+   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor.</summary>
+   internal override void PointAt(Point point, KeyModifiers modifiers) =>
+      Cursor = TaskWhoseBoxIsAt(point) is not null ? Cursors.OfAButton : this.FollowsLinksWith(modifiers) && TargetAt(point) is not null ? Cursors.OfALink : Cursors.OfText;
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);
    protected override void OnKeyDown(KeyEventArgs e) => _keyboard.Press(e);

@@ -31,11 +31,15 @@ class InsertingBlocks
    SourceChange Insert(string upToTheCaret, string afterTheCaret) => _caret switch
    {
       { Block: Heading { Text.IsEmpty: true } heading } => Replace(heading.Marks, upToTheCaret, afterTheCaret),
+      { Block: TaskParagraph { Text.IsEmpty: true } task } when !StartsWithAParagraph => Replace(task.Marks, upToTheCaret, afterTheCaret),
       { Block.Text.IsEmpty: true } => Replace(SourceRange.EmptyAt(_caret.Offset), upToTheCaret, afterTheCaret),
       { Block: Heading heading, IsAtTheStartOfItsBlock: true } => InsertBefore(heading, upToTheCaret, afterTheCaret),
       { Block: Heading heading, IsAtTheEndOfItsBlock: true } => Replace(SourceRange.EmptyAt(heading.Source.End), LineBreaks.BetweenParagraphs + upToTheCaret, afterTheCaret),
       _ => InsertIntoTheText(upToTheCaret, afterTheCaret)
    };
+
+   ///<summary>Whether the first of the blocks is text that a task may have.</summary>
+   bool StartsWithAParagraph => RenderedMarkdown.Of(_markdown).Blocks is [Paragraph { Containers.Count: 0 }, ..];
 
    SourceChange Replace(SourceRange range, string upToTheCaret, string afterTheCaret) => SourceChange.Replace(Rendered, range, upToTheCaret + afterTheCaret).WithTheCaretAt(range.Start + upToTheCaret.Length);
 
@@ -49,7 +53,7 @@ class InsertingBlocks
    SourceChange InsertIntoTheText(string upToTheCaret, string afterTheCaret)
    {
       var split = new TextSplit(_caret);
-      var separatorFromTextBefore = _caret.IsAtTheStartOfItsBlock ? "" : LineBreaks.BetweenParagraphs;
+      var separatorFromTextBefore = _caret.IsAtTheStartOfItsBlock && Block is not TaskParagraph ? "" : LineBreaks.BetweenParagraphs; // What is on the line of a box is the text of its task.
       var changes = split.With(separatorFromTextBefore + upToTheCaret + afterTheCaret, caret: separatorFromTextBefore.Length + upToTheCaret.Length).ToList();
 
       return changes.FirstOrDefault(it => it.After.Text == TextAfterwards(split)) ?? changes[0];

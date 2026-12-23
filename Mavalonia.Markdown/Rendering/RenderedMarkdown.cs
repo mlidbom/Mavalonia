@@ -63,6 +63,9 @@ public class RenderedMarkdown
       bool IsTheStartOfALine(int it) => PositionAt(it) is { TextBeforeItOnItsLine: "" } position && position.Offset == it;
    }
 
+   ///<summary>The offset at which the text of the task starts whose box is written at <paramref name="offset"/>: no caret can be in a box. <paramref name="offset"/> where there is no box.</summary>
+   internal int SkipTheBoxOfATask(int offset) => Blocks.OfType<TaskParagraph>().FirstOrDefault(it => it.Marks.Contains(offset))?.Text.Source.Start ?? offset;
+
    ///<summary>
    /// The parts of the blocks that show the markdown of <paramref name="range"/>: in each block that it reaches into, from the first char that doesn't stand for markdown before it,<br/>
    /// up to the first that doesn't stand for markdown inside it, as far as there is any char there.

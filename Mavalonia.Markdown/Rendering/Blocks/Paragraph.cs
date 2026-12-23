@@ -8,9 +8,14 @@ public class Paragraph : RenderedBlock
 {
    internal Paragraph(BlockContainers containers, RenderedText text) : base(containers, text, text.Source) {}
 
+   private protected Paragraph(BlockContainers containers, RenderedText text, SourceRange source) : base(containers, text, source) {}
+
    internal static Paragraph EmptyAt(int offset, BlockContainers containers) => new(containers, RenderedText.EmptyAt(offset));
 
    internal override bool EndsWithItsLastLine => false;
 
-   internal override bool IsTheSameKindAs(RenderedBlock other) => other is Paragraph;
+   ///<summary>The paragraph, with <paramref name="text"/> as its text.</summary>
+   internal virtual Paragraph With(RenderedText text) => new(Containers, text);
+
+   internal override bool IsTheSameKindAs(RenderedBlock other) => other is Paragraph and not TaskParagraph;
 }

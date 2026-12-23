@@ -33,7 +33,7 @@ And:
 
 > A quote, which Enter on an empty line ends.
 >
-> - [ ] A task, which the preview shows as a box
+> - [ ] A task, whose box is ticked with a click
 > - [x] and one that is done
 
 > [!TIP]

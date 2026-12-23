@@ -4,6 +4,7 @@ using Mavalonia.Markdown.Editing.Edits.Tables;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.NewBlocks;
 
@@ -25,6 +26,7 @@ class StartingANewBlock
       Heading { Text.IsEmpty: true } heading => SourceChange.Remove(Rendered, heading.Marks),
       Heading when _caret.IsAtTheStartOfItsBlock => InsertAnEmptyParagraphBefore(),
       { Text.IsEmpty: true, Containers.Innermost: not null } => new LeavingAContainer(_caret).Change(),
+      TaskParagraph { Containers.Innermost: ListItem item } when _caret.IsAtTheStartOfItsBlock => InsertANewTaskBefore(item),
       _ => MakingATable.Of(_caret)?.Change() ?? new SplittingABlock(_caret).Change()
    };
 
@@ -32,6 +34,14 @@ class StartingANewBlock
       cell.Table.CellBelow(cell) is {} below
          ? SourceChange.OnlyMoveTheCaretTo(Rendered, RenderedPosition.AtTheEndOf(below))
          : new LeavingATable(Rendered, cell.Table).Change();
+
+   ///<summary>The box stays with the text, so that a task that is done stays done.</summary>
+   SourceChange InsertANewTaskBefore(ListItem item)
+   {
+      var containersOfTheTask = Block.Containers.WithoutTheInnermost.Inside(item.NewItemAfter());
+      return SourceChange.Insert(Rendered, Block.Source.Start, TaskParagraph.MarksOfANewOne + Rendered.Source.LineBreak + containersOfTheTask.PrefixOfTheFirstLineOfTheInnermost)
+                         .WithTheCaretAt(PositionByNumbers.AtTheStartOf(Rendered.NumberOf(Block) + 1));
+   }
 
    SourceChange InsertAnEmptyParagraphBefore() =>
       SourceChange.Insert(Rendered, Block.Source.Start, new LineBreaksInside(Rendered, Block.Containers).BetweenParagraphs)

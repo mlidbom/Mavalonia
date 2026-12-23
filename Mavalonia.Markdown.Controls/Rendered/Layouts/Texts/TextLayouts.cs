@@ -48,6 +48,12 @@ partial class TextLayouts : IDisposable
       return layout;
    }
 
+   ///<summary>The box of <paramref name="task"/>, which looks as it does in a text that is only read.</summary>
+   internal DrawnBox BoxOf(TaskParagraph task) => new(task.Box, new GenericTextRunProperties(new Typeface(_appearance.FontFamily), _appearance.FontSize, foregroundBrush: _appearance.Foreground));
+
+   ///<summary>How wide the box of <paramref name="task"/> and the space after it are.</summary>
+   internal double WidthUpToTheTextOf(TaskParagraph task) => BoxOf(task).Size.Width + OfListMarker(" ").WidthIncludingTrailingWhitespace;
+
    public void Dispose()
    {
       foreach(var text in _used.Values) text.Dispose();

@@ -13,7 +13,8 @@ public class Editing_at_random
    static readonly string[] Documents =
    [
       "", "# a\n\nb **c** d", "- a\n- b\n  - c\n\n1. d", "> a\n>\n> | A | B |\n> |---|---|\n> | 1 | 2 |", "```\na\n\nb\n```\n\nc", "a\r\n\r\n> b\r\n> c\r\n", "| A |  |\n|---|---|\n|  | b |\n\n---\n\n<div>\nx\n</div>\n\n[a]: /b", "- ```\n  x\n  ```\n- > y",
-      "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|"
+      "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|",
+      "- [ ] a\n- [x] b **c**\n  - [ ] \n\n> 1. [X] d\n>    e\n>\n>    f"
    ];
 
    static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];

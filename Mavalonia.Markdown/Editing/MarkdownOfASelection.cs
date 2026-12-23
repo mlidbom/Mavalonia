@@ -79,6 +79,7 @@ class MarkdownOfASelection
       {
          { Index: 0, Block: AlertTitle title } => shared.Around(title.Alert),
          { Index: 0, Block: { Containers.Innermost: ListItem item, Text: var text } } when text.StartsWithTheBoxOfATask => shared.Around(item),
+         { Index: 0, Block: TaskParagraph { Containers.Innermost: ListItem item } } when !_selected.IsInOneBlock => shared.Around(item),
          _ => shared
       };
    }

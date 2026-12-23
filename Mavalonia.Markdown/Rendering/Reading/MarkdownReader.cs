@@ -1,5 +1,6 @@
 using System.Globalization;
 using Markdig.Extensions.Alerts;
+using Markdig.Extensions.TaskLists;
 using Markdig.Extensions.Yaml;
 using Markdig.Helpers;
 using Markdig.Syntax;
@@ -208,7 +209,17 @@ class MarkdownReader
    ///<summary>Markdig leaves the tabs after the last cells of rows in a paragraph of its own. No other paragraph is only white space, unless that is written as entities.</summary>
    void ReadParagraph(ParagraphBlock paragraph, BlockContainers containers)
    {
-      if(ReaderOfText(containers).Read(paragraph.Inline) is {} text && !text.Chars.All(IsWrittenAsSpaceOrTab)) _blocks.Add(new Paragraph(containers, text));
+      if(paragraph.Inline?.FirstChild is TaskList box && !IsForReading) ReadTask(box, containers);
+      else if(ReaderOfText(containers).Read(paragraph.Inline) is {} text && !text.Chars.All(IsWrittenAsSpaceOrTab)) _blocks.Add(new Paragraph(containers, text));
+   }
+
+   void ReadTask(TaskList box, BlockContainers containers)
+   {
+      var (startOfTheBox, endOfTheBox) = RangeOf(box);
+      var startOfText = _markdown.SkipSpaces(endOfTheBox);
+      var text = new TextReader(_markdown, containers, start: startOfText).Read(box.Parent) ?? RenderedText.EmptyAt(startOfText);
+
+      _blocks.Add(new TaskParagraph(containers, text, new SourceRange(startOfTheBox, text.Source.End), box.Checked));
    }
 
    bool IsWrittenAsSpaceOrTab(RenderedChar it) => it.Source.Length == 1 && _markdown[it.Source.Start] is ' ' or '\t';

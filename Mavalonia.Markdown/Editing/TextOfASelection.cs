@@ -9,7 +9,7 @@ namespace Mavalonia.Markdown.Editing;
 /// The text that is seen of what is selected, to be pasted where markdown means nothing: the chars that are shown, without markup.<br/>
 /// Within one block, it's the chars that are selected. Across blocks, each block is on lines of its own:<br/>
 /// - a blank line between blocks, as between paragraphs, and one more for each empty paragraph;<br/>
-/// - the items of a list one to a line: each with its marker as it's shown, such as <c>1.</c> or <c>•</c>, and a space, and its other lines indented as far;<br/>
+/// - the items of a list one to a line: each with its marker as it's shown, such as <c>1.</c> or <c>•</c>, and a space, then the <see cref="Rendering.Texts.BoxOfATask"/> of a task and a space, and its other lines indented as far as the marker does;<br/>
 /// - the rows of a table one to a line, with a tab between cells, as spreadsheets take them. A line break in a cell is a space.<br/>
 /// Quotes, and the list items that all of it is inside, show nothing.
 ///</summary>
@@ -70,9 +70,10 @@ class TextOfASelection
       _ => block.IsTheNextItemOfAListAfter(previous) ? LineBreak : BlankLine
    };
 
-   ///<summary>What is before a line of <paramref name="block"/>: what each list item that it's inside, and that not all of the selection is, shows there.</summary>
+   ///<summary>What is before a line of <paramref name="block"/>: what each list item that it's inside, and that not all of the selection is, shows there, and the box of a task.</summary>
    string PrefixOf(RenderedBlock block, bool isItsFirstLine) =>
-      string.Concat(block.Containers.WithoutTheOutermost(_leftOut.Count).OutermostFirst.OfType<ListItem>().Select(item => PrefixOf(item, block, isTheFirstLineOfTheBlock: isItsFirstLine)));
+      string.Concat(block.Containers.WithoutTheOutermost(_leftOut.Count).OutermostFirst.OfType<ListItem>().Select(item => PrefixOf(item, block, isTheFirstLineOfTheBlock: isItsFirstLine)))
+    + (isItsFirstLine && block is TaskParagraph task ? task.Box + " " : "");
 
    ///<summary>What <paramref name="item"/> shows before a line of <paramref name="block"/>, which is inside it: its marker and a space on the first line of the item, and spaces as wide on the others.</summary>
    string PrefixOf(ListItem item, RenderedBlock block, bool isTheFirstLineOfTheBlock)

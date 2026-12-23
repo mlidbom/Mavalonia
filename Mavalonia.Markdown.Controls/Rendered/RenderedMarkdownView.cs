@@ -9,6 +9,7 @@ using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
@@ -142,6 +143,9 @@ public abstract partial class RenderedMarkdownView : Control
 
    ///<summary>Where what can be clicked at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
    internal string? TargetAt(Point point) => Layout.TargetAt(point, LinksOfTheApplication);
+
+   ///<summary>The task whose box is at <paramref name="point"/>, where a person edits. Null when none is.</summary>
+   internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => Layout.TaskWhoseBoxIsAt(point);
 
    ///<summary>Draws what is to be over the text.</summary>
    private protected virtual void DrawOver(DrawingContext context) {}

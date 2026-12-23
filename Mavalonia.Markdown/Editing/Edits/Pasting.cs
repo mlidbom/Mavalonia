@@ -30,8 +30,14 @@ class Pasting
    {
       CodeBlock => Of(text),
       TableCell => OfTextInACell(MarkdownOfText.InACell(FormattedText.Typed(OnOneLine(text), TextFormatting.None))),
-      _ => Of(MarkdownOfText.OfLines(text))
+      _ => WithoutANewTask(Of(MarkdownOfText.OfLines(text)))
    };
+
+   ///<summary>What looks like the box of a task is one only at the start of a list item, so only there is it escaped.</summary>
+   SourceChange WithoutANewTask(SourceChange change) =>
+      Block is not TaskParagraph && change.After.Blocks.ElementAtOrDefault(_target.Rendered.NumberOf(Block)) is TaskParagraph task
+         ? change.FollowedBy(SourceChange.Insert(change.After, task.Source.Start, @"\").WithTheCaretAt(change.Caret + 1))
+         : change;
 
    SourceChange OfTextInACell(string markdown) => OfTextWithOrBesideAPath(markdown) ?? _target.Insert(markdown);
 

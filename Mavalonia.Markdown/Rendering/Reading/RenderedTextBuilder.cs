@@ -8,13 +8,18 @@ class RenderedTextBuilder
 {
    readonly string _markdown;
    readonly BlockContainers _containers;
+   readonly int _start;
    readonly List<RenderedChar> _chars = [];
    readonly List<InlineMarkup> _markups = [];
 
-   internal RenderedTextBuilder(string markdown, BlockContainers containers)
+   ///<param name="markdown">All of the markdown that the block is in.</param>
+   ///<param name="containers">The containers that the block is inside.</param>
+   ///<param name="start">Where the text starts. Chars that stand for what is before that are left out.</param>
+   internal RenderedTextBuilder(string markdown, BlockContainers containers, int start)
    {
       _markdown = markdown;
       _containers = containers;
+      _start = start;
    }
 
    internal bool IsEmpty => _chars.Count == 0;
@@ -27,7 +32,10 @@ class RenderedTextBuilder
    ///<summary>Where the source of the text ends, with the markup that ends there.</summary>
    internal int End => _markups.Where(it => it.EndIndex == _chars.Count).Select(it => it.Source.End).Append(_chars[^1].Source.End).Max();
 
-   internal void Add(char value, SourceRange source, TextFormatting formatting) => _chars.Add(new RenderedChar(value, source, formatting));
+   internal void Add(char value, SourceRange source, TextFormatting formatting)
+   {
+      if(source.Start >= _start) _chars.Add(new RenderedChar(value, source, formatting));
+   }
 
    ///<summary>Adds the line break that is at <paramref name="start"/>. What precedes the text on the next line belongs to it.</summary>
    internal void AddLineBreak(int start, TextFormatting formatting) => Add('\n', new SourceRange(start, _containers.StartOfTextOnTheLineAfter(_markdown, start)), formatting);

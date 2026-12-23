@@ -15,6 +15,7 @@ class DocumentLayoutBuilder
    readonly Rect _area;
    readonly List<BlockLayout> _blocks = [];
    readonly List<ContainerDecoration> _decorations = [];
+   readonly List<BoxLayout> _boxes = [];
 
    ///<summary>Where the next block starts.</summary>
    double _top;
@@ -35,7 +36,7 @@ class DocumentLayoutBuilder
    {
       var builder = new DocumentLayoutBuilder(rendered, appearance, texts, width, padding);
       builder.LayOutBlocks();
-      return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), builder.RightOfWhatIsShown + padding.Right);
+      return new DocumentLayout(rendered, builder._blocks, builder._decorations, builder._boxes, new Size(width, builder._top + padding.Bottom), builder.RightOfWhatIsShown + padding.Right);
    }
 
    double RightOfWhatIsShown => _blocks.Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
@@ -76,6 +77,7 @@ class DocumentLayoutBuilder
       var originOfText = bounds.TopLeft + new Point(padding, padding);
 
       _blocks.Add(new BlockLayout(block, bounds, text, originOfText, _appearance));
+      if(block is TaskParagraph task) _boxes.Add(new BoxLayout(task, _texts.BoxOf(task), new Rect(left - _texts.WidthUpToTheTextOf(task), _top, _texts.WidthUpToTheTextOf(task), text.Lines[0].Height), originOfText.Y + text.Baseline));
       _top = bounds.Bottom;
       DecorateContainersOf(block, originOfText.Y, baseline: originOfText.Y + text.Baseline);
    }
@@ -98,7 +100,8 @@ class DocumentLayoutBuilder
       if(_previous is not null) _top += block.IsTheNextItemOfAListAfter(_previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
    }
 
-   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst);
+   ///<summary>Where the text of <paramref name="block"/>, or the box that code is in, starts: that of a task after its box.</summary>
+   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst) + (block is TaskParagraph task ? _texts.WidthUpToTheTextOf(task) : 0);
 
    double LeftInside(IEnumerable<BlockContainer> containers) => _area.Left + containers.Sum(IndentationIn);
 

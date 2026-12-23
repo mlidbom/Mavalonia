@@ -44,9 +44,12 @@ class BlockMove
    && other.Containers.OutermostFirst.ElementAtOrDefault(_containers.Count - 1) is ListItem itemOfTheOther
    && itemOfTheOther.LooksLike(item);
 
+   ///<summary>Outside a list there are no tasks, so what is left of one there is its text.</summary>
+   int StartOfWhatIsMoved => _block is TaskParagraph && _containers.Innermost is not ListItem ? _block.Text.Source.Start : _block.Source.Start;
+
    string TextOfTheBlock()
    {
-      var start = _block.Source.Start;
+      var start = StartOfWhatIsMoved;
       var text = "";
       foreach(var lineBreak in _block.Text.Chars.Where(it => it.IsLineBreak))
       {
