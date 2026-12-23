@@ -12,11 +12,12 @@ public class Editing_at_random
 {
    static readonly string[] Documents =
    [
-      "", "# a\n\nb **c** d", "- a\n- b\n  - c\n\n1. d", "> a\n>\n> | A | B |\n> |---|---|\n> | 1 | 2 |", "```\na\n\nb\n```\n\nc", "a\r\n\r\n> b\r\n> c\r\n", "| A |  |\n|---|---|\n|  | b |\n\n---\n\n<div>\nx\n</div>\n\n[a]: /b", "- ```\n  x\n  ```\n- > y"
+      "", "# a\n\nb **c** d", "- a\n- b\n  - c\n\n1. d", "> a\n>\n> | A | B |\n> |---|---|\n> | 1 | 2 |", "```\na\n\nb\n```\n\nc", "a\r\n\r\n> b\r\n> c\r\n", "| A |  |\n|---|---|\n|  | b |\n\n---\n\n<div>\nx\n</div>\n\n[a]: /b", "- ```\n  x\n  ```\n- > y",
+      "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|"
    ];
 
-   static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t"];
-   static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b"];
+   static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
+   static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
 
    static readonly CaretMovement[] Movements =

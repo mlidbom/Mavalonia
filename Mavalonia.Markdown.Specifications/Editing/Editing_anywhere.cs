@@ -23,6 +23,7 @@ public class Editing_anywhere
       "one **two three** four **five**\n**six**\\\nseven  \neight \nnine",
       "a \\* b &amp; c \\_d\\_ 👩‍👩‍👧 åäö 日本語 **é**",
       "\n\none\n\n\n\n**two**\n\n---\n\n",
+      "In C:\\Dev\\_worktrees\\.a\\*.cs and (**D:\\_b\\**), \\\\c\\_d\\ e\\\\_f\n\n| ~\\_g h | .\\\\\\_i |\n|---|---|\n| `C:\\_j` %K%\\_l | *D:\\_m\\* |",
       "a b\n\n# c d\n\n- e f\n\n**g** h i\nj **k**\n\n| l m | `n` o |\n|---|---|\n| p **q** | r |"
    ];
 

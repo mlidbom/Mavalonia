@@ -36,13 +36,7 @@ class Typing
 
    SourceChange OfCode(CodeBlock block, string code) => new CodeReplacement(_target.Rendered, block, new SourceRange(_target.Replaced.Start.Offset, _target.Replaced.End.Offset), code).Change();
 
-   SourceChange OfTheTextOfACell(string text)
-   {
-      var written = FormattedText.Typed(text, _formatting).Select(it => it.Value == '|' ? it.WrittenEscaped : it);
-      var inserted = _target.Insert(written.MarkdownWithoutFormatting);
-
-      return _target.ReplacementBy(written).ThatLooksRight(tryFirst: inserted) ?? inserted;
-   }
+   SourceChange OfTheTextOfACell(string text) => _target.InsertText(FormattedText.Typed(text, _formatting).Select(it => it.Value == '|' ? it.WrittenEscaped : it));
 
    ///<summary>The third backtick of a code fence. The fence that ends the code comes with it: without that, all the rest of the document would be code.</summary>
    SourceChange? OfACodeFence(string text)

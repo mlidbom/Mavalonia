@@ -33,7 +33,12 @@ static class MarkdigParser
 
       var leaves = document.Descendants<LeafBlock>().ToList();
       foreach(var leaf in leaves) leaf.Inline?.TakeWhatFollowsDelimitersOutOfThem();
-      foreach(var cell in document.Descendants<TableCell>()) cell.TakeTheBackslashOutOfEscapedPipesInCode();
+      foreach(var cell in document.Descendants<TableCell>())
+      {
+         cell.TakeTheBackslashOutOfEscapedPipesInCode();
+         cell.TakeTheBackslashOutOfEscapedPipesAfterPaths();
+      }
+
       if(leaves.Any(IsTooDeep)) return null;
 
       foreach(var link in document.Descendants<LinkInline>()) link.ReadAPathOnWindowsAsWritten(markdown);
@@ -56,9 +61,15 @@ static class MarkdigParser
       }
    }
 
-   static MarkdownPipelineBuilder PipelineOfAllDialects() => new MarkdownPipelineBuilder().UsePreciseSourceLocation()
-                                                                                         .UsePipeTables()
-                                                                                         .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough);
+   static MarkdownPipelineBuilder PipelineOfAllDialects()
+   {
+      var builder = new MarkdownPipelineBuilder().UsePreciseSourceLocation()
+                                                 .UsePipeTables()
+                                                 .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough);
+      builder.InlineParsers.Insert(0, new PathOnWindowsParser());
+
+      return builder;
+   }
 
    static MarkdownPipelineBuilder PipelineOfWhatIsOnlyRead() => PipelineOfAllDialects().UseAutoLinks().UseTaskLists().UseAlertBlocks();
 

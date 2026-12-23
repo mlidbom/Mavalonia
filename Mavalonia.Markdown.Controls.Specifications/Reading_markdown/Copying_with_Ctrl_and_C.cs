@@ -18,8 +18,8 @@ public class Copying_with_Ctrl_and_C
    [XFOnUIThread] public async Task copies_code_without_its_backticks() =>
       (await CopiedFrom(new ViewInAWindow("Look up `SomeSymbol` there").Select("SomeSymbol", to: "SomeSymbol")).TryGetTextAsync()).Must().Be("SomeSymbol");
 
-   [XFOnUIThread] public async Task copies_a_path_without_the_backslashes_of_its_escapes() =>
-      (await CopiedFrom(new ViewInAWindow(@"In C:\Dev\a\_b.cs there").Select("C:", to: "b.cs")).TryGetTextAsync()).Must().Be(@"C:\Dev\a_b.cs");
+   [XFOnUIThread] public async Task copies_a_path_as_it_is_shown_with_all_its_backslashes() =>
+      (await CopiedFrom(new ViewInAWindow(@"In C:\Dev\a\_b.cs there").Select("C:", to: "b.cs")).TryGetTextAsync()).Must().Be(@"C:\Dev\a\_b.cs");
 
    [XFOnUIThread] public async Task copies_a_table_as_its_rows_one_to_a_line_and_its_cells_with_tabs_between() =>
       (await CopiedFrom(new ViewInAWindow("| A | B |\n|---|---|\n| 1 | 2 |").Select("A", to: "2")).TryGetTextAsync()).Must().Be("A\tB\n1\t2");

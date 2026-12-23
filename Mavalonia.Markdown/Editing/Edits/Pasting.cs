@@ -21,6 +21,7 @@ class Pasting
    {
       CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
       TableCell => new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
+      _ when IsNothingButTextOnOneLine(markdown) => _target.InsertText(FormattedText.Typed(markdown, _target.Formatting)),
       _ when IsTextOfOneParagraph(markdown) => _target.Insert(InTheLinesOfTheBlock(markdown)),
       _ => _target.InsertBlocks(markdown)
    };
@@ -32,6 +33,8 @@ class Pasting
       TableCell => _target.Insert(MarkdownOfText.InACell(FormattedText.Typed(OnOneLine(text), TextFormatting.None))),
       _ => Of(MarkdownOfText.OfLines(text))
    };
+
+   static bool IsNothingButTextOnOneLine(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0, Text: { IsEmpty: false } text }] && text.Value == markdown && !markdown.Contains('\n', StringComparison.Ordinal);
 
    static bool IsTextOfOneParagraph(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0 }];
 

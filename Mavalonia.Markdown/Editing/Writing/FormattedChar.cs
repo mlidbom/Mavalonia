@@ -26,13 +26,21 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
 
    internal FormattedChar With(TextFormats format) => this with { Formatting = Formatting.With(format) };
 
-   internal FormattedChar Without(TextFormats format) => this with { Formatting = Formatting.Without(format), Markdown = IsCode && format == TextFormats.Code ? Escaped : Markdown };
+   internal FormattedChar Without(TextFormats format) => this with { Formatting = Formatting.Without(format), Markdown = IsCode && format == TextFormats.Code ? Value.ToString() : Markdown };
+
+   ///<summary>The char, written as it is shown.</summary>
+   internal FormattedChar WrittenAsItIs => this with { Markdown = Value.ToString() };
 
    ///<summary>The char, escaped if it could be taken for markup inside a block.</summary>
    internal FormattedChar WrittenEscaped => this with { Markdown = Escaped };
 
    ///<summary>The char, escaped whatever it is, as far as markdown lets it be.</summary>
-   internal FormattedChar WrittenEscapedIfPunctuation => char.IsAscii(Value) && (char.IsPunctuation(Value) || char.IsSymbol(Value)) ? this with { Markdown = @"\" + Value } : this;
+   internal FormattedChar WrittenEscapedIfPunctuation => IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
+
+   ///<summary>Whether a backslash before it, outside code and a <see cref="PathOnWindows"/>, is an escape, and isn't shown.</summary>
+   internal bool IsPunctuationThatCanBeEscaped => char.IsAscii(Value) && (char.IsPunctuation(Value) || char.IsSymbol(Value));
+
+   internal bool IsEscaped => Markdown.Length == 2 && Markdown[0] == '\\' && Markdown[1] == Value;
 
    ///<summary>The char escaped, so that it isn't taken for markup.</summary>
    string Escaped => SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? @"\" + Value : Value.ToString();

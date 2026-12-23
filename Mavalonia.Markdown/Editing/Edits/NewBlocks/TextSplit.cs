@@ -27,7 +27,7 @@ class TextSplit
    internal FormattedText Second => _text[_startOfSecond..];
 
    ///<summary>The ways to put markdown between the two, the one that changes least first. The caret ends up <paramref name="caret"/> into the markdown.</summary>
-   internal IEnumerable<SourceChange> With(string between, int caret) => [OnlyWith(between, caret), ..WithMarkupWrittenAnew(between, caret), ..WithTheRestOfTheBlockWrittenAnew(between, caret)];
+   internal IEnumerable<SourceChange> With(string between, int caret) => [OnlyWith(between, caret), ..WithMarkupWrittenAnew(between, caret), ..WithTheRestOfTheBlockWrittenAnew(between, caret), ..WithTheWholeBlockWrittenAnew(between, caret)];
 
    ///<summary>Changes nothing else.</summary>
    SourceChange OnlyWith(string between, int caret)
@@ -40,18 +40,22 @@ class TextSplit
    IEnumerable<SourceChange> WithMarkupWrittenAnew(string between, int caret)
    {
       var end = _block.Text.EndOfMarkupThatTouches(_startOfSecond);
-      return WrittenAnew(between, caret, end, _block.Text.EndOfSourceUpTo(end));
+      return WrittenAnew(between, caret, StartOfMarkupThatIsSplit, end, _block.Text.EndOfSourceUpTo(end));
    }
 
    ///<summary>A heading may have marks after its text too, which mean nothing in another block.</summary>
-   IEnumerable<SourceChange> WithTheRestOfTheBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, _text.Length, _block.Source.End);
+   IEnumerable<SourceChange> WithTheRestOfTheBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, StartOfMarkupThatIsSplit, _text.Length, _block.Source.End);
 
-   IEnumerable<SourceChange> WrittenAnew(string between, int caret, int end, int endOfSource)
+   ///<summary>The first may have to be written otherwise too, such as <c>\\\\server</c>, when it's split from the rest of a path.</summary>
+   IEnumerable<SourceChange> WithTheWholeBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, start: 0, _text.Length, _block.Source.End);
+
+   int StartOfMarkupThatIsSplit => _block.Text.StartOfMarkupThatTouches(_endOfFirst);
+
+   IEnumerable<SourceChange> WrittenAnew(string between, int caret, int start, int end, int endOfSource)
    {
-      var start = _block.Text.StartOfMarkupThatTouches(_endOfFirst);
       var range = new SourceRange(_block.Text.StartOfSourceFrom(start), endOfSource);
 
-      return InlineMarkdownWriter.WaysToWrite(_text[start.._endOfFirst]).Zip(InlineMarkdownWriter.WaysToWrite(_text[_startOfSecond..end]))
+      return InlineMarkdownWriter.WaysToWrite(_text[start.._endOfFirst].WithItsBackslashesShown).Zip(InlineMarkdownWriter.WaysToWrite(_text[_startOfSecond..end].WithItsBackslashesShown))
                                  .Select(it => SourceChange.Replace(_rendered, range, it.First + between + it.Second).WithTheCaretAt(range.Start + it.First.Length + caret));
    }
 }

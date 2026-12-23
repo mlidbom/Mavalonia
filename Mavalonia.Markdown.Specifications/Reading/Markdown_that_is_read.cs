@@ -108,7 +108,7 @@ public abstract class Markdown_that_is_read
 
       [XF] public void copies_code_without_its_backticks() => Copied("Look up ⟦`SomeSymbol`⟧ there").Must().Be("SomeSymbol");
       [XF] public void copies_a_link_as_its_text() => Copied("See ⟦[the docs](https://e.f)⟧ there").Must().Be("the docs");
-      [XF] public void copies_a_path_without_the_backslashes_of_its_escapes() => Copied(@"In ⟦C:\Dev\a\_b\*.cs⟧ there").Must().Be(@"C:\Dev\a_b*.cs");
+      [XF] public void copies_a_path_as_it_is_shown_with_all_its_backslashes() => Copied(@"In ⟦C:\Dev\a\_b\*.cs⟧ there").Must().Be(@"C:\Dev\a\_b\*.cs");
       [XF] public void copies_exactly_the_chars_that_are_selected() => Copied("a **b⟦c** [d](e) `f⟧g` h").Must().Be("c d f");
       [XF] public void copies_an_image_as_its_description() => Copied("⟦a ![b c](d.png) e⟧").Must().Be("a b c e");
       [XF] public void copies_a_bare_URL_as_it_is_written() => Copied("a ⟦https://example.org⟧ b").Must().Be("https://example.org");

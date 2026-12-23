@@ -38,7 +38,7 @@ class MarkdownOfASelection
       if(block is CodeBlock or AlertTitle) return text.Value;
 
       var leftOut = ContainersToLeaveOut();
-      return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + InlineMarkdownWriter.PreferredWayToWrite(text));
+      return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + MarkdownOf(block is TableCell ? text.WithPipesAsTheyAre : text));
    }
 
    string MarkdownOfSeveralBlocks()
@@ -49,6 +49,9 @@ class MarkdownOfASelection
 
       return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + start + _rendered.Source[startOfSource..endOfSource] + end);
    }
+
+   ///<summary>A part of a path isn't always a path.</summary>
+   static string MarkdownOf(FormattedText text) => InlineMarkdownWriter.PreferredWayToWrite(text.WithItsBackslashesShown);
 
    ///<summary>What is copied is the start of all the containers it starts in, also when it starts in the middle of a list item.</summary>
    string PrefixOfTheFirstLineWithout(BlockContainers leftOut) => _selected.Start.Block.Containers.WithoutTheOutermost(leftOut.Count).PrefixOfALine(isTheFirstOf: _ => true);
@@ -73,7 +76,7 @@ class MarkdownOfASelection
 
       return index == 0 || IsCopiedAsAWhole(block)
                 ? ("", block.Source.Start)
-                : (InlineMarkdownWriter.PreferredWayToWrite(FormattedText.Of(_rendered, block)[index..]), block.Text.Source.End);
+                : (MarkdownOf(FormattedText.Of(_rendered, block)[index..]), block.Text.Source.End);
    }
 
    ///<summary>The markdown of what is selected of the last block, as far as it isn't just its source, and the offset up to which it is.</summary>
@@ -84,7 +87,7 @@ class MarkdownOfASelection
 
       return _selected.End.IsAtTheEndOfItsBlock || IsCopiedAsAWhole(block)
                 ? ("", block.Source.End)
-                : (InlineMarkdownWriter.PreferredWayToWrite(FormattedText.Of(_rendered, block)[..index]), block.Text.Source.Start);
+                : (MarkdownOf(FormattedText.Of(_rendered, block)[..index]), block.Text.Source.Start);
    }
 
    bool IsNothingSelectedOfTheFirst => _selected.Start is { IsAtTheEndOfItsBlock: true, Block: { Text.IsEmpty: false } block } && (block is not TableCell cell || cell == cell.Table.LastCell);

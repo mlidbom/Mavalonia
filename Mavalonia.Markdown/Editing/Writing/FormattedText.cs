@@ -37,30 +37,78 @@ class FormattedText
    internal FormattedText Followed(FormattedText by) => new([..Chars, ..by.Chars]);
 
    internal FormattedText Select(Func<FormattedChar, FormattedChar> change) => new([..Chars.Select(change)]);
+   FormattedText Select(Func<FormattedChar, int, FormattedChar> change) => new([..Chars.Select(change)]);
 
    internal FormattedText WithoutFormatting => Typed(Value, TextFormatting.None);
-   internal FormattedText WithoutBold => Select(it => it.Without(TextFormats.Bold));
+   internal FormattedText WithoutBold => Without(TextFormats.Bold);
 
-   ///<summary>The text, with what could be taken for markup inside a block escaped.</summary>
-   internal FormattedText WithMarkupEscaped => Select(it => it.WrittenEscaped);
+   internal FormattedText With(TextFormats format) => Select(it => it.With(format));
 
-   ///<summary>The text, with all of its punctuation escaped.</summary>
-   internal FormattedText WithPunctuationEscaped => Select(it => it.WrittenEscapedIfPunctuation);
+   ///<summary>The text without <paramref name="format"/>. In what was code, what could be taken for markup is escaped.</summary>
+   internal FormattedText Without(TextFormats format)
+   {
+      var text = Select(it => it.Without(format));
+      return Select((it, index) => it.IsCode && format == TextFormats.Code ? text.WithMarkupEscapedAt(index) : text.Chars[index]);
+   }
 
-   ///<summary>The text, with what could make a line the start of another block escaped, such as the <c>-</c> of a list item or the <c>.</c> after its number.</summary>
+   ///<summary>The text, with what could be taken for markup inside a block escaped. In a <see cref="PathOnWindows"/>, nothing can be.</summary>
+   internal FormattedText WithMarkupEscaped => Select((_, index) => WithMarkupEscapedAt(index));
+
+   FormattedChar WithMarkupEscapedAt(int index) => PathAt(index) is not null || IsABackslashThatWouldStartAPathIfEscaped(index) ? Chars[index] : Chars[index].WrittenEscaped;
+
+   ///<summary>The text, with all of its punctuation escaped, so that no <see cref="PathOnWindows"/> is read as one.</summary>
+   internal FormattedText WithPunctuationEscaped => Select((it, index) => IsABackslashThatWouldStartAPathIfEscaped(index) ? it : it.WrittenEscapedIfPunctuation);
+
+   ///<summary>Such as that of <c>\alpha_1</c>: in <c>\\alpha\_1</c>, <c>alpha</c> would be a server.</summary>
+   bool IsABackslashThatWouldStartAPathIfEscaped(int index) =>
+      IsABackslashThatStandsAlone(index) && (index == 0 || !char.IsLetterOrDigit(Chars[index - 1].Value)) && index + 1 < Chars.Count && char.IsLetterOrDigit(Chars[index + 1].Value);
+
+   ///<summary>The text, with its backslashes written so that all of them are shown.</summary>
+   internal FormattedText WithItsBackslashesShown => new WrittenBackslashes(this).Text;
+
+   ///<summary>The text, with its backslashes written so that all of them are shown where there is no <see cref="PathOnWindows"/>.</summary>
+   ///<remarks>With the <c>Dev</c> of <c>C:\Dev\_a</c> bold, it's written <c>C:\\**Dev**\\_a</c>, which is none.</remarks>
+   internal FormattedText WithItsBackslashesEscaped => new WrittenBackslashes(this).TextWithoutPaths;
+
+   ///<summary>The text from a cell, to be used outside the table, where a pipe needs no escape.</summary>
+   internal FormattedText WithPipesAsTheyAre => Select(it => it.Value == '|' ? it.WrittenAsItIs : it);
+
+   internal bool IsABackslashThatStandsAlone(int index)
+   {
+      return IsABackslash(index) && !IsABackslash(index - 1) && !IsABackslash(index + 1);
+
+      bool IsABackslash(int at) => at >= 0 && at < Chars.Count && Chars[at].Value == PathOnWindows.Separator;
+   }
+
+   ///<summary>The path that the char at <paramref name="index"/> is in. Null when it's in none.</summary>
+   internal PathOnWindows? PathAt(int index)
+   {
+      foreach(var path in Paths)
+         if(path.Contains(index)) return path;
+
+      return null;
+   }
+
+   ///<summary>Code is markup to a path beside it: it's between backticks.</summary>
+   IReadOnlyList<PathOnWindows> Paths => field ??= [..PathOnWindows.In(string.Concat(Chars.Select(it => it.IsCode ? '`' : it.Value)))];
+
+   ///<summary>The text, with what could make a line the start of another block escaped, such as the <c>-</c> of a list item or the <c>.</c> after its number. What a <see cref="PathOnWindows"/> starts with can't.</summary>
    internal FormattedText WithTheStartOfItsLinesEscaped
    {
       get
       {
          var couldBecomeABlock = true;
-         return Select(it =>
+         return Select((it, index) =>
          {
             var toEscape = couldBecomeABlock && !char.IsAsciiDigit(it.Value) && !it.IsWhiteSpace;
             couldBecomeABlock = it.Value == '\n' || (couldBecomeABlock && !toEscape);
-            return toEscape ? it.WrittenEscapedIfPunctuation : it;
+            return toEscape && PathAt(index) is null ? it.WrittenEscapedIfPunctuation : it;
          });
       }
    }
+
+   ///<summary>The text, with nothing in it escaped.</summary>
+   internal FormattedText WithoutEscapes => Select(it => it.IsEscaped ? it.WrittenAsItIs : it);
 
    ///<summary>The text as it would be had a person just typed it: without the escapes it was written with.</summary>
    internal FormattedText AsIfTyped => Select(it => FormattedChar.Typed(it.Value, it.Formatting));

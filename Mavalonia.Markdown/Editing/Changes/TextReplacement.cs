@@ -21,6 +21,7 @@ class TextReplacement
    readonly int _endOfSpacesAfterTheRange;
    readonly FormattedText _textBefore;
    readonly FormattedText _textAfter;
+   readonly FormattedText _textAfterwards;
    readonly IReadOnlyList<ExpectedLooks> _looksThatAreRight;
 
    internal TextReplacement(RenderedRange replaced, FormattedText text) : this(replaced, text, endOfSpacesAfterTheRange: replaced.End.Offset) {}
@@ -40,9 +41,9 @@ class TextReplacement
       _textBefore = FormattedText.Of(_rendered, _start.Block)[.._start.Index];
       _textAfter = FormattedText.Of(_rendered, _end.Block)[_end.Index..];
 
-      var textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
+      _textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
       var mayLeaveWhiteSpaceThatIsNotShown = text.Length == 0 || _start.Block is TableCell; // White space that was beside what is deleted, or that is typed at the end of a cell.
-      _looksThatAreRight = mayLeaveWhiteSpaceThatIsNotShown ? [LooksWith(textAfterwards), LooksWith(textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(textAfterwards)];
+      _looksThatAreRight = mayLeaveWhiteSpaceThatIsNotShown ? [LooksWith(_textAfterwards), LooksWith(_textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(_textAfterwards)];
 
       ExpectedLooks LooksWith(FormattedText textOfTheBlock) => ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, textOfTheBlock));
    }
@@ -56,7 +57,7 @@ class TextReplacement
       if(LooksRight(tryFirst)) return tryFirst;
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
-          ?? AllMarkupWrittenAnew().Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
+          ?? AllMarkupWrittenAnew().Concat(AllBackslashesWrittenAnew()).Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
    }
 
    internal bool LooksRight(SourceChange change) => _looksThatAreRight.Any(it => it.AreThoseOf(change.After));
@@ -75,14 +76,17 @@ class TextReplacement
 
    IEnumerable<SourceChange> AllMarkupWrittenAnew() => MarkupWrittenAnew(0, LastText.Length);
 
-   ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
-   IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex)
-   {
-      var range = new SourceRange(FirstText.StartOfSourceFrom(startIndex), Math.Max(LastText.EndOfSourceUpTo(endIndex), _endOfSpacesAfterTheRange));
-      var text = _textBefore[startIndex..].Followed(by: _text).Followed(by: _textAfter[..(endIndex - _end.Index)]);
+   ///<summary>What is a <see cref="PathOnWindows"/> before the change may not be one after it, and the other way around, so that its backslashes and its escapes have to be written otherwise.</summary>
+   IEnumerable<SourceChange> AllBackslashesWrittenAnew() =>
+      new[] { _textAfterwards.WithItsBackslashesShown, _textAfterwards.WithItsBackslashesEscaped, _textAfterwards.WithoutEscapes }.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
 
-      return InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
-   }
+   ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
+   IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex) =>
+      WrittenAnew(SourceFrom(startIndex, endIndex), _textBefore[startIndex..].Followed(by: _text).Followed(by: _textAfter[..(endIndex - _end.Index)]));
+
+   SourceRange SourceFrom(int startIndex, int endIndex) => new(FirstText.StartOfSourceFrom(startIndex), Math.Max(LastText.EndOfSourceUpTo(endIndex), _endOfSpacesAfterTheRange));
+
+   IEnumerable<SourceChange> WrittenAnew(SourceRange range, FormattedText text) => InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
 
    ///<summary>In markdown, an empty list item can't follow a paragraph without a blank line between them.</summary>
    IEnumerable<SourceChange> AfterABlankLine()
