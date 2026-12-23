@@ -1,0 +1,18 @@
+<Project>
+   <!-- A commit alone changes nothing that a Debug build on this machine compiles, so that the build after it compiles only what has changed.
+        The compile has three inputs that change with every commit: the commit's hash in the informational version, the hash in the
+        Source Link file, and MinVer's count of the commits since the last tag, as in 0.28.1-alpha.0.4. With them, the build after a
+        commit compiled every sproj again (Magnus agreed to leave them out, 2026-12-23).
+        Builds on GitHub, which make the releases, and Release builds, which dotnet pack makes, keep all three: a package says which
+        commit it was built from. This is in .targets, where the configuration is known. -->
+   <PropertyGroup Condition="'$(Configuration)' == 'Debug' And '$(CI)' != 'true'">
+      <IsLocalDebugBuild>true</IsLocalDebugBuild>
+      <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+      <EnableSourceLink>false</EnableSourceLink>
+   </PropertyGroup>
+   <Target Name="LeaveTheCountOfCommitsOutOfTheInformationalVersion" AfterTargets="MinVer" Condition="'$(IsLocalDebugBuild)' == 'true'">
+      <PropertyGroup>
+         <InformationalVersion>$(MinVerMajor).$(MinVerMinor).$(MinVerPatch)-local</InformationalVersion>
+      </PropertyGroup>
+   </Target>
+</Project>
