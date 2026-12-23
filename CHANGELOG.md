@@ -16,8 +16,10 @@ here: see [releasing](dev_docs/releasing.md).
   the path as it is, and `PlainText` and what is copied as text or rich text have all of the path. Applications that find
   paths in `PlainText` find them whole.
   - A path is told by what it starts with, at the start of a word: a drive such as `C:\`, a server such as `\\server\`,
-    `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`. Everywhere else, as in `src\_old` and `snake\_case`, a backslash
-    escapes punctuation as before, also in the part of a path after a space.
+    `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`. A drive starts one inside a word too, but for right after a letter, a
+    digit or an underscore, and a server, `%NAME%\` and `$env:NAME\` after `=` and `:` too, as in `path=C:\Dev\_worktrees`.
+  - Everywhere else, as in `src\_old` and `snake\_case`, a backslash escapes punctuation as before, also in the part of a
+    path after a space.
   - What follows a backslash of a path is text, so `C:\a\*.cs and D:\b\*.md` has no italics. Markup around a path ends
     after its last backslash, as in `**C:\Dev\**`, and so does the label of a link.
   - A path that is escaped, such as `C:\\Dev\\\_worktrees`, is shown as before.

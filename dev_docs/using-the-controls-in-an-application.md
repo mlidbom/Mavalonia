@@ -49,7 +49,7 @@ Except for the empty paragraphs that a `MarkdownEditor` writes, as blank lines: 
 
 And except for paths on Windows, whose backslashes GitHub doesn't show before punctuation, in the view and the editor alike: `C:\Dev\_worktrees` is shown as it's written, where GitHub shows `C:\Dev_worktrees`. `PlainText` has it as it's shown.
 
-- **What a path starts with:** a drive such as `C:\`, a server such as `\\server\`, `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`, at the start of a word, or right after a bracket, a quote or markup. A path without such a start, such as `src\_old`, looks just like `snake\_case`, and its backslash is an escape, as on GitHub. So is one in the part of a path after a space.
+- **What a path starts with:** a drive such as `C:\`, a server such as `\\server\`, `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`, at the start of a word, or right after a bracket, a quote or markup. A drive starts one after any other character too, but for a letter, a digit, an underscore and a backslash, and a server, `%NAME%\` and `$env:NAME\` after `=` and `:`, so `path=C:\Dev\_worktrees` has one. A path without such a start, such as `src\_old`, looks just like `snake\_case`, and its backslash is an escape, as on GitHub. So is one in the part of a path after a space.
 - **Where it ends:** before white space, a double quote, a pipe, a backtick or a long dash, and before the punctuation and the markup at the end of the word. So `(C:\Dev\).` has no more than a path in it, and `**C:\Dev\**` is bold.
 - **What follows its backslashes** is text: `C:\a\*.cs and D:\b\*.md` has no italics.
 - **One that is escaped** as GitHub needs it, `C:\\Dev\\\_worktrees`, is shown as there.

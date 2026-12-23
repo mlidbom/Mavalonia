@@ -47,5 +47,7 @@ public class that_is_pasted_as_text_that_is_not_markdown
    [InlineData(@"\\server_1\_a *c*")]
    [InlineData(@"[C:\Dev\](b)")]
    [InlineData(@"C:\Dev\`a`")]
+   [InlineData(@"C:\my_dir and path=\my_dir *a*")]
+   [InlineData(@"path=C:\my_dir\_a, *a*")]
    public void is_shown_as_it_is_whatever_is_in_it_or_beside_it(string text) => ShownOfWritten(text).Must().Be(text);
 }

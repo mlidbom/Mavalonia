@@ -24,16 +24,30 @@ readonly partial record struct PathOnWindows(int Start, int End)
 
    static bool IsInTheTokenAt(int index, string text) => In(text.TokenAt(index).In(text)).Any();
 
+   ///<summary>What starts a path that nothing else is written as, such as a drive, does so in more places than <c>.\</c>, which may be a full stop before an escape.</summary>
    [GeneratedRegex("""
-                   (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~] )                       # At the start of a word, or after a bracket, a quote or markup:
                    (?:
-                        [a-z]:                                            # C:\
-                      | \\{2} (?: [\p{L}\d.$%][\w.$%-]* | \? | <[^\s\\>]+> ) # \\server\
-                      | \\{3} [\p{L}\d][\w.$%-]*                           # \\\server\, with the third backslash that a person types who sees only one of the first two
-                      | %[\w()]+%                                         # %TEMP%\
-                      | \$env:\w+                                         # $env:TEMP\
-                      | (?<! ~ ) ~                                        # ~\, but not that of ~~\_a~~, which is _a with an escape, struck through
-                      | (?<! (?<!\*)\* ) \.\.?                            # .\ and ..\, but not that of *.\*, which is *.* with an escape
+                        # Not in the middle of a word:
+                        (?<! [\p{L}\d\\] | [\p{L}\d]_ ) [a-z]:                    # C:\
+
+                      | # At the start of a word, or after a bracket, a quote, markup, an equals sign or a colon:
+                        (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~=:] )
+                        (?:
+                             (?<! \\: | (?<! [\p{L}\d] ) [a-z]: )                  # Not after the colon of a drive, as in C:\\my\_dir, which is C:\my_dir with escapes:
+                             (?:
+                                  \\{2} (?: [\p{L}\d.$%][\w.$%-]* | \? | <[^\s\\>]+> ) # \\server\
+                                | \\{3} [\p{L}\d][\w.$%-]*                          # \\\server\, with the third backslash that a person types who sees only one of the first two
+                             )
+                           | %[\w()]+%                                            # %TEMP%\
+                           | \$env:\w+                                            # $env:TEMP\
+                        )
+
+                      | # At the start of a word, or after a bracket, a quote or markup:
+                        (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~] )
+                        (?:
+                             (?<! ~ ) ~                                           # ~\, but not that of ~~\_a~~, which is _a with an escape, struck through
+                           | (?<! (?<!\*)\* ) \.\.?                               # .\ and ..\, but not that of *.\*, which is *.* with an escape
+                        )
                    )
                    \\ (?!\\)
                    (?: (?! \][(\[] ) [^\s"“”„«»|`—] )*

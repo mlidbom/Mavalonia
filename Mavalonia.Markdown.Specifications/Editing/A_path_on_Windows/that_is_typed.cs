@@ -21,6 +21,7 @@ public class that_is_typed
       Enumerable.Range(1, path.Length).Select(it => path[..it]).Where(it => Shown("‸", Type(it)) != it).Must().BeEmpty();
    }
 
+   [XF] public void right_after_an_equals_sign_is_shown_as_it_is() => Shown("‸", Type(@"a=C:\Dev\_a")).Must().Be(@"a=C:\Dev\_a");
    [XF] public void between_the_markup_of_bold_text_is_bold() => Shown("‸", Type(@"**C:\Dev\** a")).Must().Be(@"[Bold: C:\Dev\] a");
    [XF] public void in_a_cell_is_written_as_it_is() => Of("| ‸ | a |\n|---|---|", Type(@"C:\Dev\_a\")).Must().Be("| C:\\Dev\\_a\\‸ | a |\n|---|---|");
    [XF] public void before_a_pipe_in_a_cell_leaves_the_pipe_in_the_cell() => Shown("| ‸ | a |\n|---|---|", Type(@"C:\Dev\|b")).Must().Be("C:\\Dev\\|b\na");
