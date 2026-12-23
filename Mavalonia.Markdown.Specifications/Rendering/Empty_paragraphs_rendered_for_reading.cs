@@ -12,7 +12,7 @@ public class Empty_paragraphs_rendered_for_reading
    [XF] public void are_there_for_the_middle_one_of_three_blank_lines_between_paragraphs() => BlocksOf("a\n\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"\"", "paragraph \"b\""]);
    [XF] public void are_there_for_every_other_blank_line_after_the_first_between_paragraphs() => BlocksOf("a\n\n\n\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"\"", "paragraph \"\"", "paragraph \"b\""]);
    [XF] public void are_not_there_for_the_one_blank_line_between_paragraphs() => BlocksOf("a\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"b\""]);
-   [XF] public void are_not_there_for_two_blank_lines_between_paragraphs() => BlocksOf("a\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"b\""]);
+   [XF] public void are_not_there_for_two_blank_lines_between_paragraphs_but_an_empty_last_line_is() => BlocksOf("a\n\n\nb").Must().SequenceEqual(["paragraph \"a\n\"", "paragraph \"b\""]);
    [XF] public void are_there_between_blocks_of_any_kind() => BlocksOf("# a\n\n\n\n```\nb\n```\n\n\n\n---").Must().SequenceEqual(["heading 1 \"a\"", "paragraph \"\"", "code \"b\"", "paragraph \"\"", "break \"\""]);
    [XF] public void are_there_for_blank_lines_with_windows_line_breaks() => BlocksOf("a\r\n\r\n\r\n\r\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"\"", "paragraph \"b\""]);
 
@@ -31,7 +31,7 @@ public class Empty_paragraphs_rendered_for_reading
 
    [XF] public void are_there_around_a_comment_but_it_is_not() => BlocksOf("a\n\n\n\n<!-- c -->\n\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"\"", "paragraph \"\"", "paragraph \"b\""]);
    [XF] public void are_not_there_for_a_comment_between_paragraphs() => BlocksOf("a\n\n<!-- c -->\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"b\""]);
-   [XF] public void are_counted_on_each_side_of_a_comment_apart() => BlocksOf("a\n\n\n<!-- c -->\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"b\""]);
+   [XF] public void are_counted_on_each_side_of_a_comment_apart() => BlocksOf("a\n\n\n<!-- c -->\n\n\nb").Must().SequenceEqual(["paragraph \"a\n\"", "paragraph \"b\""]);
    [XF] public void are_not_there_before_a_comment_at_the_start() => BlocksOf("<!-- c -->\n\n\n\na").Must().SequenceEqual(["paragraph \"a\""]);
    [XF] public void are_not_there_before_definitions_of_links_at_the_end() => BlocksOf("[a][b]\n\n\n\n[b]: c\n\n\n\n[d]: e").Must().SequenceEqual(["paragraph \"a\""]);
 

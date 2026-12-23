@@ -2,6 +2,7 @@ using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Editing.Edits.NewBlocks;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Edits;
 
@@ -22,9 +23,14 @@ class BreakingTheLine
    SourceChange Break()
    {
       var newLine = new LineBreaksInside(_caret.Rendered, _caret.Block.Containers).NewLine;
-      var lineBreak = new FormattedText([new FormattedChar('\n', _caret.Formatting, newLine)]);
       var inserted = SourceChange.Insert(_caret.Rendered, _caret.Offset, newLine);
+      var replacement = new TextReplacement(_caret.EmptyRange, new FormattedText([new FormattedChar('\n', FormattingOfTheLineBreak, newLine)]));
 
-      return new TextReplacement(_caret.EmptyRange, lineBreak).ThatLooksRight(tryFirst: inserted) ?? inserted;
+      var change = replacement.ThatLooksRight(tryFirst: inserted) ?? replacement.WithTheBlockMarkerBeforeItEscaped?.ThatLooksRight() ?? inserted;
+      var withTheCaret = change.WithTheCaretAt(change.After.SkipWhiteSpaceToTheStartOfALine(change.Caret)); // A line shows no spaces at its start.
+      return withTheCaret.PutsTheCaretOnALineThatIsShown ? withTheCaret : new StartingANewBlock(_caret).Change();
    }
+
+   ///<summary>Code in a line of text shows a line break as a space. So the code ends before it, and starts again after it.</summary>
+   TextFormatting FormattingOfTheLineBreak => _caret.Block is CodeBlock ? _caret.Formatting : _caret.Formatting.Without(TextFormats.Code);
 }

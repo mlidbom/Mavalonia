@@ -54,6 +54,20 @@ public class RenderedMarkdown
       return position.IsAtTheEndOfItsBlock ? offset : Math.Min(offset, text.Chars[position.Index].Source.Start);
    }
 
+   ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
+   internal bool IsOnALineThatIsShown(int offset)
+   {
+      var shownAt = PositionAt(offset).Offset;
+      return Source.StartOfLineAt(shownAt) == Source.StartOfLineAt(offset);
+   }
+
+   ///<summary>As <see cref="OffsetWhereTextCanBeTyped"/>, but an offset with only spaces between it and what is shown before it on its line stays: they are shown once text is typed there. See <see cref="Editing.Caret.SpacesBeforeItThatAreNotShown"/>.</summary>
+   internal int OffsetWhereTypingCanContinue(int offset)
+   {
+      var shownAt = PositionAt(offset).Offset;
+      return shownAt <= offset && Source.AsSpan(shownAt..offset).IsWhiteSpaceWithoutLineBreak() ? offset : OffsetWhereTextCanBeTyped(offset);
+   }
+
    ///<summary>The offset at which the text of a line starts that only white space separates from <paramref name="offset"/>, which isn't shown there. <paramref name="offset"/> where there is no such line.</summary>
    internal int SkipWhiteSpaceToTheStartOfALine(int offset)
    {

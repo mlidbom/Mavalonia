@@ -53,7 +53,7 @@ class MarkdownOfASelection
    string MarkdownOfTextBetween(RenderedPosition start, RenderedPosition end)
    {
       var range = _selected with { Start = start, End = end };
-      var text = FormattedText.In(range);
+      var text = FormattedText.In(range).WithSoftLineBreaksAtItsEnd;
       var markdown = InlineMarkdownWriter.PreferredWayToWrite(text);
       var isOfAPath = range.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any();
 

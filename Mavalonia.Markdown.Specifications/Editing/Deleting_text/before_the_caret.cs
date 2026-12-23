@@ -22,9 +22,20 @@ public class before_the_caret
    [XF] public void deletes_an_emoji_of_several_chars_as_one() => From("a👩‍👩‍👧‸b").Must().Be("a‸b");
    [XF] public void deletes_an_entity_as_one() => From("a&amp;‸b").Must().Be("a‸b");
    [XF] public void deletes_an_escaped_character_with_its_backslash() => From(@"a\*‸b").Must().Be("a‸b");
+   [XF] public void deletes_the_character_between_a_backslash_and_a_line_break_and_leaves_the_backslash_shown() => From("a\\x‸\nb").Must().Be("a\\\\‸\nb");
    [XF] public void deletes_a_line_break() => From("a\n‸b").Must().Be("a‸b");
    [XF] public void deletes_a_line_break_in_a_quote_with_the_quote_mark_after_it() => From("> a\n> ‸b").Must().Be("> a‸b");
    [XF] public void at_the_start_of_the_document_changes_nothing() => From("‸a").Must().Be("‸a");
+
+   [XF] public void deletes_the_last_character_of_a_line_between_two_and_leaves_it_an_empty_line() => From("a\nx‸\nb").Must().Be("a\n‸\\\nb");
+   [XF] public void deletes_the_last_character_of_a_first_line_and_leaves_it_an_empty_line() => From("x‸\nb").Must().Be("‸\\\nb");
+   [XF] public void deletes_the_last_character_of_a_last_line_before_another_paragraph_and_leaves_it_an_empty_line() => From("a\nx‸\n\nb").Must().Be("a\n‸\n\nb");
+   [XF] public void deletes_the_last_character_of_a_last_line_before_the_next_list_item_and_leaves_it_an_empty_line() => From("- a\n  x‸\n- b").Must().Be("- a\n  ‸\n\n- b");
+   [XF] public void deletes_the_last_character_after_an_empty_line_and_leaves_an_empty_paragraph() => From("a\n\\\nx‸").Must().Be("a\n\n‸");
+   [XF] public void deletes_the_last_character_of_a_paragraph_right_after_a_heading_and_leaves_it_an_empty_paragraph() => From("# a\nx‸\n\nb").Must().Be("# a\n\n‸\n\nb");
+   [XF] public void deletes_the_last_character_of_a_bold_paragraph_right_before_a_heading_and_leaves_it_an_empty_paragraph() => From("**x‸**\n# b").Must().Be("‸\n\n# b");
+   [XF] public void deletes_an_empty_line_inside_a_paragraph() => From("a\n\\\n‸b").Must().Be("a\n‸b");
+   [XF] public void deletes_the_empty_last_line_of_a_paragraph() => From("a\n‸\n\nb").Must().Be("a‸\n\nb");
 
    [XF] public void leaves_a_list_item_that_becomes_empty_a_list_item() => From("- a\n- b‸").Must().Be("- a\n- ‸");
    [XF] public void leaves_the_item_of_a_list_in_a_list_that_becomes_empty_a_list_item() => From("- a\n  - b‸").Must().Be("- a\n\n  - ‸");
@@ -35,9 +46,11 @@ public class before_the_caret
    [XF] public void deletes_an_empty_paragraph_between_two() => From("a\n\n‸\n\nb").Must().Be("a‸\n\nb");
    [XF] public void deletes_an_empty_paragraph_before_a_heading() => From("a\n\n\n\n# ‸b").Must().Be("a\n\n\n\n‸b");
    [XF] public void deletes_an_empty_paragraph_before_a_paragraph() => From("a\n\n\n\n‸b").Must().Be("a\n\n‸b");
+   [XF] public void makes_an_empty_heading_right_before_a_paragraph_an_empty_paragraph() => From("# ‸\na").Must().Be("‸\n\na");
    [XF] public void makes_a_heading_a_paragraph() => From("# ‸a").Must().Be("‸a");
    [XF] public void deletes_a_thematic_break() => From("a\n\n---\n\n‸b").Must().Be("a\n\n‸b");
    [XF] public void deletes_an_empty_code_block() => From("a\n\n```\n‸\n```").Must().Be("a\n\n‸");
+   [XF] public void deletes_an_empty_code_block_right_before_a_paragraph_and_leaves_an_empty_paragraph() => From("```\n‸\n```\na").Must().Be("‸\n\na");
    [XF] public void after_a_code_block_goes_to_its_end() => From("```\na\n```\n\n‸b").Must().Be("```\na‸\n```\n\nb");
    [XF] public void deletes_an_empty_paragraph_after_a_code_block() => From("```\na\n```\n\n‸").Must().Be("```\na‸\n```");
    [XF] public void after_a_table_goes_to_its_last_cell() => From("| A |\n|---|\n| 1 |\n\n‸b").Must().Be("| A |\n|---|\n| 1‸ |\n\nb");

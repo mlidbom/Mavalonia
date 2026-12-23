@@ -7,6 +7,34 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+### Fixed
+
+- **Shift+Enter always shows the new line, with the caret on it, in the rendered view of `MarkdownEditor`.** Right before
+  another line, at the end of a paragraph or list item with something after it, and before a space, the caret stayed where
+  it was, and what was typed next went on the line above. Inside inline code, no line break was shown.
+  - An empty line inside a paragraph is written as a `\` alone on its line, which is a line break in standard markdown: a
+    blank line would end the paragraph.
+  - At the end of a list item right before the next, a blank line is written between the two, so other viewers may space
+    that list out more.
+- **Deleting the last text on a line leaves an empty line, with the caret on it.** With a line below it, the paragraph was
+  split in two, and the caret jumped to the line above. The same goes for a space typed over all of a line.
+- **Pasting text that ends in a line break, undo, redo and `Quote` leave the caret on a line that is shown.**
+- **Deleting from a paragraph into a quote or a list item of several lines makes all of its lines lines of the paragraph.**
+  Those after the first stayed in the quote.
+- **A backslash stays shown when a line break is typed right after it.**
+- **Markdown copied from a paragraph up to a line break written as `\` has no backslash at its end,** which would be shown.
+
+### Changed
+
+- **Two blank lines between a paragraph and the block after it show an empty line, in both controls:** the empty last line
+  of the paragraph. They were shown as one blank line is. Of any even number of blank lines after a paragraph, the first is
+  that line, and every other one after the second an empty paragraph. In `MarkdownView`, **`PlainText` has a line break more
+  for each such line,** so the ranges of `PlainText` after one, as given to `Highlights`, `Links` and `BoundsOf`, are
+  further on than before. Ranges taken from the `PlainText` that the view has fit what it draws.
+- **Enter on an empty line inside a paragraph makes an empty paragraph of it.**
+
 ## [0.28.0] - 2026-12-23
 
 ### Changed

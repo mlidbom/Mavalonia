@@ -22,7 +22,7 @@ class StartingANewBlock
       CodeBlock code => new StartingANewLineOfCode(_caret, code).Change(),
       TableCell cell => GoToTheCellBelow(cell),
       ThematicBreak or SourceBlock => new GoingToAnEmptyParagraphAfter(Rendered, Block).Change(),
-      Heading { Text.IsEmpty: true } heading => SourceChange.Remove(Rendered, heading.Marks),
+      Heading { Text.IsEmpty: true } heading => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: heading).ByRemoving(heading.Marks),
       Heading when _caret.IsAtTheStartOfItsBlock => InsertAnEmptyParagraphBefore(),
       { Text.IsEmpty: true, Containers.Innermost: not null } => new LeavingAContainer(_caret).Change(),
       _ => MakingATable.Of(_caret)?.Change() ?? new SplittingABlock(_caret).Change()

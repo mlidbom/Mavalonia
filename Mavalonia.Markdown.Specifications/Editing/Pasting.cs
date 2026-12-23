@@ -22,6 +22,11 @@ public class Pasting
    [XF] public void blocks_at_the_start_of_a_heading_puts_them_before_it() => Paste("- x", into: "# ‸a").Must().Be("- x‸\n\n# a");
    [XF] public void blocks_in_the_middle_of_bold_text_leaves_both_halves_bold() => Paste("- x", into: "**a‸b**").Must().Be("**a**\n\n- x‸\n\n**b**");
 
+   [XF] public void a_line_with_its_line_break_before_another_line_puts_an_empty_line_between_them() => Paste("x\n", into: "a‸\nb").Must().Be("ax\n‸\\\nb");
+   [XF] public void a_windows_line_break_before_another_line_puts_an_empty_line_between_them() => Paste("\r\n", into: "a‸\r\nb").Must().Be("a\r\n‸\\\r\nb");
+   [XF] public void a_line_with_its_line_break_at_the_end_of_a_paragraph_adds_a_last_line_to_it() => Paste("x\n", into: "a‸\n\nb").Must().Be("ax\n‸\n\nb");
+   [XF] public void a_line_with_its_line_break_at_the_end_of_a_heading_starts_a_paragraph_after_it() => Paste("x\n", into: "# a‸\n\nb").Must().Be("# ax\n\n‸\n\nb");
+
    [XF] public void text_over_the_first_word_of_a_paragraph_keeps_the_space_after_it() => Paste("Xy", into: "a\n\n⟦Here⟧ the").Must().Be("a\n\nXy‸ the");
    [XF] public void text_over_the_first_word_of_a_heading_keeps_the_space_after_it() => Paste("Xy", into: "# ⟦Here⟧ the").Must().Be("# Xy‸ the");
    [XF] public void text_over_the_first_word_of_a_later_line_keeps_the_space_after_it() => Paste("Xy", into: "a\n⟦Here⟧ the").Must().Be("a\nXy‸ the");

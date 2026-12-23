@@ -51,6 +51,8 @@ class Typing
    ///<summary>The third backtick of a code fence. The fence that ends the code comes with it: without that, all the rest of the document would be code.</summary>
    SourceChange? OfACodeFence(string text)
    {
+      //bug: The third backtick typed right before text, as before the b of "``b", makes a fence of the line, with the text as its language and all that is after it as its code.
+      //   A fence isn't shown, so the text disappears, and the caret is shown at the end of the block before. What is typed next goes on the fence, unseen.
       if(text != "`" || _target.TextBeforeItOnItsLine != "``" || !_target.IsAtTheEndOfItsBlock) return null;
 
       var newLine = new LineBreaksInside(_target.Rendered, _target.Block.Containers).NewLine;

@@ -11,6 +11,8 @@ public class Typing_over_a_word
    static string TypeOver(string markdown) => Of(markdown, Type("Xy"));
 
    [XF] public void at_the_start_of_a_paragraph_keeps_the_space_after_it() => TypeOver("# Delegating\n\n⟦Here⟧ the delegator").Must().Be("# Delegating\n\nXy‸ the delegator");
+   [XF] public void with_a_space_over_all_of_a_paragraph_right_before_a_heading_leaves_the_caret_in_an_empty_paragraph() => Of("⟦**Here**⟧\n# a", Type(" ")).Must().Be(" ‸\n\n# a");
+   [XF] public void with_a_space_over_all_of_a_line_between_two_leaves_the_caret_on_that_line() => Of("a\n⟦Here⟧\nb", Type(" x")).Must().Be("a\nx‸\\\nb");
    [XF] public void later_in_a_paragraph_keeps_the_spaces_around_it() => TypeOver("briefs an ⟦aigent⟧ here").Must().Be("briefs an Xy‸ here");
    [XF] public void at_the_start_of_a_heading_keeps_the_space_after_it() => TypeOver("# ⟦Here⟧ the").Must().Be("# Xy‸ the");
    [XF] public void at_the_end_of_a_heading_with_marks_after_it_keeps_the_spaces_around_it() => TypeOver("# the ⟦Here⟧ ##").Must().Be("# the Xy‸ ##");

@@ -16,6 +16,7 @@ public class Quoting
    [XF] public void and_then_typing_writes_after_the_quote() => Of("‸", it => it.Quote("x"), Type("y")).Must().Be("> x\n\ny‸");
    [XF] public void at_the_end_of_a_paragraph_adds_the_quote_after_it() => Quote("x", into: "a‸").Must().Be("a\n\n> x\n\n‸");
    [XF] public void at_the_end_of_a_paragraph_before_another_adds_a_paragraph_between_the_quote_and_the_other() => Of("a‸\n\nb", it => it.Quote("x"), Type("y")).Must().Be("a\n\n> x\n\ny‸\n\nb");
+   [XF] public void in_an_empty_paragraph_with_more_blank_lines_after_it_puts_the_caret_in_an_empty_paragraph_after_the_quote() => Of("‸\n\n\nb", it => it.Quote("x"), Type("y")).Must().Be("> x\n\n\ny‸\n\nb");
    [XF] public void in_the_middle_of_a_paragraph_puts_the_quote_between_the_halves_and_the_caret_in_the_second() => Quote("x", into: "a‸b").Must().Be("a\n\n> x\n\n‸b");
    [XF] public void replaces_what_is_selected() => Quote("x", into: "a⟦b⟧c").Must().Be("a\n\n> x\n\n‸c");
    [XF] public void in_a_list_item_puts_the_quote_in_the_item() => Quote("x", into: "- a‸\n- b").Must().Be("- a\n\n  > x\n\n  ‸\n\n- b");

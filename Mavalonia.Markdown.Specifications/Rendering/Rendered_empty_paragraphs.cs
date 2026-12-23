@@ -13,7 +13,10 @@ public class Rendered_empty_paragraphs
    [XF] public void are_there_for_every_other_blank_line_after_the_last_paragraph() => Rendered("a\n\n\n\n", "paragraph \"a\"", "paragraph \"\"", "paragraph \"\"");
    [XF] public void are_there_for_the_middle_one_of_three_blank_lines_between_paragraphs() => Rendered("a\n\n\n\nb", "paragraph \"a\"", "paragraph \"\"", "paragraph \"b\"");
    [XF] public void are_not_there_for_the_one_blank_line_between_paragraphs() => Rendered("a\n\nb", "paragraph \"a\"", "paragraph \"b\"");
-   [XF] public void are_not_there_for_two_blank_lines_between_paragraphs() => Rendered("a\n\n\nb", "paragraph \"a\"", "paragraph \"b\"");
+   [XF] public void are_not_there_for_two_blank_lines_between_paragraphs_but_an_empty_last_line_is() => Rendered("a\n\n\nb", "paragraph \"a\n\"", "paragraph \"b\"");
+   [XF] public void are_there_beside_an_empty_last_line_for_four_blank_lines_between_paragraphs() => Rendered("a\n\n\n\n\nb", "paragraph \"a\n\"", "paragraph \"\"", "paragraph \"b\"");
+   [XF] public void are_there_beside_an_empty_last_line_for_three_blank_lines_at_the_end() => Rendered("a\n\n\n", "paragraph \"a\n\"", "paragraph \"\"");
+   [XF] public void are_not_there_for_two_blank_lines_after_a_heading_nor_is_an_empty_last_line() => Rendered("# a\n\n\nb", "heading 1 \"a\"", "paragraph \"b\"");
    [XF] public void are_there_for_a_blank_line_before_the_blank_line_that_precedes_the_first_paragraph() => Rendered("\n\na", "paragraph \"\"", "paragraph \"a\"");
    [XF] public void are_there_for_the_line_after_a_heading_at_the_end() => Rendered("# a\n", "heading 1 \"a\"", "paragraph \"\"");
    [XF] public void are_there_for_the_line_after_code_at_the_end() => Rendered("```\na\n```\n", "code \"a\"", "paragraph \"\"");

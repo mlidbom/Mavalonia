@@ -13,5 +13,7 @@ public class after_the_caret
    [XF] public void joins_two_paragraphs() => From("a‸\n\nb").Must().Be("a‸b");
    [XF] public void joins_an_item_of_a_list_with_the_next() => From("- a‸\n- b").Must().Be("- a‸b");
    [XF] public void deletes_an_empty_paragraph() => From("a‸\n\n").Must().Be("a‸");
+   [XF] public void deletes_the_last_character_of_a_line_between_two_and_leaves_it_an_empty_line() => From("a\n‸x\nb").Must().Be("a\n‸\\\nb");
+   [XF] public void deletes_an_empty_list_item_after_an_empty_paragraph_and_leaves_the_paragraph() => From("a\n\n‸\n\n- \n- b").Must().Be("a\n\n‸\n\n- b");
    [XF] public void at_the_end_of_the_document_changes_nothing() => From("a‸").Must().Be("a‸");
 }

@@ -45,8 +45,9 @@ class Deleting
 
    SourceChange WhatIsBeforeTheBlock() => Block switch
    {
+      Heading { Text.IsEmpty: true } heading => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: heading).ByRemoving(heading.Marks),
       Heading heading => SourceChange.Remove(Rendered, heading.Marks),
-      CodeBlock { Text.IsEmpty: true } code => SourceChange.Remove(Rendered, code.Source),
+      CodeBlock { Text.IsEmpty: true } code => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: code).ByRemoving(code.Source),
       TableCell cell => GoToTheCellBefore(cell),
       CodeBlock or SourceBlock => GoToTheEndOfTheBlockBefore(),
       _ when Block.Containers.Innermost is {} container && Rendered.IsTheFirstBlockInside(container, Block) => new LeavingAContainer(_caret).Change(),
@@ -73,8 +74,11 @@ class Deleting
 
    SourceChange Remove(RenderedBlock block) => new RemovingBlocks(RenderedRange.OfAll(Rendered, block, block)).Change().WithTheCaretAt(NumbersOfTheStartOf(block));
 
-   SourceChange RemoveTheEmptyParagraphAfter(RenderedBlock block, RenderedBlock paragraph) =>
-      SourceChange.Remove(Rendered, new SourceRange(block.Source.End, paragraph.Source.End)).WithTheCaretAt(RenderedPosition.AtTheEndOf(block).Offset);
+   SourceChange RemoveTheEmptyParagraphAfter(RenderedBlock block, RenderedBlock paragraph)
+   {
+      var removal = new RemovingBlocks(RenderedRange.OfAll(Rendered, paragraph, paragraph)).Change();
+      return removal.WithTheCaretAt(removal.After.OffsetWhereTypingCanContinue(RenderedPosition.AtTheEndOf(block).Offset));
+   }
 
    ///<summary>Null when the paragraph can't be removed without changing how what is left looks.</summary>
    SourceChange? RemoveTheEmptyParagraphBefore(RenderedBlock block, RenderedBlock paragraph)

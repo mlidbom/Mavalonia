@@ -12,6 +12,7 @@ public abstract class Markdown_written_in_the_editor_and_rendered_for_reading
 {
    static readonly Action<RenderedEditor> GoToTheCharacterBefore = it => it.Move(CaretMovement.ToTheCharacterBefore);
    static readonly Action<RenderedEditor> PressEnter = it => it.StartNewBlock();
+   static readonly Action<RenderedEditor> PressShiftAndEnter = it => it.BreakLine();
 
    private protected IReadOnlyList<string> ShownInTheEditor { get; private set; } = [];
    private protected IReadOnlyList<string> ShownWhereItIsRead { get; private set; } = [];
@@ -55,6 +56,25 @@ public abstract class Markdown_written_in_the_editor_and_rendered_for_reading
          public typed_between_two_lists() => Write(Type("- a\n\n\n- b"));
 
          [XF] public void shows_it_outside_them() => ShownWhereItIsRead.Must().SequenceEqual(["• > paragraph \"a\"", "paragraph \"\"", "• > paragraph \"b\""]);
+      }
+   }
+
+   public abstract class with_empty_lines : Markdown_written_in_the_editor_and_rendered_for_reading
+   {
+      [Fact] public void shows_the_blocks_that_the_editor_shows() => ShownWhereItIsRead.Must().SequenceEqual(ShownInTheEditor);
+
+      public class typed_inside_a_paragraph : with_empty_lines
+      {
+         public typed_inside_a_paragraph() => Write(Type("ab"), GoToTheCharacterBefore, PressShiftAndEnter, PressShiftAndEnter);
+
+         [XF] public void shows_it() => ShownWhereItIsRead.Must().SequenceEqual(["paragraph \"a\n\nb\""]);
+      }
+
+      public class typed_at_the_end_of_a_paragraph_before_another : with_empty_lines
+      {
+         public typed_at_the_end_of_a_paragraph_before_another() => Write(Type("a\nb"), GoToTheCharacterBefore, GoToTheCharacterBefore, PressShiftAndEnter);
+
+         [XF] public void shows_it() => ShownWhereItIsRead.Must().SequenceEqual(["paragraph \"a\n\"", "paragraph \"b\""]);
       }
    }
 

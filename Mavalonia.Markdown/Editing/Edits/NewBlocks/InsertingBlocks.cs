@@ -25,8 +25,15 @@ class InsertingBlocks
    internal SourceChange WithTheCaretAtTheirEnd() => Insert(upToTheCaret: LinesOfTheBlocks, SeparatorFromTextAfter);
 
    ///<summary>Inserts the blocks, and puts the caret after them: in what was the text after the caret, or else in an empty paragraph.</summary>
-   internal SourceChange WithTheCaretAfterThem() =>
-      Insert(upToTheCaret: LinesOfTheBlocks + LineBreaks.BetweenParagraphs, _caret.IsAtTheEndOfItsBlock ? SeparatorFromNext : "");
+   internal SourceChange WithTheCaretAfterThem()
+   {
+      var insertion = Insert(upToTheCaret: LinesOfTheBlocks + LineBreaks.BetweenParagraphs, _caret.IsAtTheEndOfItsBlock ? SeparatorFromNext : "");
+      if(insertion.PutsTheCaretOnALineThatIsShown) return insertion;
+
+      // One of the blank lines that were there is now the empty last line of the blocks, so that the empty paragraph after them is a line further on.
+      var endOfTheBlocks = insertion.After.PositionAt(insertion.Caret);
+      return insertion.WithTheCaretAt(PositionByNumbers.AtTheStartOf(insertion.After.NumberOf(endOfTheBlocks.Block) + 1));
+   }
 
    SourceChange Insert(string upToTheCaret, string afterTheCaret) => _caret switch
    {

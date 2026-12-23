@@ -44,6 +44,11 @@ partial class FormattedText
 
    internal int Length => Chars.Count;
 
+   ///<summary>Whether there is nothing in it but white space, if anything.</summary>
+   internal bool IsWhiteSpace => Chars.All(it => it.IsWhiteSpace);
+
+   internal int LengthWithoutLineBreaksAtItsEnd => Value.TrimEnd('\n').Length;
+
    internal FormattedText this[Range range] => new([..Chars.Take(range)]);
 
    internal FormattedText Followed(FormattedText by) => new([..Chars, ..by.Chars]);
@@ -70,10 +75,11 @@ partial class FormattedText
    ///<summary>The text as it would be had a person just typed it: without the escapes it was written with.</summary>
    internal FormattedText AsIfTyped => Select(it => FormattedChar.Typed(it.Value, it.Formatting));
 
-   ///<summary>The text as <paramref name="block"/> shows it: markdown shows no white space at the start of a line, nor at either end of a cell.</summary>
+   ///<summary>The text as <paramref name="block"/> shows it: markdown shows no white space at the start of a line, nor at either end of a cell, nor in a paragraph without anything else.</summary>
    internal FormattedText WithoutWhiteSpaceThatIsNotShownIn(RenderedBlock block) => block switch
    {
       TableCell => WithoutPlainSpacesAtItsStart.WithoutPlainSpacesAtItsEnd,
+      Paragraph when Chars.All(it => it.Markdown is " " or "\t") => Empty,
       Paragraph or Heading => WithoutPlainSpacesAtTheStartOfItsLines,
       _ => this
    };

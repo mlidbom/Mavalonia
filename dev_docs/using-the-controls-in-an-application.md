@@ -45,7 +45,9 @@ Something is selected in one `MarkdownView` of a window at a time. A selection d
 
 It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes, math and diagrams are shown as they're written. Code and wide tables wrap: there's no horizontal scrolling.
 
-Except for the empty paragraphs that a `MarkdownEditor` writes, as blank lines: the view shows those between blocks too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first, so it differs only where there are three or more in a row. Each is an empty line of `PlainText`.
+Except for the empty lines that a `MarkdownEditor` writes between blocks, as blank lines: the view shows those too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first. After a paragraph, the first of an even number of them is the empty last line of that paragraph. So the view differs from GitHub only where there are two or more in a row. Each empty line is one of `PlainText` too.
+
+Inside a paragraph, a `MarkdownEditor` writes an empty line as a `\` alone on its line, which is a line break in standard markdown.
 
 And except for paths on Windows, whose backslashes GitHub doesn't show before punctuation, in the view and the editor alike: `C:\Dev\_worktrees` is shown as it's written, where GitHub shows `C:\Dev_worktrees`. `PlainText` has it as it's shown.
 

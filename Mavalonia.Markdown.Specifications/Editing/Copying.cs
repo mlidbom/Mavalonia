@@ -22,6 +22,8 @@ public class Copying
    [XF] public void as_text_copies_the_chars_that_are_selected_of_a_line() => Text("a **⟦b⟧** c").Must().Be("b");
    [XF] public void a_part_of_bold_text_copies_bold_text() => Markdown("**a⟦b⟧c**").Must().Be("**b**");
    [XF] public void a_part_of_a_paragraph_copies_that_part() => Markdown("a ⟦b **c** d⟧ e").Must().Be("b **c** d");
+   [XF] public void lines_up_to_an_empty_one_copies_no_backslash_that_would_be_shown() => Markdown("⟦a\n\\\n⟧b").Must().Be("a\n\n");
+   [XF] public void lines_around_an_empty_one_copies_all_three() => Markdown("⟦a\n\\\nb⟧").Must().Be("a\n\\\nb");
    [XF] public void a_part_of_a_link_copies_a_link() => Markdown("[a⟦b⟧](https://example.org)").Must().Be("[b](https://example.org)");
    [XF] public void two_paragraphs_copies_both() => Markdown("a⟦b\n\nc⟧d").Must().Be("b\n\nc");
    [XF] public void items_of_a_list_copies_a_list() => Markdown("- ⟦a\n- b⟧\n- c").Must().Be("- a\n- b");

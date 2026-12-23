@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits.NewBlocks;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -21,7 +22,7 @@ class Pasting
    {
       CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
       TableCell => OfTextWithOrBesideAPath(OnOneLine(markdown).Replace("|", @"\|", StringComparison.Ordinal)) ?? new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
-      _ when IsTextOfOneParagraph(markdown) => OfTextWithOrBesideAPath(markdown) ?? _target.Insert(InTheLinesOfTheBlock(markdown)),
+      _ when IsTextOfOneParagraph(markdown) => OfTextWithOrBesideAPath(markdown) ?? OfTextThatMayEndInALineBreak(markdown),
       _ => _target.InsertBlocks(markdown)
    };
 
@@ -39,12 +40,27 @@ class Pasting
    /// What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word, and an escape that is pasted into a path is none there. So what it shows by itself is verified to be shown.<br/>
    /// Null when there is no path in it or beside it, so that it's read as it is by itself.
    ///</summary>
-   SourceChange? OfTextWithOrBesideAPath(string markdown)
-   {
-      if(!_target.Replaced.TouchesATokenWithAPath && !PathOnWindows.In(markdown).Any()) return null;
+   SourceChange? OfTextWithOrBesideAPath(string markdown) => _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any() ? OfWhatIsShownBy(markdown) : null;
 
-      return FormattedText.ShownBy(markdown, inACell: Block is TableCell) is {} shown ? _target.InsertText(InTheLinesOfTheBlock(shown.Inside(_target.Formatting)), InTheLinesOfTheBlock(markdown)) : null;
+   ///<summary>After a line break that is pasted, there may be nothing left on the line that the caret is on, so that the line isn't shown. Then it's written so that it is.</summary>
+   SourceChange OfTextThatMayEndInALineBreak(string markdown)
+   {
+      var insertion = _target.Insert(InTheLinesOfTheBlock(markdown));
+      if(insertion.PutsTheCaretOnALineThatIsShown) return insertion;
+
+      return Block is Paragraph && OfWhatIsShownBy(markdown) is { PutsTheCaretOnALineThatIsShown: true } withTheLineShown ? withTheLineShown : OfTextBeforeANewBlock(markdown.TrimEnd());
    }
+
+   ///<summary>Where a line break would not be shown, such as at the end of a heading, it starts a new block, as when a person breaks the line there: see <see cref="BreakingTheLine"/>.</summary>
+   SourceChange OfTextBeforeANewBlock(string markdown)
+   {
+      var insertion = _target.Insert(InTheLinesOfTheBlock(markdown));
+      return insertion.FollowedBy(new StartingANewBlock(new Caret(insertion.After, insertion.Caret)).Change());
+   }
+
+   ///<summary>Null when <paramref name="markdown"/> shows something else than text by itself.</summary>
+   SourceChange? OfWhatIsShownBy(string markdown) =>
+      FormattedText.ShownBy(markdown.ReplaceLineEndings("\n"), inACell: Block is TableCell) is {} shown ? _target.InsertText(InTheLinesOfTheBlock(shown.Inside(_target.Formatting)), InTheLinesOfTheBlock(markdown)) : null;
 
    static bool IsTextOfOneParagraph(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0 }];
 
@@ -52,5 +68,5 @@ class Pasting
 
    ///<summary>With the prefix that each line must have to be in the block.</summary>
    string InTheLinesOfTheBlock(string markdown) => LineBreaks.Between(markdown.ReplaceLineEndings("\n").Split('\n'));
-   FormattedText InTheLinesOfTheBlock(FormattedText text) => text.Select(it => it.IsLineBreak ? it with { Markdown = it.Markdown.TrimEnd('\r', '\n') + LineBreaks.NewLine } : it);
+   FormattedText InTheLinesOfTheBlock(FormattedText text) => text.WithItsLinesInside(_target.Rendered, Block.Containers);
 }

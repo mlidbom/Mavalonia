@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Writing;
 
@@ -55,6 +56,21 @@ partial class FormattedText
 
    ///<summary>The text, with its line breaks written as they are outside all containers: without what the lines after them start with inside those.</summary>
    internal FormattedText WithBareLineBreaks => Select(it => it.IsLineBreak ? it.WrittenAsItIs : it);
+
+   ///<summary>The text, with each line after its first starting with what it must to be inside <paramref name="containers"/>, instead of the containers that it was in.</summary>
+   internal FormattedText WithItsLinesInside(RenderedMarkdown rendered, BlockContainers containers)
+   {
+      var newLine = new LineBreaksInside(rendered, containers).NewLine;
+      return Select(it => it.IsLineBreak ? it with { Markdown = it.Markdown[..it.Markdown.AsSpan().IndexOfAny('\r', '\n')] + newLine } : it);
+   }
+
+   ///<summary>The text, with each empty line in it written as a backslash, which is a line break by itself: a blank line would end the paragraph. Its last line can be blank.</summary>
+   internal FormattedText WithItsEmptyLinesWritten => Select((it, index) => it.IsLineBreak && IsTheStartOfALine(index) && index < Length - 1 ? it.WrittenAsAHardLineBreak : it);
+
+   bool IsTheStartOfALine(int index) => index == 0 || Chars[index - 1].IsLineBreak;
+
+   ///<summary>The text, to be used where nothing follows it: a backslash before a line break at its end would be shown there.</summary>
+   internal FormattedText WithSoftLineBreaksAtItsEnd => Select((it, index) => index >= LengthWithoutLineBreaksAtItsEnd ? it.WrittenAsASoftLineBreak : it);
 
    ///<summary>The text, with each <see cref="PathOnWindows"/> in <paramref name="range"/> written as it is, without the escapes that it had when it was none.</summary>
    internal FormattedText WithPathsAsTheyAreIn(SourceRange range) => Select((it, index) => range.Contains(index) && IsInAPath(index) ? it.WrittenAsItIs : it);

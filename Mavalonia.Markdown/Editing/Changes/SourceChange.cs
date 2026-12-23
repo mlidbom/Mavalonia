@@ -47,6 +47,7 @@ class SourceChange
    internal int Caret { get; }
 
    internal bool PutsTheCaretAtTheStartOfABlock => After.PositionAt(Caret).IsAtTheStartOfItsBlock;
+   internal bool PutsTheCaretOnALineThatIsShown => After.IsOnALineThatIsShown(Caret);
    internal bool ChangesNothing => Replaced.Length == 0 && Replacement.Length == 0;
 
    internal SourceChange WithTheCaretAt(int offset) => new(Replaced, Replacement, Written, After, offset);

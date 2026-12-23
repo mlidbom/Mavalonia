@@ -18,11 +18,14 @@ public class Starting_a_new_block
    [XF] public void after_bold_text_leaves_the_markup_with_it() => From("**a‸** b").Must().Be("**a**\n\n‸b");
    [XF] public void at_a_line_break_replaces_the_line_break() => From("a‸\nb").Must().Be("a\n\n‸b");
    [XF] public void after_the_line_break_at_the_end_replaces_the_line_break() => From("a\n‸").Must().Be("a\n\n‸");
+   [XF] public void on_an_empty_line_inside_a_paragraph_makes_an_empty_paragraph_of_it() => From("a\n‸\\\nb").Must().Be("a\n\n‸\n\nb");
+   [XF] public void on_the_empty_last_line_of_a_paragraph_makes_an_empty_paragraph_of_it() => From("a\n‸\n\nb").Must().Be("a\n\n‸\n\nb");
    [XF] public void with_windows_line_breaks_adds_one_of_them() => From("a\r\n\r\nb‸").Must().Be("a\r\n\r\nb\r\n\r\n‸");
 
    [XF] public void at_the_end_of_a_heading_adds_an_empty_paragraph() => From("# a‸").Must().Be("# a\n\n‸");
    [XF] public void in_the_middle_of_a_heading_makes_a_paragraph_of_the_rest() => From("# a‸b").Must().Be("# a\n\n‸b");
    [XF] public void at_the_start_of_a_heading_adds_an_empty_paragraph_before_it() => From("# ‸a").Must().Be("\n\n# ‸a");
+   [XF] public void in_an_empty_heading_right_before_a_paragraph_makes_it_an_empty_paragraph() => From("# ‸\na").Must().Be("‸\n\na");
    [XF] public void in_an_empty_heading_makes_it_a_paragraph() => From("# ‸").Must().Be("‸");
 
    [XF] public void in_a_list_item_adds_another() => From("- a‸").Must().Be("- a\n- ‸");

@@ -2,7 +2,6 @@ using Mavalonia.Markdown.Editing.Looks;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
-using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
@@ -12,7 +11,7 @@ namespace Mavalonia.Markdown.Editing.Changes;
 /// To replace only the source of the range is often wrong: taking the last letter out of <c>**b**</c> leaves <c>****</c>, and adding a space to <c>**b**</c> gives <c>**b **</c>, which isn't bold.<br/>
 /// So it's tried first, and what comes of it is compared with how the result is to look. If it looks different, markup around the range is written anew, until it looks right.
 /// </remarks>
-class TextReplacement
+partial class TextReplacement
 {
    readonly RenderedMarkdown _rendered;
    readonly RenderedPosition _start;
@@ -40,9 +39,10 @@ class TextReplacement
       _endOfSpacesAfterTheRange = endOfSpacesAfterTheRange;
       _textBefore = FormattedText.Of(_rendered, _start.Block)[.._start.Index];
       _textAfter = FormattedText.Of(_rendered, _end.Block)[_end.Index..];
+      if(_start.Block != _end.Block) _textAfter = _textAfter.WithItsLinesInside(_rendered, _start.Block.Containers);
 
       _textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
-      var mayLeaveWhiteSpaceThatIsNotShown = text.Length == 0 || _start.Block is TableCell; // White space that was beside what is deleted, or that is typed at the end of a cell.
+      var mayLeaveWhiteSpaceThatIsNotShown = text.IsWhiteSpace || text.Chars[^1].IsLineBreak || _start.Block is TableCell; // White space that was beside what is deleted or after a line break, or that is typed at the start of a line or the end of a cell.
       _looksThatAreRight = mayLeaveWhiteSpaceThatIsNotShown ? [LooksWith(_textAfterwards), LooksWith(_textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(_textAfterwards)];
 
       ExpectedLooks LooksWith(FormattedText textOfTheBlock) => ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, textOfTheBlock));
@@ -52,7 +52,7 @@ class TextReplacement
    internal SourceChange? ThatLooksRight() => ThatLooksRight(tryFirst: Plain());
 
    ///<summary>The least change that looks right: <paramref name="tryFirst"/>, if it does. Null when none does.</summary>
-   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsOfAPath(tryFirst) ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
+   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsOfAPath(tryFirst) || PutsALineBreakAfterABackslash ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
 
    ///<summary>As <see cref="ThatLooksRight(SourceChange)"/>, but null too when what is around the new text has to be escaped otherwise than it is, as beside a <see cref="PathOnWindows"/>.</summary>
    internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
@@ -61,7 +61,23 @@ class TextReplacement
       if(LooksRight(tryFirst)) return tryFirst;
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
-          ?? AllMarkupWrittenAnew().Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
+          ?? AllMarkupWrittenAnew().Concat(EmptyLinesWritten()).FirstOrDefault(LooksRight)
+          ?? WithTheEmptyLinesAfterItsTextAsParagraphs();
+   }
+
+   ///<summary>
+   /// The replacement, with the <see cref="BlockMarker"/> escaped that is all there is before it on its line. Null when there is none.<br/>
+   /// With <c>5</c> deleted, the dash of <c>-5 the</c> is before a space, which would make a list item of the line. So would a line break after <c>1.</c>. Only a space that is typed is to do that.
+   ///</summary>
+   internal TextReplacement? WithTheBlockMarkerBeforeItEscaped
+   {
+      get
+      {
+         if(!BlockMarker.IsAllOf(_start.TextBeforeItOnItsLine)) return null;
+
+         var marker = new RenderedRange(_rendered, _start.StartOfItsLine, _start);
+         return new TextReplacement(marker with { End = _end }, FormattedText.In(marker).WithTheStartOfItsLinesEscaped.Followed(by: _text), _endOfSpacesAfterTheRange);
+      }
    }
 
    internal bool LooksRight(SourceChange change) => _looksThatAreRight.Any(it => it.AreThoseOf(change.After));
@@ -104,6 +120,9 @@ class TextReplacement
    ///<summary>Where the tokens that the new text is in or beside are in the text of the block afterwards.</summary>
    SourceRange ChangedTokens => new(_textAfterwards.Value.TokenAt(NewText.Start).Start, _textAfterwards.Value.TokenAt(NewText.End).End);
 
+   ///<summary>A backslash right before a line break is a part of that, and isn't shown, unless it's escaped.</summary>
+   bool PutsALineBreakAfterABackslash => Enumerable.Range(NewText.Start, _text.Length + 1).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it].IsLineBreak && _textAfterwards.Chars[it - 1].Value == '\\');
+
    bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
    bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);
 
@@ -136,18 +155,6 @@ class TextReplacement
    SourceRange SourceFrom(int startIndex, int endIndex) => new(FirstText.StartOfSourceFrom(startIndex), Math.Max(LastText.EndOfSourceUpTo(endIndex), _endOfSpacesAfterTheRange));
 
    IEnumerable<SourceChange> WrittenAnew(SourceRange range, FormattedText text) => InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
-
-   ///<summary>In markdown, an empty list item can't follow a paragraph without a blank line between them.</summary>
-   IEnumerable<SourceChange> AfterABlankLine()
-   {
-      if(FirstBlock.Containers.Innermost is not ListItem item || !_rendered.IsTheFirstBlockInside(item, FirstBlock) || _rendered.BlockBefore(FirstBlock) is not {} previous) return [];
-
-      var blankLine = new LineBreaksInside(_rendered, FirstBlock.Containers.SharedWith(previous.Containers)).BlankLine;
-      var range = SourceOfTheRange with { Start = previous.Source.End };
-      var sourceUpToTheRange = _rendered.Source[range.Start..SourceOfTheRange.Start];
-
-      return [WithTheNewTextInserted(SourceChange.Replace(_rendered, range, blankLine + sourceUpToTheRange + _text.MarkdownWithoutFormatting))];
-   }
 
    RenderedBlock FirstBlock => _start.Block;
    RenderedText FirstText => _start.Block.Text;

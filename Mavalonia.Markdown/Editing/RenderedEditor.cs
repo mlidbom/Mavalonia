@@ -151,6 +151,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
+      if(Rendered.OffsetWhereTypingCanContinue(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret); // What is inserted may end inside a line break, after its backslash.
 
       void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change) => Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
    }

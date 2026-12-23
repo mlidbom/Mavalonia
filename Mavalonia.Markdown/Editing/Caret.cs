@@ -30,6 +30,9 @@ class Caret
    internal bool IsAtTheStartOfItsBlock => Position.IsAtTheStartOfItsBlock;
    internal bool IsAtTheEndOfItsBlock => Position.IsAtTheEndOfItsBlock;
 
+   ///<summary>Whether the line that it's on is empty, and isn't the last of its block.</summary>
+   internal bool IsAtAnEmptyLineInsideItsBlock => !IsAtTheEndOfItsBlock && Block.Text.Chars[Index].IsLineBreak && Position.TextBeforeItOnItsLine.Length == 0;
+
    ///<summary>The spaces between what is shown before the caret and the caret. Markdown shows none at the end of a cell, nor before some line breaks, but does as soon as there is text after them.</summary>
    ///<remarks>
    /// These are spaces that a person types between words. Those that only align the columns of a table, or make a line break, are after the caret:<br/>

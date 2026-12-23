@@ -8,6 +8,8 @@ public class that_is_selected
 {
    static string From(string markdown) => Of(markdown, it => it.DeleteCharacterBefore());
 
+   [XF] public void up_to_the_middle_of_a_line_of_a_quote_joins_its_other_lines_too() => From("a⟦b\n\n> c⟧d\n> e").Must().Be("a‸d\ne");
+   [XF] public void up_to_the_middle_of_a_line_of_a_list_item_joins_its_other_lines_too() => From("a⟦b\n\n- c⟧d\n  e").Must().Be("a‸d\n  e");
    [XF] public void deletes_what_is_selected_in_a_paragraph() => From("a⟦b⟧c").Must().Be("a‸c");
    [XF] public void deletes_bold_text_with_its_markup() => From("a **⟦b⟧** c").Must().Be("a ‸ c");
    [XF] public void leaves_the_rest_of_the_bold_text_bold() => From("a⟦ **b⟧c**").Must().Be("a‸**c**");

@@ -12,12 +12,13 @@ public class Editing_at_random
 {
    static readonly string[] Documents =
    [
-      "", "# a\n\nb **c** d", "- a\n- b\n  - c\n\n1. d", "> a\n>\n> | A | B |\n> |---|---|\n> | 1 | 2 |", "```\na\n\nb\n```\n\nc", "a\r\n\r\n> b\r\n> c\r\n", "| A |  |\n|---|---|\n|  | b |\n\n---\n\n<div>\nx\n</div>\n\n[a]: /b", "- ```\n  x\n  ```\n- > y",
+      "one\ntwo\n\nthree\n\n\nfour", "- a\n- b\n  c\n- d\n\ne", "`a b`\n**c d\ne**\n# f", "", "# a\n\nb **c** d", "- a\n- b\n  - c\n\n1. d", "> a\n>\n> | A | B |\n> |---|---|\n> | 1 | 2 |", "```\na\n\nb\n```\n\nc", "a\r\n\r\n> b\r\n> c\r\n", "| A |  |\n|---|---|\n|  | b |\n\n---\n\n<div>\nx\n</div>\n\n[a]: /b", "- ```\n  x\n  ```\n- > y",
       "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|"
    ];
 
    static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
+   static readonly string[] MarkupWithLinesOfItsOwn = ["```", "~~~", "***"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
 
    static readonly CaretMovement[] Movements =
@@ -25,23 +26,43 @@ public class Editing_at_random
       CaretMovement.ToTheCharacterBefore, CaretMovement.ToTheCharacterAfter, CaretMovement.ToTheWordBefore, CaretMovement.ToTheWordAfter, CaretMovement.ToTheBlockBefore, CaretMovement.ToTheBlockAfter, CaretMovement.ToTheStart, CaretMovement.ToTheEnd
    ];
 
-   [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => Enumerable.Range(0, 600).Select(DocumentsThatAreNotInOrderAfterEditingAtRandom).SelectMany(it => it).Must().BeEmpty();
+   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(AfterEditingAtRandom)]);
 
-   static IReadOnlyList<string> DocumentsThatAreNotInOrderAfterEditingAtRandom(int seed)
+   [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrong.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
+   [XF] public void never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrong.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
+
+   ///<param name="Edit">The document with its selection before the edit and after it.</param>
+   ///<param name="IsNotInOrder">Whether what is rendered after it isn't in the order of the document.</param>
+   ///<param name="IsTheCaretHidden">Whether the caret after it is shown on another line than text typed there goes on.</param>
+   record WhatIsWrong(string Edit, bool IsNotInOrder, bool IsTheCaretHidden);
+
+   static IReadOnlyList<WhatIsWrong> AfterEditingAtRandom(int seed)
    {
       var random = new Random(seed);
       var document = new TextDocument(Documents[random.Next(Documents.Length)]);
       using var editor = new RenderedEditor(document, TextSelection.CaretAt(random.Next(document.TextLength + 1)));
 
-      var notInOrder = new List<string>();
+      var wrong = new List<WhatIsWrong>();
       for(var edit = 0; edit < 40 && document.TextLength < 400; edit++)
       {
+         var before = Described(editor);
          EditAtRandom(editor, random);
-         if(!IsInOrder(editor.Rendered) || editor.Rendered.Source != document.Text || editor.Selection.End > document.TextLength) notInOrder.Add(document.Text);
+         var isNotInOrder = !IsInOrder(editor.Rendered) || editor.Rendered.Source != document.Text || editor.Selection.End > document.TextLength;
+         if(isNotInOrder || HasTheCaretOnALineThatIsNotShown(editor)) wrong.Add(new WhatIsWrong($"{before} => {Described(editor)}", isNotInOrder, HasTheCaretOnALineThatIsNotShown(editor)));
       }
 
-      return notInOrder;
+      return wrong;
    }
+
+   ///<summary>But for a caret in the markup of code or of a line across the page, such as a fence, which has lines of its own that are never shown.</summary>
+   static bool HasTheCaretOnALineThatIsNotShown(RenderedEditor editor)
+   {
+      var line = editor.Document.GetLineByOffset(editor.Selection.Caret);
+      var isInMarkupWithLinesOfItsOwn = MarkupWithLinesOfItsOwn.Any(it => editor.Document.GetText(line).Contains(it, StringComparison.Ordinal));
+      return !isInMarkupWithLinesOfItsOwn && editor.Document.GetLineByOffset(editor.CaretPosition.Offset) != line;
+   }
+
+   static string Described(RenderedEditor editor) => new MarkdownWithSelection(editor.Document.Text, editor.Selection).ToString();
 
    static bool IsInOrder(RenderedMarkdown rendered) => rendered.Blocks.Zip(rendered.Blocks.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start);
 

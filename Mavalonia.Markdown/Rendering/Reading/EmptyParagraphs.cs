@@ -4,11 +4,12 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Rendering.Reading;
 
-///<summary>The empty paragraphs of a markdown text: the blank lines that aren't needed to separate its blocks.<br/>
+///<summary>The empty paragraphs of a markdown text, and the empty last lines of its paragraphs: the blank lines that aren't needed to separate its blocks.<br/>
 /// Where a person writes, they are where to write next. Where the text is read, they are the space that was written between its blocks.</summary>
 ///<remarks>
 /// Two paragraphs need one blank line between them. With a blank line more on each side of it, a blank line can be written on<br/>
-/// without becoming part of the paragraph above or below: so every other of the blank lines is an empty paragraph.
+/// without becoming part of the paragraph above or below: so every other of the blank lines is an empty paragraph.<br/>
+/// Where that leaves one over after a paragraph, the first of them is the empty last line of the paragraph: what is typed there continues it.
 ///</remarks>
 class EmptyParagraphs
 {
@@ -24,7 +25,7 @@ class EmptyParagraphs
 
    ///<summary>The blocks with the empty paragraphs between them, as they were shown where the text was written.</summary>
    internal IReadOnlyList<RenderedBlock> AddedBetween(IReadOnlyList<RenderedBlock> blocks) =>
-      [..blocks.Take(1), ..blocks.Zip(blocks.Skip(1)).SelectMany(it => Between(it.First, it.Second).Append(it.Second))];
+      [..blocks.Zip(blocks.Skip(1)).SelectMany(it => BlockAndWhatIsBeforeTheNext(it.First, it.Second)), ..blocks.TakeLast(1)];
 
    IEnumerable<RenderedBlock> Before(RenderedBlock first)
    {
@@ -32,28 +33,36 @@ class EmptyParagraphs
       return EveryOther(blankLines, first: 0).Take(blankLines.Count / 2).Select(it => EmptyAt(it, first.Containers));
    }
 
-   IEnumerable<RenderedBlock> Between(RenderedBlock block, RenderedBlock next)
+   IEnumerable<RenderedBlock> BlockAndWhatIsBeforeTheNext(RenderedBlock block, RenderedBlock next)
    {
       var blankLines = LinesAfter(block).TakeWhile(it => it < _markdown.StartOfLineAt(next.Source.Start)).ToList();
-      return EveryOther(blankLines, first: 1).Take(Math.Max(0, blankLines.Count - 1) / 2).Select(it => EmptyAt(it, block.Containers, next.Containers));
+
+      return block is Paragraph paragraph && blankLines.Count > 0 && int.IsEvenInteger(blankLines.Count)
+                ? EmptyParagraphsOn(blankLines[1..]).Prepend(WithAnEmptyLastLine(paragraph, blankLines[0]))
+                : EmptyParagraphsOn(blankLines).Prepend(block);
+
+      IEnumerable<RenderedBlock> EmptyParagraphsOn(IReadOnlyList<int> lines) => EveryOther(lines.SkipLast(1), first: 1).Select(it => EmptyAt(it, block.Containers, next.Containers));
    }
 
    IEnumerable<RenderedBlock> LastBlockAndWhatIsAfterIt(RenderedBlock last)
    {
       var blankLines = LinesAfter(last).ToList();
 
-      if(blankLines.Count != 1) return EveryOther(blankLines, first: 1).Select(it => EmptyAt(it, last.Containers)).Prepend(last);
-      if(last is Paragraph paragraph) return [WithALineBreakAtItsEnd(paragraph)];
-      return last.EndsWithItsLastLine ? [last, EmptyAt(blankLines[0], last.Containers)] : [last];
+      if(last is Paragraph paragraph && int.IsOddInteger(blankLines.Count)) return EmptyParagraphsOn(blankLines[1..]).Prepend(WithAnEmptyLastLine(paragraph, blankLines[0]));
+      if(last.EndsWithItsLastLine && blankLines.Count == 1) return [last, EmptyAt(blankLines[0], last.Containers)];
+      return EmptyParagraphsOn(blankLines).Prepend(last);
+
+      IEnumerable<RenderedBlock> EmptyParagraphsOn(IReadOnlyList<int> lines) => EveryOther(lines, first: 1).Select(it => EmptyAt(it, last.Containers));
    }
 
-   ///<summary>What is typed on the line after a paragraph continues the paragraph.</summary>
-   Paragraph WithALineBreakAtItsEnd(Paragraph paragraph)
+   ///<summary><paramref name="paragraph"/>, with the line after it, which starts at <paramref name="startOfLine"/>, as its last.</summary>
+   Paragraph WithAnEmptyLastLine(Paragraph paragraph, int startOfLine)
    {
       var text = paragraph.Text;
-      var lineBreak = new RenderedChar('\n', new SourceRange(text.Source.End, _markdown.Length), TextFormatting.None);
+      var end = _markdown.EndOfLineAt(startOfLine);
+      var lineBreak = new RenderedChar('\n', new SourceRange(text.Source.End, end), TextFormatting.None);
 
-      return new Paragraph(paragraph.Containers, new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = _markdown.Length }));
+      return new Paragraph(paragraph.Containers, new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = end }));
    }
 
    ///<summary>An empty paragraph on the line that starts at <paramref name="startOfLine"/>. It is inside those containers of the blocks around it whose prefixes are on the line.</summary>
