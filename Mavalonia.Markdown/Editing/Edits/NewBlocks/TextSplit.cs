@@ -8,6 +8,7 @@ namespace Mavalonia.Markdown.Editing.Edits.NewBlocks;
 ///<summary>The text of the block that the caret is in, split in two there.</summary>
 class TextSplit
 {
+   readonly Caret _caret;
    readonly RenderedMarkdown _rendered;
    readonly RenderedBlock _block;
    readonly FormattedText _text;
@@ -16,6 +17,7 @@ class TextSplit
 
    internal TextSplit(Caret caret)
    {
+      _caret = caret;
       _rendered = caret.Rendered;
       _block = caret.Block;
       _text = FormattedText.Of(_rendered, _block);
@@ -49,13 +51,19 @@ class TextSplit
    ///<summary>The first may have to be written otherwise too, such as <c>\\\\server</c>, when it's split from the rest of a path.</summary>
    IEnumerable<SourceChange> WithTheWholeBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, start: 0, _text.Length, _block.Source.End);
 
+   ///<summary>Whether the word that is split has a <see cref="PathOnWindows"/>, or has one after the split.</summary>
+   bool IsInAWordWithAPath => PathOnWindows.IsInTheWordAt(_caret.Offset, _rendered.Source) || PathOnWindows.IsInTheWordAt(0, Second.MarkdownWithoutFormatting);
+
    int StartOfMarkupThatIsSplit => _block.Text.StartOfMarkupThatTouches(_endOfFirst);
 
    IEnumerable<SourceChange> WrittenAnew(string between, int caret, int start, int end, int endOfSource)
    {
       var range = new SourceRange(_block.Text.StartOfSourceFrom(start), endOfSource);
 
-      return InlineMarkdownWriter.WaysToWrite(_text[start.._endOfFirst].WithItsBackslashesShown).Zip(InlineMarkdownWriter.WaysToWrite(_text[_startOfSecond..end].WithItsBackslashesShown))
-                                 .Select(it => SourceChange.Replace(_rendered, range, it.First + between + it.Second).WithTheCaretAt(range.Start + it.First.Length + caret));
+      return WaysToWrite(_text[start.._endOfFirst]).Zip(WaysToWrite(_text[_startOfSecond..end]))
+                                                   .SelectMany(it => InlineMarkdownWriter.WaysToWrite(it.First).Zip(InlineMarkdownWriter.WaysToWrite(it.Second)))
+                                                   .Select(it => SourceChange.Replace(_rendered, range, it.First + between + it.Second).WithTheCaretAt(range.Start + it.First.Length + caret));
+
+      IEnumerable<FormattedText> WaysToWrite(FormattedText part) => IsInAWordWithAPath ? [part, ..part.WaysToWriteElsewhere] : [part];
    }
 }

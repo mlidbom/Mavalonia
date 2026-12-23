@@ -52,12 +52,15 @@ class TextReplacement
    internal SourceChange? ThatLooksRight() => ThatLooksRight(tryFirst: Plain());
 
    ///<summary>The least change that looks right: <paramref name="tryFirst"/>, if it does. Null when none does.</summary>
-   internal SourceChange? ThatLooksRight(SourceChange tryFirst)
+   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsInAWordWithAPath(tryFirst) ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
+
+   ///<summary>As <see cref="ThatLooksRight(SourceChange)"/>, but null too when what is around the new text has to be escaped otherwise than it is, as beside a <see cref="PathOnWindows"/>.</summary>
+   internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
    {
       if(LooksRight(tryFirst)) return tryFirst;
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
-          ?? AllMarkupWrittenAnew().Concat(AllBackslashesWrittenAnew()).Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
+          ?? AllMarkupWrittenAnew().Concat(AfterABlankLine()).FirstOrDefault(LooksRight);
    }
 
    internal bool LooksRight(SourceChange change) => _looksThatAreRight.Any(it => it.AreThoseOf(change.After));
@@ -76,9 +79,16 @@ class TextReplacement
 
    IEnumerable<SourceChange> AllMarkupWrittenAnew() => MarkupWrittenAnew(0, LastText.Length);
 
-   ///<summary>What is a <see cref="PathOnWindows"/> before the change may not be one after it, and the other way around, so that its backslashes and its escapes have to be written otherwise.</summary>
-   IEnumerable<SourceChange> AllBackslashesWrittenAnew() =>
-      new[] { _textAfterwards.WithItsBackslashesShown, _textAfterwards.WithItsBackslashesEscaped, _textAfterwards.WithoutEscapes }.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
+   IEnumerable<SourceChange> AllEscapesWrittenAnew() => _textAfterwards.WaysToWriteElsewhere.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
+
+   ///<summary>Whether a word that is changed has a <see cref="PathOnWindows"/>, as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other word, a backslash is read as before.</summary>
+   bool IsInAWordWithAPath(SourceChange change) =>
+      PathOnWindows.IsInTheWordAt(_start.Offset, _rendered.Source)
+   || PathOnWindows.IsInTheWordAt(_end.Offset, _rendered.Source)
+   || PathOnWindows.IsInTheWordAt(change.Written.Start, change.After.Source)
+   || PathOnWindows.IsInTheWordAt(change.Written.End, change.After.Source)
+   || PathOnWindows.IsInTheWordAt(_textBefore.Length, _textAfterwards.Value)
+   || PathOnWindows.IsInTheWordAt(_textBefore.Length + _text.Length, _textAfterwards.Value);
 
    ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
    IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex) =>

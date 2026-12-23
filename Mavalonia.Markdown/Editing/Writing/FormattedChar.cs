@@ -32,7 +32,7 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
    internal FormattedChar WrittenAsItIs => this with { Markdown = Value.ToString() };
 
    ///<summary>The char, escaped if it could be taken for markup inside a block.</summary>
-   internal FormattedChar WrittenEscaped => this with { Markdown = Escaped };
+   internal FormattedChar WrittenEscaped => SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? this with { Markdown = @"\" + Value } : this;
 
    ///<summary>The char, escaped whatever it is, as far as markdown lets it be.</summary>
    internal FormattedChar WrittenEscapedIfPunctuation => IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
@@ -41,7 +41,4 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
    internal bool IsPunctuationThatCanBeEscaped => char.IsAscii(Value) && (char.IsPunctuation(Value) || char.IsSymbol(Value));
 
    internal bool IsEscaped => Markdown.Length == 2 && Markdown[0] == '\\' && Markdown[1] == Value;
-
-   ///<summary>The char escaped, so that it isn't taken for markup.</summary>
-   string Escaped => SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? @"\" + Value : Value.ToString();
 }

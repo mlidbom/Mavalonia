@@ -59,7 +59,7 @@ class Typing
       var inserted = EscapedBlockMarker.Before(_target)?.FollowedBy(text) ?? _target.Insert(text);
 
       var isMarkup = MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted);
-      return isMarkup ? inserted : replacement.ThatLooksRight(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
+      return isMarkup ? inserted : replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
    }
 
    ///<summary>The first part of the line under a header is enough for that, so the rest of the line would end up in a cell. See <see cref="MakingATable"/>.</summary>

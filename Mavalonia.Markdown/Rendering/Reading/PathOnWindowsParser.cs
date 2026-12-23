@@ -72,7 +72,7 @@ class PathOnWindowsParser : InlineParser
 
    PathOnWindows? PathAt(int index, InlineProcessor processor, StringSlice slice)
    {
-      if(processor.ParserStates[Index] is not PathsInAWord paths || !paths.AreInTheWordAt(index)) processor.ParserStates[Index] = paths = PathsInAWord.At(index, slice);
+      if(processor.ParserStates[Index] is not PathsInAWord paths || !paths.AreInTheWordAt(index)) processor.ParserStates[Index] = paths = new PathsInAWord(slice.Text, index);
       return paths.At(index);
    }
 }

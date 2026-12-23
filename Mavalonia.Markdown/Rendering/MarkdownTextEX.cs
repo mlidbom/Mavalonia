@@ -11,6 +11,9 @@ static class MarkdownTextEX
       internal SourceRange IncludingWholeLineBreaksIn(string markdown) =>
          new(markdown.IsInsideALineBreak(range.Start) ? range.Start - 1 : range.Start,
              markdown.IsInsideALineBreak(range.End) ? range.End + 1 : range.End);
+
+      ///<summary>What is in the range of <paramref name="text"/>.</summary>
+      internal string In(string text) => text[range.Start..range.End];
    }
 
    extension(ReadOnlySpan<char> @this)
@@ -63,6 +66,15 @@ static class MarkdownTextEX
       {
          while(offset < @this.Length && @this[offset] is ' ' or '\t') offset++;
          return offset;
+      }
+
+      ///<summary>The word that <paramref name="offset"/> is in or beside: all that is around it as far as white space.</summary>
+      internal SourceRange WordAt(int offset)
+      {
+         var (start, end) = (offset, offset);
+         while(start > 0 && !char.IsWhiteSpace(@this[start - 1])) start--;
+         while(end < @this.Length && !char.IsWhiteSpace(@this[end])) end++;
+         return new SourceRange(start, end);
       }
 
       ///<summary>The line break that the text uses.</summary>

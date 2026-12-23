@@ -34,11 +34,10 @@ class MarkdownOfASelection
 
    string MarkdownOfTextIn(RenderedBlock block)
    {
-      var text = FormattedText.In(_selected);
-      if(block is CodeBlock or AlertTitle) return text.Value;
+      if(block is CodeBlock or AlertTitle) return FormattedText.In(_selected).Value;
 
       var leftOut = ContainersToLeaveOut();
-      return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + MarkdownOf(block is TableCell ? text.WithPipesAsTheyAre : text));
+      return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + MarkdownOfTextBetween(_selected.Start, _selected.End));
    }
 
    string MarkdownOfSeveralBlocks()
@@ -50,8 +49,15 @@ class MarkdownOfASelection
       return WithoutPrefixesOf(leftOut, PrefixOfTheFirstLineWithout(leftOut) + start + _rendered.Source[startOfSource..endOfSource] + end);
    }
 
-   ///<summary>A part of a path isn't always a path.</summary>
-   static string MarkdownOf(FormattedText text) => InlineMarkdownWriter.PreferredWayToWrite(text.WithItsBackslashesShown);
+   ///<summary>The markdown of the text from <paramref name="start"/> to <paramref name="end"/>, which are in one block. A part of a <see cref="PathOnWindows"/> may be read otherwise by itself, and a pipe after one otherwise than in a table.</summary>
+   string MarkdownOfTextBetween(RenderedPosition start, RenderedPosition end)
+   {
+      var text = FormattedText.In(_selected with { Start = start, End = end });
+      var markdown = InlineMarkdownWriter.PreferredWayToWrite(text);
+      var isOfAPath = PathOnWindows.IsInTheWordAt(start.Offset, _rendered.Source) || PathOnWindows.IsInTheWordAt(end.Offset, _rendered.Source) || PathOnWindows.In(markdown).Any();
+
+      return isOfAPath ? MarkdownOfText.OfAPart(start.Block is TableCell ? text.WithPipesAsTheyAre : text) : markdown;
+   }
 
    ///<summary>What is copied is the start of all the containers it starts in, also when it starts in the middle of a list item.</summary>
    string PrefixOfTheFirstLineWithout(BlockContainers leftOut) => _selected.Start.Block.Containers.WithoutTheOutermost(leftOut.Count).PrefixOfALine(isTheFirstOf: _ => true);
@@ -76,7 +82,7 @@ class MarkdownOfASelection
 
       return index == 0 || IsCopiedAsAWhole(block)
                 ? ("", block.Source.Start)
-                : (MarkdownOf(FormattedText.Of(_rendered, block)[index..]), block.Text.Source.End);
+                : (MarkdownOfTextBetween(_selected.Start, RenderedPosition.AtTheEndOf(block)), block.Text.Source.End);
    }
 
    ///<summary>The markdown of what is selected of the last block, as far as it isn't just its source, and the offset up to which it is.</summary>
@@ -87,7 +93,7 @@ class MarkdownOfASelection
 
       return _selected.End.IsAtTheEndOfItsBlock || IsCopiedAsAWhole(block)
                 ? ("", block.Source.End)
-                : (MarkdownOf(FormattedText.Of(_rendered, block)[..index]), block.Text.Source.Start);
+                : (MarkdownOfTextBetween(RenderedPosition.AtTheStartOf(block), _selected.End), block.Text.Source.Start);
    }
 
    bool IsNothingSelectedOfTheFirst => _selected.Start is { IsAtTheEndOfItsBlock: true, Block: { Text.IsEmpty: false } block } && (block is not TableCell cell || cell == cell.Table.LastCell);
