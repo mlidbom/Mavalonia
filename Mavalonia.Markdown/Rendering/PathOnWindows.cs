@@ -24,8 +24,6 @@ readonly partial record struct PathOnWindows(int Start, int End)
 
    static bool IsInTheTokenAt(int index, string text) => In(text.TokenAt(index).In(text)).Any();
 
-   internal PathOnWindows MovedBy(int offset) => new(Start + offset, End + offset);
-
    [GeneratedRegex("""
                    (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~] )                       # At the start of a word, or after a bracket, a quote or markup:
                    (?:
