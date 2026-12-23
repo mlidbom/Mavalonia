@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
+### Changed
+
+- **Tab and Shift+Tab never leave `MarkdownEditor`.** In the rendered view, they moved the focus to another control where
+  there was nothing to indent or outdent, such as in a paragraph or in the first item of a list. Enter after that pressed
+  whatever was there, such as a button that sends. Now they do nothing there, and the focus stays in the editor.
+- **Ctrl+Tab and Ctrl+Shift+Tab are the application's in the source view too,** as they were in the rendered view: the
+  source view typed a tab. An application can switch its tabs with them, and where it doesn't use them, they move the focus
+  to the next control and to the one before.
+
 ## [0.27.0] - 2026-12-23
 
 ### Changed

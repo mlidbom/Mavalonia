@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:rendered="using:Mavalonia.Markdown.Controls.Rendered"
+             xmlns:source="using:Mavalonia.Markdown.Controls.Source"
              xmlns:edit="using:AvaloniaEdit"
              xmlns:editRendering="using:AvaloniaEdit.Rendering"
              x:Class="Mavalonia.Markdown.Controls.MarkdownEditor"
@@ -38,14 +39,14 @@
                                         PasteTextGesture="{Binding #Root.PasteTextGesture}"
                                         PasteAsQuoteGesture="{Binding #Root.PasteAsQuoteGesture}" />
       </ScrollViewer>
-      <edit:TextEditor x:Name="SourceView"
-                       IsVisible="False"
-                       WordWrap="True"
-                       Background="Transparent"
-                       FontSize="{Binding #Root.FontSize}"
-                       FontFamily="{Binding #RenderedView.MonospaceFontFamily}"
-                       Padding="{Binding #Root.Padding}"
-                       HorizontalScrollBarVisibility="Disabled"
-                       VerticalScrollBarVisibility="Auto" />
+      <source:SourceTextEditor x:Name="SourceView"
+                               IsVisible="False"
+                               WordWrap="True"
+                               Background="Transparent"
+                               FontSize="{Binding #Root.FontSize}"
+                               FontFamily="{Binding #RenderedView.MonospaceFontFamily}"
+                               Padding="{Binding #Root.Padding}"
+                               HorizontalScrollBarVisibility="Disabled"
+                               VerticalScrollBarVisibility="Auto" />
    </Panel>
 </UserControl>

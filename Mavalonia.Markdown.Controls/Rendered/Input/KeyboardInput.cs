@@ -64,19 +64,23 @@ class KeyboardInput
       };
    }
 
-   ///<summary>Null where the key isn't for editing, so that it moves the focus as it does everywhere else.</summary>
-   static Action? Tab(RenderedEditor editor) => editor.CaretPosition.Block switch
+   ///<summary><see cref="DoNothing"/> where there is nothing to indent. If the key moved the focus there, Enter after it would press whatever is after the editor, such as a button that sends what is written.</summary>
+   static Action Tab(RenderedEditor editor) => editor.CaretPosition.Block switch
    {
       TableCell => editor.GoToTheNextCell,
       CodeBlock => () => editor.Type("   "),
-      _ => editor.CanIndent ? editor.Indent : null
+      _ => editor.CanIndent ? editor.Indent : DoNothing
    };
 
-   static Action? ShiftTab(RenderedEditor editor) => editor.CaretPosition.Block switch
+   ///<summary><see cref="DoNothing"/> where there is nothing to outdent, for the same reason as <see cref="Tab"/>.</summary>
+   static Action ShiftTab(RenderedEditor editor) => editor.CaretPosition.Block switch
    {
       TableCell => () => editor.Move(CaretMovement.ToTheBlockBefore),
-      _ => editor.CanOutdent ? editor.Outdent : null
+      _ => editor.CanOutdent ? editor.Outdent : DoNothing
    };
+
+   ///<summary>For a key that has nothing to do where the caret is, and isn't to go on to the application either.</summary>
+   static void DoNothing() {}
 
    Action? SelectionOf(KeyEventArgs e, RenderedEditor editor) => Is(Hotkeys.SelectAll, e) ? editor.SelectAll : null;
 
