@@ -3,6 +3,7 @@ using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
@@ -18,7 +19,6 @@ public class Editing_at_random
 
    static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
-   static readonly string[] MarkupWithLinesOfItsOwn = ["```", "~~~", "***"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
 
    static readonly CaretMovement[] Movements =
@@ -54,11 +54,11 @@ public class Editing_at_random
       return wrong;
    }
 
-   ///<summary>But for a caret in the markup of code or of a line across the page, such as a fence, which has lines of its own that are never shown.</summary>
+   ///<summary>But for a caret in the markup of code or of a line across the page, which has lines of its own that are never shown: a fence with nothing after it, or the asterisks of the line.</summary>
    static bool HasTheCaretOnALineThatIsNotShown(RenderedEditor editor)
    {
       var line = editor.Document.GetLineByOffset(editor.Selection.Caret);
-      var isInMarkupWithLinesOfItsOwn = MarkupWithLinesOfItsOwn.Any(it => editor.Document.GetText(line).Contains(it, StringComparison.Ordinal));
+      var isInMarkupWithLinesOfItsOwn = editor.CaretPosition.Block is CodeBlock || editor.Document.GetText(line) is var text && (text.EndsWith("```", StringComparison.Ordinal) || text.Contains("***", StringComparison.Ordinal));
       return !isInMarkupWithLinesOfItsOwn && editor.Document.GetLineByOffset(editor.CaretPosition.Offset) != line;
    }
 

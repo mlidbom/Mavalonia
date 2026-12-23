@@ -27,17 +27,7 @@ partial class MarkdownBlock
 
    internal static MarkdownBlock ThematicBreak { get; } = new(["***"]); // Dashes after the dash of a list item would be a thematic break together with it.
 
-   internal static MarkdownBlock Code(string code, string language)
-   {
-      var fence = FenceLongerThanAnyIn(code);
-      return new MarkdownBlock([fence + language, ..code.ReplaceLineEndings("\n").Split('\n'), fence], isCode: true);
-   }
-
-   static string FenceLongerThanAnyIn(string code)
-   {
-      var longestRunOfBackticks = RunOfBackticks().Matches(code).Select(it => it.Length).DefaultIfEmpty(0).Max();
-      return new string(CodeBlock.Fence[0], Math.Max(CodeBlock.Fence.Length, longestRunOfBackticks + 1));
-   }
+   internal static MarkdownBlock Code(string code, string language) => new(MarkdownOfCode.Lines(code, language), isCode: true);
 
    internal static MarkdownBlock Table(IReadOnlyList<IReadOnlyList<FormattedText>> rows) => new(new MarkdownOfATable(rows).Lines);
 
@@ -71,7 +61,4 @@ partial class MarkdownBlock
 
    ///<summary>The lines of all the blocks, with blank lines between them.</summary>
    internal static IReadOnlyList<string> LinesOf(IReadOnlyList<MarkdownBlock> blocks) => [..blocks.SelectMany((block, index) => index == 0 ? block._lines : block._lines.Prepend(""))];
-
-   [GeneratedRegex("`+")]
-   private static partial Regex RunOfBackticks();
 }

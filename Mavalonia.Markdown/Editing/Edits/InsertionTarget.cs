@@ -37,7 +37,6 @@ class InsertionTarget
 
    internal RenderedMarkdown Rendered => Replaced.Rendered;
    internal RenderedBlock Block => Replaced.Start.Block;
-   internal bool IsAtTheEndOfItsBlock => Replaced.End.IsAtTheEndOfItsBlock;
    internal string TextBeforeItOnItsLine => Replaced.Start.TextBeforeItOnItsLine;
 
    ///<summary>The formatting that the markup around it, without that of <see cref="Replaced"/> alone, gives text that is inserted.</summary>

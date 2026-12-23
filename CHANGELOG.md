@@ -7,6 +7,20 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-24
+
+### Fixed
+
+- **Three backticks typed right before text make that text code, in the rendered view of `MarkdownEditor`.** The text
+  disappeared, as markdown takes what is after a fence on its line for the language of the code, and all that followed it
+  became code. Now the text up to the end of the paragraph becomes the code, as it's seen, with the caret before it, and
+  what follows stays as it is.
+- **`~~~` does the same, with text after it or not.** It made code of all that followed it.
+- **Three backticks typed in a heading leave what follows it as it is.** In a heading without other text, all that
+  followed became code.
+- **Drawing code in colours no longer fails with "Visual was invalidated during the render pass".** On a busy machine, the
+  colours could be worked out before the drawing that asked for them was done.
+
 ## [0.29.0] - 2026-12-24
 
 ### Fixed

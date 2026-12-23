@@ -29,6 +29,8 @@ class CodeReplacement
       return change.WithInserted(new SourceRange(change.Caret - _code.Length, change.Caret));
    }
 
+   //bug: Code with a line that is a fence, such as markdown with a code block in it that is pasted into code, ends the block there, and what follows it becomes text or other code.
+   //   The fences of the block have to be longer than any in its code, as MarkdownOfCode writes them.
    SourceChange ChangeOfTheSource()
    {
       if(!IsThereCodeOnTheLineAfterwards) return SourceChange.Remove(_rendered, _replaced);

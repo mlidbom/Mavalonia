@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits.NewBlocks;
 using Mavalonia.Markdown.Editing.Edits.Tables;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
@@ -34,7 +35,7 @@ class Typing
       CodeBlock code => OfCode(code, text),
       ThematicBreak or SourceBlock => _target.Insert(text),
       TableCell => OfTheTextOfACell(text),
-      _ => OfACodeFence(text) ?? OfOrdinaryText(text)
+      _ => MakingACodeBlock.ByTyping(text, _target)?.Change() ?? OfOrdinaryText(text)
    };
 
    SourceChange OfCode(CodeBlock block, string code) => new CodeReplacement(_target.Rendered, block, new SourceRange(_target.Replaced.Start.Offset, _target.Replaced.End.Offset), code).Change();
@@ -46,19 +47,6 @@ class Typing
       var inserted = _target.Insert(written.MarkdownWithoutFormatting);
 
       return (IsMarkup(text, inserted, replacement) ? replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) : replacement.ThatLooksRight(tryFirst: inserted)) ?? inserted;
-   }
-
-   ///<summary>The third backtick of a code fence. The fence that ends the code comes with it: without that, all the rest of the document would be code.</summary>
-   SourceChange? OfACodeFence(string text)
-   {
-      //bug: The third backtick typed right before text, as before the b of "``b", makes a fence of the line, with the text as its language and all that is after it as its code.
-      //   A fence isn't shown, so the text disappears, and the caret is shown at the end of the block before. What is typed next goes on the fence, unseen.
-      if(text != "`" || _target.TextBeforeItOnItsLine != "``" || !_target.IsAtTheEndOfItsBlock) return null;
-
-      var newLine = new LineBreaksInside(_target.Rendered, _target.Block.Containers).NewLine;
-      var endOfTheCode = newLine + CodeBlock.Fence;
-      var fences = _target.Insert(text + newLine + endOfTheCode);
-      return fences.WithTheCaretAt(fences.Caret - endOfTheCode.Length);
    }
 
    //bug: Words typed at the end of a line, before a single space that ends it, make a hard line break of the soft one: " x" typed after the a of "a \nb"
