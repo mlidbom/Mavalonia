@@ -39,7 +39,7 @@ public class In_the_rendered_view
    [XFOnUIThread] public void with_Ctrl_moves_the_focus_to_what_is_after_the_editor() => Tab("- a\n- b‸", Ctrl).Must().Be(("- a\n- b‸", PartOfAForm.Send));
    [XFOnUIThread] public void with_Ctrl_and_Shift_moves_the_focus_to_what_is_before_the_editor() => Tab("- a\n  - b‸", Ctrl | Shift).Must().Be(("- a\n  - b‸", PartOfAForm.Title));
 
-   [XFOnUIThread] public void with_Ctrl_does_what_the_application_uses_it_for_and_nothing_else()
+   [XFOnUIThread] public void with_Ctrl_does_what_the_application_uses_it_for_and_nothing_else_also_with_Shift()
    {
       var form = new EditorInAForm("- a\n- b‸");
       var used = form.UseInTheApplication(Key.Tab);
