@@ -28,5 +28,8 @@ public class that_ends_in_a_backslash
    [XF] public void ends_the_label_of_a_link() => Of(@"[C:\a\](b)").Must().Be(@"[link to b: C:\a\]");
    [XF] public void ends_the_formatted_label_of_a_link() => Of(@"[**C:\a\**](b)").Must().Be(@"[Bold, link to b: C:\a\]");
    [XF] public void starts_no_markup() => Of(@"C:\a\* b* C:\a\*""b""*").Must().Be(@"C:\a\* b* C:\a\*""b""*");
+   [XF] public void ends_no_markup_at_the_asterisk_of_any_file() => Of(@"Delete *.log in C:\a\* and D:\b\*, not *C:\c\*").Must().Be(@"Delete *.log in C:\a\* and D:\b\*, not [Italic: C:\c\]");
+   [XF] public void ends_no_markup_that_has_ended() => Of(@"*b* C:\a\* c **d** C:\a\**").Must().Be(@"[Italic: b] C:\a\* c [Bold: d] C:\a\**");
+   [XF] public void ends_no_markup_at_a_tilde_alone() => Of(@"~~a C:\b\~ c~~").Must().Be(@"[Strikethrough: a C:\b\~ c]");
    [XF] public void is_shown_before_code() => Of(@"C:\a\`b`").Must().Be(@"C:\a\[Code: b]");
 }

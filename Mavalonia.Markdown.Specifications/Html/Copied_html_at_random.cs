@@ -12,7 +12,7 @@ public class Copied_html_at_random
 {
    const int CountOfDocuments = 1500;
 
-   static readonly string[] Texts = ["a", "b c", "# d", "- e", "1. f", "2) g", "> h", "*i*", "**", "_j_", "`", "```", "~~k~~", "[l](m)", "[n]: o", "<p>", "&amp;", "\\", "\\*", "|", "a | b", "|---|", "---", "===", "***", "+", "!", "é", "👩‍👩‍👧", "https://x.y", "<!--", "<?x", "~~~", "    p", "\t", "1", ".", ")"];
+   static readonly string[] Texts = ["a", "b c", "# d", "- e", "1. f", "2) g", "> h", "*i*", "**", "_j_", "`", "```", "~~k~~", "[l](m)", "[n]: o", "<p>", "&amp;", "\\", "\\*", "|", "a | b", "|---|", "---", "===", "***", "+", "!", "é", "👩‍👩‍👧", "https://x.y", "<!--", "<?x", "~~~", "    p", "\t", "1", ".", ")", @"C:\a\_b", @"\\c\_d", @"C:\", @"\_"];
    static readonly string[] Inlines = ["b", "i", "del", "code", "span", "a href='https://x.y/z'"];
    static readonly string[] Blocks = ["p", "div", "blockquote", "ul", "ol", "h2", "pre", "section", "table"];
 

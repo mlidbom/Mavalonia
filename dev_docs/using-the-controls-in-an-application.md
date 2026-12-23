@@ -47,6 +47,13 @@ It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough.
 
 Except for the empty paragraphs that a `MarkdownEditor` writes, as blank lines: the view shows those between blocks too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first, so it differs only where there are three or more in a row. Each is an empty line of `PlainText`.
 
+And except for paths on Windows, whose backslashes GitHub doesn't show before punctuation, in the view and the editor alike: `C:\Dev\_worktrees` is shown as it's written, where GitHub shows `C:\Dev_worktrees`. `PlainText` has it as it's shown.
+
+- **What a path starts with:** a drive such as `C:\`, a server such as `\\server\`, `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`, at the start of a word, or right after a bracket, a quote or markup. A path without such a start, such as `src\_old`, looks just like `snake\_case`, and its backslash is an escape, as on GitHub. So is one in the part of a path after a space.
+- **Where it ends:** before white space, a double quote, a pipe, a backtick or a long dash, and before the punctuation and the markup at the end of the word. So `(C:\Dev\).` has no more than a path in it, and `**C:\Dev\**` is bold.
+- **What follows its backslashes** is text: `C:\a\*.cs and D:\b\*.md` has no italics.
+- **One that is escaped** as GitHub needs it, `C:\\Dev\\\_worktrees`, is shown as there.
+
 **How many to show at a time:** 100 messages of 700 characters take 0.4 s to show and 15 MB; LiveMarkdown takes 1.5 s and 44 MB for the same. 15,000 would take half a minute and well over a gigabyte, so keep drawing the latest 100 and more on scrolling up, as Cloyt does. `Mavalonia.Markdown.Controls.Measurements` measures it.
 
 ## Links

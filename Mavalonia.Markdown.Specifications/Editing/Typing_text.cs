@@ -28,6 +28,7 @@ public class Typing_text
    [XF] public void inside_code_is_not_taken_for_markup() => Of("`a‸b`", Type("**")).Must().Be("`a**‸b`");
 
    [XF] public void between_double_asterisks_makes_it_bold() => RenderedAfterTyping("a **b** c").Must().Be("a [Bold: b] c");
+   [XF] public void between_double_asterisks_that_are_there_makes_it_bold() => Of("a **‸** c", Type("b")).Must().Be("a **b‸** c");
    [XF] public void between_backticks_makes_it_code() => RenderedAfterTyping("a `b` c").Must().Be("a [Code: b] c");
    [XF] public void between_double_tildes_strikes_it_through() => RenderedAfterTyping("a ~~b~~ c").Must().Be("a [Strikethrough: b] c");
    [XF] public void that_is_a_link_in_markdown_makes_it_a_link() => RenderedAfterTyping("a [b](https://example.org) c").Must().Be("a [link to https://example.org: b] c");

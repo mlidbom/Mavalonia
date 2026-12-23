@@ -7,6 +7,27 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-23
+
+### Changed
+
+- **Every backslash of a path on Windows is shown, in both controls:** `C:\Dev\_worktrees\` was shown as `C:\Dev_worktrees\`,
+  since in CommonMark a backslash before punctuation escapes it, and isn't shown. So the markdown of what is written stays
+  the path as it is, and `PlainText` and what is copied as text or rich text have all of the path. Applications that find
+  paths in `PlainText` find them whole.
+  - A path is told by what it starts with, at the start of a word: a drive such as `C:\`, a server such as `\\server\`,
+    `~\`, `.\`, `..\`, `%NAME%\` or `$env:NAME\`. Everywhere else, as in `src\_old` and `snake\_case`, a backslash
+    escapes punctuation as before, also in the part of a path after a space.
+  - What follows a backslash of a path is text, so `C:\a\*.cs and D:\b\*.md` has no italics. Markup around a path ends
+    after its last backslash, as in `**C:\Dev\**`, and so does the label of a link.
+  - A path that is escaped, such as `C:\\Dev\\\_worktrees`, is shown as before.
+- **Text pasted as text, and rich text, has its paths written as they are,** also beside text that has to be escaped.
+
+### Fixed
+
+- **The label of a link can end in a backslash of a path,** as in `[C:\Dev\](file:///C:/Dev/)`, and so can bold, italic and
+  struck-through text. What was to end them was escaped, and shown.
+
 ## [0.26.2] - 2026-12-22
 
 ### Fixed

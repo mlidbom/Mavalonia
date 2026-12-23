@@ -10,7 +10,7 @@ public class Reading_at_random
 {
    const int CountOfDocuments = 4000;
 
-   static readonly string[] Pieces = ["a", "b c", " ", "  ", "\n", "\n\n", "\r\n", "\t", "\0", "*", "**", "_", "`", "```", "~~", "[a](b)", "[a]: b", "![a b](c)", "<br>", "<!-- c -->", "<!--", "&amp;", "\\", "|", "|-|", "| a | b |\n|---|---|\n| 1 | 2 |\n", "---", "# ", "- ", "- [ ] ", "1. ", "> ", "> [!NOTE]\n> ", "    ", "\n====\n", "https://x.y", "é", "👩‍👩‍👧"];
+   static readonly string[] Pieces = ["a", "b c", " ", "  ", "\n", "\n\n", "\r\n", "\t", "\0", "*", "**", "_", "`", "```", "~~", "[a](b)", "[a]: b", "![a b](c)", "<br>", "<!-- c -->", "<!--", "&amp;", "\\", "|", "|-|", "| a | b |\n|---|---|\n| 1 | 2 |\n", "---", "# ", "- ", "- [ ] ", "1. ", "> ", "> [!NOTE]\n> ", "    ", "\n====\n", "https://x.y", "é", "👩‍👩‍👧", "C:\\", "\\_"];
 
    static readonly CaretMovement[] Movements = [CaretMovement.ToTheCharacterBefore, CaretMovement.ToTheCharacterAfter, CaretMovement.ToTheWordBefore, CaretMovement.ToTheWordAfter, CaretMovement.ToTheBlockBefore, CaretMovement.ToTheBlockAfter];
 

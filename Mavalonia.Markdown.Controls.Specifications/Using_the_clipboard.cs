@@ -123,6 +123,7 @@ public abstract class Using_the_clipboard
 
       [XFOnUIThread] public async Task pastes_the_text_of_rich_text() => (await Press(PhysicalKey.V, CtrlShift, "a ‸", "b c", "<b>b</b> c")).Must().Be("a b c‸");
       [XFOnUIThread] public async Task pastes_text_that_looks_like_markup_as_it_is() => (await ShownAfterPasting("b*c*d `e` [f](g)", into: "a ‸")).Must().Be("a b*c*d `e` [f](g)");
+      [XFOnUIThread] public async Task pastes_a_path_on_Windows_as_it_is() => (await Press(PhysicalKey.V, CtrlShift, "a ‸", @"C:\Dev\_worktrees\ and *b*")).Must().Be(@"a C:\Dev\_worktrees\ and \*b\*‸");
       [XFOnUIThread] public async Task pastes_lines_that_look_like_blocks_as_they_are() => (await ShownAfterPasting("- b\n1. c\n# d", into: "a\n\n‸")).Must().Be("a\n- b\n1. c\n# d");
       [XFOnUIThread] public async Task pastes_lines_between_blank_lines_as_paragraphs() => (await Press(PhysicalKey.V, CtrlShift, "a‸", "b\n\nc")).Must().Be("a\n\nb\n\nc‸");
       [XFOnUIThread] public async Task pastes_text_into_code_as_it_is() => (await Press(PhysicalKey.V, CtrlShift, "```\n‸\n```", "a*b*")).Must().Be("```\na*b*‸\n```");

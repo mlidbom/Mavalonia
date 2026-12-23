@@ -2,6 +2,8 @@
 
 Escaped stars aren't bold: \*\*not bold\*\*. Nor are those in a sum: 2 * 3 * 4. Underscores inside a word aren't markup, snake_case_name, but those around one are: __init__ is bold.
 
+A path on Windows keeps its backslashes, as in C:\Dev\_worktrees\.git, \\server\_share, %TEMP%\*.log and **D:\Backup\**. One that is escaped shows the same: C:\\Dev\\\_worktrees. A backslash elsewhere is an escape: src\_old.
+
 Entities: &amp; &lt;tag&gt; &copy; &#9731; and a non-breaking&nbsp;space.
 
 A line that ends with two spaces  

@@ -29,6 +29,9 @@ public class Text_shown_as_a_link
    [XFOnUIThread] public void in_bold_looks_as_a_link_of_the_markdown_does() => FrameOf(ViewWithALink("a **two** b", "two")).Must().Be(FrameOf(new ViewInAWindow("a **[two](x)** b")));
    [XFOnUIThread] public void where_a_link_of_the_markdown_is_looks_as_that_link_does() => FrameOf(ViewWithALink("a [two](x) b", "two")).Must().Be(FrameOf(new ViewInAWindow("a [two](x) b")));
 
+   [XFOnUIThread] public void over_a_path_on_Windows_is_one_link_from_its_first_backslash_to_its_last() =>
+      ViewWithALink(@"a C:\Dev\_worktrees\ b", @"C:\Dev\_worktrees\", "path").Click("C:").Click(@"\_w").Click(@"s\").ClickedLinks.Must().SequenceEqual(["path", "path", "path"]);
+
    [XFOnUIThread] public void that_is_no_more_looks_as_before()
    {
       var view = new ViewInAWindow("a two b");

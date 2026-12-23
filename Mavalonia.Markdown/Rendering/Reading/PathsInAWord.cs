@@ -1,25 +1,20 @@
 namespace Mavalonia.Markdown.Rendering.Reading;
 
-///<summary>The paths in one word of a text that Markdig parses. They are found once for the word, however many backslashes it has.</summary>
+///<summary>The paths on Windows in one word of a text that Markdig parses. They are found once for the word, however many backslashes it has.</summary>
 class PathsInAWord
 {
    readonly SourceRange _word;
-   readonly IReadOnlyList<PathOnWindows> _paths;
+   readonly PathsOnWindows _paths;
 
    ///<summary>Those of the word that <paramref name="index"/> of <paramref name="text"/> is in.</summary>
    internal PathsInAWord(string text, int index)
    {
       _word = text.WordAt(index);
-      _paths = [..PathOnWindows.In(_word.In(text)).Select(it => new PathOnWindows(_word.Start + it.Start, _word.Start + it.End))];
+      _paths = new PathsOnWindows(_word.In(text));
    }
 
-   internal bool AreInTheWordAt(int index) => _word.Start <= index && index < _word.End;
+   internal bool AreInTheWordAt(int index) => _word.Contains(index);
 
-   internal PathOnWindows? At(int index)
-   {
-      foreach(var path in _paths)
-         if(path.Contains(index)) return path;
-
-      return null;
-   }
+   ///<summary>The path that the character at <paramref name="index"/> of the text is in, by its indexes in the text. Null when it's in none.</summary>
+   internal PathOnWindows? At(int index) => _paths.At(index - _word.Start)?.MovedBy(_word.Start);
 }

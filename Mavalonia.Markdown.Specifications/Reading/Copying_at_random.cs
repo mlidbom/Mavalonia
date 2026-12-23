@@ -11,7 +11,7 @@ public class Copying_at_random
 {
    const int CountOfDocuments = 6000;
 
-   static readonly string[] Pieces = ["a", "b c", " ", "  ", "\n", "\n\n", "\r\n", "\t", "*", "**", "_", "`", "```", "~~", "[a](b)", "![a](b)", "<br>", "&amp;", "\\", "|", "|-|", "| a | b |\n|---|---|\n| 1 | 2 |\n", "---", "# ", "- ", "- [ ] ", "1. ", "> ", "> [!NOTE]\n> ", "    ", "\n====\n", "https://x.y", "é", "👩‍👩‍👧"];
+   static readonly string[] Pieces = ["a", "b c", " ", "  ", "\n", "\n\n", "\r\n", "\t", "*", "**", "_", "`", "```", "~~", "[a](b)", "![a](b)", "<br>", "&amp;", "\\", "|", "|-|", "| a | b |\n|---|---|\n| 1 | 2 |\n", "---", "# ", "- ", "- [ ] ", "1. ", "> ", "> [!NOTE]\n> ", "    ", "\n====\n", "https://x.y", "é", "👩‍👩‍👧", "C:\\", "\\_"];
 
    [XF] public void any_selection_in_markdown_that_nobody_would_write_never_fails()
    {
@@ -89,7 +89,7 @@ public class Copying_at_random
 
    static string Text(Random random) => string.Join(' ', Enumerable.Range(0, random.Next(1, 5)).Select(_ => Word(random)));
 
-   static string Word(Random random) => random.Next(8) switch
+   static string Word(Random random) => random.Next(9) switch
    {
       0 => "**bold**",
       1 => "*it*",
@@ -97,6 +97,7 @@ public class Copying_at_random
       3 => "[l](m)",
       4 => "https://x.y",
       5 => "~~s~~",
+      6 => @"C:\a\_b\",
       _ => "word"
    };
 }

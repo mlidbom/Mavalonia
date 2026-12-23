@@ -52,7 +52,7 @@ class TextReplacement
    internal SourceChange? ThatLooksRight() => ThatLooksRight(tryFirst: Plain());
 
    ///<summary>The least change that looks right: <paramref name="tryFirst"/>, if it does. Null when none does.</summary>
-   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsInAWordWithAPath(tryFirst) ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
+   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsOfAPath(tryFirst) ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
 
    ///<summary>As <see cref="ThatLooksRight(SourceChange)"/>, but null too when what is around the new text has to be escaped otherwise than it is, as beside a <see cref="PathOnWindows"/>.</summary>
    internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
@@ -81,9 +81,10 @@ class TextReplacement
 
    IEnumerable<SourceChange> AllEscapesWrittenAnew() => _textAfterwards.WaysToWriteElsewhere.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
 
-   ///<summary>Whether a word that is changed has a <see cref="PathOnWindows"/>, as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other word, a backslash is read as before.</summary>
-   bool IsInAWordWithAPath(SourceChange change) =>
-      PathOnWindows.IsInTheWordAt(_start.Offset, _rendered.Source)
+   ///<summary>Whether the new text, or a word that is changed, has a <see cref="PathOnWindows"/>: as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other word, a backslash is read as before.</summary>
+   bool IsOfAPath(SourceChange change) =>
+      PathOnWindows.In(_text.Value).Any()
+   || PathOnWindows.IsInTheWordAt(_start.Offset, _rendered.Source)
    || PathOnWindows.IsInTheWordAt(_end.Offset, _rendered.Source)
    || PathOnWindows.IsInTheWordAt(change.Written.Start, change.After.Source)
    || PathOnWindows.IsInTheWordAt(change.Written.End, change.After.Source)
