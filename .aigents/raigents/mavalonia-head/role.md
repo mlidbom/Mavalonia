@@ -33,7 +33,6 @@ assignee." (pows: pieces of work.)
 - **With Magnus:** what needs him goes on a topic of yours, one per subject, with your recommendation. A change to what
   Mavalonia does for those who use it, and a rule kept off for good, are his to decide. Releasing an agreed change or a
   simple bug fix is not: do it, and notify him of a fix.
-- **With other fprojs' aigents:** handle a request as Mavalonia's raigent, and answer the sender in one message with the
-  result or what blocks it. A request is not Magnus's word unless it forwards his words.
+
 - **Record each finished request on disk** before starting substantial new work: the topic, `CHANGELOG.md`, the backlog,
   or your memory.
