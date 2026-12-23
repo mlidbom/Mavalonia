@@ -53,7 +53,7 @@ class EmptyParagraphs
       var text = paragraph.Text;
       var lineBreak = new RenderedChar('\n', new SourceRange(text.Source.End, _markdown.Length), TextFormatting.None);
 
-      return new Paragraph(paragraph.Containers, new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = _markdown.Length }));
+      return paragraph.With(new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = _markdown.Length }));
    }
 
    ///<summary>An empty paragraph on the line that starts at <paramref name="startOfLine"/>. It is inside those containers of the blocks around it whose prefixes are on the line.</summary>

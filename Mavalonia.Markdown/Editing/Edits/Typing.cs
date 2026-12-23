@@ -91,5 +91,5 @@ class Typing
 
    static int CountOfCellsIn(RenderedMarkdown rendered) => rendered.Blocks.Count(it => it is TableCell);
 
-   bool MayBeMarkup(string text) => text.Any(it => CharactersOfMarkup.Contains(it, StringComparison.Ordinal)) || (text == " " && BlockMarker.IsAllOf(_target.TextBeforeItOnItsLine));
+   bool MayBeMarkup(string text) => text.Any(it => CharactersOfMarkup.Contains(it, StringComparison.Ordinal)) || (text == " " && (BlockMarker.IsAllOf(_target.TextBeforeItOnItsLine) || BoxOfATask.IsWrittenAs(_target.TextBeforeItOnItsLine)));
 }

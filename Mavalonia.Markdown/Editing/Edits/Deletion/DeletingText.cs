@@ -21,17 +21,18 @@ class DeletingText
       var replacement = new TextReplacement(_deleted, FormattedText.Empty);
       var plain = replacement.Plain();
 
-      var change = replacement.ThatLooksRight(tryFirst: plain) ?? WithTheBlockMarkerBeforeItEscaped() ?? plain;
+      var change = replacement.ThatLooksRight(tryFirst: plain) ?? WithTheMarkerBeforeItEscaped(plain) ?? plain;
       return change.WithTheCaretAt(change.After.SkipWhiteSpaceToTheStartOfALine(change.Caret));
    }
 
    ///<summary>
    /// With <c>5</c> deleted, the dash of <c>-5 the</c> is before a space, which would make a list item of the line. Only a space that is typed is to do that: see <see cref="InsertionTarget.Insert"/>.<br/>
-   /// Null when there is no <see cref="BlockMarker"/> before the text.
+   /// Nor is <c>[x]</c> to become the box of a task when the <c>5</c> of <c>[x5] the</c> is deleted.<br/>
+   /// Null when <paramref name="plain"/>, the deletion of nothing but the text, makes neither of what is before it.
    ///</summary>
-   SourceChange? WithTheBlockMarkerBeforeItEscaped()
+   SourceChange? WithTheMarkerBeforeItEscaped(SourceChange plain)
    {
-      if(!BlockMarker.IsAllOf(_deleted.Start.TextBeforeItOnItsLine)) return null;
+      if(!BlockMarker.IsAllOf(_deleted.Start.TextBeforeItOnItsLine) && plain.After.PositionAt(plain.Caret).Block is not TaskParagraph) return null;
 
       var marker = _deleted with { Start = _deleted.Start.StartOfItsLine, End = _deleted.Start };
       return new TextReplacement(marker with { End = _deleted.End }, FormattedText.In(marker).WithTheStartOfItsLinesEscaped).ThatLooksRight();

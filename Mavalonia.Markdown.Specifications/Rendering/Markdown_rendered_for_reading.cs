@@ -20,6 +20,10 @@ public class Markdown_rendered_for_reading
    [XF] public void shows_no_line_break_at_the_end() => BlocksOf("a\n").Must().SequenceEqual(["paragraph \"a\""]);
    [XF] public void shows_an_empty_paragraph_when_there_is_no_markdown() => BlocksOf("").Must().SequenceEqual(["paragraph \"\""]);
    [XF] public void shows_tasks_as_boxes() => BlocksOf("- [ ] a\n- [x] b").Must().SequenceEqual(["• > paragraph \"☐ a\"", "• > paragraph \"☑ b\""]);
+   [XF] public void shows_a_task_without_text_as_a_box() => BlocksOf("- [ ]\n- [x] ").Must().SequenceEqual(["• > paragraph \"☐\"", "• > paragraph \"☑\""]);
+   [XF] public void shows_a_link_with_the_label_x_in_a_list_as_a_link() => TextOf("- [x](a) b").Must().Be("[link to a: x] b");
+   [XF] public void shows_what_looks_like_a_box_after_text_as_text() => BlocksOf("- a [x] b\n- c\n  [ ] d\n\n  [ ] e").Must().SequenceEqual(["• > paragraph \"a [x] b\"", "• > paragraph \"c\n[ ] d\"", "• > paragraph \"[ ] e\""]);
+   [XF] public void shows_what_looks_like_a_box_right_before_a_letter_as_text() => BlocksOf("- [x]a").Must().SequenceEqual(["• > paragraph \"[x]a\""]);
    [XF] public void shows_the_kind_of_an_alert_as_its_title() => BlocksOf("> [!WARNING]\n> a\n>\n> b").Must().SequenceEqual(["Warning > title \"Warning\"", "Warning > paragraph \"a\"", "Warning > paragraph \"b\""]);
    [XF] public void shows_an_alert_without_text_as_its_title() => BlocksOf("> [!NOTE]").Must().SequenceEqual(["Note > title \"Note\""]);
    [XF] public void shows_an_alert_of_an_unknown_kind_as_a_quote() => BlocksOf("> [!SOMETHING]\n> a").Must().SequenceEqual(["quote > paragraph \"[!SOMETHING]\"", "quote > paragraph \"a\""]);

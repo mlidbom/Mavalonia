@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Rendering;
 
@@ -7,6 +8,7 @@ public sealed class MarkdownDialect
 {
    ///<summary>For text that a person is writing. What people type without meaning it as markup isn't any: a line under a text doesn't make that a heading, nor do spaces before it make it code.<br/>
    /// Where a person can write, a blank line is an empty paragraph.<br/>
+   /// A task is a <see cref="TaskParagraph"/>, whose text doesn't have its box.<br/>
    /// Every backslash of a path on Windows, such as <c>C:\Dev\_worktrees</c>, is shown, where CommonMark takes one before punctuation for an escape.</summary>
    [PublicAPI]
    public static readonly MarkdownDialect ForEditing = new(canHaveFrontMatter: true);

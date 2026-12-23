@@ -46,6 +46,7 @@ class Deleting
    SourceChange WhatIsBeforeTheBlock() => Block switch
    {
       Heading heading => SourceChange.Remove(Rendered, heading.Marks),
+      TaskParagraph task => SourceChange.Remove(Rendered, task.Marks),
       CodeBlock { Text.IsEmpty: true } code => SourceChange.Remove(Rendered, code.Source),
       TableCell cell => GoToTheCellBefore(cell),
       CodeBlock or SourceBlock => GoToTheEndOfTheBlockBefore(),

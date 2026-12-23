@@ -2,6 +2,7 @@ using Markdig;
 using Markdig.Extensions.EmphasisExtras;
 using Markdig.Extensions.Tables;
 using Markdig.Parsers;
+using Markdig.Parsers.Inlines;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -61,22 +62,25 @@ static class MarkdigParser
       }
    }
 
-   static MarkdownPipelineBuilder PipelineOfAllDialects()
+   ///<param name="boxes">Reads the boxes of tasks, in place of the parser that Markdig adds where there is none of its kind.</param>
+   static MarkdownPipelineBuilder PipelineOfAllDialects(BoxOfATaskParser boxes)
    {
       var builder = new MarkdownPipelineBuilder().UsePreciseSourceLocation()
                                                  .UsePipeTables()
-                                                 .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough);
+                                                 .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
+                                                 .UseTaskLists();
       builder.InlineParsers.Insert(0, new SeparatorsOfPathsParser());
       builder.InlineParsers.Insert(1, new DelimitersAfterPathsParser());
+      builder.InlineParsers.InsertBefore<LinkInlineParser>(boxes);
 
       return builder;
    }
 
-   static MarkdownPipelineBuilder PipelineOfWhatIsOnlyRead() => PipelineOfAllDialects().UseAutoLinks().UseTaskLists().UseAlertBlocks();
+   static MarkdownPipelineBuilder PipelineOfWhatIsOnlyRead() => PipelineOfAllDialects(new BoxOfATaskParser(mayEndALine: true)).UseAutoLinks().UseAlertBlocks();
 
    static MarkdownPipelineBuilder PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo()
    {
-      var builder = PipelineOfAllDialects();
+      var builder = PipelineOfAllDialects(new BoxOfATaskParser(mayEndALine: false));
       builder.BlockParsers.Find<ParagraphBlockParser>()!.ParseSetextHeadings = false; // Typing a dash to start a list under a line would turn that line into a heading.
       builder.BlockParsers.TryRemove<IndentedCodeBlockParser>(); // Typing spaces at the start of a line would turn it into code.
 

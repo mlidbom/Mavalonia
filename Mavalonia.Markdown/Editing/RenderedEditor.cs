@@ -142,6 +142,17 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       Selection = new TextSelection(selectedAfterwards.Start.Offset, selectedAfterwards.End.Offset);
    }
 
+   ///<summary>Ticks the box of <paramref name="task"/>, or takes the tick away. What is selected stays selected.</summary>
+   ///<exception cref="ArgumentException"><paramref name="task"/> isn't one of the blocks that are <see cref="Rendered"/> now.</exception>
+   public void ToggleTask(TaskParagraph task)
+   {
+      if(!Rendered.Blocks.Contains(task)) throw new ArgumentException("It isn't one of the blocks that are rendered now.", nameof(task));
+
+      var selection = Selection; // A box is as long with a tick as without.
+      AsOneUndo(() => Make(new TogglingATask(task).Change(Rendered)));
+      Selection = selection;
+   }
+
    public void Undo() => Revert(Document.UndoStack.Undo);
    public void Redo() => Revert(Document.UndoStack.Redo);
 
@@ -152,7 +163,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
 
-      void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change) => Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
+      void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change) => PutTheCaretAt(change.Offset + change.InsertionLength);
    }
 
    void DeleteTheSelectionOr(Func<Deleting, SourceChange> delete)
@@ -215,9 +226,11 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    SourceRange Make(SourceChange change)
    {
       _document.Make(change);
-      Selection = TextSelection.CaretAt(change.Caret);
+      PutTheCaretAt(change.Caret);
       return change.Written;
    }
+
+   void PutTheCaretAt(int offset) => Selection = TextSelection.CaretAt(Rendered.SkipTheBoxOfATask(offset));
 
    void AsOneUndo(Action action)
    {

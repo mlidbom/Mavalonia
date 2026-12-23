@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Editing;
+using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Input;
 
@@ -24,6 +25,9 @@ class PointerInput
    ///<summary>Null when the button isn't pressed on a link or an image.</summary>
    PressOnALink? _pressedOnALink;
 
+   ///<summary>Null when the button isn't pressed on the box of a task.</summary>
+   TaskParagraph? _taskWhoseBoxIsPressed;
+
    Point _latestInTheWindow;
 
    internal PointerInput(RenderedMarkdownView view)
@@ -38,9 +42,19 @@ class PointerInput
 
       switch(e.Properties.PointerUpdateKind)
       {
+         case PointerUpdateKind.LeftButtonPressed when _view.TaskWhoseBoxIsAt(e.GetPosition(_view)) is {} task: PressTheBoxOf(task, e); break;
          case PointerUpdateKind.LeftButtonPressed: StartSelecting(selectable, e); break;
          case PointerUpdateKind.RightButtonPressed when !_isPressed: PutTheCaretWhereAMenuIsFor(selectable, e); break;
       }
+   }
+
+   ///<summary>The caret stays where it is, as a person who ticks a task isn't about to write there.</summary>
+   void PressTheBoxOf(TaskParagraph task, PointerPressedEventArgs e)
+   {
+      e.Handled = true;
+      _view.Focus(NavigationMethod.Pointer);
+      e.Pointer.Capture(_view);
+      _taskWhoseBoxIsPressed = task;
    }
 
    ///<summary>A menu is for what is selected where the pointer is, or else for that place.</summary>
@@ -106,9 +120,11 @@ class PointerInput
    internal void Release(PointerReleasedEventArgs e)
    {
       var clicked = TargetClickedBy(e);
+      var task = TaskWhoseBoxIsClickedBy(e);
 
       e.Pointer.Capture(null);
       EndSelecting();
+      if(task is not null) (_view.Shown as RenderedEditor)?.ToggleTask(task);
       if(clicked is not null) _view.RaiseEvent(new LinkClickedEventArgs(clicked, e.KeyModifiers));
    }
 
@@ -120,8 +136,13 @@ class PointerInput
       return isAClick && _pressedOnALink is {} press && press.IsClickedBy(point, _view.TargetAt(point)) ? press.Target : null;
    }
 
+   ///<summary>A box is clicked when the button is pressed and released on it.</summary>
+   TaskParagraph? TaskWhoseBoxIsClickedBy(PointerReleasedEventArgs e) =>
+      e.InitialPressMouseButton == MouseButton.Left && _taskWhoseBoxIsPressed is {} pressed && _view.TaskWhoseBoxIsAt(e.GetPosition(_view)) == pressed ? pressed : null;
+
    internal void EndSelecting()
    {
+      _taskWhoseBoxIsPressed = null;
       _isPressed = false;
       _pressedAt = null;
       _pressedOnALink = null;

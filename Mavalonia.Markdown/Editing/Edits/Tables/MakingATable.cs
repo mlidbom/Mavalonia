@@ -18,10 +18,10 @@ partial class MakingATable
       _rows = rows;
    }
 
-   ///<summary>Null when the caret isn't at the end of a paragraph that is written as a table.</summary>
+   ///<summary>Null when the caret isn't at the end of a paragraph that is written as a table. A task isn't one: its box would be a part of the first cell.</summary>
    internal static MakingATable? Of(Caret caret)
    {
-      if(caret is not { Block: Paragraph, IsAtTheEndOfItsBlock: true }) return null;
+      if(caret is not { Block: Paragraph and not TaskParagraph, IsAtTheEndOfItsBlock: true }) return null;
 
       var lines = FormattedText.Of(caret.Rendered, caret.Block).AsIfTyped.SplitAt(it => it.Value == '\n');
       if(lines.Count > 1 && !LineUnderAHeader().IsMatch(lines[1].Value)) return null;

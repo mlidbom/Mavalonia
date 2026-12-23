@@ -19,12 +19,13 @@ class TextReader
    ///<param name="markdown">All of the markdown that the block is in.</param>
    ///<param name="containers">The containers that the block is inside.</param>
    ///<param name="shift">How much further on everything is than Markdig says.</param>
-   internal TextReader(string markdown, BlockContainers containers, int shift = 0)
+   ///<param name="start">Where the text starts. What is before that isn't read, such as the box of a task.</param>
+   internal TextReader(string markdown, BlockContainers containers, int shift = 0, int start = 0)
    {
       _markdown = markdown;
       _containers = containers;
       _shift = shift;
-      _text = new RenderedTextBuilder(markdown, containers);
+      _text = new RenderedTextBuilder(markdown, containers, start);
    }
 
    internal MarkdownDialect Dialect { private get; init; } = MarkdownDialect.ForEditing;
@@ -72,7 +73,8 @@ class TextReader
          case LinkInline { IsImage: true } image when IsForReading: ReadImage(image, formatting); break;
          case LinkInline { IsImage: false, FirstChild: not null } link: ReadLink(link, formatting); break;
          case AutolinkInline link: ReadAutolink(link, formatting); break;
-         case TaskList task: _text.Add(task.Checked ? BoxOfATask.Ticked : BoxOfATask.Empty, RangeOf(task), formatting); break;
+         case TaskList task when IsForReading: _text.Add(BoxOfATask.Of(task.Checked), RangeOf(task), formatting); break;
+         case TaskList task: ReadCharactersAlong(RangeOf(task), _markdown[task.Span.Start..(task.Span.End + 1)], formatting); break; // In what has become a cell of a table. That of a task is before the start of its text.
          case HtmlInline { IsALineBreak: true } lineBreak when IsForReading: _text.Add('\n', RangeOf(lineBreak), formatting); break;
          case HtmlInline { IsAComment: true } when IsForReading: break;
          case HtmlEntityInline entity: ReadEntity(entity, formatting); break;

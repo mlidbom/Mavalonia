@@ -7,6 +7,23 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Tasks in the rendered view of `MarkdownEditor`.** `- [ ] a` is shown with a box, as in `MarkdownView`, where it was shown
+  as it's written. A click on the box ticks it, or takes the tick away, as one undo, and leaves the caret and the selection
+  where they are. In code, `RenderedEditor.ToggleTask` does it.
+  - A box is written as markdown is: `[ ] ` or `[x] ` at the start of a list item. It becomes one with the space after it.
+  - The caret is never in or before the box. Enter in a task starts a new one that isn't ticked, and in an empty one ends the
+    list. Backspace before the text takes the box away, and once more the bullet.
+  - A task moved out of all lists loses its box. One that is copied with others keeps it, also as text: `• ☐ a`.
+  - In `MarkdownDialect.ForEditing`, a task is a `TaskParagraph`, whose `Text` doesn't have the box. In `ForReading`, the box
+    is still the first char of the text.
+
+### Fixed
+
+- **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown
+  as a box without its link, and the `[x]` of `- a [x] b` as a box too.
+
 ## [0.28.0] - 2026-12-23
 
 ### Changed
