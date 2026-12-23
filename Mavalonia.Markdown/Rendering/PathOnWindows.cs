@@ -19,12 +19,13 @@ readonly partial record struct PathOnWindows(int Start, int End)
    internal static IEnumerable<PathOnWindows> In(string text) =>
       Path().Matches(text).Select(it => new PathOnWindows(it.Index, it.Index + it.Value.TrimEnd(PunctuationAndMarkupAfterIt).Length));
 
-   ///<summary>Whether there is one in the word that <paramref name="index"/> of <paramref name="text"/> is in or beside. A change there can make a backslash of that word be read otherwise.</summary>
-   internal static bool IsInTheWordAt(int index, string text) => In(text.WordAt(index).In(text)).Any();
+   ///<summary>Whether there is one in a token of <paramref name="text"/> that <paramref name="range"/> starts or ends in or beside. Then a change of the range can make the backslashes of that token be read otherwise.</summary>
+   internal static bool IsInATokenAtAnEndOf(SourceRange range, string text) => IsInTheTokenAt(range.Start, text) || IsInTheTokenAt(range.End, text);
+
+   static bool IsInTheTokenAt(int index, string text) => In(text.TokenAt(index).In(text)).Any();
 
    internal PathOnWindows MovedBy(int offset) => new(Start + offset, End + offset);
 
-   // *. is any file with the ending that follows, so *.\* is *.* with an escape, and ~~ is markup, so ~~\_a~~ is _a with an escape.
    [GeneratedRegex("""
                    (?<! [^\s(\[{<>"'“”„‘’‚«»|*_~] )                       # At the start of a word, or after a bracket, a quote or markup:
                    (?:
@@ -33,8 +34,8 @@ readonly partial record struct PathOnWindows(int Start, int End)
                       | \\{3} [\p{L}\d][\w.$%-]*                           # \\\server\, with the third backslash that a person types who sees only one of the first two
                       | %[\w()]+%                                         # %TEMP%\
                       | \$env:\w+                                         # $env:TEMP\
-                      | (?<! ~ ) ~                                        # ~\
-                      | (?<! (?<!\*)\* ) \.\.?                            # .\ and ..\
+                      | (?<! ~ ) ~                                        # ~\, but not that of ~~\_a~~, which is _a with an escape, struck through
+                      | (?<! (?<!\*)\* ) \.\.?                            # .\ and ..\, but not that of *.\*, which is *.* with an escape
                    )
                    \\ (?!\\)
                    (?: (?! \][(\[] ) [^\s"“”„«»|`—] )*

@@ -24,6 +24,15 @@ public class that_is_pasted_as_text_that_is_not_markdown
    [XF] public void is_written_as_it_is_at_the_start_of_a_line_after_one_that_would_start_a_list() => ShownOfWritten("- a\n~\\_b").Must().Be("- a ~\\_b");
 
    [Theory]
+   [InlineData(@"C:\<b>Dev</b>\a", @"C:\[Bold: Dev]\a")]
+   [InlineData(@"C:\<b>Dev</b>\_a", @"C:\[Bold: Dev]\_a")]
+   [InlineData(@"C:\Dev\<b>_a</b>\_b", @"C:\Dev\[Bold: _a]\_b")]
+   [InlineData(@"<b>C:\Dev\</b>_a", @"[Bold: C:\Dev\]_a")]
+   [InlineData(@"C:\<a href='https://a.b/'>Dev</a>\a", @"C:\[link to https://a.b/: Dev]\a")]
+   [InlineData(@"x \<b>alpha</b>", @"x \[Bold: alpha]")]
+   public void keeps_the_formatting_of_a_part_of_it(string html, string shown) => Shown("‸" + CopiedHtml.Parse($"<p>{html}</p>").Markdown).Must().Be(shown);
+
+   [Theory]
    [InlineData(@"*a* C:\\Dev\\_a")]
    [InlineData(@"C:\\Dev\\_a")]
    [InlineData(@"\\\\server\\_a")]

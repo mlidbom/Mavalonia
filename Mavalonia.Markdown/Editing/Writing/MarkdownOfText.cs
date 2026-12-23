@@ -32,16 +32,6 @@ static partial class MarkdownOfText
       return FirstWayThatLooksRight(text, it => $"| {it} |{delimiterRow}", it => it is TableCell)[2..^(2 + delimiterRow.Length)];
    }
 
-   ///<summary>Markdown that shows <paramref name="part"/>, a part of what was read, by itself. It's written as it was, unless it's read otherwise without what was around it, as the <c>__a__</c> of <c>C:\__a__\b</c> is.</summary>
-   internal static string OfAPart(FormattedText part)
-   {
-      return InlineMarkdownWriter.PreferredWayToWrite(WaysToWrite(part).Zip(WaysToWrite(part.Trimmed)).FirstOrDefault(it => LooksRight(it.Second)).First ?? part);
-
-      static IEnumerable<FormattedText> WaysToWrite(FormattedText text) => [text, ..text.WaysToWriteElsewhere];
-
-      bool LooksRight(FormattedText trimmed) => RenderedMarkdown.Of(InlineMarkdownWriter.PreferredWayToWrite(trimmed)).Blocks is [{ Containers.Count: 0 } block] && trimmed.LooksLike(block.Text);
-   }
-
    ///<summary>Some formatting has no markdown that shows it, such as that of the quoted word of <c>a"b"c</c>. Then the text is written without any.</summary>
    static string FirstWayThatLooksRight(FormattedText text, Func<string, string> inTheBlock, Func<RenderedBlock, bool> isTheBlock)
    {
@@ -58,6 +48,8 @@ static partial class MarkdownOfText
    {
       yield return text;
       yield return text.WithTheStartOfItsLinesEscaped;
+      yield return text.WithMarkupEscapedOutsidePaths;
+      yield return text.WithMarkupEscapedOutsidePaths.WithTheStartOfItsLinesEscaped;
       yield return text.WithMarkupEscaped;
       yield return text.WithMarkupEscaped.WithTheStartOfItsLinesEscaped;
       yield return text.WithPunctuationEscaped;

@@ -22,6 +22,8 @@ static partial class LinkInlineEX
       }
    }
 
+   //refactor: PathOnWindows says what a path on Windows is in text, and this what it is where a link leads, which is less: ~\, %NAME%\ and $env:NAME\ start none here,
+   //   so [~\_a](~\_a) shows ~\_a, and leads to ~_a. One definition should do for both. It changes where links lead, so it's to be agreed first.
    ///<summary>The prefixes that distinguish a path on Windows in markdown are a drive such as <c>C:\</c>,
    /// <c>.\</c> or <c>..\</c>, or a UNC path with both a server and a share, such as <c>\\server\share</c>.</summary>
    [GeneratedRegex(@"^(?:[A-Za-z]:\\|\.{1,2}\\|\\\\[^\\/]+\\[^\\/])")]

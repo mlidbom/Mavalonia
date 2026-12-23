@@ -66,7 +66,8 @@ static class MarkdigParser
       var builder = new MarkdownPipelineBuilder().UsePreciseSourceLocation()
                                                  .UsePipeTables()
                                                  .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough);
-      builder.InlineParsers.Insert(0, new PathOnWindowsParser());
+      builder.InlineParsers.Insert(0, new SeparatorsOfPathsParser());
+      builder.InlineParsers.Insert(1, new DelimitersAfterPathsParser());
 
       return builder;
    }

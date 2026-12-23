@@ -77,9 +77,12 @@ class InsertionTarget
    }
 
    ///<summary>Inserts <paramref name="text"/>, which has no markup, so that nothing changes but that it's shown. Where no markdown shows it as it is formatted, it gets the format of the text that it replaces.</summary>
-   internal SourceChange InsertText(FormattedText text)
+   internal SourceChange InsertText(FormattedText text) => InsertText(text, text.MarkdownWithoutFormatting);
+
+   ///<summary>Inserts <paramref name="text"/> as <paramref name="markdown"/>, which shows it by itself. Where that shows it otherwise there, it's written anew.</summary>
+   internal SourceChange InsertText(FormattedText text, string markdown)
    {
-      var insertion = Insert(text.MarkdownWithoutFormatting);
+      var insertion = Insert(markdown);
       return ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Select(FormattedAsTheReplacedText)).ThatLooksRight() ?? insertion;
 
       FormattedChar FormattedAsTheReplacedText(FormattedChar it) => it with { Formatting = Replaced.Start.IsAtTheEndOfItsBlock ? Formatting : Block.Text.Chars[Replaced.Start.Index].Formatting };

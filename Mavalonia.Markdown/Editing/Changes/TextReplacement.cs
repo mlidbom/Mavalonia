@@ -81,14 +81,12 @@ class TextReplacement
 
    IEnumerable<SourceChange> AllEscapesWrittenAnew() => _textAfterwards.WaysToWriteElsewhere.SelectMany(it => WrittenAnew(SourceFrom(0, LastText.Length), it));
 
-   ///<summary>Whether the new text, or a word that is changed, has a <see cref="PathOnWindows"/>: as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other word, a backslash is read as before.</summary>
+   ///<summary>Whether the new text, or a token that is changed, has a <see cref="PathOnWindows"/>: as it's written before the change or after <paramref name="change"/>, or as it's to be shown. In any other token, a backslash is read as before.</summary>
    bool IsOfAPath(SourceChange change) =>
       PathOnWindows.In(_text.Value).Any()
-   || new RenderedRange(_rendered, _start, _end).IsInAWordWithAPath
-   || PathOnWindows.IsInTheWordAt(change.Written.Start, change.After.Source)
-   || PathOnWindows.IsInTheWordAt(change.Written.End, change.After.Source)
-   || PathOnWindows.IsInTheWordAt(_textBefore.Length, _textAfterwards.Value)
-   || PathOnWindows.IsInTheWordAt(_textBefore.Length + _text.Length, _textAfterwards.Value);
+   || new RenderedRange(_rendered, _start, _end).TouchesATokenWithAPath
+   || PathOnWindows.IsInATokenAtAnEndOf(change.Written, change.After.Source)
+   || PathOnWindows.IsInATokenAtAnEndOf(new SourceRange(_textBefore.Length, _textBefore.Length + _text.Length), _textAfterwards.Value);
 
    ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
    IEnumerable<SourceChange> MarkupWrittenAnew(int startIndex, int endIndex) =>

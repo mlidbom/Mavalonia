@@ -55,9 +55,17 @@ class MarkdownOfASelection
       var range = _selected with { Start = start, End = end };
       var text = FormattedText.In(range);
       var markdown = InlineMarkdownWriter.PreferredWayToWrite(text);
-      var isOfAPath = range.IsInAWordWithAPath || PathOnWindows.In(markdown).Any();
+      var isOfAPath = range.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any();
 
-      return isOfAPath ? MarkdownOfText.OfAPart(start.Block is TableCell ? text.WithPipesAsTheyAre : text) : markdown;
+      return isOfAPath ? MarkdownThatShows(start.Block is TableCell ? text.WithPipesAsTheyAre : text) : markdown;
+   }
+
+   ///<summary>As it's written, unless it's shown otherwise without what is around it, as the <c>__a__</c> of <c>C:\__a__\b</c> is.</summary>
+   static string MarkdownThatShows(FormattedText text)
+   {
+      return InlineMarkdownWriter.PreferredWayToWrite(text.WaysToWriteElsewhere.FirstOrDefault(it => IsShown(it.Trimmed)) ?? text);
+
+      static bool IsShown(FormattedText text) => RenderedMarkdown.Of(InlineMarkdownWriter.PreferredWayToWrite(text)).Blocks is [{ Containers.Count: 0 } block] && text.LooksLike(block.Text);
    }
 
    ///<summary>What is copied is the start of all the containers it starts in, also when it starts in the middle of a list item.</summary>

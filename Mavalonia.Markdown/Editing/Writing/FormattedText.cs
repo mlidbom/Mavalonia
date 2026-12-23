@@ -48,7 +48,8 @@ partial class FormattedText
    internal FormattedText Without(TextFormats format)
    {
       var text = Select(it => it.Without(format));
-      return Select((it, index) => it.IsCode && format == TextFormats.Code ? text.WithMarkupEscapedAt(index) : text.Chars[index]);
+      var escaped = text.WithMarkupEscapedOutsidePaths;
+      return Select((it, index) => (it.IsCode && format == TextFormats.Code ? escaped : text).Chars[index]);
    }
 
    ///<summary>The text as it would be had a person just typed it: without the escapes it was written with.</summary>

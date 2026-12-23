@@ -5,23 +5,43 @@ namespace Mavalonia.Markdown.Editing.Writing;
 ///<summary>How the text is written so that it's shown as it is, and isn't taken for markup.</summary>
 partial class FormattedText
 {
-   ///<summary>The text, with what could be taken for markup inside a block escaped. In a <see cref="PathOnWindows"/>, nothing can be.</summary>
-   internal FormattedText WithMarkupEscaped => Select((_, index) => WithMarkupEscapedAt(index));
+   ///<summary>The text, with what could be taken for markup inside a block escaped as CommonMark says, also in a <see cref="PathOnWindows"/>, which is then read as CommonMark says.</summary>
+   internal FormattedText WithMarkupEscaped => Select((it, index) => IsABackslashThatWouldStartAPathIfEscaped(index) ? it.WrittenAsItIs : it.WrittenEscaped);
 
-   FormattedChar WithMarkupEscapedAt(int index) => PathAt(index) is not null || IsABackslashThatWouldStartAPathIfEscaped(index) ? Chars[index].WrittenAsItIs : Chars[index].WrittenEscaped;
+   ///<summary>The text, with what could be taken for markup inside a block escaped, but for what is in a <see cref="PathOnWindows"/>: that is written as it is, as far as it's shown so.</summary>
+   internal FormattedText WithMarkupEscapedOutsidePaths
+   {
+      get
+      {
+         var escaped = WithMarkupEscaped;
+         return Select((it, index) => IsInAPath(index) ? it.WrittenAsItIs : escaped.Chars[index]).WithItsBackslashesShown;
+      }
+   }
 
    ///<summary>The text, with all of its punctuation escaped, so that no <see cref="PathOnWindows"/> is read as one.</summary>
    internal FormattedText WithPunctuationEscaped => Select((it, index) => IsABackslashThatWouldStartAPathIfEscaped(index) ? it.WrittenAsItIs : it.WrittenEscapedIfPunctuation);
 
    ///<summary>Such as that of <c>\alpha_1</c>: in <c>\\alpha\_1</c>, <c>alpha</c> would be a server.</summary>
    bool IsABackslashThatWouldStartAPathIfEscaped(int index) =>
-      IsABackslashThatStandsAlone(index) && (index == 0 || !char.IsLetterOrDigit(Chars[index - 1].Value)) && index + 1 < Chars.Count && char.IsLetterOrDigit(Chars[index + 1].Value);
+      Paths.IsABackslashAloneAt(index) && (index == 0 || !char.IsLetterOrDigit(Chars[index - 1].Value)) && index + 1 < Chars.Count && char.IsLetterOrDigit(Chars[index + 1].Value) && Chars[index].Formatting == Chars[index + 1].Formatting;
 
    ///<summary>
-   /// The ways to write the text, or a part of it, where what is around it isn't what it was where it was read. The one that changes least is first.<br/>
+   /// The ways to write the text, or a part of it, where what is around it isn't what it was where it was read. The first is as it's written, and the next the one that changes least.<br/>
    /// What is in a <see cref="PathOnWindows"/> may be in none there, and the other way around, so that its backslashes and what is after them are read otherwise. Which way is right is to be verified by rendering it.
    ///</summary>
-   internal IReadOnlyList<FormattedText> WaysToWriteElsewhere => [WithItsBackslashesShown, WithItsBackslashesEscaped, WithoutEscapes, WithMarkupEscaped.WithItsBackslashesShown, WithPunctuationEscaped];
+   internal IEnumerable<FormattedText> WaysToWriteElsewhere
+   {
+      get
+      {
+         yield return this;
+         yield return WithItsBackslashesShown;
+         yield return WithItsBackslashesEscaped;
+         yield return WithoutEscapes;
+         yield return WithMarkupEscapedOutsidePaths;
+         yield return WithMarkupEscaped;
+         yield return WithPunctuationEscaped;
+      }
+   }
 
    ///<summary>The text, with its backslashes written so that all of them are shown.</summary>
    FormattedText WithItsBackslashesShown => new WrittenBackslashes(this).Text;
@@ -33,18 +53,10 @@ partial class FormattedText
    ///<summary>The text from a cell, to be used outside the table, where a pipe needs no escape.</summary>
    internal FormattedText WithPipesAsTheyAre => Select(it => it.Value == '|' ? it.WrittenAsItIs : it);
 
-   internal bool IsABackslashThatStandsAlone(int index)
-   {
-      return IsABackslash(index) && !IsABackslash(index - 1) && !IsABackslash(index + 1);
-
-      bool IsABackslash(int at) => at >= 0 && at < Chars.Count && Chars[at].Value == PathOnWindows.Separator;
-   }
-
-   ///<summary>The path that the char at <paramref name="index"/> is in. Null when it's in none.</summary>
-   internal PathOnWindows? PathAt(int index) => Paths.At(index);
+   internal bool IsInAPath(int index) => Paths.At(index) is not null;
 
    ///<summary>Code is markup to a path beside it: it's between backticks.</summary>
-   PathsOnWindows Paths => field ??= new PathsOnWindows(string.Concat(Chars.Select(it => it.IsCode ? '`' : it.Value)));
+   internal PathsOnWindows Paths => field ??= new PathsOnWindows(string.Concat(Chars.Select(it => it.IsCode ? '`' : it.Value)));
 
    ///<summary>The text, with what could make a line the start of another block escaped, such as the <c>-</c> of a list item or the <c>.</c> after its number. What a <see cref="PathOnWindows"/> starts with can't.</summary>
    internal FormattedText WithTheStartOfItsLinesEscaped
@@ -56,7 +68,7 @@ partial class FormattedText
          {
             var toEscape = couldBecomeABlock && !char.IsAsciiDigit(it.Value) && !it.IsWhiteSpace;
             couldBecomeABlock = it.Value == '\n' || (couldBecomeABlock && !toEscape);
-            return toEscape && PathAt(index) is null ? it.WrittenEscapedIfPunctuation : it;
+            return toEscape && !IsInAPath(index) ? it.WrittenEscapedIfPunctuation : it;
          });
       }
    }

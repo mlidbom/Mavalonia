@@ -31,23 +31,16 @@ class WrittenBackslashes
    FormattedChar OtherCharAt(int index)
    {
       var it = Chars[index];
-      var isEscapedInAPath = it.IsEscaped && _text.PathAt(index) is not null && !(index > 0 && Chars[index - 1].Value == Backslash && BackslashAt(index - 1).Markdown == Escaped);
+      var isEscapedInAPath = it.IsEscaped && _text.IsInAPath(index) && !(index > 0 && Chars[index - 1].Value == Backslash && BackslashAt(index - 1).Markdown == Escaped);
       return isEscapedInAPath ? it.WrittenAsItIs : it;
    }
 
-   bool IsShownUnescaped(int index) => _text.PathAt(index) is {} path ? IsShownUnescapedIn(path, index) : IsShownUnescapedOutsideAPath(index);
+   bool IsShownUnescaped(int index) => _text.Paths.At(index) is {} path ? IsShownUnescapedIn(path, index) : IsShownUnescapedOutsideAPath(index);
+
+   ///<summary>The markup that a path is in can end right after its last backslash, but a pipe there is an escape in a cell.</summary>
+   bool IsShownUnescapedIn(PathOnWindows path, int index) => _text.Paths.IsShownSeparatorAt(index) && (index + 1 == path.End ? !IsBefore('|', index) : !IsBeforeMarkup(index));
 
    bool IsShownUnescapedOutsideAPath(int index) => !IsBeforeMarkup(index) && !IsBeforeWhatItWouldEscape(index);
-
-   bool IsShownUnescapedIn(PathOnWindows path, int index)
-   {
-      if(IsOneOfTheTwoBeforeAServer(path, index)) return true;
-      if(!_text.IsABackslashThatStandsAlone(index)) return false;
-
-      return index + 1 == path.End ? !IsBefore('|', index) : !IsBeforeMarkup(index);
-   }
-
-   bool IsOneOfTheTwoBeforeAServer(PathOnWindows path, int index) => Chars[path.Start].Value == Backslash && index < path.Start + 2 && Chars[path.Start + 2].Value != Backslash;
 
    bool IsBeforeMarkup(int index) => Chars[index].Formatting != (index + 1 < Chars.Count ? Chars[index + 1].Formatting : TextFormatting.None);
 

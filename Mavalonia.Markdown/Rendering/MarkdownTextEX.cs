@@ -68,8 +68,8 @@ static class MarkdownTextEX
          return offset;
       }
 
-      ///<summary>The word that <paramref name="offset"/> is in or beside: all that is around it as far as white space.</summary>
-      internal SourceRange WordAt(int offset)
+      ///<summary>The token that <paramref name="offset"/> is in or beside: all that is around it as far as white space, such as <c>(C:\Dev\_a).</c></summary>
+      internal SourceRange TokenAt(int offset)
       {
          var (start, end) = (offset, offset);
          while(start > 0 && !char.IsWhiteSpace(@this[start - 1])) start--;

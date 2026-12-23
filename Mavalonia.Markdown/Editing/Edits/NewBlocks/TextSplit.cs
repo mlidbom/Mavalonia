@@ -51,8 +51,8 @@ class TextSplit
    ///<summary>The first may have to be written otherwise too, such as <c>\\\\server</c>, when it's split from the rest of a path.</summary>
    IEnumerable<SourceChange> WithTheWholeBlockWrittenAnew(string between, int caret) => WrittenAnew(between, caret, start: 0, _text.Length, _block.Source.End);
 
-   ///<summary>Whether the word that is split has a <see cref="PathOnWindows"/>, or has one after the split.</summary>
-   bool IsInAWordWithAPath => _caret.EmptyRange.IsInAWordWithAPath || PathOnWindows.IsInTheWordAt(0, Second.MarkdownWithoutFormatting);
+   ///<summary>Whether the token that is split has a <see cref="PathOnWindows"/>, or its second part has one by itself.</summary>
+   bool SplitsATokenWithAPath => _caret.EmptyRange.TouchesATokenWithAPath || PathOnWindows.In(Second.MarkdownWithoutFormatting).Any();
 
    int StartOfMarkupThatIsSplit => _block.Text.StartOfMarkupThatTouches(_endOfFirst);
 
@@ -64,6 +64,6 @@ class TextSplit
                                                    .SelectMany(it => InlineMarkdownWriter.WaysToWrite(it.First).Zip(InlineMarkdownWriter.WaysToWrite(it.Second)))
                                                    .Select(it => SourceChange.Replace(_rendered, range, it.First + between + it.Second).WithTheCaretAt(range.Start + it.First.Length + caret));
 
-      IEnumerable<FormattedText> WaysToWrite(FormattedText part) => IsInAWordWithAPath ? [part, ..part.WaysToWriteElsewhere] : [part];
+      IEnumerable<FormattedText> WaysToWrite(FormattedText part) => SplitsATokenWithAPath ? part.WaysToWriteElsewhere : [part];
    }
 }
