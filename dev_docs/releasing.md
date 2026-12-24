@@ -27,31 +27,13 @@ write to the feed's storage at Cloudflare and nothing else, from Mavalonia's Act
 
 ## While nuget.org keeps the account locked
 
-nuget.org has kept Magnus's account locked since 2026-12-10, so the nuget.org job fails. Magnus paused publishing there
-until it's unlocked, not for good (2026-12-12). Each release whose nuget.org job failed is listed here, to rerun on his
-word that the account is unlocked:
+nuget.org has kept Magnus's account locked since 2026-12-10, so the nuget.org job of every release from 0.15.0 on has
+failed. Magnus paused publishing there until it's unlocked, not for good (2026-12-12).
 
-- 0.15.0, 2026-12-14: `gh run rerun 49211210532 --failed`
-- 0.16.0, 2026-12-14: `gh run rerun 49250058202 --failed`
-- 0.17.0, 2026-12-14: `gh run rerun 49258799633 --failed`
-- 0.18.0, 2026-12-14: `gh run rerun 49273294526 --failed`
-- 0.19.0, 2026-12-18: `gh run rerun 50258256707 --failed`
-- 0.19.1, 2026-12-18: `gh run rerun 50264148656 --failed`
-- 0.20.0, 2026-12-18: `gh run rerun 50266937390 --failed`
-- 0.20.1, 2026-12-18: `gh run rerun 50274749541 --failed`
-- 0.21.0, 2026-12-19: `gh run rerun 50462721336 --failed`
-- 0.21.1, 2026-12-20: `gh run rerun 50664931673 --failed`
-- 0.22.0, 2026-12-20: `gh run rerun 50678238387 --failed`
-- 0.23.0, 2026-12-20: `gh run rerun 50679125787 --failed`
-- 0.24.0, 2026-12-20: `gh run rerun 50680386665 --failed`
-- 0.25.0, 2026-12-20: `gh run rerun 50684836261 --failed`
-- 0.26.0, 2026-12-21: `gh run rerun 50767945983 --failed`
-- 0.26.1, 2026-12-22: `gh run rerun 51074896821 --failed`
-- 0.26.2, 2026-12-22: `gh run rerun 51079655051 --failed`
-- 0.27.0, 2026-12-23: `gh run rerun 51226027870 --failed`
-- 0.28.0, 2026-12-23: `gh run rerun 51316231574 --failed`
-- 0.29.0, 2026-12-24: `gh run rerun 51463020106 --failed`
-- 0.29.1, 2026-12-24: `gh run rerun 51468877024 --failed`
+When he says that it's unlocked, publish only the newest version there: he doesn't need the ones between (2026-12-12, in
+[Compze's release checks: what they caught and what they cost](cloyt:topic?id=b31487ed146f4a018724239fe21d2bc7&entry=15)).
+Find its run with `gh run list --workflow publish.yml --limit 1`, and rerun that with `gh run rerun <run> --failed`. GitHub
+reruns a run for 30 days. After that, the next release publishes there by itself.
 
 ## Trusted Publishing
 
