@@ -62,6 +62,8 @@ class SourceChange
    ///<summary>This change and <paramref name="next"/>, a change to what is rendered <see cref="After"/> it, as one.</summary>
    internal SourceChange FollowedBy(SourceChange next)
    {
+      if(next.ChangesNothing) return WithTheCaretAt(next.Caret);
+
       var start = Math.Min(Replaced.Start, next.Replaced.Start);
       var lengthUnchangedAfterBoth = After.Source.Length - Math.Max(Replaced.Start + Replacement.Length, next.Replaced.End);
       var lengthBeforeBoth = After.Source.Length - Replacement.Length + Replaced.Length;

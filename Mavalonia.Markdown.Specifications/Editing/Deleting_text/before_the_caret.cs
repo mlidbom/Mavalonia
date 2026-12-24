@@ -49,6 +49,17 @@ public class before_the_caret
    [XF] public void makes_an_empty_heading_right_before_a_paragraph_an_empty_paragraph() => From("# ‸\na").Must().Be("‸\n\na");
    [XF] public void makes_a_heading_a_paragraph() => From("# ‸a").Must().Be("‸a");
    [XF] public void deletes_a_thematic_break() => From("a\n\n---\n\n‸b").Must().Be("a\n\n‸b");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_deletes_that_and_leaves_the_paragraph() => From("a\n\n---\n\n‸").Must().Be("a\n\n‸");
+   [XF] public void in_an_empty_paragraph_between_a_thematic_break_and_a_paragraph_deletes_the_thematic_break() => From("a\n\n---\n\n‸\n\nb").Must().Be("a\n\n‸\n\nb");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_that_the_document_starts_with_leaves_the_paragraph_alone() => From("---\n\n‸").Must().Be("‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_of_asterisks_deletes_that_too() => From("a\n\n***\n\n‸").Must().Be("a\n\n‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_of_underscores_deletes_that_too() => From("a\n\n_ _ _\n\n‸").Must().Be("a\n\n‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_right_after_a_heading_leaves_the_paragraph() => From("# a\n---\n\n‸").Must().Be("# a\n\n‸");
+   [XF] public void in_an_empty_paragraph_after_two_thematic_breaks_deletes_the_last_of_them() => From("***\n\n---\n\n‸").Must().Be("***\n\n‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_in_a_quote_leaves_the_paragraph_in_the_quote() => From("> ---\n>\n> ‸").Must().Be("> ‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_in_a_list_item_leaves_the_paragraph_in_the_item() => From("- a\n\n  ---\n\n  ‸").Must().Be("- a\n\n  ‸");
+   [XF] public void in_an_empty_paragraph_after_a_thematic_break_that_a_list_item_starts_with_leaves_the_paragraph_in_the_item() => From("* a\n* ---\n\n  ‸").Must().Be("* a\n* ‸");
+   [XF] public void at_a_thematic_break_goes_to_the_paragraph_before_it() => From("a\n\n---‸").Must().Be("a‸\n\n---");
    [XF] public void deletes_an_empty_code_block() => From("a\n\n```\n‸\n```").Must().Be("a\n\n‸");
    [XF] public void deletes_an_empty_code_block_right_before_a_paragraph_and_leaves_an_empty_paragraph() => From("```\n‸\n```\na").Must().Be("‸\n\na");
    [XF] public void after_a_code_block_goes_to_its_end() => From("```\na\n```\n\n‸b").Must().Be("```\na‸\n```\n\nb");

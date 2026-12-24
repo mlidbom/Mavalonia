@@ -60,6 +60,8 @@ public class Starting_a_new_block
    [XF] public void in_a_cell_of_the_last_row_adds_a_paragraph_after_the_table() => From("| A |\n|---|\n| 1‸ |").Must().Be("| A |\n|---|\n| 1 |\n\n‸");
    [XF] public void in_a_cell_of_the_last_row_before_an_empty_paragraph_goes_there() => From("| A |\n|---|\n| 1‸ |\n\n").Must().Be("| A |\n|---|\n| 1 |\n\n‸");
    [XF] public void at_a_thematic_break_adds_a_paragraph_after_it() => From("a\n\n---‸\n\nb").Must().Be("a\n\n---\n\n‸\n\nb");
+   [XF] public void at_a_thematic_break_before_an_empty_paragraph_goes_there() => From("---‸\n\n").Must().Be("---\n\n‸");
+   [XF] public void at_a_thematic_break_in_a_list_item_adds_a_paragraph_to_the_item() => From("* ---‸").Must().Be("* ---\n\n  ‸");
 
    [XF] public void after_what_is_selected_replaces_it() => From("a⟦b⟧c").Must().Be("a\n\n‸c");
 

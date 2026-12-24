@@ -30,7 +30,13 @@ class Typing
       _formatting = formatting;
    }
 
-   internal SourceChange Of(string text) => _target.Block switch
+   internal SourceChange Of(string text)
+   {
+      var change = TypeInTheBlock(text);
+      return GoingPastAThematicBreak.ByTyping(text, change)?.Change() ?? change;
+   }
+
+   SourceChange TypeInTheBlock(string text) => _target.Block switch
    {
       CodeBlock code => OfCode(code, text),
       ThematicBreak or SourceBlock => _target.Insert(text),

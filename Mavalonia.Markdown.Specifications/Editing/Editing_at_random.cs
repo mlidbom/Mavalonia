@@ -17,7 +17,7 @@ public class Editing_at_random
       "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|"
    ];
 
-   static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
+   static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", "---", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
 
@@ -29,7 +29,7 @@ public class Editing_at_random
    ///<summary>With no backslash in any of these, each that is in the document is one of those that hard line breaks are written with, or that something typed is escaped with.</summary>
    static readonly string[] DocumentsWithoutBackslashesThatAreShown = ["", "one\\\ntwo\n\nthree", "- a\\\n  b\n- c", "> a\\\n> b\\\n> c\n\nd", "**a\\\nb** `c`\\\nd", "a\r\n\r\nb\\\r\nc", "a\n\\\nb", "a\\\n\\\n\\\nb", "a\nb"];
 
-   static readonly string[] TypedWithoutBackslashes = ["a", "b", " ", "1", ".", "-", "#", ">", "*", "~", "|", "=", "+", "https://a.b/c"];
+   static readonly string[] TypedWithoutBackslashes = ["a", "b", " ", "1", ".", "-", "---", "#", ">", "*", "~", "|", "=", "+", "https://a.b/c"];
    static readonly string[] PastedWithoutBackslashes = ["x", "x\ny", "- a\n- b", "> q\n> r", "# h\n\np", "a\r\nb\r\n", "\n", "1. a\n   - b"];
 
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(AfterEditingAtRandom)]);

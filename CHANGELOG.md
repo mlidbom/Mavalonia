@@ -9,6 +9,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [0.31.0] - 2026-12-24
 
+### Changed
+
+- **Typing `---` goes past the line across the page that it makes, to the paragraph after it, in the rendered view of
+  `MarkdownEditor`.** The caret stayed on the line, where what was typed next made text of it, such as `---x`. An empty
+  paragraph is added where there is none after the line, and undo takes both away at once.
+  - `***` and `___` leave the caret where it is, as before, since text such as `***both***` starts with them. Enter goes
+    past those.
+  - To write a line of text that starts with `---`, go back to the line across the page, and type the rest there.
+- **Backspace in an empty paragraph right after a line across the page removes that line,** and leaves the caret in the
+  paragraph. It removed the paragraph, and went onto the line, where Backspace never removed it.
+
 ### Fixed
 
 - **Deleting what a list item starts with, such as a line across the page or a table, leaves the rest of the item in it, in

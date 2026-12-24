@@ -80,6 +80,15 @@ static class MarkdownTextEX
          return new SourceRange(start, end);
       }
 
+      ///<summary>The dashes in a row that <paramref name="offset"/> is among or beside. Empty when there are none.</summary>
+      internal SourceRange DashesAt(int offset)
+      {
+         var (start, end) = (offset, offset);
+         while(start > 0 && @this[start - 1] == '-') start--;
+         while(end < @this.Length && @this[end] == '-') end++;
+         return new SourceRange(start, end);
+      }
+
       ///<summary>The line break that the text uses.</summary>
       internal string LineBreak => @this.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
    }

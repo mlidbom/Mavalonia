@@ -42,6 +42,9 @@ public class In_an_editor_that_reads_it
    }
 
    [XFOnUIThread] public void front_matter_is_typed_in_as_it_is_written() => EditorOf("---\nname: a‸\n---").Type("**b**").Markdown.Must().Be("---\nname: a**b**‸\n---");
+   [XFOnUIThread] public void front_matter_that_is_completed_by_the_dash_that_its_first_line_lacks_leaves_the_caret_there() => EditorOf("--‸\nname: a\n---").Type("-").Markdown.Must().Be("---‸\nname: a\n---");
+   [XFOnUIThread] public void front_matter_that_is_completed_by_the_dash_that_its_last_line_lacks_leaves_the_caret_there() => EditorOf("---\nname: a\n--‸").Type("-").Markdown.Must().Be("---\nname: a\n---‸");
+   [XFOnUIThread] public void front_matter_can_be_typed_from_the_start() => EditorOf("‸").Type("---").Type("name: a").Press(PhysicalKey.Enter).Type("---").Blocks.Must().SequenceEqual(["code yaml \"\nname: a\n\""]);
    [XFOnUIThread] public void front_matter_gets_a_line_with_Enter() => Press(PhysicalKey.Enter, "---\nname: a‸\n---").Must().Be("---\nname: a\n‸\n---");
    [XFOnUIThread] public void front_matter_gets_a_line_with_the_line_break_of_Windows_where_the_document_has_those() => Press(PhysicalKey.Enter, "---\r\nname: a‸\r\n---\r\n\r\nd").Must().Be("---\r\nname: a\r\n‸\r\n---\r\n\r\nd");
    [XFOnUIThread] public void front_matter_is_left_with_Enter_on_its_empty_last_line() => Press(PhysicalKey.Enter, "---\nname: a\n‸\n---\n\nd").Must().Be("---\nname: a\n---\n\n‸\n\nd");

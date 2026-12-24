@@ -51,6 +51,7 @@ class Deleting
       TableCell cell => GoToTheCellBefore(cell),
       CodeBlock or SourceBlock => GoToTheEndOfTheBlockBefore(),
       _ when Block.Containers.Innermost is {} container && Rendered.IsTheFirstBlockInside(container, Block) => new LeavingAContainer(_caret).Change(),
+      _ when Rendered.BlockBefore(Block) is ThematicBreak thematicBreak => Remove(thematicBreak),
       _ => Rendered.BlockBefore(Block) is {} previous ? Join(previous, Block) : Nothing()
    };
 
