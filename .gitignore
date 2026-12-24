@@ -9,3 +9,6 @@
 
 # The shared Claude config: a worktree of the machine's clone of it, attached by the SessionStart hook.
 /.claude-shared
+
+# Backups that resolving a merge conflict leaves
+*.orig
