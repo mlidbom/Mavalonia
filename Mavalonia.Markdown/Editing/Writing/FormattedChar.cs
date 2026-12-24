@@ -42,8 +42,8 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
    ///<summary>The line break, written with a backslash before it, so that it's one also on a line with nothing else on it.</summary>
    internal FormattedChar WrittenAsAHardLineBreak => IsBackslashLineBreak ? this : this with { Markdown = @"\" + Markdown.TrimStart(' ', '\t') };
 
-   ///<summary>The line break, without the backslash that makes a hard one of it.</summary>
-   internal FormattedChar WrittenAsASoftLineBreak => this with { Markdown = Markdown.TrimStart('\\') };
+   ///<summary>The line break, without the backslash or the spaces that make a hard one of it.</summary>
+   internal FormattedChar WrittenAsASoftLineBreak => this with { Markdown = Markdown.TrimStart('\\', ' ', '\t') };
 
    ///<summary>Whether a backslash before it, outside code and a <see cref="PathOnWindows"/>, is an escape, and isn't shown.</summary>
    internal bool IsPunctuationThatCanBeEscaped => char.IsAscii(Value) && (char.IsPunctuation(Value) || char.IsSymbol(Value));

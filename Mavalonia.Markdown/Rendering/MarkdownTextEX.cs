@@ -61,6 +61,9 @@ static class MarkdownTextEX
       ///<summary>Whether <paramref name="offset"/> is between the two characters of a line break of Windows.</summary>
       bool IsInsideALineBreak(int offset) => offset > 0 && offset < @this.Length && @this[offset - 1] == '\r' && @this[offset] == '\n';
 
+      ///<summary>Whether there is a backslash right before <paramref name="offset"/> that isn't escaped itself. Of the backslashes in a row, each escapes the next or is escaped.</summary>
+      internal bool HasUnescapedBackslashBefore(int offset) => (offset - 1 - @this.AsSpan(0, offset).LastIndexOfAnyExcept('\\')) % 2 == 1;
+
       ///<summary>The offset of the first character from <paramref name="offset"/> that isn't a space or a tab.</summary>
       internal int SkipSpaces(int offset)
       {

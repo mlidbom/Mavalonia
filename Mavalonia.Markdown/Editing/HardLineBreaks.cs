@@ -28,7 +28,7 @@ class HardLineBreaks
       var replacement = new DocumentReplacement(change.Replaced.Start, change.Replaced.In(before.Source), change.Replacement);
       var surroundingHardLineBreaks = ParagraphLineBreak.FindEndsOfLinesWithBackslash(before, SurroundingLines(before.Source, change.Replaced));
 
-      _endsOfLines = [.._endsOfLines.Union(surroundingHardLineBreaks).Select(replacement.MoveEndOfLine).OfType<int>().Union(newLineBreak is null ? [] : [newLineBreak.EndOfLine]).Order()];
+      _endsOfLines = [.._endsOfLines.Union(surroundingHardLineBreaks).Select(MoveEndOfLine).OfType<int>().Union(newLineBreak is null ? [] : [newLineBreak.EndOfLine]).Order()];
       var withRemainingBackslash = surroundingHardLineBreaks.Where(it => !replacement.HasReplaced(it - 1)).Select(replacement.MoveEndOfLine).OfType<int>().ToHashSet();
       var surroundingLinesAfterwards = SurroundingLines(change.After.Source, new SourceRange(change.Replaced.Start, change.Replaced.Start + change.Replacement.Length));
 
@@ -43,6 +43,8 @@ class HardLineBreaks
       }
 
       return rewritings;
+
+      int? MoveEndOfLine(int endOfLine) => replacement.MoveEndOfLine(endOfLine) ?? ParagraphLineBreak.Find(before, endOfLine)?.FindIn(change.After)?.EndOfLine;
    }
 
    ///<summary>Follows a change that others make to the document, or that is undone.</summary>
@@ -64,11 +66,8 @@ class HardLineBreaks
    static SourceChange? Rewrite(RenderedMarkdown rendered, int endOfLine, bool hasRemainingBackslash, bool isBesideChange) => ParagraphLineBreak.Find(rendered, endOfLine) switch
    {
       { HasBackslash: true } hard => isBesideChange && !hard.CanHaveBackslash ? hard.RemoveBackslash() : null,
-      _ when hasRemainingBackslash && IsUnescapedBackslashAt(rendered.Source, endOfLine - 1) => SourceChange.Remove(rendered, new SourceRange(endOfLine - 1, endOfLine)), // It's shown, now that it's no part of a line break.
+      _ when hasRemainingBackslash && rendered.Source.HasUnescapedBackslashBefore(endOfLine) => SourceChange.Remove(rendered, new SourceRange(endOfLine - 1, endOfLine)), // It's shown, now that it's no part of a line break.
       { CanHaveBackslash: true } soft => soft.AddBackslash(),
       _ => null
    };
-
-   ///<summary>Of the backslashes in a row, each escapes the next or is escaped.</summary>
-   static bool IsUnescapedBackslashAt(string source, int offset) => (offset - source.AsSpan(0, offset + 1).LastIndexOfAnyExcept('\\')) % 2 == 1;
 }

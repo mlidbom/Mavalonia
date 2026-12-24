@@ -69,7 +69,7 @@ partial class FormattedText
 
    bool IsTheStartOfALine(int index) => index == 0 || Chars[index - 1].IsLineBreak;
 
-   ///<summary>The text, to be used where nothing follows it: a backslash before a line break at its end would be shown there.</summary>
+   ///<summary>The text, to be used where nothing follows it: a backslash or spaces that make a hard one of a line break at its end would be shown there.</summary>
    internal FormattedText WithSoftLineBreaksAtItsEnd => Select((it, index) => index >= LengthWithoutLineBreaksAtItsEnd ? it.WrittenAsASoftLineBreak : it);
 
    ///<summary>The text, with each <see cref="PathOnWindows"/> in <paramref name="range"/> written as it is, without the escapes that it had when it was none.</summary>

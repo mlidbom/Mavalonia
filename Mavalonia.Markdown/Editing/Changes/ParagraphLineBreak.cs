@@ -31,6 +31,10 @@ partial class ParagraphLineBreak
       return index < paragraph.Text.Length && paragraph.Text.Chars[index] is { IsLineBreak: true } lineBreak && lineBreak.Source.Contains(endOfLine) ? new ParagraphLineBreak(rendered, paragraph, index) : null;
    }
 
+   ///<summary>The same line break in what is rendered <paramref name="after"/> a change of what follows it: the one in the same block with the same text before it. Null when there is none.</summary>
+   internal ParagraphLineBreak? FindIn(RenderedMarkdown after) =>
+      after.Blocks.ElementAtOrDefault(_rendered.NumberOf(_paragraph)) is Paragraph paragraph && paragraph.Text.Value.StartsWith(_paragraph.Text.Value[..(_index + 1)], StringComparison.Ordinal) ? new ParagraphLineBreak(after, paragraph, _index) : null;
+
    ///<summary>The ends of the lines that hard line breaks written with a backslash end, in the paragraphs that <paramref name="range"/> touches.</summary>
    internal static IReadOnlyList<int> FindEndsOfLinesWithBackslash(RenderedMarkdown rendered, SourceRange range) =>
    [
