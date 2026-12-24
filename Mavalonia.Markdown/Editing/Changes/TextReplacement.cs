@@ -60,6 +60,8 @@ partial class TextReplacement
       if(PathThatIsMadeWrittenAsItIs().FirstOrDefault(LooksRight) is {} withThePathAsItIs) return withThePathAsItIs;
       if(LooksRight(tryFirst) && !IsCaretInsideEscape(tryFirst)) return tryFirst;
       if(ReplaceWithSoftLineBreakAfter() is {} softened && LooksRight(softened)) return softened;
+      //bug: A backslash typed in code that isn't closed yet is escaped by the backslash after it, that of a hard line break or of an escape, and the caret is put after both.
+      //   Nothing is escaped in code, so once the closing backtick is typed, two are shown: typing `c\` one character at a time before a hard line break gives `c\\`\.
       if(LooksRight(tryFirst)) return WithTheNewTextInserted(tryFirst);
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
@@ -163,6 +165,9 @@ partial class TextReplacement
 
    SourceRange SourceFrom(int startIndex, int endIndex) => new(FirstText.StartOfSourceFrom(startIndex), Math.Max(LastText.EndOfSourceUpTo(endIndex), _endOfSpacesAfterTheRange));
 
+   //bug: When all of a paragraph after a hard line break in its bold or struck-through text is deleted, no way to write that anew looks right: the line break is still written as a hard one, after the closing markup.
+   //   At the end of a paragraph, its backslash is shown there, and its two spaces aren't a part of it. So the closing markup is lost: with "b** c" deleted, "**a\", a line break and "b** c" shows **a.
+   //   What is pasted over the deleted text as blocks of its own ends up before the a. Written without the backslash or the spaces when it's the last char of the paragraph, the line break looks right.
    IEnumerable<SourceChange> WrittenAnew(SourceRange range, FormattedText text) => InlineMarkdownWriter.WaysToWrite(text).Select(it => WithTheNewTextInserted(SourceChange.Replace(_rendered, range, it)));
 
    RenderedBlock FirstBlock => _start.Block;
