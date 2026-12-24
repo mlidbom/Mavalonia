@@ -52,6 +52,8 @@ class Typing
    //bug: Words typed at the end of a line, before a single space that ends it, make a hard line break of the soft one: " x" typed after the a of "a \nb"
    //   gives "a x  \nb". The space that is typed makes two before the line break, which are part of that then, so the one that was there isn't
    //   seen to be text again once there's a letter between them. InsertionTarget.ReplacementBy would have to expect it to be shown.
+   //bug: A backslash typed right before a bare line break makes a hard one of it, and isn't shown. What is typed next goes before that backslash,
+   //   so typing "c\d" at the end of the first line of "a", a line break and "b" gives "acd\" there: the backslash ends up after the d. It's to be shown where it's typed.
    SourceChange OfOrdinaryText(string text)
    {
       var typed = FormattedText.Typed(text, _formatting);

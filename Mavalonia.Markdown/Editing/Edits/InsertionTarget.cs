@@ -37,6 +37,11 @@ class InsertionTarget
 
    internal RenderedMarkdown Rendered => Replaced.Rendered;
    internal RenderedBlock Block => Replaced.Start.Block;
+   ///<summary>The offset in the markdown where it starts.</summary>
+   internal int Offset => _caret?.Offset ?? Replaced.Start.Offset;
+
+   ///<summary>The text of its block before it.</summary>
+   internal string TextBeforeIt => _caret?.TextBeforeIt ?? Block.Text.Value[..Replaced.Start.Index];
    internal string TextBeforeItOnItsLine => Replaced.Start.TextBeforeItOnItsLine;
 
    ///<summary>The formatting that the markup around it, without that of <see cref="Replaced"/> alone, gives text that is inserted.</summary>

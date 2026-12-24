@@ -123,5 +123,20 @@ public class A_line_break_that_a_person_made
       [XF] public void loses_its_backslash_after_a_url() => Of("see ‸\\\nb", Type("https://example.org/a")).Must().Be("see https://example.org/a‸\nb");
       [XF] public void keeps_its_own_after_a_backslash() => Of("a‸\\\nb", Type("\\")).Must().Be("a\\\\‸\\\nb");
       [XF] public void keeps_its_own_after_a_backslash_and_more_text() => Of("a‸\\\nb", Type("\\c")).Must().Be("a\\\\c‸\\\nb");
+
+      ///<summary>Until the code is ended, the backslash is text, which is written escaped there. In code, nothing is.</summary>
+      public class that_is_code_with_a_backslash
+      {
+         static string Typing(string code) => Of("a ‸\\\nb", Type(code));
+
+         [XF] public void leaves_the_code_as_it_was_typed() => Typing("`c\\`").Must().Be("a `c\\`‸\\\nb");
+         [XF] public void leaves_it_as_it_was_typed_with_more_text_after_the_backslash() => Typing("`c\\d`").Must().Be("a `c\\d`‸\\\nb");
+         [XF] public void leaves_both_of_two_backslashes() => Typing("`c\\\\`").Must().Be("a `c\\\\`‸\\\nb");
+         [XF] public void leaves_an_escape_as_it_was_typed() => Typing("`\\*`").Must().Be("a `\\*`‸\\\nb");
+         [XF] public void leaves_it_as_it_was_typed_when_a_char_was_deleted_meanwhile() => Of("a ‸\\\nb", Type("`c\\x"), it => it.DeleteCharacterBefore(), Type("`")).Must().Be("a `c\\`‸\\\nb");
+         [XF] public void leaves_it_as_it_was_typed_before_an_escape() => Of("a ‸\\*b", Type("`c\\`")).Must().Be("a `c\\`‸*b");
+         [XF] public void leaves_the_backslash_of_text_that_is_no_code_escaped() => Of("a ‸\\\nb", Type("c\\ `d`")).Must().Be("a c\\\\ `d`‸\\\nb");
+         [XF] public void leaves_a_pipe_in_a_cell_escaped() => Of("| ‸ |\n|---|", Type("`a|b`")).Must().Be("| `a\\|b`‸ |\n|---|");
+      }
    }
 }

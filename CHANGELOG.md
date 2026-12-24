@@ -7,6 +7,18 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-24
+
+### Fixed
+
+- **Deleting all of a paragraph after a hard line break in its bold, italic or struck-through text leaves the text before
+  it formatted, in the rendered view of `MarkdownEditor`.** The closing markup was lost, and the rest of it shown as text.
+  Blocks that were pasted over what was deleted, such as a list or a table, ended up before that text.
+- **A line break written with two spaces leaves no spaces, and has the caret after it, when all of the paragraph after it
+  is deleted.**
+- **Inline code with a backslash typed right before a hard line break or an escaped character is what was typed.** The
+  backslash was doubled once the last backtick was typed.
+
 ## [0.30.1] - 2026-12-24
 
 ### Fixed

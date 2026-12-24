@@ -18,6 +18,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    readonly RenderedDocument _document;
    readonly UndoSteps _undoSteps;
    readonly HardLineBreaks _hardLineBreaks = new();
+   readonly EscapesOfTypedText _escapesOfTypedText;
 
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
@@ -31,6 +32,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       _document = new RenderedDocument(document, dialect);
       _undoSteps = new UndoSteps(document);
+      _escapesOfTypedText = new EscapesOfTypedText(document);
       Selection = WhereItIsShown(selection);
       _document.ChangedByOthers += FollowTheChange;
    }
@@ -52,7 +54,12 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       var formatting = FormattingToType;
 
-      _undoSteps.AsPartOfTyping(() => Make(new Typing(PrepareToInsertText(), formatting).Of(text)));
+      _undoSteps.AsPartOfTyping(() =>
+      {
+         var target = PrepareToInsertText();
+         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, new Typing(target, formatting).Of(text)));
+         _escapesOfTypedText.Find(target, text, Caret);
+      });
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
 
