@@ -154,12 +154,19 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void Revert(Action revert)
    {
       StopTyping();
+      var isTheCaretAfterAChange = false;
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
       if(Rendered.OffsetWhereTypingCanContinue(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret); // What is inserted may end inside a line break, after its backslash.
 
-      void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change) => Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
+      void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change)
+      {
+         if(isTheCaretAfterAChange && HardLineBreaks.IsRewriting(change, Document)) return; // It was made with the change that the caret is after, and the caret has moved with the text.
+
+         Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
+         isTheCaretAfterAChange = true;
+      }
    }
 
    void DeleteTheSelectionOr(Func<Deleting, SourceChange> delete)
@@ -223,10 +230,14 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<param name="lineBreak">The line break that the person breaks a line with by it. Null when that isn't what they do.</param>
    SourceRange Make(SourceChange change, ParagraphLineBreak? lineBreak = null)
    {
-      var toMake = _hardLineBreaks.Apply(Rendered, change, newLineBreak: lineBreak);
-      _document.Make(toMake);
-      Selection = TextSelection.CaretAt(toMake.Caret);
-      return toMake.Written;
+      var rewritingsOfLineBreaks = _hardLineBreaks.Follow(Rendered, change, newLineBreak: lineBreak);
+      _document.Make(change);
+      foreach(var rewriting in rewritingsOfLineBreaks) _document.Make(rewriting);
+
+      Selection = TextSelection.CaretAt(OffsetAfterwards(change.Caret));
+      return new SourceRange(OffsetAfterwards(change.Written.Start), OffsetAfterwards(change.Written.End));
+
+      int OffsetAfterwards(int offset) => rewritingsOfLineBreaks.Aggregate(offset, (it, rewriting) => rewriting.Move(it));
    }
 
    void AsOneUndo(Action action)

@@ -14,13 +14,16 @@ class HardLineBreaks
    ///<summary>The end of the line that each ends.</summary>
    IReadOnlyList<int> _endsOfLines = [];
 
-   ///<summary><paramref name="change"/>, with the line breaks around it that are to be hard ones written so where they can be.</summary>
+   ///<summary>
+   /// Follows <paramref name="change"/>, and returns the changes to make after it, for the line breaks around it to be hard ones where they are to be and can be. Each is made to what is rendered after the one before it.<br/>
+   /// They are changes of their own, as what is between a line break and the text that is changed may be known to others, such as an application that keeps where the placeholder of an image is. Replaced by the same text, it would be lost to them.
+   ///</summary>
    ///<param name="before">What is rendered before the change.</param>
    ///<param name="change">The change that is made to the document.</param>
    ///<param name="newLineBreak">The line break that a person breaks a line with by the change. Null when that isn't what they do.</param>
-   internal SourceChange Apply(RenderedMarkdown before, SourceChange change, ParagraphLineBreak? newLineBreak)
+   internal IReadOnlyList<SourceChange> Follow(RenderedMarkdown before, SourceChange change, ParagraphLineBreak? newLineBreak)
    {
-      if(change.ChangesNothing) return change;
+      if(change.ChangesNothing) return [];
 
       var replacement = new DocumentReplacement(change.Replaced.Start, change.Replaced.In(before.Source), change.Replacement);
       var surroundingHardLineBreaks = ParagraphLineBreak.FindEndsOfLinesWithBackslash(before, SurroundingLines(before.Source, change.Replaced));
@@ -29,15 +32,17 @@ class HardLineBreaks
       var withRemainingBackslash = surroundingHardLineBreaks.Where(it => !replacement.HasReplaced(it - 1)).Select(replacement.MoveEndOfLine).OfType<int>().ToHashSet();
       var surroundingLinesAfterwards = SurroundingLines(change.After.Source, new SourceRange(change.Replaced.Start, change.Replaced.Start + change.Replacement.Length));
 
-      return _endsOfLines.Where(it => withRemainingBackslash.Contains(it) || surroundingLinesAfterwards.Touches(it)).Reverse().Aggregate(change, ApplyToLineBreak); // From the last, so that those before it stay where they are.
-
-      SourceChange ApplyToLineBreak(SourceChange soFar, int endOfLine)
+      var rewritings = new List<SourceChange>();
+      foreach(var endOfLine in _endsOfLines.Where(it => withRemainingBackslash.Contains(it) || surroundingLinesAfterwards.Touches(it)).Reverse()) // From the last, so that those before it stay where they are.
       {
-         if(Rewrite(soFar.After, endOfLine, withRemainingBackslash.Contains(endOfLine), isBesideChange: surroundingLinesAfterwards.Touches(endOfLine)) is not {} rewriting) return soFar;
+         var rendered = rewritings.LastOrDefault(change).After;
+         if(Rewrite(rendered, endOfLine, withRemainingBackslash.Contains(endOfLine), isBesideChange: surroundingLinesAfterwards.Touches(endOfLine)) is not {} rewriting) continue;
 
          _endsOfLines = [.._endsOfLines.Select(it => it < endOfLine ? it : it + rewriting.Replacement.Length - rewriting.Replaced.Length)];
-         return soFar.IncludeSurroundingChange(rewriting);
+         rewritings.Add(rewriting);
       }
+
+      return rewritings;
    }
 
    ///<summary>Follows a change that others make to the document, or that is undone.</summary>
@@ -46,6 +51,10 @@ class HardLineBreaks
       var replacement = new DocumentReplacement(change.Offset, change.RemovedText.Text, change.InsertedText.Text);
       _endsOfLines = [.._endsOfLines.Select(replacement.MoveEndOfLine).OfType<int>()];
    }
+
+   ///<summary>Whether all that <paramref name="change"/>, which was just made to <paramref name="document"/>, did was to make a line break a hard one, or a bare one.</summary>
+   internal static bool IsRewriting(DocumentChangeEventArgs change, TextDocument document) =>
+      change.InsertedText.Text + change.RemovedText.Text == @"\" && document.GetLineByOffset(change.Offset).EndOffset == change.Offset + change.InsertionLength;
 
    ///<summary>The line that <paramref name="range"/> starts on, with the end of the line before it, up to the end of the line that it ends on.</summary>
    static SourceRange SurroundingLines(string source, SourceRange range) =>

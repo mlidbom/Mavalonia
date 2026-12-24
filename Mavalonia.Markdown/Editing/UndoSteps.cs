@@ -35,7 +35,7 @@ class UndoSteps
       else
          _document.UndoStack.StartUndoGroup(_typingWithoutABreak);
 
-      makeChanges();
+      using(_document.RunUpdate()) makeChanges();
       _document.UndoStack.EndUndoGroup();
    }
 

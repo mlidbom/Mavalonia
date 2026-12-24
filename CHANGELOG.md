@@ -7,6 +7,16 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-24
+
+### Fixed
+
+- **A `TextSegment` between a line break and the text typed after it survives as the line break gets its `\`, in the
+  rendered view of `MarkdownEditor`.** Such as one over the placeholder of an image that an application inserted right
+  after Shift+Enter: typing after it replaced all from the line break to the typed text, so the application lost track of
+  the image. The same goes for a `TextAnchor`, and for what is in `Highlights` and `Links`. Now the `\` is written, and
+  taken away, as a change of its own, in the same undo step, and `TextDocument.TextChanged` tells of both at once.
+
 ## [0.30.0] - 2026-12-24
 
 ### Changed

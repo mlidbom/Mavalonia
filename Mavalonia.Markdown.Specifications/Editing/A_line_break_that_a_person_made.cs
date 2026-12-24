@@ -1,3 +1,4 @@
+using AvaloniaEdit.Document;
 using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.Markdown.Editing;
@@ -36,6 +37,57 @@ public class A_line_break_that_a_person_made
       [XF] public void has_no_backslash_and_the_caret_after_it() => Undoing().Must().Be("a\n‸");
       [XF] public void has_one_again_when_something_else_is_typed() => Undoing(Type("d")).Must().Be("a\\\nd‸");
       [XF] public void has_one_again_when_the_text_is_redone_with_the_caret_after_that() => Undoing(it => it.Redo()).Must().Be("a\\\nbc‸");
+   }
+
+   ///<summary>Such as the placeholder of an image that is pasted. The application keeps where it is as the text is edited, and loses it when that text is replaced, even by the same.</summary>
+   public class with_text_after_it_that_an_application_inserted
+   {
+      const string Inserted = "[Image #1]";
+
+      readonly RenderedEditor _editor = EditorOf("a‸");
+      readonly TextSegment _inserted = new() { StartOffset = 2, Length = Inserted.Length };
+      readonly List<string> _textsToldOf = [];
+
+      TextDocument Document => _editor.Document;
+
+      public with_text_after_it_that_an_application_inserted()
+      {
+         _editor.BreakLine();
+         Document.Insert(_editor.Selection.Caret, Inserted);
+         var segments = new TextSegmentCollection<TextSegment> { _inserted };
+         Document.Changed += (_, change) => segments.UpdateOffsets(change);
+         Document.TextChanged += (_, _) => _textsToldOf.Add(Document.Text);
+      }
+
+      [XF] public void has_no_backslash() => Document.Text.Must().Be("a\n[Image #1]");
+
+      public class and_text_typed_after_that : with_text_after_it_that_an_application_inserted
+      {
+         public and_text_typed_after_that() => _editor.Type("b");
+
+         [XF] public void has_a_backslash() => Document.Text.Must().Be("a\\\n[Image #1]b");
+         [XF] public void leaves_the_caret_after_the_typed_text() => _editor.Selection.Must().Be(TextSelection.CaretAt(Document.TextLength));
+         [XF] public void leaves_the_inserted_text_in_place() => Document.GetText(_inserted).Must().Be(Inserted);
+         [XF] public void is_told_of_together_with_the_typed_text() => _textsToldOf.Must().SequenceEqual(["a\\\n[Image #1]b"]);
+
+         public class which_is_undone : and_text_typed_after_that
+         {
+            public which_is_undone() => _editor.Undo();
+
+            [XF] public void loses_its_backslash() => Document.Text.Must().Be("a\n[Image #1]");
+            [XF] public void puts_the_caret_where_the_text_was_typed() => _editor.Selection.Must().Be(TextSelection.CaretAt(Document.TextLength));
+            [XF] public void keeps_the_inserted_text_in_place() => Document.GetText(_inserted).Must().Be(Inserted);
+
+            public class and_redone : which_is_undone
+            {
+               public and_redone() => _editor.Redo();
+
+               [XF] public void gets_its_backslash_back() => Document.Text.Must().Be("a\\\n[Image #1]b");
+               [XF] public void puts_the_caret_after_the_typed_text() => _editor.Selection.Must().Be(TextSelection.CaretAt(Document.TextLength));
+               [XF] public void has_the_inserted_text_in_place() => Document.GetText(_inserted).Must().Be(Inserted);
+            }
+         }
+      }
    }
 
    public class before_what_is_typed_as_another_block

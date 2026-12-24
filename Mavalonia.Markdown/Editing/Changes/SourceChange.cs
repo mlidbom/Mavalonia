@@ -69,14 +69,8 @@ class SourceChange
       return new SourceChange(new SourceRange(start, lengthBeforeBoth - lengthUnchangedAfterBoth), next.After.Source[start..^lengthUnchangedAfterBoth], next.Written, next.After, next.Caret);
    }
 
-   ///<summary>This change, with <paramref name="around"/>, a change to what is around what it writes, made after it as one with it: what it wrote is still that, and the caret is where it was in that.</summary>
-   internal SourceChange IncludeSurroundingChange(SourceChange around)
-   {
-      var both = FollowedBy(around);
-      return new SourceChange(both.Replaced, both.Replacement, new SourceRange(Moved(Written.Start), Moved(Written.End)), both.After, Moved(Caret));
-
-      int Moved(int offset) => offset <= around.Replaced.Start ? offset : offset + around.Replacement.Length - around.Replaced.Length;
-   }
+   ///<summary>Where <paramref name="offset"/>, which isn't inside what is <see cref="Replaced"/>, is after the change. One where text is inserted is before that.</summary>
+   internal int Move(int offset) => offset <= Replaced.Start ? offset : offset + Replacement.Length - Replaced.Length;
 
    ///<summary>Puts the caret at <paramref name="position"/> of what is rendered after the change, or as near to there as it can be.</summary>
    internal SourceChange WithTheCaretAt(PositionByNumbers position) => WithTheCaretAt(After.PositionNearestTo(position).Offset);
