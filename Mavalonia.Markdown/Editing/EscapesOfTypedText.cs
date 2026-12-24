@@ -35,6 +35,19 @@ class EscapesOfTypedText
       _anchors.AddRange(caret.Block.Text.Chars.Take(caret.Index).TakeLast(typed.Length).Where(it => FormattedChar.In(caret.Rendered, it).IsEscaped).Select(it => _document.CreateAnchor(it.Source.Start + 1)));
    }
 
+   ///<summary>
+   /// What to type, and where, for <paramref name="text"/> to be typed at <paramref name="target"/>: with the backslash that was typed right before it, when that is escaped and could be an escape of <paramref name="text"/>.<br/>
+   /// So <c>\*</c> is an escape wherever it's typed, though the backslash alone had to be escaped, such as at the end of a line.
+   ///</summary>
+   internal (InsertionTarget Target, string Text) JoinWithTheBackslashBeforeIt(InsertionTarget target, string text)
+   {
+      var isAfterAnEscapeOfItsOwn = target.Replaced.IsEmpty && _anchors.Any(it => !it.IsDeleted && it.Offset == target.Offset - 1);
+      if(!isAfterAnEscapeOfItsOwn || text is not [var first, ..] || !FormattedChar.Typed(first, TextFormatting.None).IsPunctuationThatCanBeEscaped) return (target, text);
+
+      var backslash = target.Replaced with { Start = target.Replaced.Start with { Index = target.Replaced.Start.Index - 1 } };
+      return FormattedText.In(backslash).Value == @"\" ? (InsertionTarget.InPlaceOf(backslash), @"\" + text) : (target, text);
+   }
+
    ///<summary><paramref name="change"/>, without the escapes that it makes a part of inline code.</summary>
    ///<param name="before">What is rendered before the change.</param>
    ///<param name="change">The change that is to be made to the document.</param>

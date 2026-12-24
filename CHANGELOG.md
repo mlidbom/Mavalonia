@@ -7,6 +7,16 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-24
+
+### Fixed
+
+- **A backslash typed at the end of a line, right before a bare line break, is shown where it's typed, in the rendered view
+  of `MarkdownEditor`.** It made a hard line break of that and wasn't shown, and what was typed next went before it, so
+  typing `c\d` there gave `cd\`. To write a hard line break, use Shift+Enter.
+- **An escape typed right before a hard line break is one.** Typing `\*` there showed the backslash too, unlike anywhere
+  else.
+
 ## [0.30.2] - 2026-12-24
 
 ### Fixed

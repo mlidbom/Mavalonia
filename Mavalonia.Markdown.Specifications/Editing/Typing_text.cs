@@ -90,4 +90,20 @@ public class Typing_text
 
    [XF] public void that_is_the_line_under_the_header_of_a_table_shows_it_as_text_until_a_new_block_is_started() =>
       Of("| a | b |‸", it => it.BreakLine(), Type("|---|---|")).Must().Be("| a | b |\\\n|---|---|‸");
+
+   ///<summary>There, the backslash and the line break would be a hard line break, which shows none.</summary>
+   public class that_has_a_backslash_right_before_a_bare_line_break
+   {
+      static string Typing(string text) => Of("a ‸\nb", Type(text));
+
+      [XF] public void shows_the_backslash() => Typing("c\\").Must().Be("a c\\\\‸\nb");
+      [XF] public void leaves_the_backslash_where_it_was_typed() => Typing("c\\d").Must().Be("a c\\\\d‸\nb");
+      [XF] public void leaves_the_backslash_where_it_was_typed_before_a_space() => Typing("c\\ d").Must().Be("a c\\\\ d‸\nb");
+      [XF] public void leaves_the_backslash_of_code_where_it_was_typed() => Typing("`c\\d`").Must().Be("a `c\\d`‸\nb");
+      [XF] public void leaves_the_backslash_that_code_ends_in() => Typing("`c\\`").Must().Be("a `c\\`‸\nb");
+      [XF] public void leaves_an_escape_an_escape() => Typing("\\*c\\*").Must().Be("a \\*c\\*‸\nb");
+      [XF] public void leaves_a_path_one() => Typing("C:\\Dev\\_a").Must().Be("a C:\\Dev\\_a‸\nb");
+      [XF] public void leaves_the_line_break_a_bare_one_in_a_quote() => Of("> a‸\n> b", Type("\\c")).Must().Be("> a\\\\c‸\n> b");
+      [XF] public void leaves_an_escape_an_escape_before_a_hard_line_break_too() => Of("a ‸\\\nb", Type("\\*c")).Must().Be("a \\*c‸\\\nb");
+   }
 }

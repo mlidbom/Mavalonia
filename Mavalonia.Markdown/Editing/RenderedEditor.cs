@@ -56,9 +56,9 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
       _undoSteps.AsPartOfTyping(() =>
       {
-         var target = PrepareToInsertText();
-         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, new Typing(target, formatting).Of(text)));
-         _escapesOfTypedText.Find(target, text, Caret);
+         var (target, typed) = _escapesOfTypedText.JoinWithTheBackslashBeforeIt(PrepareToInsertText(), text);
+         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, new Typing(target, formatting).Of(typed)));
+         _escapesOfTypedText.Find(target, typed, Caret);
       });
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
