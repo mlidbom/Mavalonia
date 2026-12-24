@@ -17,6 +17,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 {
    readonly RenderedDocument _document;
    readonly UndoSteps _undoSteps;
+   readonly HardLineBreaks _hardLineBreaks = new();
 
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
@@ -62,7 +63,12 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public void StartNewBlock() => Edit(() => new StartingANewBlock(Caret).Change());
 
    ///<summary>Breaks the line inside the block.</summary>
-   public void BreakLine() => Edit(() => new BreakingTheLine(Caret).Change());
+   public void BreakLine() => AsOneUndo(() =>
+   {
+      DeleteTheSelection();
+      var change = new BreakingTheLine(Caret).Change();
+      Make(change, lineBreak: ParagraphLineBreak.FindBefore(change.After, change.Caret));
+   });
 
    ///<summary>Whether the caret is in a list item that can be made an item of a list inside the one before it.</summary>
    public bool CanIndent => IndentingAListItem.At(Caret) is not null;
@@ -213,11 +219,14 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    }
 
    ///<returns>The stretch of the markdown afterwards that <paramref name="change"/> wrote.</returns>
-   SourceRange Make(SourceChange change)
+   ///<param name="change">The change.</param>
+   ///<param name="lineBreak">The line break that the person breaks a line with by it. Null when that isn't what they do.</param>
+   SourceRange Make(SourceChange change, ParagraphLineBreak? lineBreak = null)
    {
-      _document.Make(change);
-      Selection = TextSelection.CaretAt(change.Caret);
-      return change.Written;
+      var toMake = _hardLineBreaks.Apply(Rendered, change, newLineBreak: lineBreak);
+      _document.Make(toMake);
+      Selection = TextSelection.CaretAt(toMake.Caret);
+      return toMake.Written;
    }
 
    void AsOneUndo(Action action)
@@ -242,5 +251,9 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _undoSteps.EndTyping();
    }
 
-   void FollowTheChange(object? sender, DocumentChangeEventArgs change) => Selection = new TextSelection(change.GetNewOffset(Selection.Anchor), change.GetNewOffset(Selection.Caret));
+   void FollowTheChange(object? sender, DocumentChangeEventArgs change)
+   {
+      _hardLineBreaks.Follow(change);
+      Selection = new TextSelection(change.GetNewOffset(Selection.Anchor), change.GetNewOffset(Selection.Caret));
+   }
 }

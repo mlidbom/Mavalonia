@@ -58,7 +58,9 @@ partial class TextReplacement
    internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
    {
       if(PathThatIsMadeWrittenAsItIs().FirstOrDefault(LooksRight) is {} withThePathAsItIs) return withThePathAsItIs;
-      if(LooksRight(tryFirst)) return tryFirst;
+      if(LooksRight(tryFirst) && !IsCaretInsideEscape(tryFirst)) return tryFirst;
+      if(ReplaceWithSoftLineBreakAfter() is {} softened && LooksRight(softened)) return softened;
+      if(LooksRight(tryFirst)) return WithTheNewTextInserted(tryFirst);
 
       return MarkupThatTouchesTheRangeWrittenAnew().Where(LooksRight).MinBy(it => it.Replacement.Length - it.Replaced.Length)
           ?? AllMarkupWrittenAnew().Concat(EmptyLinesWritten()).FirstOrDefault(LooksRight)
@@ -84,6 +86,13 @@ partial class TextReplacement
 
    ///<summary>Replaces only the source of the range.</summary>
    internal SourceChange Plain() => SourceChange.Replace(_rendered, SourceOfTheRange, _text.MarkdownWithoutFormatting);
+
+   ///<summary>A backslash that is typed right before that of a hard line break is escaped by it, or escapes it.</summary>
+   static bool IsCaretInsideEscape(SourceChange change) => change.After.PositionAt(change.Caret).Block.Text.Chars.Any(it => it is { Value: '\\', Source: { Length: 2, Start: var start } } && start + 1 == change.Caret);
+
+   ///<summary>As <see cref="Plain"/>, without the backslash that makes a hard one of the line break right after the range: after a <see cref="PathOnWindows"/>, it would be a part of that. Null when there is none.</summary>
+   SourceChange? ReplaceWithSoftLineBreakAfter() =>
+      _textAfter.Chars is [{ IsBackslashLineBreak: true }, ..] ? WithTheNewTextInserted(SourceChange.Replace(_rendered, new SourceRange(SourceOfTheRange.Start, _end.Block.Text.Chars[_end.Index].Source.Start + 1), _text.MarkdownWithoutFormatting)) : null;
 
    SourceRange SourceOfTheRange => new(_start.IsAtTheEndOfItsBlock && _start.Block != _end.Block ? _start.Block.Text.Source.End : _start.Offset, _endOfSpacesAfterTheRange);
 
@@ -120,8 +129,8 @@ partial class TextReplacement
    ///<summary>Where the tokens that the new text is in or beside are in the text of the block afterwards.</summary>
    SourceRange ChangedTokens => new(_textAfterwards.Value.TokenAt(NewText.Start).Start, _textAfterwards.Value.TokenAt(NewText.End).End);
 
-   ///<summary>A backslash right before a line break is a part of that, and isn't shown, unless it's escaped.</summary>
-   bool PutsALineBreakAfterABackslash => Enumerable.Range(NewText.Start, _text.Length + 1).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it].IsLineBreak && _textAfterwards.Chars[it - 1].Value == '\\');
+   ///<summary>A backslash right before a line break is a part of that, and isn't shown, unless it's escaped, or the line break is the last of the paragraph, until something is typed after it.</summary>
+   bool PutsALineBreakAfterABackslash => Enumerable.Range(NewText.Start - 1, _text.Length + 2).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it].IsLineBreak && _textAfterwards.Chars[it - 1].Value == '\\');
 
    bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
    bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);

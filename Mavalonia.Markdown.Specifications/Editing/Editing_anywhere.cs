@@ -138,6 +138,16 @@ public class Editing_anywhere
    static bool IsBeforeASpaceThatEndsALine((string Document, int Block, int Start, int End) word) => RenderedMarkdown.Of(word.Document).Blocks[word.Block].Text.Value[word.End..].StartsWith(" \n", StringComparison.Ordinal);
    [XF] public void by_pasting_over_a_word_changes_that_word_and_nothing_else() => ExceptionsWritingOverEachWord("Xy", it => it.Paste("Xy")).Must().BeEmpty();
 
+   [XF] public void by_breaking_the_line_inside_the_text_of_a_paragraph_shows_a_line_break_there_and_nothing_else_changes() =>
+      Exceptions(it => it.BreakLine(), (block, index) => block is Paragraph && IsTextThatCanBeSplit(block, index) ? [block.Text.Value.Insert(index, "\n")] : null).Must().BeEmpty();
+
+   [XF] public void by_breaking_the_line_inside_the_text_of_a_paragraph_and_deleting_backwards_shows_what_was_shown_before() =>
+      Exceptions(it =>
+      {
+         it.BreakLine();
+         it.DeleteCharacterBefore();
+      }, (block, index) => block is Paragraph && IsTextThatCanBeSplit(block, index) ? [block.Text.Value] : null).Must().BeEmpty();
+
    [XF] public void by_starting_a_new_block_inside_text_makes_two_blocks_of_it_and_nothing_else_changes() =>
       Exceptions(it => it.StartNewBlock(), (block, index) => IsTextThatCanBeSplit(block, index) ? [block.Text.Value[..index], block.Text.Value[index..]] : null).Must().BeEmpty();
 

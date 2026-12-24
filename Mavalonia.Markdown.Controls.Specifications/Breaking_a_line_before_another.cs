@@ -27,13 +27,13 @@ public class Breaking_a_line_before_another
 
    [XFOnUIThread] public void shows_the_caret_at_the_start_of_the_next_line() => _caretAfter.Must().Satisfy(it => Math.Abs(it.Top - _caretBefore.Top - _heightOfALine) < 0.01 && it.Left < _caretBefore.Left);
    [XFOnUIThread] public void moves_the_other_line_down_by_one_line() => (TopOfTheLastLine() - _caretBefore.Top).Must().Satisfy(it => Math.Abs(it - 2 * _heightOfALine) < 0.01);
-   [XFOnUIThread] public void writes_what_is_typed_next_on_the_line_between_them() => _editor.Type("x").Markdown.Must().Be("line1\nx‸\\\nline2");
+   [XFOnUIThread] public void writes_what_is_typed_next_on_the_line_between_them() => _editor.Type("x").Markdown.Must().Be("line1\\\nx‸\\\nline2");
 
    public class and_switching_to_the_source : Breaking_a_line_before_another
    {
       public and_switching_to_the_source() => _editor.Editor.ShowsSource = true;
 
-      [XFOnUIThread] public void leaves_the_caret_where_it_is() => _editor.Markdown.Must().Be("line1\n‸\\\nline2");
+      [XFOnUIThread] public void leaves_the_caret_where_it_is() => _editor.Markdown.Must().Be("line1\\\n‸\\\nline2");
 
       public class and_back : and_switching_to_the_source
       {

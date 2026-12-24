@@ -7,6 +7,28 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-24
+
+### Changed
+
+- **Shift+Enter writes a hard line break, with a `\` at the end of the line, in the rendered view of `MarkdownEditor`.** It
+  wrote a bare one, which GitHub's `.md` files, VS Code's preview and most other viewers of documents show as a space, so
+  that the lines ran together there. Both controls show either as a line break, as before.
+  - **It has its `\` only between two lines of a paragraph.** At the end of one, the `\` would be shown, so it's written once
+    something is typed after the line break, and goes away when that is deleted or becomes another block, such as a list.
+  - **It's bare after a path on Windows, a URL and the first line of an alert,** which the `\` would be read as a part of, and
+    before a line of only `=` or `-`, which makes a heading of the line above it.
+  - **Text that is pasted keeps its line breaks as they are,** as do texts written before.
+
+### Fixed
+
+- **Text that is edited beside a line break written as `\` shows no `\`.** One was shown when the last line was deleted, or
+  became a list item, a heading or a quote, or when inline code that started before the line break was ended after it.
+- **A path on Windows typed right before such a line break is written as it is.** It was written with its backslashes
+  doubled.
+- **A backslash typed there has the caret after it.** What was typed next went before it.
+- **A backslash at the end of a paragraph stays shown** when something is typed after a line break after it.
+
 ## [0.29.1] - 2026-12-24
 
 ### Fixed

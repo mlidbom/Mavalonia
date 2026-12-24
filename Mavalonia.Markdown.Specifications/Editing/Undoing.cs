@@ -12,6 +12,6 @@ public class Undoing
    [XF] public void undoes_a_new_block() => Of("a‸", it => it.StartNewBlock(), it => it.Undo()).Must().Be("a‸");
    [XF] public void can_be_redone() => Of("a‸", Type("b"), it => it.Undo(), it => it.Redo()).Must().Be("ab‸");
    [XF] public void undoes_a_line_break_before_another_line() => Of("a‸\nb", it => it.BreakLine(), it => it.Undo()).Must().Be("a‸\nb");
-   [XF] public void redoes_a_line_break_before_another_line_with_the_caret_where_text_can_be_typed() => Of("a‸\nb", it => it.BreakLine(), it => it.Undo(), it => it.Redo(), Type("x")).Must().Be("a\nx‸\\\nb");
+   [XF] public void redoes_a_line_break_before_another_line_with_the_caret_where_text_can_be_typed() => Of("a‸\nb", it => it.BreakLine(), it => it.Undo(), it => it.Redo(), Type("x")).Must().Be("a\\\nx‸\\\nb");
    [XF] public void undoes_the_deletion_of_what_is_selected_across_blocks_as_one() => Of("a⟦b\n\n```\nx\n```\n\nc⟧d", it => it.DeleteCharacterBefore(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "ab\n\n```\nx\n```\n\ncd");
 }

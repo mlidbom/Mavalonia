@@ -26,10 +26,34 @@ public class Editing_at_random
       CaretMovement.ToTheCharacterBefore, CaretMovement.ToTheCharacterAfter, CaretMovement.ToTheWordBefore, CaretMovement.ToTheWordAfter, CaretMovement.ToTheBlockBefore, CaretMovement.ToTheBlockAfter, CaretMovement.ToTheStart, CaretMovement.ToTheEnd
    ];
 
+   ///<summary>With no backslash in any of these, each that is in the document is one of those that hard line breaks are written with, or that something typed is escaped with.</summary>
+   static readonly string[] DocumentsWithoutBackslashesThatAreShown = ["", "one\\\ntwo\n\nthree", "- a\\\n  b\n- c", "> a\\\n> b\\\n> c\n\nd", "**a\\\nb** `c`\\\nd", "a\r\n\r\nb\\\r\nc", "a\n\\\nb", "a\\\n\\\n\\\nb", "a\nb"];
+
+   static readonly string[] TypedWithoutBackslashes = ["a", "b", " ", "1", ".", "-", "#", ">", "*", "~", "|", "=", "+", "https://a.b/c"];
+   static readonly string[] PastedWithoutBackslashes = ["x", "x\ny", "- a\n- b", "> q\n> r", "# h\n\np", "a\r\nb\r\n", "\n", "1. a\n   - b"];
+
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(AfterEditingAtRandom)]);
 
    [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrong.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrong.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
+
+   [XF] public void never_shows_the_backslash_that_a_hard_line_break_is_written_with() => Enumerable.Range(0, 600).SelectMany(ShownBackslashesAfterEditingAtRandom).Must().BeEmpty();
+
+   static IReadOnlyList<string> ShownBackslashesAfterEditingAtRandom(int seed)
+   {
+      var random = new Random(seed);
+      using var editor = new RenderedEditor(new TextDocument(DocumentsWithoutBackslashesThatAreShown[random.Next(DocumentsWithoutBackslashesThatAreShown.Length)]), TextSelection.CaretAt(0));
+
+      for(var edit = 0; edit < 40 && editor.Document.TextLength < 200; edit++)
+      {
+         editor.Select(TextSelection.CaretAt(random.Next(3) == 0 ? random.Next(editor.Document.TextLength + 1) : editor.Selection.Caret));
+         var before = Described(editor);
+         EditAtRandom(editor, random, TypedWithoutBackslashes, PastedWithoutBackslashes);
+         if(editor.Rendered.Blocks.Any(it => it.Text.Value.Contains('\\', StringComparison.Ordinal))) return [$"{before} => {Described(editor)}"];
+      }
+
+      return [];
+   }
 
    ///<param name="Edit">The document with its selection before the edit and after it.</param>
    ///<param name="IsNotInOrder">Whether what is rendered after it isn't in the order of the document.</param>
@@ -46,7 +70,7 @@ public class Editing_at_random
       for(var edit = 0; edit < 40 && document.TextLength < 400; edit++)
       {
          var before = Described(editor);
-         EditAtRandom(editor, random);
+         EditAtRandom(editor, random, Typed, Pasted);
          var isNotInOrder = !IsInOrder(editor.Rendered) || editor.Rendered.Source != document.Text || editor.Selection.End > document.TextLength;
          if(isNotInOrder || HasTheCaretOnALineThatIsNotShown(editor)) wrong.Add(new WhatIsWrong($"{before} => {Described(editor)}", isNotInOrder, HasTheCaretOnALineThatIsNotShown(editor)));
       }
@@ -66,20 +90,20 @@ public class Editing_at_random
 
    static bool IsInOrder(RenderedMarkdown rendered) => rendered.Blocks.Zip(rendered.Blocks.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start);
 
-   static void EditAtRandom(RenderedEditor editor, Random random)
+   static void EditAtRandom(RenderedEditor editor, Random random, string[] typed, string[] pasted)
    {
       switch(random.Next(19))
       {
-         case 0 or 1 or 2: editor.Type(AnyOf(Typed)); break;
+         case 0 or 1 or 2: editor.Type(AnyOf(typed)); break;
          case 3 or 4: editor.StartNewBlock(); break;
          case 5: editor.BreakLine(); break;
          case 6 or 7: editor.DeleteCharacterBefore(); break;
          case 8: editor.DeleteCharacterAfter(); break;
          case 9: editor.DeleteWordBefore(); break;
          case 10: editor.DeleteWordAfter(); break;
-         case 11: editor.Paste(AnyOf(Pasted)); break;
+         case 11: editor.Paste(AnyOf(pasted)); break;
          case 12: editor.Toggle(AnyOf(Formats)); break;
-         case 17: editor.Quote(AnyOf(Pasted)); break;
+         case 17: editor.Quote(AnyOf(pasted)); break;
          case 18: editor.GoToTheNextCell(); break;
          case 13: editor.Select(new TextSelection(AnyOffset(), AnyOffset())); break;
          case 14: editor.Move(AnyOf(Movements), extendSelection: random.Next(2) == 0); break;
