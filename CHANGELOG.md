@@ -7,6 +7,13 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-24
+
+### Fixed
+
+- **Deleting what a list item starts with, such as a line across the page or a table, leaves the rest of the item in it, in
+  the rendered view of `MarkdownEditor`.** What was left of the item left the list, or became a part of the item before it.
+
 ## [0.30.3] - 2026-12-24
 
 ### Fixed
