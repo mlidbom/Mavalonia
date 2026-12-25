@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <HeadlessAvalonia>..\..\..\Mavalonia.Markdown.Controls.Specifications\HeadlessAvalonia</HeadlessAvalonia>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageReference Include="Avalonia.Headless" />
+      <PackageReference Include="Avalonia.Skia" />
+      <PackageReference Include="Avalonia.Fonts.Inter" />
+      <PackageReference Include="Avalonia.Themes.Fluent" />
+      <PackageReference Include="Compze.Must" />
+      <PackageReference Include="Compze.xUnitBDD" />
+      <PackageReference Include="xunit.v3" />
+      <ProjectReference Include="..\..\..\Mavalonia.Markdown.Controls\Mavalonia.Markdown.Controls.csproj" />
+      <ProjectReference Include="..\..\..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
+      <ProjectReference Include="..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj" />
+   </ItemGroup>
+   <ItemGroup>
+      <!-- What runs a specification on Avalonia's UI thread, and a window in memory to use as a person would: the same as the specifications of the controls have. -->
+      <Compile Include="$(HeadlessAvalonia)\*.cs" Exclude="$(HeadlessAvalonia)\When_*.cs" LinkBase="HeadlessAvalonia" />
+      <AssemblyMetadata Include="RenderedFramesDirectory" Value="$(MSBuildThisFileDirectory)..\artifacts\rendered-frames" />
+   </ItemGroup>
+</Project>

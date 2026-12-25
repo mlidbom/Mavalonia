@@ -1,0 +1,11 @@
+# Beside the rules of the repository's own .editorconfig, which hold here too: those that it has for folders of its own, for the folders here.
+
+[*.Specifications*/**.cs]
+resharper_inconsistent_naming_highlighting = none # Specification classes and methods are named as sentences: lowercase words with underscores.
+dotnet_diagnostic.CA1707.severity = none # Specification snames are sentences, their words joined by underscores.
+dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwait on its awaits: no code but the test framework calls it, and it awaits.
+dotnet_diagnostic.CA5394.severity = none # Do not use insecure randomness: a specification at random wants a seeded Random, whose numbers repeat, so that a failure can be reproduced.
+
+# UI code must come back to the UI thread after an await, which ConfigureAwait(false) would leave.
+[Mavalonia.EditorPlugins.EditorProcess/**.cs]
+dotnet_diagnostic.CA2007.severity = none

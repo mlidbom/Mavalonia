@@ -1,0 +1,3 @@
+<Project>
+   <!-- Here so that MSBuild doesn't go on to that of the repository that holds this cfproj. -->
+</Project>

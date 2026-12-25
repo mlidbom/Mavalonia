@@ -1,0 +1,5 @@
+/artifacts/
+.gradle/
+.intellijPlatform/
+.kotlin/
+/Mavalonia.EditorPlugins.Rider/build/

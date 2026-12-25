@@ -1,0 +1,17 @@
+<Project>
+   <!-- The versions of the packages of Mavalonia.EditorPlugins. Mavalonia.Markdown and Mavalonia.Markdown.Controls, which it references, get theirs from their own: a package that both use has the same version in both, or the build fails on the downgrade (NU1605). -->
+   <PropertyGroup>
+      <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+      <AvaloniaVersion>12.1.5</AvaloniaVersion>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+      <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+      <PackageVersion Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+      <PackageVersion Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+      <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+      <PackageVersion Include="Compze.Must" Version="0.9.2-alpha" />
+      <PackageVersion Include="Compze.xUnitBDD" Version="0.8.0-beta" />
+      <PackageVersion Include="xunit.v3" Version="4.0.3" />
+   </ItemGroup>
+</Project>
