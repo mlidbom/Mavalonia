@@ -1,0 +1,68 @@
+# Mavalonia.EditorPlugins
+
+Plugins that let a person edit Markdown files with Mavalonia inside an IDE, in a tab beside that of the IDE's own text
+editor. For Windows only.
+
+It's a cfproj: a candidate for a repository of its own, kept in this one for now since the plugins and Mavalonia's
+controls change together. It has a solution, build settings and package versions of its own. `Mavalonia.slnx` doesn't have
+it, so that a broken plugin can't stop a release of the package Mavalonia.
+
+| Project | Responsibility |
+| --- | --- |
+| `Mavalonia.EditorPlugins.EditorProcess` | The process that shows `Controls.MarkdownEditor` in the windows of an IDE. One process serves all the tabs of an IDE. It knows nothing about any particular IDE. |
+| `Mavalonia.EditorPlugins.Rider` | The plugin for Rider, in Kotlin. A Gradle build of its own. |
+| `Mavalonia.EditorPlugins.EditorProcess.Specifications` | Run without windows, against a simulated IDE |
+| `Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows` | Start the editor process itself, and type and click in it, on a desktop of Windows that is never shown |
+| `Mavalonia.EditorPlugins.HiddenDesktops` | Runs programs with windows on such a desktop, for the specifications |
+
+## Why a process of its own
+
+Avalonia 12 can't run inside the IDEs: Rider's UI is Java, and Visual Studio's is .NET Framework. So the editor process
+makes its window a child of a window that the plugin has in the tab. The IDE and the process tell each other what happens
+over the process's standard input and output, in lines of JSON: `Protocol.MessageFromIde` and `Protocol.MessageToIde`.
+`Protocol.Messages_as_lines_of_JSON` has each of them as it's written.
+
+The process ends when the IDE does, also when the IDE crashes, since Windows then closes its standard input.
+
+## The text
+
+**The IDE's document is the text.** The IDE saves it, marks it as unsaved, and notices changes on disk. The editor process
+has a copy, and both can change at once, such as when a person types while an aigent changes the file.
+
+- **An edit is made in the IDE's document only when it was made on the very text that is there.** Otherwise the plugin
+  ignores it: a change of the document is on its way to the editor process, which rebases the edit onto it and sends it
+  again (`Synchronization.SynchronizedText`). So a plugin merges nothing, and nothing that is typed is lost.
+- **What is inserted is never lost,** also when the other side removes the text around it at the same time
+  (`Texts.TextChange`).
+- **Undo is the IDE's.** Ctrl+Z in the Mavalonia tab goes to the IDE, so there is one history, whichever tab something was
+  typed in. The editor process says which edits belong together, such as a word that is typed.
+
+## The keys
+
+An IDE sees no key that is pressed in a window of another process. So the editor process gives it each key that neither
+the editor nor its find bar uses (`Keys.KeysForTheIde`), and the plugin has the IDE do what its keymap says.
+
+- **Keys come in the same stream as edits,** so that Ctrl+S saves what was typed just before it.
+- **A modifier key is given together with the key it's pressed with,** or when it's pressed and released alone. So Shift
+  twice searches everywhere in Rider, and typing two capital letters doesn't.
+- **Shortcuts of two strokes:** the plugin tells which strokes start one. After one of those, every key is for the IDE until
+  the IDE says that it no longer waits.
+- **Ctrl and the left Alt key are for shortcuts,** and AltGr is for characters, as in the IDEs.
+- **An action of the IDE that works only in a text editor doesn't work in the Mavalonia tab.** Rider's `SaveDocument`, which
+  is Ctrl+S in keymaps like Visual Studio's, is one, so the plugin has a save action of its own (`rider.SavingADocument`).
+
+## The keyboard focus
+
+To Rider, the plugin's `rider.EditorCanvas` has the focus while the editor has it. When it gets the focus, the plugin tells
+the editor process to take it. When Java gives it to something else in Rider, Java takes it from the editor's window by
+itself.
+
+## Working with it
+
+- **Build the .NET part and run its specifications:** `dotnet test --solution Mavalonia.EditorPlugins.slnx`, in this folder.
+  No window shows up.
+- **Build the plugin for Rider:** `./gradlew test buildPlugin` in `Mavalonia.EditorPlugins.Rider`, with a JDK 21 in
+  `JAVA_HOME`. The zip is in `build/distributions`. It builds against an installed Rider when `localIdePath` is set in
+  `~/.gradle/gradle.properties`, and otherwise downloads one.
+- **See what the plugin and the process tell each other:** in Rider, Help > Diagnostic Tools > Debug Log Settings, add
+  `#mavalonia.editorplugins.rider:trace`. It's in `idea.log` then, with all that is typed.

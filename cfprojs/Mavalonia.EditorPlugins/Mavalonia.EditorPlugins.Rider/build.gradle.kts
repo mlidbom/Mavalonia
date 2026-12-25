@@ -1,5 +1,3 @@
-import org.jetbrains.intellij.platform.gradle.TestFrameworkType
-
 // Builds the plugin for Rider, with the editor process beside its jar: publishEditorProcess builds that, and prepareSandbox puts it there.
 
 plugins {
@@ -23,7 +21,6 @@ dependencies {
         val localIdePath = providers.gradleProperty("localIdePath").orNull
         if (localIdePath.isNullOrBlank()) rider(providers.gradleProperty("platformVersion").get()) else local(localIdePath)
         bundledPlugin("com.intellij.modules.jna")
-        testFramework(TestFrameworkType.Platform)
     }
     testImplementation("junit:junit:4.13.2")
 }

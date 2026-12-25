@@ -8,7 +8,10 @@ import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.FocusAdapter
 import java.awt.event.FocusEvent
+import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
+import java.awt.event.WindowEvent
+import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 
 /**
@@ -41,9 +44,15 @@ internal class EditorCanvas(private val editor: Int, private val send: (MessageT
         super.removeNotify()
     }
 
-    /** Swing does this by itself only for its own components, such as for Alt with a letter that opens a menu. */
+    /** Does with a key that Rider has no action for what is done with it by itself in a component of Swing's: by Swing, such as for Alt with a letter that opens a menu, and by Windows. */
     override fun processKeyEvent(e: KeyEvent) {
         super.processKeyEvent(e)
-        if (!e.isConsumed && SwingUtilities.processKeyBindings(e)) e.consume()
+        if (e.isConsumed) return
+        if (SwingUtilities.processKeyBindings(e)) e.consume()
+        else if (KeyStroke.getKeyStrokeForEvent(e) == altF4) SwingUtilities.getWindowAncestor(this).let { it.dispatchEvent(WindowEvent(it, WindowEvent.WINDOW_CLOSING)) }
+    }
+
+    private companion object {
+        val altF4: KeyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_F4, InputEvent.ALT_DOWN_MASK)
     }
 }

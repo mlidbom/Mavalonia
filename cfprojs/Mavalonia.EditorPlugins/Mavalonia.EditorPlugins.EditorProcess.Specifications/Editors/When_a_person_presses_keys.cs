@@ -26,6 +26,7 @@ public class When_a_person_presses_keys : EditorsOfASimulatedIde
             "Ctrl" => (PhysicalKey.ControlLeft, RawInputModifiers.Control),
             "Shift" => (PhysicalKey.ShiftLeft, RawInputModifiers.Shift),
             "Alt" => (PhysicalKey.AltLeft, RawInputModifiers.Alt),
+            "AltGr" => (PhysicalKey.AltRight, RawInputModifiers.Alt),
             var name => (Enum.Parse<PhysicalKey>(name), RawInputModifiers.None)
          };
          modifiers = isPressed ? modifiers | modifier : modifiers & ~modifier;
@@ -72,6 +73,20 @@ public class When_a_person_presses_keys : EditorsOfASimulatedIde
    {
       PressAndRelease("+Alt +F -F -Alt");
       KeysGivenToTheIde.Must().Be("+Alt +F -F -Alt");
+   }
+
+   ///<summary>Windows would type a character for it in the layouts that have one for AltGr and the letter, as it takes Ctrl and Alt for AltGr.</summary>
+   [XFOnUIThread] public void Ctrl_and_the_left_Alt_key_and_a_letter_are_given_to_the_IDE()
+   {
+      PressAndRelease("+Ctrl +Alt +S -S -Alt -Ctrl");
+      KeysGivenToTheIde.Must().Be("+Ctrl +Alt +S -S -Alt -Ctrl");
+   }
+
+   ///<summary>Windows says that Ctrl is pressed too.</summary>
+   [XFOnUIThread] public void AltGr_and_a_key_that_types_text_are_not_given_to_the_IDE()
+   {
+      PressAndRelease("+Ctrl +AltGr +S -S -Ctrl -AltGr");
+      KeysGivenToTheIde.Must().Be("");
    }
 
    [XFOnUIThread] public void Shift_twice_is_given_to_the_IDE()

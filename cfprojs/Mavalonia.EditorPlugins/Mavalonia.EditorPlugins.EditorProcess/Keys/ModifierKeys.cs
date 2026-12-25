@@ -21,9 +21,12 @@ sealed class ModifierKeys
 
    internal static bool IsOne(Key key) => key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt;
 
+   ///<summary>Whether <paramref name="key"/> is known to be down: one that was pressed before the editor had the keyboard focus isn't.</summary>
+   internal bool IsDown(Key key) => _given.Contains(key) || _used.Contains(key) || _unused.Any(it => it.Key == key);
+
    internal void Press(KeyEventArgs e)
    {
-      var isRepeatedByHoldingItDown = _given.Contains(e.Key) || _used.Contains(e.Key) || _unused.Any(it => it.Key == e.Key);
+      var isRepeatedByHoldingItDown = IsDown(e.Key);
       if(!isRepeatedByHoldingItDown) _unused.Add(PressedOrReleasedKey.Pressed(e));
    }
 

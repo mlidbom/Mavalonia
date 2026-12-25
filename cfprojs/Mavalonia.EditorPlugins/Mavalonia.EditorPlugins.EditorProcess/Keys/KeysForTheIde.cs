@@ -58,11 +58,14 @@ sealed class KeysForTheIde
          _modifierKeys.Press(e);
          e.Handled = true; // Or Windows would open the menu of the window when Alt is released.
       }
-      else if(e.Handled || e.TypesText || e.MovesTheFocus || e.IsForWindows)
+      else if(e.Handled || e.TypesText && !IsAShortcutThatWindowsTakesForAltGr(e) || e.MovesTheFocus || e.IsForWindows)
          _modifierKeys.UsedByTheEditor();
       else
          Give(e);
    }
+
+   ///<summary>IDEs tell Ctrl and the left Alt key, for shortcuts, from AltGr, the right one, for characters. To Windows they're the same.</summary>
+   bool IsAShortcutThatWindowsTakesForAltGr(KeyEventArgs e) => e.HasControl && _modifierKeys.IsDown(Key.LeftAlt);
 
    void Give(KeyEventArgs e)
    {

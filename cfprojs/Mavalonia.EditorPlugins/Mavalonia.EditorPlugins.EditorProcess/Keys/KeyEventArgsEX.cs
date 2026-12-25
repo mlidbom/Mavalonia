@@ -11,7 +11,7 @@ static class KeyEventArgsEX
       internal bool HasShift => @this.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
       ///<summary>Whether Windows types a character for the key press after it, unless it's handled, or an input method uses the key to make one.</summary>
-      ///<remarks>AltGr is Ctrl and Alt together. In many keyboard layouts, it types characters such as @.</remarks>
+      ///<remarks>Ctrl and Alt together are AltGr to Windows, which types characters such as @ in many keyboard layouts.</remarks>
       internal bool TypesText => @this.Key is Key.ImeProcessed or Key.DeadCharProcessed
                               || @this.HasControl == @this.HasAlt && @this.KeySymbol is [var character, ..] && !char.IsControl(character);
 
