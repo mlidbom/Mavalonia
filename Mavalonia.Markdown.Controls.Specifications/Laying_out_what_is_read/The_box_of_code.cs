@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -92,6 +93,18 @@ public class The_box_of_code
       editor.RenderedView.CodeBackground = Brushes.Blue;
       var columnsOfTheBox = orange.DifferencesFrom(editor.Window.RenderFrame(), new PixelRect(0, 0, 800, 200)).SelectMany(row => row.Index().Where(it => it.Item > 0).Select(it => it.Index));
       columnsOfTheBox.Max().Must().Satisfy(it => it is > 100 and < 300);
+   }
+
+   ///<summary>In a view that is as wide as a large screen, of which the window shows the right end.</summary>
+   [XFOnUIThread] public void is_what_is_selected_by_dragging_far_to_the_right_of_it_though_a_list_item_is_right_below()
+   {
+      var view = new ViewInAWindow("- ```\n  one\n  two\n  ```\n- item") { View = { Width = 5000, Margin = new Thickness(-4300, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left } };
+      view.Window.RenderFrame();
+
+      const double farToTheRight = 4900;
+      var justInsideTheBottomOfTheBox = view.BoundsOf("two").Bottom + 7;
+      view.Window.Drag(view.Window.PointOf(view.View, new Point(farToTheRight, justInsideTheBottomOfTheBox)), view.Window.PointOf(view.View, new Point(farToTheRight, view.BoundsOf("one").Center.Y)));
+      view.View.SelectedMarkdown.Must().Satisfy(it => it.Contains("two", StringComparison.Ordinal) && !it.Contains("item", StringComparison.Ordinal));
    }
 
    public class when_a_line_of_text_may_be_40_characters_long : The_box_of_code
