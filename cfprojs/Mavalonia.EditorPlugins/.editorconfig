@@ -7,5 +7,8 @@ dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwa
 dotnet_diagnostic.CA5394.severity = none # Do not use insecure randomness: a specification at random wants a seeded Random, whose numbers repeat, so that a failure can be reproduced.
 
 # UI code must come back to the UI thread after an await, which ConfigureAwait(false) would leave.
-[Mavalonia.EditorPlugins.EditorProcess/**.cs]
+[{Mavalonia.EditorPlugins.EditorProcess,Mavalonia.EditorPlugins.VisualStudio}/**.cs]
 dotnet_diagnostic.CA2007.severity = none
+
+[Mavalonia.EditorPlugins.VisualStudio/**.cs]
+dotnet_diagnostic.VSTHRD010.severity = none # Visual Studio's objects are for the UI thread only: Visual Studio calls the extension there, and Editors goes there before it takes in what the editor process tells. Asserting it in every method would say nothing more. RunningEditorProcess, which is on other threads, uses none of them.

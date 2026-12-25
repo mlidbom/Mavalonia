@@ -13,7 +13,9 @@
    <Folder Name="/Specifications/">
       <Project Path="Mavalonia.EditorPlugins.EditorProcess.Specifications/Mavalonia.EditorPlugins.EditorProcess.Specifications.csproj" />
       <Project Path="Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows/Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows.csproj" />
+      <Project Path="Mavalonia.EditorPlugins.VisualStudio.Specifications/Mavalonia.EditorPlugins.VisualStudio.Specifications.csproj" />
    </Folder>
    <Project Path="Mavalonia.EditorPlugins.HiddenDesktops/Mavalonia.EditorPlugins.HiddenDesktops.csproj" />
    <Project Path="Mavalonia.EditorPlugins.EditorProcess/Mavalonia.EditorPlugins.EditorProcess.csproj" />
+   <Project Path="Mavalonia.EditorPlugins.VisualStudio/Mavalonia.EditorPlugins.VisualStudio.csproj" />
 </Solution>

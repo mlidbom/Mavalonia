@@ -12,6 +12,12 @@
       <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
       <PackageVersion Include="Compze.Must" Version="0.9.2-alpha" />
       <PackageVersion Include="Compze.xUnitBDD" Version="0.8.0-beta" />
+      <PackageVersion Include="Microsoft.VisualStudio.Editor" Version="18.13.67" />
+      <PackageVersion Include="Microsoft.VisualStudio.Shell.15.0" Version="18.13.1091" />
+      <PackageVersion Include="Microsoft.VSSDK.BuildTools" Version="18.13.1091" />
+      <PackageVersion Include="Polyfill" Version="12.1.0" />
+      <PackageVersion Include="System.Text.Json" Version="10.0.14" />
+      <PackageVersion Include="System.Threading.Channels" Version="10.0.14" />
       <PackageVersion Include="xunit.v3" Version="4.0.3" />
    </ItemGroup>
 </Project>

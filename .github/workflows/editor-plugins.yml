@@ -70,3 +70,23 @@ jobs:
           name: rider-plugin
           path: cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider/build/distributions/*.zip
           if-no-files-found: error
+
+  visual-studio:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build the extension
+        run: dotnet build Mavalonia.EditorPlugins.VisualStudio -c Release -warnaserror
+
+      - name: Keep the extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-studio-extension
+          path: cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio/bin/Release/net472/*.vsix
+          if-no-files-found: error

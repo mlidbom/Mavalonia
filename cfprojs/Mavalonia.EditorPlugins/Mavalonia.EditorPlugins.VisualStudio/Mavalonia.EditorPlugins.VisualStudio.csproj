@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- The extension for Visual Studio, whose own process loads it, and runs on .NET Framework. The build makes a .vsix of it, with the editor process inside, from NuGet packages alone: it needs no Visual Studio. -->
+   <PropertyGroup>
+      <TargetFramework>net472</TargetFramework>
+      <UseWPF>true</UseWPF>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+      <!-- Has Microsoft.VSSDK.BuildTools make the .pkgdef, which registers the editor with Visual Studio, and the .vsix. -->
+      <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+      <GeneratePkgDefFile>true</GeneratePkgDefFile>
+      <!-- Never install the extension in a Visual Studio of whoever builds it, from the command line or from Visual Studio itself. -->
+      <DeployExtension>false</DeployExtension>
+      <VsixDeployOnDebug>false</VsixDeployOnDebug>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageReference Include="Microsoft.VisualStudio.Editor" ExcludeAssets="runtime" />
+      <PackageReference Include="Microsoft.VisualStudio.Shell.15.0" ExcludeAssets="runtime" />
+      <PackageReference Include="Microsoft.VSSDK.BuildTools" PrivateAssets="all" />
+      <PackageReference Include="Polyfill" PrivateAssets="all" />
+      <PackageReference Include="System.Text.Json" ExcludeAssets="runtime" />
+      <PackageReference Include="System.Threading.Channels" ExcludeAssets="runtime" />
+   </ItemGroup>
+   <ItemGroup>
+      <InternalsVisibleTo Include="Mavalonia.EditorPlugins.VisualStudio.Specifications" />
+   </ItemGroup>
+   <ItemGroup>
+      <!-- Vulnerabilities of System.Text.Json: the extension brings none of its own, but uses that of the Visual Studio it runs in, which updates it. -->
+      <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jhxf-6qff-p2jg" />
+      <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-mr7c-36pq-2g89" />
+   </ItemGroup>
+   <ItemGroup>
+      <!-- What Visual Studio and the editor process tell each other, from the same source as the editor process has. -->
+      <Compile Include="..\Mavalonia.EditorPlugins.EditorProcess\Protocol\Message*.cs" LinkBase="EditorProcess\Protocol" />
+      <Compile Include="..\Mavalonia.EditorPlugins.EditorProcess\Protocol\TextConverter.cs" LinkBase="EditorProcess\Protocol" />
+      <Compile Include="..\Mavalonia.EditorPlugins.EditorProcess\Keys\KeyStroke.cs" LinkBase="EditorProcess\Keys" />
+      <Compile Include="..\Mavalonia.EditorPlugins.EditorProcess\Texts\Replacement.cs" LinkBase="EditorProcess\Texts" />
+   </ItemGroup>
+
+   <!-- The editor process, for the .vsix. It's published into a folder of its own, the obj folders of what it references too: so the build of the solution, which may build the same at the same time, isn't disturbed. -->
+   <PropertyGroup>
+      <EditorProcessBuild>$(MSBuildThisFileDirectory)..\artifacts\editor-process-for-visual-studio\</EditorProcessBuild>
+      <PublishedEditorProcess>$(EditorProcessBuild)published\</PublishedEditorProcess>
+      <EditorProcessProject>..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj</EditorProcessProject>
+   </PropertyGroup>
+   <ItemGroup>
+      <SourceOfTheEditorProcess Include="..\Directory.*.*;..\Mavalonia.EditorPlugins.EditorProcess\**\*;..\..\..\Directory.*.*;..\..\..\Mavalonia.Markdown\**\*;..\..\..\Mavalonia.Markdown.Controls\**\*" Exclude="..\**\bin\**;..\**\obj\**;..\..\..\**\bin\**;..\..\..\**\obj\**" />
+   </ItemGroup>
+   <Target Name="PublishTheEditorProcess" Inputs="@(SourceOfTheEditorProcess)" Outputs="$(PublishedEditorProcess)Mavalonia.EditorPlugins.EditorProcess.exe">
+      <RemoveDir Directories="$(PublishedEditorProcess)" />
+      <Exec Command="dotnet publish &quot;$(EditorProcessProject)&quot; -c Release -r win-x64 --no-self-contained -p:PublishReadyToRun=true -p:SatelliteResourceLanguages=en --artifacts-path &quot;$(EditorProcessBuild)build&quot; -o &quot;$(PublishedEditorProcess.TrimEnd('\'))&quot; -v quiet -nologo" />
+      <Touch Files="$(PublishedEditorProcess)Mavalonia.EditorPlugins.EditorProcess.exe" />
+   </Target>
+   <Target Name="IncludeTheEditorProcessInTheVsix" BeforeTargets="GetVsixSourceItems" DependsOnTargets="PublishTheEditorProcess">
+      <ItemGroup>
+         <VSIXSourceItem Include="$(PublishedEditorProcess)*" Exclude="$(PublishedEditorProcess)*.pdb;$(PublishedEditorProcess)*.xml">
+            <VSIXSubPath>editor-process</VSIXSubPath>
+         </VSIXSourceItem>
+      </ItemGroup>
+   </Target>
+</Project>

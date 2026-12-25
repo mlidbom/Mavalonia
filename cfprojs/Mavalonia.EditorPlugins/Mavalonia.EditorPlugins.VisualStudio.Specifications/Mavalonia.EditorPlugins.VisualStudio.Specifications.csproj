@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- What can be specified of the extension without Visual Studio. It runs on .NET, as the packages that it needs for that don't support .NET Framework. -->
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <!-- Packages and a project for .NET Framework, used on .NET: just what this sproj is for. What the specifications use of them works there. -->
+      <NoWarn>$(NoWarn);NU1701;NU1702</NoWarn>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageReference Include="Compze.Must" />
+      <PackageReference Include="Compze.xUnitBDD" />
+      <PackageReference Include="xunit.v3" />
+      <ProjectReference Include="..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj" />
+      <!-- It has the messages of the editor process too, compiled from the same source, and types of .NET that .NET Framework lacks: so what is of the extension has to be told apart. -->
+      <ProjectReference Include="..\Mavalonia.EditorPlugins.VisualStudio\Mavalonia.EditorPlugins.VisualStudio.csproj" Aliases="Extension" />
+   </ItemGroup>
+</Project>

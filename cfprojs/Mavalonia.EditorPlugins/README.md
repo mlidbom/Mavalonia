@@ -11,8 +11,10 @@ it, so that a broken plugin can't stop a release of the package Mavalonia.
 | --- | --- |
 | `Mavalonia.EditorPlugins.EditorProcess` | The process that shows `Controls.MarkdownEditor` in the windows of an IDE. One process serves all the tabs of an IDE. It knows nothing about any particular IDE. |
 | `Mavalonia.EditorPlugins.Rider` | The plugin for Rider, in Kotlin. A Gradle build of its own. |
+| `Mavalonia.EditorPlugins.VisualStudio` | The extension for Visual Studio 2026. The build makes a `.vsix` of it. |
 | `Mavalonia.EditorPlugins.EditorProcess.Specifications` | Run without windows, against a simulated IDE |
 | `Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows` | Start the editor process itself, and type and click in it, on a desktop of Windows that is never shown |
+| `Mavalonia.EditorPlugins.VisualStudio.Specifications` | What can be specified of the extension without Visual Studio, such as that its end and that of the editor process keep a text the same |
 | `Mavalonia.EditorPlugins.HiddenDesktops` | Runs programs with windows on such a desktop, for the specifications |
 
 ## Why a process of its own
@@ -57,6 +59,26 @@ To Rider, the plugin's `tabs.EditorCanvas` has the focus while the editor has it
 the editor process to take it. When Java gives it to something else in Rider, Java takes it from the editor's window by
 itself.
 
+In Visual Studio, WPF doesn't know that a window of another process has the focus. So when the user leaves the menu bar or
+the search with Esc, no control of Visual Studio's claims the focus, and the extension gives it back to the editor
+(`Tabs.UnclaimedFocus`).
+
+## Visual Studio
+
+- **Which editor opens a file:** Visual Studio asks the editors that are registered for the file's extension, the one with
+  the highest priority first. The extension registers for `.md`, `.markdown` and `.txt` above all others, and declines
+  every `.txt` file that isn't a `.md.txt` file. Then Visual Studio goes on to the next, its text editor
+  (`Tabs.MarkdownEditorFactory`). An editor that the user has made the default with Open With comes before all.
+- **The text editor** opens with View Code (F7), with Open With, and by itself for a search result or anything else that
+  leads to a line.
+- **The line breaks and the encoding are the file's.** The text buffer keeps them, and the editor process is told which line
+  break to write.
+- **The keys are looked up in the user's key bindings,** by `IVsFilterKeys2`, as if they were pressed at that moment. It also
+  tells which strokes start a shortcut of two (`Shortcuts.Accelerators`).
+- **A linked file is opened only when it's text** (`Links.LinkedFile`). When none of Visual Studio's editors can show a file,
+  Visual Studio has Windows open it, which runs a program, and also a script that has a zero character in it.
+- **The messages are the editor process's own source,** compiled into the extension, since both are in C#.
+
 ## Looks and links
 
 - **The editors look like the IDE's text editors:** the plugin tells the background, the text's colour, whether that's dark,
@@ -84,6 +106,15 @@ itself.
 It needs the .NET 11 runtime on the machine. To install a newer build, do the same again. To be rid of it, uninstall
 "Mavalonia Markdown Editor" in Settings > Plugins: Markdown files then open as before.
 
+## Installing the extension in Visual Studio
+
+1. Build it, as below.
+2. Close Visual Studio, and double-click the `.vsix`. Visual Studio's installer then has it rebuild its configuration, as it
+   does for every extension, so the next start takes a little longer.
+
+It needs the .NET 11 runtime on the machine. To be rid of it, uninstall "Mavalonia Markdown Editor" in Extensions > Manage
+Extensions: Markdown files then open as before.
+
 ## Working with it
 
 - **Build the .NET part and run its specifications:** `dotnet test --solution Mavalonia.EditorPlugins.slnx`, in this folder.
@@ -91,9 +122,18 @@ It needs the .NET 11 runtime on the machine. To install a newer build, do the sa
 - **Build the plugin for Rider:** `./gradlew test buildPlugin` in `Mavalonia.EditorPlugins.Rider`, with a JDK 21 in
   `JAVA_HOME`. The zip is in `build/distributions`. It builds against an installed Rider when `localIdePath` is set in
   `~/.gradle/gradle.properties`, and otherwise downloads one.
-- **CI:** `.github/workflows/editor-plugins.yml` does both when the plugins or the controls change. The zip is among its
-  artifacts.
-- **See what the plugin and the process tell each other:** in Rider, Help > Diagnostic Tools > Debug Log Settings, add
+- **Build the extension for Visual Studio:** `dotnet build` in `Mavalonia.EditorPlugins.VisualStudio`, with `-c Release` for
+  one to install. The `.vsix` is in its `bin` folder. It needs no Visual Studio, and never installs anything.
+- **Try the extension in a Visual Studio of its own:** `devenv /rootSuffix <name>` has settings and extensions apart from
+  those of the ordinary one. Don't use `VSIXInstaller.exe` for it: it installs into that one, but then rebuilds the
+  configuration of the ordinary one. Copy the content of the `.vsix` into a folder of its own in
+  `%LOCALAPPDATA%\Microsoft\VisualStudio\18.0_<instance><name>\Extensions` instead, and run
+  `devenv /rootSuffix <name> /updateconfiguration`.
+- **When the editor process fails,** what it wrote is in Visual Studio's `ActivityLog.xml`, if Visual Studio was started
+  with `/log`.
+- **CI:** `.github/workflows/editor-plugins.yml` does all of this when the plugins or the controls change. The zip and the
+  `.vsix` are among its artifacts.
+- **See what the plugin for Rider and the process tell each other:** in Rider, Help > Diagnostic Tools > Debug Log Settings, add
   `#mavalonia.editorplugins.rider:trace`. It's in `idea.log` then, with all that is typed.
 
 ### Trying it in a real Rider

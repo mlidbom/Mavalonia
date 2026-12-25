@@ -14,5 +14,6 @@
    <ItemGroup>
       <InternalsVisibleTo Include="Mavalonia.EditorPlugins.EditorProcess.Specifications" />
       <InternalsVisibleTo Include="Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows" />
+      <InternalsVisibleTo Include="Mavalonia.EditorPlugins.VisualStudio.Specifications" />
    </ItemGroup>
 </Project>
