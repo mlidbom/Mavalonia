@@ -35,6 +35,7 @@ class DocumentLayoutBuilder
    {
       var builder = new DocumentLayoutBuilder(rendered, appearance, texts, width, padding);
       builder.LayOutBlocks();
+      builder.EndTheBoxesOfCode();
       return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), builder.RightOfWhatIsShown + padding.Right);
    }
 
@@ -56,6 +57,8 @@ class DocumentLayoutBuilder
    ///<summary>Where the lines of text end, unless what they're in leaves them no room before it. Code, images and tables go on to where the area ends.</summary>
    double RightOfText => Math.Min(_area.Right, _area.Left + _texts.MaxLineWidth);
 
+   double RightOfTheWidestText => _blocks.Where(it => it.Block is not (CodeBlock or TableCell)).Select(it => it.RightOfItsLinesWithin(RightOfText)).DefaultIfEmpty(_area.Left).Max();
+
    void LayOutBlocks()
    {
       foreach(var block in _rendered.Blocks)
@@ -65,6 +68,14 @@ class DocumentLayoutBuilder
 
          _previous = block;
       }
+   }
+
+   ///<summary>Has the box of each <see cref="CodeBlock"/> end where the widest text does, or after its own code when that goes further to the right. To be done once all blocks are laid out, as the widest text may be after the code.</summary>
+   void EndTheBoxesOfCode()
+   {
+      var rightOfTheWidestText = RightOfTheWidestText;
+      foreach(var (index, block) in _blocks.Index().Where(it => it.Item.Block is CodeBlock).ToList())
+         _blocks[index] = block.EndingAt(Math.Max(rightOfTheWidestText, block.RightOfItsLinesWithin(_area.Right)));
    }
 
    void LayOut(RenderedBlock block)

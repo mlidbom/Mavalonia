@@ -27,8 +27,29 @@ public class Code
       var code = _view.BoundsOf("one");
       var copy = CopyButtonAt("one")!;
       foreach(var button in new[] { OpenButton!, copy })
-         BoundsOf(button).Must().Satisfy(it => it.Left > 600 && it.Top >= preceding.Bottom && it.Bottom <= code.Top);
+         BoundsOf(button).Must().Satisfy(it => it.Top >= preceding.Bottom && it.Bottom <= code.Top);
       (_view.BoundsOf("text"), _view.BoundsOf("one")).Must().Be((preceding, code));
+   }
+
+   [XFOnUIThread] public void the_buttons_end_where_code_that_is_wider_than_they_are_does()
+   {
+      const string line = "a line of code that is a good deal wider than the buttons";
+      _view.View.Markdown = $"```\n{line}\n```";
+      _view.Window.RenderFrame();
+      BoundsOf(CopyButtonAt(line)!).Right.Must().Satisfy(it => Math.Abs(it - _view.BoundsOf(line).Right) < 10);
+   }
+
+   [XFOnUIThread] public async Task is_copied_with_a_copy_button_that_is_further_to_the_right_than_the_code()
+   {
+      _view.View.OpenCodeBlockRequested += (_, _) => { };
+      _view.View.Markdown = "```csharp\nx\n```";
+      _view.Window.RenderFrame();
+      var copy = CenterOf(CopyButtonAt("x")!);
+      copy.X.Must().BeGreaterThan(_view.BoundsOf("x").Right + 20);
+
+      _view.Window.MoveThePointerTo(copy);
+      _view.Window.Click(copy);
+      (await _view.Window.Clipboard.TryGetTextAsync()).Must().Be("x");
    }
 
    [XFOnUIThread] public void the_background_does_not_show_through_either_button_even_under_the_pointer()
