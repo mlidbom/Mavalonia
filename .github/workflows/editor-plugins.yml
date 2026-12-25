@@ -138,8 +138,9 @@ jobs:
           rider="Mavalonia.EditorPlugins.Rider-$PLUGINS_VERSION.zip"
           visual_studio="Mavalonia.EditorPlugins.VisualStudio-$PLUGINS_VERSION.vsix"
           since_build="$(sed -n 's/^sinceBuild=//p' cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider/gradle.properties)"
-          sha256="$(sha256sum "plugins/$visual_studio" | cut -d' ' -f1)"
           test -f "plugins/$rider"
+          test -f "plugins/$visual_studio"
+          sha256="$(sha256sum "plugins/$visual_studio" | cut -d' ' -f1)"
 
           mkdir updates
           cat > updates/updatePlugins.xml << END
@@ -179,7 +180,7 @@ jobs:
             fi
           fi
 
-          gh release upload "$RELEASE" plugins/* --clobber
+          gh release upload "$RELEASE" plugins/Mavalonia.EditorPlugins.* --clobber # In a rerun, what the IDEs read is among the downloaded files too.
 
           cp updates/* published
           cd published
