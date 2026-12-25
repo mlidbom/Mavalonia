@@ -9,6 +9,9 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(Edit), "edit")]
 [JsonDerivedType(typeof(Focused), "focused")]
 [JsonDerivedType(typeof(Key), "key")]
+[JsonDerivedType(typeof(MouseButton), "mouseButton")]
+[JsonDerivedType(typeof(OpenFile), "openFile")]
+[JsonDerivedType(typeof(OpenWebPage), "openWebPage")]
 abstract record MessageToIde(int Editor)
 {
    ///<summary>The user has edited the text. The IDE makes the edit in its document, but only when <paramref name="ChangesBefore"/> is how many changes it has told the editor of. Otherwise it ignores the edit, which comes again once the editor has the change that it lacks.</summary>
@@ -31,4 +34,20 @@ abstract record MessageToIde(int Editor)
    ///<param name="Shift">Whether Shift is down, after a press or release of Shift itself.</param>
    ///<param name="Time">When the key was pressed or released, in milliseconds since 1970 in UTC. The IDE may be told later: a modifier key only once it's known to be for the IDE.</param>
    internal sealed record Key(int Editor, bool IsPressed, int VirtualKey, string? Character, bool Control, bool Alt, bool Shift, long Time) : MessageToIde(Editor);
+
+   ///<summary>The user has clicked with a button of the mouse that the editor doesn't use, which may be a shortcut of the IDE's.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Button">4 for the button that goes back in a browser, 5 for the one that goes forward.</param>
+   internal sealed record MouseButton(int Editor, int Button) : MessageToIde(Editor);
+
+   ///<summary>The user has asked for the file that a link leads to. The document may have been written by anyone, so the IDE must only show the file, and never have another program open it: that could run it.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Path">The path on this machine, in full or from the folder of the document. There may be no such file.</param>
+   ///<param name="Line">The line to go to, where the first is 1. Null when the link doesn't say.</param>
+   internal sealed record OpenFile(int Editor, string Path, int? Line) : MessageToIde(Editor);
+
+   ///<summary>The user has asked for the web page that a link leads to.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Address">Starts with <c>http:</c> or <c>https:</c>.</param>
+   internal sealed record OpenWebPage(int Editor, string Address) : MessageToIde(Editor);
 }

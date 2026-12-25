@@ -24,7 +24,7 @@ public class When_a_text_is_edited_here_and_in_the_IDE_at_once
       var random = new RandomText(seed);
       var ide = new SimulatedIde(TextAtFirst);
       var text = new TextDocument(TextAtFirst);
-      using var synchronized = new SynchronizedText(text, (edit, changesBefore) => ide.Send(new MessageToIde.Edit(SimulatedIde.Editor, changesBefore, edit.Replacements, edit.UndoStep)));
+      using var synchronized = new SynchronizedText(text, "\n", (edit, changesBefore) => ide.Send(new MessageToIde.Edit(SimulatedIde.Editor, changesBefore, edit.Replacements, edit.UndoStep)));
 
       for(var step = 0; step < 60; step++)
       {

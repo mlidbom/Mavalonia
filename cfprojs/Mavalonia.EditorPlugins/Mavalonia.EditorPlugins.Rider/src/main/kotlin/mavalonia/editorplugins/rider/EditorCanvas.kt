@@ -3,7 +3,6 @@ package mavalonia.editorplugins.rider
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import java.awt.Canvas
-import java.awt.Color
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.FocusAdapter
@@ -22,7 +21,7 @@ import javax.swing.SwingUtilities
  */
 internal class EditorCanvas(private val editor: Int, private val send: (MessageToEditorProcess) -> Unit) : Canvas() {
     init {
-        background = Color.WHITE
+        background = TextEditorAppearance.background
         ignoreRepaint = true
         focusTraversalKeysEnabled = false
         enableEvents(KeyEvent.KEY_EVENT_MASK)
@@ -36,7 +35,14 @@ internal class EditorCanvas(private val editor: Int, private val send: (MessageT
 
     override fun addNotify() {
         super.addNotify()
+        showTheEditor()
+    }
+
+    /** Does nothing while the tab isn't shown: the editor is shown when it is. */
+    fun showTheEditor() {
+        if (!isDisplayable) return
         send(MessageToEditorProcess.Show(editor, Pointer.nativeValue(Native.getComponentPointer(this))))
+        if (isFocusOwner) send(MessageToEditorProcess.Focus(editor))
     }
 
     override fun removeNotify() {

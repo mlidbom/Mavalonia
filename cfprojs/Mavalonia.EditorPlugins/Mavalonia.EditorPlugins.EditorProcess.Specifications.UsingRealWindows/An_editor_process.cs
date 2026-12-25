@@ -18,7 +18,7 @@ public class An_editor_process : IDisposable
    {
       _ide = new WindowOfAnIde(_desktop);
       _process = new RunningEditorProcess(_desktop);
-      _process.Tell(new MessageFromIde.Open(Editor, "one two"));
+      _process.Tell(new MessageFromIde.Open(Editor, "one two", "\n"));
    }
 
    public void Dispose()
@@ -94,6 +94,8 @@ public class An_editor_process : IDisposable
          _process.Next<MessageToIde.Focused>().Editor.Must().Be(Editor);
          _editor.HasTheFocus.Must().BeTrue();
       }
+
+      [XF] public void gives_the_IDE_a_click_with_the_back_button_of_the_mouse() => _process.NextAfterRepeating<MessageToIde.MouseButton>(_editor.ClickWithTheBackButton).Button.Must().Be(4);
 
       public class and_has_the_keyboard_focus : that_shows_an_editor_in_a_window_of_the_IDE
       {

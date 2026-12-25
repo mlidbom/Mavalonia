@@ -59,6 +59,15 @@ sealed partial class NativeEditorWindow
       Send(leftButtonUp, 0, place);
    }
 
+   ///<summary>Clicks with the button of the mouse that goes back in a browser.</summary>
+   internal void ClickWithTheBackButton()
+   {
+      const uint extraButtonDown = 0x020B, extraButtonUp = 0x020C;
+      const int theFirst = 1 << 16, theFirstIsDown = 0x20;
+      Send(extraButtonDown, theFirst | theFirstIsDown, 100 | 100 << 16);
+      Send(extraButtonUp, theFirst, 100 | 100 << 16);
+   }
+
    ///<summary>Presses keys together, and releases them.</summary>
    ///<param name="keys">By the numbers that Windows gives them. The last is no modifier key, the others are.</param>
    internal void PressTogether(params int[] keys)

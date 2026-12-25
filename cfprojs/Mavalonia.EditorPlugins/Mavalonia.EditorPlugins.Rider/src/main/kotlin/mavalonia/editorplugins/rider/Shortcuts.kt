@@ -10,14 +10,12 @@ import com.intellij.openapi.keymap.KeymapManagerListener
 import com.intellij.openapi.keymap.impl.KeyState
 import java.awt.Component
 import java.awt.EventQueue
+import java.awt.event.InputEvent
+import java.awt.event.MouseEvent
 import javax.swing.Timer
 
 /** Has Rider do what its keymap says with the keys that are pressed in an editor and that the editor doesn't use. */
 internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, parent: Disposable) {
-    /** Whether Rider hasn't yet done what the last key is for. */
-    var isDispatchingAKey = false
-        private set
-
     /** Rider stops waiting for the second stroke of a shortcut after a while, and tells nobody. */
     private val waiting = Timer(100) { if (!isASecondStrokeAwaited) tell(false) }
 
@@ -30,13 +28,18 @@ internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, par
 
     /** Has Rider treat the key as one pressed in [canvas], and calls [done] after what it does then. */
     fun dispatch(key: MessageFromEditorProcess.Key, canvas: Component, done: () -> Unit) {
-        isDispatchingAKey = true
         IdeEventQueue.getInstance().postEvent(key.asEventIn(canvas))
         EventQueue.invokeLater {
-            isDispatchingAKey = false
             if (key.isPressed && !key.isAModifierKey) tell(isASecondStrokeAwaited)
             done()
         }
+    }
+
+    /** Has Rider treat a click with [button] in an editor as one in [canvas]: by its keymap, 4 goes back and 5 forward. */
+    fun dispatch(button: Int, canvas: Component) {
+        val down = InputEvent.getMaskForButton(button)
+        fun event(id: Int, modifiers: Int) = MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, 1, 1, 1, false, button)
+        listOf(event(MouseEvent.MOUSE_PRESSED, down), event(MouseEvent.MOUSE_RELEASED, 0), event(MouseEvent.MOUSE_CLICKED, 0)).forEach(IdeEventQueue.getInstance()::postEvent)
     }
 
     fun tellTheFirstStrokes() {

@@ -1,5 +1,6 @@
 package mavalonia.editorplugins.rider
 
+import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.command.undo.DocumentReference
 import com.intellij.openapi.command.undo.DocumentReferenceManager
 import com.intellij.openapi.command.undo.DocumentReferenceProvider
@@ -10,40 +11,48 @@ import com.intellij.openapi.fileEditor.FileEditorState
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.ui.components.JBLabel
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
-import javax.swing.SwingConstants
 
 /** The tab in which a Markdown file is edited with Mavalonia. */
-internal class MarkdownFileEditor(project: Project, private val file: VirtualFile, private val document: Document) : UserDataHolderBase(), FileEditor, DocumentReferenceProvider {
+internal class MarkdownFileEditor(private val project: Project, private val file: VirtualFile, private val document: Document) : UserDataHolderBase(), FileEditor, DocumentReferenceProvider {
     private val editors = Editors.instance
-    private val number = editors.open(this, document.text)
-    private val synchronizedDocument = SynchronizedDocument(document, project, number, editors::send, this)
-    val canvas = EditorCanvas(number, editors::send)
-
+    private val number = editors.add(this)
+    private val synchronizedDocument = SynchronizedDocument(DocumentOfRider(document, project, this), number, editors::send)
+    private val canvas = EditorCanvas(number, editors::send)
     private val panel = PanelAround(canvas)
 
     init {
         SavingADocument(document).registerIn(panel, this)
+        synchronizedDocument.open()
     }
 
-    fun takeIn(message: MessageFromEditorProcess) {
+    /** Goes on in another editor process, after the one that showed the editor has ended. */
+    fun openAgain() {
+        synchronizedDocument.open()
+        panel.showTheEditor()
+    }
+
+    fun showThatTheProcessEnded() = panel.showThatTheProcessEnded(editors::startAnotherProcess)
+
+    /** Calls [done] once Rider has done what the message is for. */
+    fun takeIn(message: MessageFromEditorProcess, shortcuts: Shortcuts, done: () -> Unit) {
         when (message) {
+            is MessageFromEditorProcess.Key -> return shortcuts.dispatch(message, canvas, done)
+            is MessageFromEditorProcess.MouseButton -> shortcuts.dispatch(message.button, canvas)
             is MessageFromEditorProcess.Edit -> synchronizedDocument.make(message)
             is MessageFromEditorProcess.Focused -> if (!canvas.isFocusOwner) canvas.requestFocus()
-            is MessageFromEditorProcess.Key -> error("Keys are for the shortcuts, not for the tab.")
+            is MessageFromEditorProcess.OpenFile -> LinkedFile(file, message).openIn(project)
+            is MessageFromEditorProcess.OpenWebPage -> BrowserUtil.browse(message.address)
         }
+        done()
     }
 
-    fun tellThatTheProcessEnded() {
-        panel.removeAll()
-        panel.add(JBLabel("Mavalonia's editor process has ended. Nothing you typed is lost: go on in the text tab, or close this file and open it again.", SwingConstants.CENTER))
-        panel.revalidate()
-        panel.repaint()
+    fun appearanceChanged() {
+        canvas.background = TextEditorAppearance.background
     }
 
-    override fun dispose() = editors.close(number)
+    override fun dispose() = editors.remove(number)
 
     override fun getComponent(): JComponent = panel
     override fun getPreferredFocusedComponent(): JComponent = panel

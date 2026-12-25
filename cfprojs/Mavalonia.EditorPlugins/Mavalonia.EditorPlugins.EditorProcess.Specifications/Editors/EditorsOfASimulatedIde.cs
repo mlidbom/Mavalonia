@@ -17,11 +17,11 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
    Action<bool> _focusChanged = _ => {};
    Control? _shown;
 
-   protected EditorsOfASimulatedIde(string text)
+   protected EditorsOfASimulatedIde(string text, string lineBreak = "\n")
    {
       Ide = new SimulatedIde(text);
       _editors = new EditorProcess.Editors(Ide.Send, this);
-      _editors.Handle(new MessageFromIde.Open(SimulatedIde.Editor, text));
+      _editors.Handle(new MessageFromIde.Open(SimulatedIde.Editor, text, lineBreak));
       ShowTheEditor();
       Ide.Heard.Clear();
    }

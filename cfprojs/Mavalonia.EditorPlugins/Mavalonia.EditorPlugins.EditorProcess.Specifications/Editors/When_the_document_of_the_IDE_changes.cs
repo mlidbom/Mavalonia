@@ -27,6 +27,14 @@ public class When_the_document_of_the_IDE_changes : EditorsOfASimulatedIde
       TextWithTheCaret.Must().Be("1 two ‸three");
    }
 
+   [XFOnUIThread] public void in_the_lines_before_and_after_the_caret_at_once_the_caret_stays_in_the_text_that_it_is_in()
+   {
+      Change(new Replacement(0, 13, "zero\none two three\nfour"));
+      PutTheCaretAt(9);
+      Change(new Replacement(0, 23, "0\none two three\n4"));
+      TextWithTheCaret.Must().Be("0\none ‸two three\n4");
+   }
+
    [XFOnUIThread] public void by_undoing_the_caret_goes_to_what_is_undone()
    {
       Change(new Replacement(0, 3, "1"), isUndo: true);

@@ -13,7 +13,7 @@ public class Messages_as_lines_of_JSON
    static MessageFromIde Read(string line) => JsonSerializer.Deserialize(line, Messages.Default.MessageFromIde)!;
    static string Written(MessageToIde message) => JsonSerializer.Serialize(message, Messages.Default.MessageToIde);
 
-   [XF] public void open_is_read() => Read("""{"kind":"open","editor":1,"text":"one\ntwo"}""").Must().Be(new MessageFromIde.Open(1, "one\ntwo"));
+   [XF] public void open_is_read() => Read("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n"}""").Must().Be(new MessageFromIde.Open(1, "one\ntwo", "\r\n"));
    [XF] public void show_is_read() => Read("""{"kind":"show","editor":1,"window":123456}""").Must().Be(new MessageFromIde.Show(1, 123456));
    [XF] public void hide_is_read() => Read("""{"kind":"hide","editor":1}""").Must().Be(new MessageFromIde.Hide(1));
    [XF] public void fit_is_read() => Read("""{"kind":"fit","editor":1}""").Must().Be(new MessageFromIde.Fit(1));
@@ -22,6 +22,9 @@ public class Messages_as_lines_of_JSON
    [XF] public void confirm_is_read() => Read("""{"kind":"confirm","editor":1,"edits":5}""").Must().Be(new MessageFromIde.Confirm(1, 5));
    [XF] public void reset_is_read() => Read("""{"kind":"reset","editor":1,"text":"one"}""").Must().Be(new MessageFromIde.Reset(1, "one"));
    [XF] public void awaitSecondStroke_is_read() => Read("""{"kind":"awaitSecondStroke","isAwaited":true}""").Must().Be(new MessageFromIde.AwaitSecondStroke(true));
+
+   [XF] public void appearance_is_read() =>
+      Read("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""").Must().Be(new MessageFromIde.Appearance(true, "#1E1F22", "#BCBEC4", 13.5));
 
    [XF] public void change_is_read() =>
       Read("""{"kind":"change","editor":1,"editsBefore":2,"replacements":[{"offset":3,"removedLength":4,"inserted":"five"}],"isUndo":true}""")
@@ -41,6 +44,11 @@ public class Messages_as_lines_of_JSON
       Written(new MessageToIde.Key(1, true, 83, "S", true, false, false, 1798203600000))
         .Must().Be("""{"kind":"key","isPressed":true,"virtualKey":83,"character":"S","control":true,"alt":false,"shift":false,"time":1798203600000,"editor":1}""");
 
+   [XF] public void mouseButton_is_written() => Written(new MessageToIde.MouseButton(1, 4)).Must().Be("""{"kind":"mouseButton","button":4,"editor":1}""");
+   [XF] public void openFile_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", 12)).Must().Be("""{"kind":"openFile","path":"a.md","line":12,"editor":1}""");
+   [XF] public void openFile_without_a_line_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", null)).Must().Be("""{"kind":"openFile","path":"a.md","line":null,"editor":1}""");
+   [XF] public void openWebPage_is_written() => Written(new MessageToIde.OpenWebPage(1, "https://example.org/")).Must().Be("""{"kind":"openWebPage","address":"https://example.org/","editor":1}""");
+
    ///<summary>Each half of an emoji is a character of its own, and what is typed may be sent as two edits, of a half each.</summary>
    public class with_half_an_emoji
    {
@@ -48,7 +56,7 @@ public class Messages_as_lines_of_JSON
                                                                                                                                                       "inserted":"\ud83d"
                                                                                                                                                       """);
 
-      [XF] public void are_read_with_it() => ((MessageFromIde.Open)Read("""{"kind":"open","editor":1,"text":"\ud83d"}""")).Text.Must().Be("\U0001F600"[..1]);
+      [XF] public void are_read_with_it() => ((MessageFromIde.Open)Read("""{"kind":"open","editor":1,"text":"\ud83d","lineBreak":"\n"}""")).Text.Must().Be("\U0001F600"[..1]);
    }
 
    [XF] public void any_character_comes_back_the_same()

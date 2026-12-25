@@ -60,6 +60,20 @@ sealed class RunningEditorProcess : IDisposable
       return errors.ReadToEnd();
    }
 
+   ///<summary>Does <paramref name="action"/> again and again until a <typeparamref name="TMessage"/> comes: a click hits nothing before the first frame is drawn.</summary>
+   internal TMessage NextAfterRepeating<TMessage>(Action action) where TMessage : MessageToIde
+   {
+      for(var waiting = Stopwatch.StartNew(); waiting.Elapsed < LongEnough;)
+      {
+         action();
+         while(_received.TryTake(out var message, TimeSpan.FromMilliseconds(100)))
+            if(message is TMessage one)
+               return one;
+      }
+
+      throw new TimeoutException($"No {typeof(TMessage).Name} came.");
+   }
+
    void ReceiveAll()
    {
       using var output = new StreamReader(_process.Output, Encoding.UTF8);

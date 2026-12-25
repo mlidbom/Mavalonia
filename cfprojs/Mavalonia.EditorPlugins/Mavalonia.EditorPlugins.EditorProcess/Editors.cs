@@ -23,9 +23,10 @@ sealed class Editors
    {
       switch(message)
       {
-         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open.Editor, open.Text, _shortcuts, _tellTheIde, _windowsOfTheIde)); break;
+         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open, _shortcuts, _tellTheIde, _windowsOfTheIde)); break;
          case MessageFromIde.Close close: Close(close.Editor); break;
          case MessageFromIde.ToAnEditor toAnEditor: _editors[toAnEditor.Editor].Handle(toAnEditor); break;
+         case MessageFromIde.Appearance appearance: EditorAppearance.Set(appearance); break;
          case MessageFromIde.FirstStrokes firstStrokes: _shortcuts.FirstStrokes = firstStrokes.Strokes; break;
          case MessageFromIde.AwaitSecondStroke await: _shortcuts.AwaitsASecondStroke = await.IsAwaited; break;
          default: throw new ArgumentOutOfRangeException(nameof(message), message, "Nothing handles it.");

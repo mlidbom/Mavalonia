@@ -15,6 +15,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(Change), "change")]
 [JsonDerivedType(typeof(Confirm), "confirm")]
 [JsonDerivedType(typeof(Reset), "reset")]
+[JsonDerivedType(typeof(Appearance), "appearance")]
 [JsonDerivedType(typeof(FirstStrokes), "firstStrokes")]
 [JsonDerivedType(typeof(AwaitSecondStroke), "awaitSecondStroke")]
 abstract record MessageFromIde
@@ -23,8 +24,11 @@ abstract record MessageFromIde
    ///<param name="Editor">The number that the IDE has given the editor.</param>
    internal abstract record ToAnEditor(int Editor) : MessageFromIde;
 
-   ///<summary>Make an editor of <paramref name="Text"/>, the text of the IDE's document. It isn't seen before it's told to <see cref="Show"/> itself.</summary>
-   internal sealed record Open(int Editor, string Text) : ToAnEditor(Editor);
+   ///<summary>Make an editor of the text of the IDE's document. It isn't seen before it's told to <see cref="Show"/> itself.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Text">The text of the document.</param>
+   ///<param name="LineBreak">The line break that edits are to write: <c>\n</c> or <c>\r\n</c>. Those that the document has stay as they are, also when they're others.</param>
+   internal sealed record Open(int Editor, string Text, string LineBreak) : ToAnEditor(Editor);
 
    ///<summary>Fill <paramref name="Window"/>, a window of the IDE.</summary>
    internal sealed record Show(int Editor, long Window) : ToAnEditor(Editor);
@@ -52,6 +56,13 @@ abstract record MessageFromIde
 
    ///<summary>The IDE can't make an edit in its document, such as in a file that can't be written. The text is to be <paramref name="Text"/>, that of the document. It counts as a <see cref="Change"/>.</summary>
    internal sealed record Reset(int Editor, string Text) : ToAnEditor(Editor);
+
+   ///<summary>What the text editors of the IDE look like, for the editors to look like them. Until it's told, they look like nothing in particular.</summary>
+   ///<param name="IsDark">Whether text is light on a dark background.</param>
+   ///<param name="Background">The colour behind text, such as <c>#1E1F22</c>.</param>
+   ///<param name="Foreground">The colour of text.</param>
+   ///<param name="FontSize">The size of the font, in pixels on a monitor with a scale of 100%.</param>
+   internal sealed record Appearance(bool IsDark, string Background, string Foreground, double FontSize) : MessageFromIde;
 
    ///<summary>The key strokes that shortcuts of two strokes start with.</summary>
    internal sealed record FirstStrokes(IReadOnlyList<KeyStroke> Strokes) : MessageFromIde;

@@ -4,13 +4,15 @@ import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.diagnostic.trace
 import com.intellij.util.concurrency.AppExecutorUtil
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** The process that shows the editors. It ends by itself when Rider does, however Rider ends. */
-internal class EditorProcess(program: Path, receive: (MessageFromEditorProcess) -> Unit, ended: () -> Unit) {
+internal class EditorProcess(program: Path, receive: (MessageFromEditorProcess) -> Unit, ended: (EditorProcess) -> Unit) {
     private val process: Process = ProcessBuilder(program.toString()).start()
     private val input = process.outputStream.writer(Charsets.US_ASCII)
+    private val started = System.nanoTime()
     private val sending = AppExecutorUtil.createBoundedApplicationPoolExecutor("Sending to Mavalonia's editor process", 1)
 
     init {
@@ -20,13 +22,16 @@ internal class EditorProcess(program: Path, receive: (MessageFromEditorProcess) 
                 receive(MessageFromEditorProcess.ofLine(it))
             }
             log.info("Mavalonia's editor process ended with exit code ${process.waitFor()}.")
-            ended()
+            ended(this)
         }
         thread(name = "Reading the errors of Mavalonia's editor process", isDaemon = true) {
             val errors = process.errorStream.bufferedReader().readText()
             if (errors.isNotBlank()) log.error("Mavalonia's editor process wrote:\n$errors")
         }
     }
+
+    /** For how long it has run. */
+    val age: Duration get() = Duration.ofNanos(System.nanoTime() - started)
 
     /** Never waits for the process. */
     fun send(message: MessageToEditorProcess) = sending.execute {

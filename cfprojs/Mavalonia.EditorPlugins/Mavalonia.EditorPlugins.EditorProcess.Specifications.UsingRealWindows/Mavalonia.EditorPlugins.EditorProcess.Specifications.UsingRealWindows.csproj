@@ -5,6 +5,9 @@
       <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
       <UseWindowsForms>true</UseWindowsForms>
       <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+      <!-- dotnet test starts a program only when its path is no longer than 259 characters. With the project's name in it once, rather than twice, it isn't in a checkout of up to 125. -->
+      <OutputPath>..\bin\UsingRealWindows\$(Configuration)\</OutputPath>
+      <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Compze.Must" />

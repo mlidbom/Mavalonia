@@ -15,6 +15,7 @@ static class Program
       BuildAvaloniaApp().SetupWithoutStarting();
       var editors = new Editors(ide.Send, new WindowsOfTheIde());
       EndWithTheIde(ide.Run(message => Dispatcher.UIThread.Post(() => editors.Handle(message))));
+      UIThreadWatch.Start();
       Dispatcher.UIThread.MainLoop(CancellationToken.None);
    }
 

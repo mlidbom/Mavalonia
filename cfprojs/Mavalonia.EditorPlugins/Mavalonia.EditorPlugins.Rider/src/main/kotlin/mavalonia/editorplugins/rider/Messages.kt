@@ -19,7 +19,7 @@ internal data class FirstStroke(val virtualKey: Int? = null, val character: Stri
 
 @Serializable
 internal sealed interface MessageToEditorProcess {
-    @Serializable @SerialName("open") data class Open(val editor: Int, val text: String) : MessageToEditorProcess
+    @Serializable @SerialName("open") data class Open(val editor: Int, val text: String, val lineBreak: String) : MessageToEditorProcess
     @Serializable @SerialName("show") data class Show(val editor: Int, val window: Long) : MessageToEditorProcess
     @Serializable @SerialName("hide") data class Hide(val editor: Int) : MessageToEditorProcess
     @Serializable @SerialName("fit") data class Fit(val editor: Int) : MessageToEditorProcess
@@ -28,6 +28,7 @@ internal sealed interface MessageToEditorProcess {
     @Serializable @SerialName("change") data class Change(val editor: Int, val editsBefore: Int, val replacements: List<Replacement>, val isUndo: Boolean) : MessageToEditorProcess
     @Serializable @SerialName("confirm") data class Confirm(val editor: Int, val edits: Int) : MessageToEditorProcess
     @Serializable @SerialName("reset") data class Reset(val editor: Int, val text: String) : MessageToEditorProcess
+    @Serializable @SerialName("appearance") data class Appearance(val isDark: Boolean, val background: String, val foreground: String, val fontSize: Double) : MessageToEditorProcess
     @Serializable @SerialName("firstStrokes") data class FirstStrokes(val strokes: List<FirstStroke>) : MessageToEditorProcess
     @Serializable @SerialName("awaitSecondStroke") data class AwaitSecondStroke(val isAwaited: Boolean) : MessageToEditorProcess
 
@@ -52,6 +53,10 @@ internal sealed interface MessageFromEditorProcess {
         val shift: Boolean,
         val time: Long,
     ) : MessageFromEditorProcess
+
+    @Serializable @SerialName("mouseButton") data class MouseButton(override val editor: Int, val button: Int) : MessageFromEditorProcess
+    @Serializable @SerialName("openFile") data class OpenFile(override val editor: Int, val path: String, val line: Int?) : MessageFromEditorProcess
+    @Serializable @SerialName("openWebPage") data class OpenWebPage(override val editor: Int, val address: String) : MessageFromEditorProcess
 
     companion object {
         fun ofLine(line: String): MessageFromEditorProcess = json.decodeFromString(serializer(), line)

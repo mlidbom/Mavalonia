@@ -8,7 +8,8 @@ class MessagesTest : TestCase() {
     private fun assertRead(message: MessageFromEditorProcess, line: String) = assertEquals(message, MessageFromEditorProcess.ofLine(line))
 
     fun `test what is written`() {
-        assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo"}""", MessageToEditorProcess.Open(1, "one\ntwo"))
+        assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n"}""", MessageToEditorProcess.Open(1, "one\ntwo", "\r\n"))
+        assertWritten("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""", MessageToEditorProcess.Appearance(true, "#1E1F22", "#BCBEC4", 13.5))
         assertWritten("""{"kind":"show","editor":1,"window":123456}""", MessageToEditorProcess.Show(1, 123456))
         assertWritten("""{"kind":"hide","editor":1}""", MessageToEditorProcess.Hide(1))
         assertWritten("""{"kind":"fit","editor":1}""", MessageToEditorProcess.Fit(1))
@@ -33,6 +34,10 @@ class MessagesTest : TestCase() {
             """{"kind":"edit","changesBefore":2,"replacements":[{"offset":3,"removedLength":4,"inserted":"five"}],"undoStep":6,"editor":1}""",
         )
         assertRead(MessageFromEditorProcess.Focused(1), """{"kind":"focused","editor":1}""")
+        assertRead(MessageFromEditorProcess.MouseButton(1, 4), """{"kind":"mouseButton","button":4,"editor":1}""")
+        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", 12), """{"kind":"openFile","path":"a.md","line":12,"editor":1}""")
+        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", null), """{"kind":"openFile","path":"a.md","line":null,"editor":1}""")
+        assertRead(MessageFromEditorProcess.OpenWebPage(1, "https://example.org/"), """{"kind":"openWebPage","address":"https://example.org/","editor":1}""")
         assertRead(
             MessageFromEditorProcess.Key(1, true, 83, "S", control = true, alt = false, shift = false, time = 1798203600000),
             """{"kind":"key","isPressed":true,"virtualKey":83,"character":"S","control":true,"alt":false,"shift":false,"time":1798203600000,"editor":1}""",
@@ -41,7 +46,7 @@ class MessagesTest : TestCase() {
 
     fun `test any character is written in ASCII, and half an emoji comes through`() {
         val all = (Char.MIN_VALUE..Char.MAX_VALUE).joinToString("")
-        val line = MessageToEditorProcess.Open(1, all).toLine()
+        val line = MessageToEditorProcess.Open(1, all, "\n").toLine()
         assertTrue(line.all { it in ' '..'~' })
         val half = "\uD83D\uDE00".take(1)
         assertRead(MessageFromEditorProcess.Edit(1, 0, listOf(Replacement(0, 0, half)), 1), """{"kind":"edit","changesBefore":0,"replacements":[{"offset":0,"removedLength":0,"inserted":"${'\\'}ud83d"}],"undoStep":1,"editor":1}""")

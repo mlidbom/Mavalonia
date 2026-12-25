@@ -7,29 +7,36 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.extensions.PluginId
-import java.awt.EventQueue
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /** The editors in all the tabs of Rider, which one process shows. */
 @Service(Service.Level.APP)
 internal class Editors : Disposable {
-    private val editors = HashMap<Int, MarkdownFileEditor>()
+    private val editors = LinkedHashMap<Int, MarkdownFileEditor>()
     private val received = ConcurrentLinkedQueue<MessageFromEditorProcess>()
     private val shortcuts = Shortcuts(::send, this)
     private var process: EditorProcess? = null
     private var lastNumber = 0
+    private var isWaitingForRider = false
+
+    init {
+        TextEditorAppearance.whenChanged(this) {
+            send(TextEditorAppearance.current)
+            editors.values.forEach { it.appearanceChanged() }
+        }
+    }
 
     /** @return the number of the editor, by which it and the process tell each other of it. */
-    fun open(editor: MarkdownFileEditor, text: String): Int {
-        if (process == null) start()
+    fun add(editor: MarkdownFileEditor): Int {
+        if (process == null) startAProcess()
         val number = ++lastNumber
         editors[number] = editor
-        send(MessageToEditorProcess.Open(number, text))
         return number
     }
 
-    fun close(number: Int) {
+    fun remove(number: Int) {
         if (editors.remove(number) != null) send(MessageToEditorProcess.Close(number))
     }
 
@@ -37,48 +44,67 @@ internal class Editors : Disposable {
         process?.send(message)
     }
 
+    /** Has another process show the editors, after the one that did has ended. */
+    fun startAnotherProcess() {
+        if (process != null) return
+        startAProcess()
+        editors.values.toList().forEach { it.openAgain() }
+    }
+
     override fun dispose() {
         process?.end()
         process = null
     }
 
-    private fun start() {
-        process = EditorProcess(program, ::receive, ::ended)
+    private fun startAProcess() {
+        process = EditorProcess(program, ::receive) { inRider { ended(it) } }
+        send(TextEditorAppearance.current)
         shortcuts.tellTheFirstStrokes()
+    }
+
+    /** The text is Rider's, so all that is lost is what was typed in the last moment, and where the caret was. A process that ended soon may do so again, so then the user decides. */
+    private fun ended(process: EditorProcess) {
+        if (process !== this.process) return
+        this.process = null
+        received.clear()
+        if (process.age > longEnoughToTryAgain) startAnotherProcess() else editors.values.toList().forEach { it.showThatTheProcessEnded() }
     }
 
     private fun receive(message: MessageFromEditorProcess) {
         received.add(message)
-        takeInWhatIsReceived()
+        inRider(::takeInWhatIsReceived)
     }
-
-    private fun takeInWhatIsReceived() = ApplicationManager.getApplication().invokeLater(::takeInUpToTheNextKey, ModalityState.nonModal())
 
     /**
      * Takes in what the process has told, in order. After a key, the rest waits until Rider has done what the key is for: Ctrl+S is to save what was typed before it,
      * and Ctrl+Z not to undo what was typed after it.
      */
-    private fun takeInUpToTheNextKey() {
-        while (!shortcuts.isDispatchingAKey) {
+    private fun takeInWhatIsReceived() {
+        while (!isWaitingForRider) {
             val message = received.poll() ?: return
             val editor = editors[message.editor] ?: continue
-            if (message is MessageFromEditorProcess.Key) {
-                shortcuts.dispatch(message, editor.canvas) { takeInWhatIsReceived() }
-            } else {
-                editor.takeIn(message)
+            isWaitingForRider = true
+            try {
+                editor.takeIn(message, shortcuts, ::goOn)
+            } catch (e: Throwable) {
+                goOn()
+                throw e // Rider tells the user of it.
             }
         }
     }
 
-    private fun ended() = EventQueue.invokeLater {
-        if (process == null) return@invokeLater
-        process = null
-        editors.values.toList().forEach { it.tellThatTheProcessEnded() }
-        editors.clear()
+    private fun goOn() {
+        isWaitingForRider = false
+        if (received.isNotEmpty()) inRider(::takeInWhatIsReceived)
     }
+
+    /** Where Rider lets documents be written: on its UI thread, and not while a dialog is open that has to be closed first. */
+    private fun inRider(action: () -> Unit) = ApplicationManager.getApplication().invokeLater(action, ModalityState.nonModal())
 
     companion object {
         val instance: Editors get() = service()
+
+        private val longEnoughToTryAgain = Duration.ofSeconds(10)
 
         private val program: Path
             get() = PluginManagerCore.getPlugin(PluginId.getId("mavalonia.editorplugins.rider"))!!.pluginPath.resolve("editor-process/Mavalonia.EditorPlugins.EditorProcess.exe")

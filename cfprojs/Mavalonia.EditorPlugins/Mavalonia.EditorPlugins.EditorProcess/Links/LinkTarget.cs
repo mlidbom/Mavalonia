@@ -1,0 +1,42 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Mavalonia.EditorPlugins.EditorProcess.Protocol;
+
+namespace Mavalonia.EditorPlugins.EditorProcess.Links;
+
+///<summary>What a link in a document leads to, as the document says it.</summary>
+///<remarks>
+/// Anyone may have written the document, such as an AI that was told to by a web page that it read. So what isn't known to be safe is not opened:<br/>
+/// only a web page, and a file on this machine. A link to a file of another machine may give that machine what it takes to log in as the user.
+///</remarks>
+sealed partial class LinkTarget
+{
+   readonly string _written;
+
+   internal LinkTarget(string written) => _written = written.Trim();
+
+   ///<summary>What to ask the IDE for when the user opens the link in <paramref name="editor"/>. Null for a link that isn't opened.</summary>
+   internal MessageToIde? OpeningIn(int editor)
+   {
+      if(Uri.TryCreate(_written, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)) return new MessageToIde.OpenWebPage(editor, address.AbsoluteUri);
+
+      var path = address is { IsFile: true, IsUnc: false } && _written.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? Uri.UnescapeDataString(address.AbsolutePath).TrimStart('/') + address.Fragment
+               : StartsWithAProtocol().IsMatch(_written) ? ""
+               : Uri.UnescapeDataString(_written);
+      return PathAndLine().Match(path) is { Success: true } file && !IsOfAnotherMachineOrADevice(file.Groups["path"].Value)
+                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, LineIn(file))
+                : null;
+   }
+
+   static int? LineIn(Match file) => int.TryParse(file.Groups["line"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var line) ? line : null;
+
+   static bool IsOfAnotherMachineOrADevice(string path) => path.Length > 1 && path[0] is '/' or '\\' && path[1] is '/' or '\\';
+
+   ///<summary>A letter alone before the colon is a drive of Windows, and what is as <c>Program.cs:12</c> is a line of a file.</summary>
+   [GeneratedRegex(@"^(?![^:]*\.[^:]*(:\d+){1,2}$)[a-z][a-z0-9+.-]+:", RegexOptions.IgnoreCase)]
+   private static partial Regex StartsWithAProtocol();
+
+   ///<summary>A path that may be followed by a line, as in <c>Program.cs:12</c>, <c>Program.cs:12:5</c> and <c>Program.cs#L12</c>, or by the name of a heading, as in <c>README.md#building</c>.</summary>
+   [GeneratedRegex(@"^(?<path>([a-z]:)?[^:#?*""<>|]+)((:(?<line>\d+)(:\d+)?)|(#L(?<line>\d+)[^#]*)|([#?].*))?$", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
+   private static partial Regex PathAndLine();
+}

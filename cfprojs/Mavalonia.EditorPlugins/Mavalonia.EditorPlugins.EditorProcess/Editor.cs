@@ -1,10 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
+using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
 using Mavalonia.EditorPlugins.EditorProcess.Keys;
+using Mavalonia.EditorPlugins.EditorProcess.Links;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 using Mavalonia.EditorPlugins.EditorProcess.Synchronization;
 using Mavalonia.Markdown.Controls;
@@ -27,19 +28,42 @@ sealed class Editor : IDisposable
    ///<summary>What had the keyboard focus when the editor lost it.</summary>
    IInputElement? _focusedLast;
 
-   internal Editor(int number, string text, IdeShortcuts shortcuts, Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
+   internal Editor(MessageFromIde.Open open, IdeShortcuts shortcuts, Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
    {
-      _number = number;
+      _number = open.Editor;
       _tellTheIde = tellTheIde;
       _windowsOfTheIde = windowsOfTheIde;
 
-      var document = new TextDocument(text);
+      var document = new TextDocument(open.Text);
       document.UndoStack.SizeLimit = 0; // The IDE undoes.
-      _text = new SynchronizedText(document, Send);
+      _text = new SynchronizedText(document, open.LineBreak, Send);
 
       _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
-      _around = new DockPanel { Background = Brushes.White, Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
+      _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
+      EditorAppearance.Follow(_editor, _around);
+      _around.AddHandler(MarkdownView.LinkClickedEvent, OpenTheLink);
+      _around.AddHandler(InputElement.PointerPressedEvent, GiveTheIdeAButtonOfItsOwn, RoutingStrategies.Tunnel);
       _keysForTheIde = new KeysForTheIde(_around, shortcuts, UndoesOrRedoesInTheText, key => _tellTheIde(key.InEditor(_number)));
+   }
+
+   ///<summary>A click without Ctrl only puts the caret in the link, to edit it.</summary>
+   void OpenTheLink(object? sender, LinkClickedEventArgs click)
+   {
+      if(click.KeyModifiers == KeyModifiers.Control && new LinkTarget(click.Target).OpeningIn(_number) is {} opening) _tellTheIde(opening);
+   }
+
+   void GiveTheIdeAButtonOfItsOwn(object? sender, PointerPressedEventArgs press)
+   {
+      int? button = press.Properties.PointerUpdateKind switch
+      {
+         PointerUpdateKind.XButton1Pressed => 4,
+         PointerUpdateKind.XButton2Pressed => 5,
+         _ => null
+      };
+      if(button is not {} forTheIde) return;
+
+      press.Handled = true;
+      _tellTheIde(new MessageToIde.MouseButton(_number, forTheIde));
    }
 
    ///<summary>The IDE's document has the undo of the text, which its text editor and this one share. The box of the find bar has an undo of its own.</summary>
