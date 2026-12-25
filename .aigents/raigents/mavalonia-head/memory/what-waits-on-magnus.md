@@ -11,7 +11,7 @@ metadata:
 - **nuget.org is paused, not left** (Magnus, 2026-12-12): his account there is locked since 2026-12-10, so the
   `nuget-org` job of every release fails, and nothing waits for it. On his "unlocked", publish only the newest version
   there. `dev_docs/releasing.md` says how.
-- **Not yet reviewed by Magnus:** the CA rules suppressed with a `//review:` comment, 9 as of 2026-12-25
+- **Not yet reviewed by Magnus:** the CA rules suppressed with a `//review:` comment, 10 as of 2026-12-25
   (`grep -rn "pragma warning disable CA[0-9]* //review" --include=*.cs .`), and the rename
   `RenderedMarkdownView.LayOut` to `RenderedMarkdownView.LayOutAt`. He closed
   [Mavalonia at latest-all, zero warnings](cloyt:topic?id=f2bc15c3195340489045e65b5ecf2361), which lists the first 7,
