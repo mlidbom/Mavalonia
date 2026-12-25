@@ -80,6 +80,7 @@ sealed class SynchronizedText : IDisposable
    void TakeInAChange(Action make)
    {
       _changesTakenIn++;
+      _undoSteps.EndTyping();
       ChangeHere(make);
    }
 
@@ -133,7 +134,7 @@ sealed class SynchronizedText : IDisposable
    {
       if(_isDoneHere || _changesOfTheEdit.Count == 0) return;
 
-      var step = _undoSteps.StepOfTheLastEdit();
+      var step = _undoSteps.StepOfTheLastEdit(_changesOfTheEdit);
       if(_changesOfTheEdit.Any(HasAnotherLineBreak)) WriteTheLineBreakOfTheIde();
       var edit = new UnconfirmedEdit([.._changesOfTheEdit], step);
       _changesOfTheEdit.Clear();

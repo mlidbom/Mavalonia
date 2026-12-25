@@ -81,6 +81,9 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
 
 ## Looks and links
 
+- **Ctrl+Shift+M switches between the text as it's rendered and its Markdown source,** and so does "Show Markdown source" in
+  the menu (`EditorProcess.ViewSwitch`). Each tab switches by itself, and a file that is opened starts rendered. The key is the
+  editor's, whatever the IDE has it for.
 - **The editors look like the IDE's text editors:** the plugin tells the background, the text's colour, whether that's dark,
   and the font size, and tells them again when they change (`Protocol.MessageFromIde.Appearance`).
 - **Ctrl and a click open a link.** Anyone may have written the document, such as an AI, so only web pages and files of this

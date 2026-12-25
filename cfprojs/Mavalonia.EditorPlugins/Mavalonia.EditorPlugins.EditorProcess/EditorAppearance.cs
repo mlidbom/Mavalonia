@@ -30,6 +30,7 @@ static class EditorAppearance
    internal static void Follow(MarkdownEditor editor, Panel around)
    {
       around.Bind(Panel.BackgroundProperty, around.GetResourceObservable(Background, it => it as IBrush ?? Brushes.Transparent));
+      editor.Bind(TemplatedControl.ForegroundProperty, editor.GetResourceObservable(Foreground, it => it as IBrush)); // For the source view: the rendered view has it from the theme.
       editor.Bind(TemplatedControl.FontSizeProperty, editor.GetResourceObservable(FontSize, it => it as double? ?? TemplatedControl.FontSizeProperty.GetDefaultValue(editor)));
    }
 }

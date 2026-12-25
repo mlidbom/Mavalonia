@@ -41,6 +41,7 @@ sealed class Editor : IDisposable
       _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
+      _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.
       _around.AddHandler(MarkdownView.LinkClickedEvent, OpenTheLink);
       _around.AddHandler(InputElement.PointerPressedEvent, GiveTheIdeAButtonOfItsOwn, RoutingStrategies.Tunnel);
       _keysForTheIde = new KeysForTheIde(_around, shortcuts, UndoesOrRedoesInTheText, key => _tellTheIde(key.InEditor(_number)));
