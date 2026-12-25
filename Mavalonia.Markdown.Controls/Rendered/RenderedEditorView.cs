@@ -8,7 +8,6 @@ using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Editing;
-using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
@@ -58,7 +57,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    internal IClipboardInput ClipboardInput { get; }
 
-   ///<summary>What is highlighted, the uppermost last: see <see cref="MarkdownEditor.Highlights"/>.</summary>
+   ///<summary>What is highlighted, the uppermost last: the <see cref="MarkdownEditor.Highlights"/>, and then the <see cref="MarkdownEditor.HighlightedMatches"/>.</summary>
    internal IReadOnlyList<SourceHighlight> Highlights
    {
       get;

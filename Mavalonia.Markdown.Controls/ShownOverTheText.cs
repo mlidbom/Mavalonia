@@ -5,7 +5,10 @@ using Mavalonia.Markdown.Controls.Source;
 
 namespace Mavalonia.Markdown.Controls;
 
-///<summary>What the application shows over the text of a <see cref="MarkdownEditor"/>, its <see cref="MarkdownEditor.Highlights"/> and <see cref="MarkdownEditor.Links"/>: has both views draw them, and moves them with the edits of the document.</summary>
+///<summary>
+/// What is shown over the text of a <see cref="MarkdownEditor"/>: has both views draw it.<br/>
+/// That is what the application shows, its <see cref="MarkdownEditor.Highlights"/> and <see cref="MarkdownEditor.Links"/>, which this moves with the edits of the document, and the <see cref="MarkdownEditor.HighlightedMatches"/> of a <see cref="FindBar"/>.
+///</summary>
 sealed class ShownOverTheText
 {
    readonly MarkdownEditor _editor;
@@ -23,8 +26,9 @@ sealed class ShownOverTheText
 
    internal void DrawTheHighlights()
    {
-      _renderedView.Highlights = _editor.Highlights;
-      _highlightsInTheSource.Show(_editor.Highlights);
+      IReadOnlyList<SourceHighlight> highlights = [.._editor.Highlights, .._editor.HighlightedMatches];
+      _renderedView.Highlights = highlights;
+      _highlightsInTheSource.Show(highlights);
    }
 
    internal void DrawTheLinks()
@@ -33,7 +37,7 @@ sealed class ShownOverTheText
       _linksInTheSource.Show(_editor.Links);
    }
 
-   ///<summary>To be done when the editor has another document: what is shown is of the markdown of <paramref name="before"/>, and nothing is of that of <paramref name="document"/> yet.</summary>
+   ///<summary>To be done when the editor has another document: what the application shows is of the markdown of <paramref name="before"/>, and nothing is of that of <paramref name="document"/> yet.</summary>
    ///<remarks>The changes of the document are followed by a weak handler, as the document may outlive the editor and must not keep it alive.</remarks>
    internal void GoOnTo(TextDocument document, TextDocument? before)
    {

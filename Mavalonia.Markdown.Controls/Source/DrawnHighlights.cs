@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Source;
 
-///<summary>Draws the <see cref="MarkdownEditor.Highlights"/> behind the markdown in the source view, as the rendered view draws them behind its text.</summary>
+///<summary>Draws the <see cref="MarkdownEditor.Highlights"/>, and the <see cref="MarkdownEditor.HighlightedMatches"/> over them, behind the markdown in the source view, as the rendered view draws them behind its text.</summary>
 sealed class DrawnHighlights : IBackgroundRenderer
 {
    readonly TextView _view;

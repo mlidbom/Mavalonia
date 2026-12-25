@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Mavalonia.Markdown.Controls"
+             x:Class="Mavalonia.Markdown.Controls.FindBar"
+             x:Name="Root">
+   <UserControl.Resources>
+      <ResourceDictionary>
+         <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+               <SolidColorBrush x:Key="FindBarBackground" Color="#F3F3F3" />
+               <SolidColorBrush x:Key="FindBarBorderBrush" Color="#D0D0D0" />
+               <SolidColorBrush x:Key="FindBarMatchBrush" Color="#FBE38E" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+               <SolidColorBrush x:Key="FindBarBackground" Color="#2B2B2B" />
+               <SolidColorBrush x:Key="FindBarBorderBrush" Color="#4A4A4A" />
+               <SolidColorBrush x:Key="FindBarMatchBrush" Color="#5E5020" />
+            </ResourceDictionary>
+         </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+   </UserControl.Resources>
+   <UserControl.Theme>
+      <!-- Not styles of the control's own, which would win over those of the application. -->
+      <ControlTheme TargetType="controls:FindBar">
+         <Setter Property="Background" Value="{DynamicResource FindBarBackground}" />
+         <Setter Property="BorderBrush" Value="{DynamicResource FindBarBorderBrush}" />
+         <Setter Property="BorderThickness" Value="0,0,0,1" />
+         <Setter Property="Padding" Value="8,4" />
+         <Setter Property="MatchBrush" Value="{DynamicResource FindBarMatchBrush}" />
+         <Setter Property="Template">
+            <ControlTemplate>
+               <Border Background="{TemplateBinding Background}"
+                       BorderBrush="{TemplateBinding BorderBrush}"
+                       BorderThickness="{TemplateBinding BorderThickness}"
+                       CornerRadius="{TemplateBinding CornerRadius}"
+                       Padding="{TemplateBinding Padding}">
+                  <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+               </Border>
+            </ControlTemplate>
+         </Setter>
+         <Style Selector="^:not(:open)">
+            <Setter Property="IsVisible" Value="False" />
+         </Style>
+      </ControlTheme>
+   </UserControl.Theme>
+   <UserControl.Styles>
+      <Style Selector="Button">
+         <Setter Property="Background" Value="Transparent" />
+         <Setter Property="Padding" Value="8" />
+         <Setter Property="VerticalAlignment" Value="Center" />
+         <!-- So that the keyboard stays where it is, in the box or in the editor, when a button is clicked. -->
+         <Setter Property="Focusable" Value="False" />
+      </Style>
+      <Style Selector="Button > Path">
+         <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+         <Setter Property="StrokeThickness" Value="1.5" />
+      </Style>
+   </UserControl.Styles>
+   <Grid>
+      <Grid.ColumnDefinitions>
+         <!-- The box is as wide as there is room for, up to its MaxWidth. The rest is between the count and the button that closes. -->
+         <ColumnDefinition Width="100*" MaxWidth="300" />
+         <ColumnDefinition Width="Auto" />
+         <ColumnDefinition Width="Auto" />
+         <ColumnDefinition Width="Auto" />
+         <ColumnDefinition Width="*" />
+         <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="Box" PlaceholderText="Find" AutomationProperties.Name="Find" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding #Root.SelectPreviousMatch}" AutomationProperties.Name="Previous match"
+              ToolTip.Tip="{Binding #Root.PreviousMatchGesture, StringFormat='Previous match: Shift+Enter or {0:p}', TargetNullValue='Previous match: Shift+Enter'}">
+         <Path Data="M0,5 L5,0 L10,5" />
+      </Button>
+      <Button Grid.Column="2" Command="{Binding #Root.SelectNextMatch}" AutomationProperties.Name="Next match"
+              ToolTip.Tip="{Binding #Root.NextMatchGesture, StringFormat='Next match: Enter or {0:p}', TargetNullValue='Next match: Enter'}">
+         <Path Data="M0,0 L5,5 L10,0" />
+      </Button>
+      <TextBlock x:Name="CountOfMatches" Grid.Column="3" Margin="8,0" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      <Button Grid.Column="5" Command="{Binding #Root.Close}" AutomationProperties.Name="Close" ToolTip.Tip="Close: Escape">
+         <Path Data="M0,0 L9,9 M9,0 L0,9" />
+      </Button>
+   </Grid>
+</UserControl>

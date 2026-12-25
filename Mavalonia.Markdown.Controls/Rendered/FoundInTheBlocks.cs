@@ -4,10 +4,10 @@ using Mavalonia.Markdown.Rendering.Texts;
 namespace Mavalonia.Markdown.Controls.Rendered;
 
 ///<summary>
-/// What the application shows over ranges of the markdown, such as the <see cref="MarkdownEditor.Highlights"/>, as it's found in the blocks of what is rendered.<br/>
-/// It's found when a frame is drawn, and kept for the next ones, until the application shows something else or something else is rendered.
+/// What is shown over ranges of the markdown, such as the <see cref="MarkdownEditor.Highlights"/>, as it's found in the blocks of what is rendered.<br/>
+/// It's found when a frame is drawn, and kept for the next ones, until something else is shown or something else is rendered.
 ///</summary>
-///<typeparam name="TItem">What the application gives, with its range of the markdown, such as a <see cref="SourceHighlight"/>.</typeparam>
+///<typeparam name="TItem">What is shown, with its range of the markdown, such as a <see cref="SourceHighlight"/>.</typeparam>
 ///<typeparam name="TShown">What is shown of it in a block, such as the brush of a highlight.</typeparam>
 sealed class FoundInTheBlocks<TItem, TShown>
 {

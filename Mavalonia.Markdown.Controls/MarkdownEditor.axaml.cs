@@ -30,6 +30,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       InitializeComponent();
       SourceView.Options.AllowScrollBelowDocument = false;
+      SourceView.TextArea.SelectionChanged += TellOfTheSelection;
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
@@ -67,6 +68,31 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
          _renderedEditor?.Select(value);
       }
    }
+
+   ///<summary>Tells that <see cref="Selection"/> may be another than it was, in either view.</summary>
+   internal event Action? SelectionChanged;
+
+   void TellOfTheSelection(object? sender, EventArgs e) => SelectionChanged?.Invoke();
+
+   ///<summary>
+   /// The text of what is selected, as it's seen in the view that is shown: a part of <see cref="PlainText"/> in the rendered view, and the markdown in the source view.<br/>
+   /// Unlike what <see cref="Copy"/> copies, it has nothing that isn't in the text itself, such as the markers of a list's items.
+   ///</summary>
+   internal string SelectedText => RenderedEditorShown is {} rendered
+                                      ? string.Join('\n', rendered.Rendered.PartsShowing(rendered.Selection.Range).Select(it => it.Block.Text.Value[it.Start..it.End]))
+                                      : Document.GetText(Selection.Start, Selection.Range.Length);
+
+   ///<summary>What a <see cref="FindBar"/> has found, drawn over <see cref="Highlights"/>, which are the application's.</summary>
+   ///<remarks>They don't move with the edits: the find bar finds anew when the text changes.</remarks>
+   internal IReadOnlyList<SourceHighlight> HighlightedMatches
+   {
+      get;
+      set
+      {
+         field = value;
+         _shownOverTheText.DrawTheHighlights();
+      }
+   } = [];
 
    [PublicAPI]
    public void SelectAll()
@@ -247,6 +273,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       StopEditingAsRendered();
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
+      _renderedEditor.Changed += TellOfTheSelection;
    }
 
    RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, EffectiveDialect);
