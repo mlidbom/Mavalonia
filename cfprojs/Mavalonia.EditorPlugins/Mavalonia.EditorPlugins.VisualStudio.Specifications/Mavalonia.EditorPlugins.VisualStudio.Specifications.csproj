@@ -12,5 +12,6 @@
       <ProjectReference Include="..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj" />
       <!-- It has the messages of the editor process too, compiled from the same source, and types of .NET that .NET Framework lacks: so what is of the extension has to be told apart. -->
       <ProjectReference Include="..\Mavalonia.EditorPlugins.VisualStudio\Mavalonia.EditorPlugins.VisualStudio.csproj" Aliases="Extension" />
+      <EmbeddedResource Include="..\Mavalonia.EditorPlugins.VisualStudio\Settings\registration.json" LogicalName="registration.json" />
    </ItemGroup>
 </Project>
