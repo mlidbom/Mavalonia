@@ -13,6 +13,9 @@ A change Magnus agreed on, and a simple bug fix, are released as soon as they're
 3. `git tag v<version>`, then `git push origin v<version>`.
 4. When the shared feed serves the version, as `https://nuget.compze.net/flatcontainer/mavalonia/index.json` shows,
    tell whoever waits for it. Don't wait for nuget.org.
+5. See that the plugins for Rider and Visual Studio are published too, about 20 minutes later:
+   `gh run list --workflow editor-plugins.yml --limit 5` shows a run named `Editor plugins <version>, published`. Nobody
+   else is told when it fails: see [the plugins](#the-plugins-for-rider-and-visual-studio).
 
 The workflow builds and runs the specifications, then packs once. The shared feed and nuget.org jobs download the
 same artifact. Consumers can restore as soon as the shared-feed job passes. Add the source
@@ -24,6 +27,37 @@ package. Nothing waits for it, so a release goes ahead when it fails, and the fa
 The shared feed deletes old versions daily, and keeps at least each package's newest 3: see
 [nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job uses the feed's key, which can
 write to the feed's storage at Cloudflare and nothing else, from Mavalonia's Actions secret `NUGET_FEED_KEY`.
+
+## The plugins for Rider and Visual Studio
+
+The plugins in `cfprojs/Mavalonia.EditorPlugins` are published with every release of the package, at the same version, and
+the IDEs update them by themselves. What the IDEs do is in its
+[README](../cfprojs/Mavalonia.EditorPlugins/README.md#updates).
+
+- **The last job of `publish.yml` starts `.github/workflows/editor-plugins.yml` at the release's tag.** That's a run of its
+  own: the package doesn't wait for it, and stays released when it fails.
+- **The run builds both plugins and runs their specifications.** Then it puts both on the release's page on GitHub, and
+  last pushes what the IDEs read to the branch `ide-plugin-updates`: `updatePlugins.xml` and `visual-studio.json`. So when
+  anything fails, the IDEs keep what they have.
+- **The addresses of those two files must never change,** nor may the branch be deleted. Installed plugins look there, and
+  Rider takes updates of a plugin from no other address than the first.
+
+**When the run fails:**
+
+- **By chance,** such as when a download failed: `gh run rerun <run> --failed`.
+- **Because of a fault in the plugins:** fix it on `main`, and publish the plugins alone, as below. It's no reason for
+  another release of the package.
+
+**To publish a fix in the plugins alone,** give the version of the package's last release a fourth number:
+
+`gh workflow run editor-plugins.yml --field version=0.35.0.1 --field publish=true`
+
+It builds what is on `main`, and the files go on the page of the release `v0.35.0`. The next one is `0.35.0.2`. The run
+refuses a version that isn't higher than the published one, since the IDEs would ignore it. For the same reason, to go back
+to how the plugins were, publish the old code at a higher version.
+
+**To see what would be published,** leave out `--field publish=true`, and add `--ref <branch>` for a branch. The run then
+keeps the plugins and the two files as its artifacts, and publishes nothing.
 
 ## While nuget.org keeps the account locked
 

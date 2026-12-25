@@ -4,6 +4,7 @@
 # It also publishes the plugins, so that the IDEs update them by themselves. publish.yml starts it for that once a release of the
 # package is made. By hand, it publishes a fix in the plugins alone: dev_docs/releasing.md.
 name: Editor plugins
+run-name: ${{ inputs.version && format('Editor plugins {0}{1}', inputs.version, inputs.publish && ', published' || '') || '' }}
 
 on:
   push:

@@ -58,7 +58,7 @@ public class An_updater : IDisposable
       [XF] public async Task without_a_window_in_that_instance_only()
       {
          Publish("1.3.0");
-         (await RunVisualStudioAsync()).Must().Be($"/quiet /instanceIds:fb906655 /logFile:{SilentInstaller.Log} \"{Download}\"");
+         (await RunVisualStudioAsync()).Must().Be($"/quiet /instanceIds:fb906655 /logFile:{SilentInstaller.LogFileName} \"{Download}\"");
          (await File.ReadAllBytesAsync(Download)).SequenceEqual(Vsix).Must().BeTrue();
          _log.Must().BeEmpty();
       }
@@ -79,7 +79,7 @@ public class An_updater : IDisposable
          _web.Answers.Remove(InReleases);
 
          (await RunVisualStudioAsync()).Must().NotBeNull();
-         _log.Single().Must().Contain(SilentInstaller.Log);
+         _log.Single().Must().Contain(SilentInstaller.LogFileName);
       }
    }
 

@@ -11,8 +11,8 @@ namespace Mavalonia.EditorPlugins.VisualStudio.Updates;
 ///</remarks>
 sealed record SilentInstaller(string Program, string InstanceId)
 {
-   ///<summary>What the installer writes, in the folder for temporary files.</summary>
-   internal const string Log = "mavalonia-update.log";
+   ///<summary>Where the installer tells what it did, in the folder for temporary files.</summary>
+   internal const string LogFileName = "mavalonia-update.log";
 
    ///<param name="programs">The folder that Visual Studio runs from.</param>
    ///<param name="userData">The folder for the user's data in the running Visual Studio.<br/>
@@ -23,6 +23,6 @@ sealed record SilentInstaller(string Program, string InstanceId)
 
    internal void Start(string vsix)
    {
-      using var _ = Process.Start(new ProcessStartInfo(Program, $"/quiet /instanceIds:{InstanceId} /logFile:{Log} \"{vsix}\"") { UseShellExecute = false, CreateNoWindow = true });
+      using var _ = Process.Start(new ProcessStartInfo(Program, $"/quiet /instanceIds:{InstanceId} /logFile:{LogFileName} \"{vsix}\"") { UseShellExecute = false, CreateNoWindow = true });
    }
 }

@@ -67,7 +67,7 @@ sealed class Updater(HttpClient web, Version installed, string file, SilentInsta
 
       if(IsFileOf(published))
       {
-         log($"Version {published.Version} was downloaded before, but isn't installed. It's tried again when Visual Studio closes. If the installer has run, {SilentInstaller.Log} in {Path.GetTempPath()} tells what happened.");
+         log($"Version {published.Version} was downloaded before, but isn't installed. It's tried again when Visual Studio closes. If the installer has run, {SilentInstaller.LogFileName} in {Path.GetTempPath()} tells what happened.");
          return true;
       }
 

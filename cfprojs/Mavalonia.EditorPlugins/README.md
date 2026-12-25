@@ -101,22 +101,58 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
 
 ## Installing the plugin in Rider
 
-1. Build it, as below.
-2. In Rider: Settings > Plugins > the gear > Install Plugin from Disk, and choose the zip in
-   `Mavalonia.EditorPlugins.Rider/build/distributions`.
+1. Download the zip from the page of [the latest release](https://github.com/mlidbom/Mavalonia/releases/latest), or build it,
+   as below. It's then in `Mavalonia.EditorPlugins.Rider/build/distributions`.
+2. In Rider: Settings > Plugins > the gear > Install Plugin from Disk, and choose the zip.
 3. Restart Rider.
 
-It needs the .NET 11 runtime on the machine. To install a newer build, do the same again. To be rid of it, uninstall
-"Mavalonia Markdown Editor" in Settings > Plugins: Markdown files then open as before.
+It needs the .NET 11 runtime on the machine. To be rid of it, uninstall "Mavalonia Markdown Editor" in Settings > Plugins:
+Markdown files then open as before.
 
 ## Installing the extension in Visual Studio
 
-1. Build it, as below.
+1. Download the `.vsix` from the page of [the latest release](https://github.com/mlidbom/Mavalonia/releases/latest), or build
+   it, as below.
 2. Close Visual Studio, and double-click the `.vsix`. Visual Studio's installer then has it rebuild its configuration, as it
    does for every extension, so the next start takes a little longer.
 
 It needs the .NET 11 runtime on the machine. To be rid of it, uninstall "Mavalonia Markdown Editor" in Extensions > Manage
 Extensions: Markdown files then open as before.
+
+## Updates
+
+Both plugins update by themselves once they're installed. Each one brings the address where it looks, so nothing has to be set in
+the IDE. How they're published is in [Releasing](../../dev_docs/releasing.md#the-plugins-for-rider-and-visual-studio).
+
+**In Rider,** the plugin tells Rider the address (`updates.UpdateRepository`), and Rider does the rest:
+
+- **It looks once a day,** and at a start when the last time was more than a day ago. It downloads a newer version in the
+  background when "Update plugins automatically" is on in Settings > Appearance & Behavior > System Settings > Updates. The
+  next start of Rider installs it, and doesn't ask.
+- **The plugin isn't signed.** Rider doesn't check that for plugins from such an address, unless
+  `custom-repository.certificate.signature.check` is turned on in its registry.
+- **Rider remembers the address as the plugin's only source,** when a solution is opened for the first time after the
+  plugin was installed and the address answers. That's why it must never change.
+- **To see that it works:** Help > Check for Updates looks at once. `idea.log` says "updates for plugins Mavalonia Markdown
+  Editor were downloaded", and at the next start that it "has been successfully updated".
+
+**In Visual Studio,** the extension updates itself (`Updates.Updater`). Visual Studio looks for updates only when somebody
+opens Extensions > Manage Extensions, and asks before it installs them.
+
+- **It looks once after each start of Visual Studio,** when the first file is opened that the extension may be for: a Markdown
+  file or a `.txt` file. A newer version is downloaded in the background, from this repository's releases only, and its
+  SHA-256 has to be the published one.
+- **When Visual Studio closes,** the extension starts Visual Studio's own installer without a window
+  (`Updates.SilentInstaller`). It waits for Visual Studio to end, installs the update, which takes about 15 s, and has Visual
+  Studio rebuild its configuration.
+- **When another Visual Studio is open,** or one is opened again at once, the installer gives up after a minute, and
+  nothing changes. It's tried again when the next Visual Studio that has opened such a file closes.
+- **In a Visual Studio with a suffix** (`/rootSuffix`), nothing is installed: the installer would also change the one without.
+- **To see that it works:** Extensions > Manage Extensions shows the version. When there's no update, `ActivityLog.xml` says why
+  under "Mavalonia's updates", if Visual Studio was started with `/log`. What the installer did is in `mavalonia-update.log` in
+  the folder for temporary files.
+
+**A build of your own is replaced** by the published version at the next update, since its version is 0.1.0.
 
 ## Working with it
 
@@ -135,7 +171,8 @@ Extensions: Markdown files then open as before.
 - **When the editor process fails,** what it wrote is in Visual Studio's `ActivityLog.xml`, if Visual Studio was started
   with `/log`.
 - **CI:** `.github/workflows/editor-plugins.yml` does all of this when the plugins or the controls change. The zip and the
-  `.vsix` are among its artifacts.
+  `.vsix` are among its artifacts. It also publishes them, with every release of the package Mavalonia.
+- **Build another version than 0.1.0:** set the environment variable `PLUGINS_VERSION`. All of the builds take it.
 - **See what the plugin for Rider and the process tell each other:** in Rider, Help > Diagnostic Tools > Debug Log Settings, add
   `#mavalonia.editorplugins.rider:trace`. It's in `idea.log` then, with all that is typed.
 
