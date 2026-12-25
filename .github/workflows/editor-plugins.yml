@@ -1,6 +1,8 @@
 # Builds and tests the plugins for editing Markdown in an IDE, cfprojs/Mavalonia.EditorPlugins, when they or the controls that
 # they show change. A workflow of its own: publish.yml doesn't wait for it, so a broken plugin can't stop a release of the
 # package Mavalonia, nor can the download of an IDE delay one.
+# It also publishes the plugins, so that the IDEs update them by themselves. publish.yml starts it for that once a release of the
+# package is made. By hand, it publishes a fix in the plugins alone: dev_docs/releasing.md.
 name: Editor plugins
 
 on:
@@ -16,10 +18,21 @@ on:
       - 'Directory.*.targets'
       - '.github/workflows/editor-plugins.yml'
   workflow_dispatch:
+    inputs:
+      version:
+        description: The version of the plugins, such as 0.35.0, or 0.35.0.1 for a fix in the plugins alone
+        type: string
+      publish:
+        description: Publish them. Otherwise what would be published is only kept with the run.
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: ${{ !inputs.publish }}
+
+env:
+  PLUGINS_VERSION: ${{ inputs.version }} # Empty for a push. The builds then take the version of a build on a developer's machine.
 
 defaults:
   run:
@@ -90,3 +103,85 @@ jobs:
           name: visual-studio-extension
           path: cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio/bin/Release/net472/*.vsix
           if-no-files-found: error
+
+  # The IDEs look for a newer version in the branch ide-plugin-updates: Rider in updatePlugins.xml, and the extension for
+  # Visual Studio in visual-studio.json. The branch is pushed last, when the files that it names are there. Until then the IDEs
+  # find what was published before.
+  updates:
+    if: inputs.version != ''
+    needs: [editor-process, rider, visual-studio]
+    runs-on: ubuntu-latest
+    concurrency: ide-plugin-updates
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: plugins
+          merge-multiple: true
+
+      # A fix in the plugins alone goes on the page of the package's release that it's for: 0.35.0.1 on that of v0.35.0.
+      - name: Write what the IDEs read
+        run: |
+          release="v$(cut -d. -f1-3 <<< "$PLUGINS_VERSION")"
+          echo "RELEASE=$release" >> "$GITHUB_ENV"
+          downloads="https://github.com/$GH_REPO/releases/download/$release"
+          rider="Mavalonia.EditorPlugins.Rider-$PLUGINS_VERSION.zip"
+          visual_studio="Mavalonia.EditorPlugins.VisualStudio-$PLUGINS_VERSION.vsix"
+          since_build="$(sed -n 's/^sinceBuild=//p' cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider/gradle.properties)"
+          sha256="$(sha256sum "plugins/$visual_studio" | cut -d' ' -f1)"
+          test -f "plugins/$rider"
+
+          mkdir updates
+          cat > updates/updatePlugins.xml << END
+          <plugins>
+            <plugin id="mavalonia.editorplugins.rider" url="$downloads/$rider" version="$PLUGINS_VERSION">
+              <idea-version since-build="$since_build"/>
+              <name>Mavalonia Markdown Editor</name>
+              <vendor>Magnus Lidbom</vendor>
+            </plugin>
+          </plugins>
+          END
+          cat > updates/visual-studio.json << END
+          {
+            "version": "$PLUGINS_VERSION",
+            "address": "$downloads/$visual_studio",
+            "sha256": "$sha256"
+          }
+          END
+          head updates/*
+
+      - name: Keep what the IDEs read
+        uses: actions/upload-artifact@v7
+        with:
+          name: updates
+          path: updates
+
+      - name: Publish
+        if: inputs.publish
+        run: |
+          gh auth setup-git
+          git clone --quiet --branch ide-plugin-updates "https://github.com/$GH_REPO" published || git init --quiet published
+          if [ -f published/visual-studio.json ]; then
+            newest="$(jq --raw-output .version published/visual-studio.json)"
+            if [ "$(printf '%s\n' "$newest" "$PLUGINS_VERSION" | sort --version-sort | tail -1)" = "$newest" ]; then
+              echo "::error::Version $newest of the plugins is published, and the IDEs take only a newer one."
+              exit 1
+            fi
+          fi
+
+          gh release upload "$RELEASE" plugins/* --clobber
+
+          cp updates/* published
+          cd published
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet --message "The plugins for Rider and Visual Studio, version $PLUGINS_VERSION"
+          git push "https://github.com/$GH_REPO" HEAD:refs/heads/ide-plugin-updates

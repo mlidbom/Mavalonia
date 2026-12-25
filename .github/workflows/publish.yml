@@ -113,3 +113,17 @@ jobs:
           gh release create "$GITHUB_REF_NAME" ./artifacts/*.nupkg \
             --title "${{ needs.pack.outputs.version }}" \
             --notes-file RELEASE_NOTES.md
+
+  # Has the plugins for Rider and Visual Studio published at the same version, by a run of its own: so nothing here waits for them, and
+  # when they fail, this run doesn't.
+  editor-plugins:
+    needs: [pack, github-release]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the workflow that publishes the plugins
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run editor-plugins.yml --ref "$GITHUB_REF_NAME" --field version="${{ needs.pack.outputs.version }}" --field publish=true
