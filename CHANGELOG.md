@@ -7,6 +7,22 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-25
+
+### Changed
+
+- **Backspace at the start of a list item takes its bullet or number away, in the rendered view of `MarkdownEditor`.** It
+  moved the item out a level, which `OutdentGesture` does, as does Enter in an empty item.
+  - An empty item is removed, and the caret goes to the end of the line above.
+  - The text of an item goes on the line above, as Delete at the end of that line does already.
+  - The first item of a list that isn't in another item becomes a paragraph, as before.
+  - A list in the item goes into the item before it, or, from the first item of a list, takes that item's place.
+
+### Fixed
+
+- **Delete at the end of a line before a list item leaves what is in and after that item as it is.** A list in the item, an
+  empty item after it, and an item with a higher number than 1 after it could become text.
+
 ## [0.33.0] - 2026-12-25
 
 ### Changed

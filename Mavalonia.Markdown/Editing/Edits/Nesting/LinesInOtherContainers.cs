@@ -22,15 +22,35 @@ class LinesInOtherContainers
       _prefixOfTheNew = afterwards.WithoutTheOutermost(_shared.Count).PrefixOfTheirLines;
    }
 
-   ///<summary>The lines of <paramref name="range"/>, which starts at the start of a line, with the line breaks between them.</summary>
-   internal string In(SourceRange range) => string.Join(_source.LineBreak, _source.StartsOfLinesFrom(range.Start).TakeWhile(it => it < range.End).Select(it => LineAt(it, range.End)));
+   ///<summary>The lines of <paramref name="range"/>, which starts at the start of a line, with the line breaks between them. They are as far in from their containers as they were.</summary>
+   internal string In(SourceRange range) => In(range, IndentationOf(range));
+
+   ///<summary>As <see cref="In(SourceRange)"/>, but with the line that is the least far in from its containers <paramref name="indentation"/> spaces from them, and the others as much further in than that as they were.</summary>
+   internal string In(SourceRange range, int indentation)
+   {
+      var indentationBefore = IndentationOf(range);
+      return string.Join(_source.LineBreak, StartsOfLinesIn(range).Select(it => LineAt(it, range.End, indentationBefore, indentation)));
+   }
+
+   ///<summary>With that of the empty line that the range ends on, if it does.</summary>
+   IEnumerable<int> StartsOfLinesIn(SourceRange range) => _source.StartsOfLinesFrom(range.Start).TakeWhile(it => it <= range.End);
+
+   ///<summary>How far in from its containers the line is that is the least far in. A list may be up to three spaces further in than it needs to be.</summary>
+   int IndentationOf(SourceRange range) =>
+      StartsOfLinesIn(range).Where(IsInTheContainers).Select(it => _before.EndOfTheirPrefixes(_source, it))
+                            .Where(it => _source.SkipSpaces(it) < _source.EndOfLineAt(it))
+                            .Select(it => _source.SkipSpaces(it) - it)
+                            .DefaultIfEmpty(0).Min();
+
+   bool IsInTheContainers(int startOfLine) => _before.OfTheLineAt(_source, startOfLine).Count == _before.Count;
 
    ///<summary>The line up to <paramref name="end"/>, if it goes on after that. One without the prefixes of all the containers it's inside, such as a blank line, or one that continues a paragraph without being indented, stays as it is.</summary>
-   string LineAt(int startOfLine, int end)
+   string LineAt(int startOfLine, int end, int indentationBefore, int indentation)
    {
       var endOfLine = Math.Min(end, _source.EndOfLineAt(startOfLine));
-      if(_before.OfTheLineAt(_source, startOfLine).Count < _before.Count) return _source[startOfLine..endOfLine];
+      if(!IsInTheContainers(startOfLine)) return _source[startOfLine..endOfLine];
 
-      return _source[startOfLine.._shared.EndOfTheirPrefixes(_source, startOfLine)] + _prefixOfTheNew + _source[_before.EndOfTheirPrefixes(_source, startOfLine)..endOfLine];
+      var startOfTheText = Math.Min(endOfLine, _before.EndOfTheirPrefixes(_source, startOfLine) + indentationBefore);
+      return _source[startOfLine.._shared.EndOfTheirPrefixes(_source, startOfLine)] + _prefixOfTheNew + new string(' ', indentation) + _source[startOfTheText..endOfLine];
    }
 }

@@ -152,12 +152,12 @@ public class Editing_anywhere
    [XF] public void by_starting_a_new_block_inside_text_makes_two_blocks_of_it_and_nothing_else_changes() =>
       Exceptions(it => it.StartNewBlock(), (block, index) => IsTextThatCanBeSplit(block, index) ? [block.Text.Value[..index], block.Text.Value[index..]] : null).Must().BeEmpty();
 
-   [XF] public void by_starting_a_new_block_inside_text_outside_lists_and_deleting_backwards_shows_what_was_shown_before() =>
+   [XF] public void by_starting_a_new_block_inside_text_and_deleting_backwards_shows_what_was_shown_before() =>
       Exceptions(it =>
       {
          it.StartNewBlock();
          it.DeleteCharacterBefore();
-      }, (block, index) => IsTextThatCanBeSplit(block, index) && block.Containers.Innermost is not ListItem ? [block.Text.Value] : null).Must().BeEmpty();
+      }, (block, index) => IsTextThatCanBeSplit(block, index) ? [block.Text.Value] : null).Must().BeEmpty();
 
    [XF] public void and_undoing_it_restores_the_markdown_exactly() =>
       DocumentsInEveryForm.SelectMany(PositionsIn).Where(it => After(editor =>

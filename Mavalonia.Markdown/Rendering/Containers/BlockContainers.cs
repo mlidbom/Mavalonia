@@ -17,6 +17,9 @@ public class BlockContainers
 
    internal BlockContainers Inside(BlockContainer container) => new([..OutermostFirst, container]);
 
+   ///<summary>These, with all of <paramref name="containers"/> inside them.</summary>
+   internal BlockContainers Inside(BlockContainers containers) => new([..OutermostFirst, ..containers.OutermostFirst]);
+
    BlockContainers Outermost(int count) => new([..OutermostFirst.Take(count)]);
    internal BlockContainers WithoutTheInnermost => Outermost(Count - 1);
    internal BlockContainers WithoutTheOutermost(int count) => new([..OutermostFirst.Skip(count)]);

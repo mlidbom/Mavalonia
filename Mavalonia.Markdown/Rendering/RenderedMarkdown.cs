@@ -114,6 +114,21 @@ public class RenderedMarkdown
    ///<summary>Whether <paramref name="block"/> is the first of the blocks inside <paramref name="container"/>.</summary>
    internal bool IsTheFirstBlockInside(BlockContainer container, RenderedBlock block) => BlockBefore(block)?.IsInside(container) != true;
 
+   ///<summary>Whether <paramref name="block"/> is the first block of the innermost list item that it's in: the one on the line with the item's marker.</summary>
+   internal bool StartsAListItem(RenderedBlock block) => block.Containers.Innermost is ListItem item && IsTheFirstBlockInside(item, block);
+
+   ///<summary>The item before the one that <paramref name="block"/> starts, in the same list. Null when that is the first of its list.</summary>
+   internal ListItem? ItemBeforeTheOneStartedBy(RenderedBlock block)
+   {
+      var containersOfTheList = block.Containers.WithoutTheInnermost;
+      return BlockBefore(block)?.Containers is {} before
+          && before.SharedWith(containersOfTheList).Count == containersOfTheList.Count
+          && before.OutermostFirst.ElementAtOrDefault(containersOfTheList.Count) is ListItem item
+          && item.LooksLike(block.Containers.Innermost!)
+                ? item
+                : null;
+   }
+
    ///<summary>Whether <paramref name="other"/> is shown the same: as the same kinds of blocks with the same text, inside the same kinds of containers.</summary>
    internal bool LooksLike(RenderedMarkdown other) => Blocks.Count == other.Blocks.Count && Blocks.Zip(other.Blocks).All(it => it.First.LooksLike(it.Second));
 

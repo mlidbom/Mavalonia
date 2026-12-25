@@ -21,7 +21,9 @@ class BlockMove
 
    RenderedBlock? Previous => _rendered.BlockBefore(_block);
    RenderedBlock? Next => _rendered.BlockAfter(_block);
-   bool StaysAListItem => _block.Containers.Innermost is ListItem && _containers.Innermost is ListItem;
+
+   ///<summary>Whether the block has a marker of a list item before it, as it had. It has none as a paragraph after another block in an item.</summary>
+   bool StaysAListItem => _block.Containers.Innermost is ListItem && _containers.Innermost is ListItem item && IsEntered(item);
 
    internal SourceChange Change()
    {

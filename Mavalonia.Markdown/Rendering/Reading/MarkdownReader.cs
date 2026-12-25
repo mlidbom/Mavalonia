@@ -156,6 +156,8 @@ class MarkdownReader
       foreach(var (index, item) in list.Cast<ListItemBlock>().Index()) ReadItem(item, numberOfTheFirst + index, place);
    }
 
+   //bug: Markdig ends an item whose marker is alone on its line at the first blank line in it, also after a list: the b of "- \n  - a\n\n    b" is in no item. CommonMark ends it only at a blank line right after the marker.
+   //   So a list in an empty item is shown wrong once there's a blank line in it, as before an empty item: BlankLinesBeforeEmptyItems. Markdig's ListBlockParser would have to be replaced or corrected.
    void ReadItem(ListItemBlock item, int? number, PlaceOfBlocks place)
    {
       var reader = new ListItemReader(_markdown, item, number, place);

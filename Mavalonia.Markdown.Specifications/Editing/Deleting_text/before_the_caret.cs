@@ -69,9 +69,7 @@ public class before_the_caret
    [XF] public void deletes_the_last_character_of_a_cell() => From("| A | B‸ |\n|---|---|").Must().Be("| A | ‸ |\n|---|---|");
 
    [XF] public void takes_a_paragraph_out_of_a_list() => From("- ‸a").Must().Be("‸a");
-   [XF] public void takes_the_last_item_out_of_a_list() => From("- a\n- ‸b").Must().Be("- a\n\n‸b");
-   [XF] public void takes_an_item_in_the_middle_out_of_a_list() => From("- a\n- ‸b\n- c").Must().Be("- a\n\n‸b\n\n- c");
-   [XF] public void makes_an_item_of_a_list_in_a_list_one_of_the_outer_list() => From("- a\n  - ‸b").Must().Be("- a\n- ‸b");
+   [XF] public void takes_the_first_item_out_of_a_list_after_a_paragraph() => From("a\n\n- ‸b\n- c").Must().Be("a\n\n‸b\n\n- c");
    [XF] public void takes_a_paragraph_of_several_lines_out_of_a_list() => From("- ‸a\n  b").Must().Be("‸a\nb");
    [XF] public void joins_a_second_paragraph_of_a_list_item_with_the_first() => From("- a\n\n  ‸b").Must().Be("- a‸b");
    [XF] public void takes_a_paragraph_out_of_a_quote() => From("> ‸a").Must().Be("‸a");

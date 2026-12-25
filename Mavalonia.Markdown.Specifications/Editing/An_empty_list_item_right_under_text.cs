@@ -26,7 +26,8 @@ public class An_empty_list_item_right_under_text
       [XF] public void loses_the_blank_line_when_a_dash_is_typed_in_it() => AfterStarting(Type("-5")).Must().Be("- a\n  - -5‸\n  - b");
       [XF] public void loses_the_blank_line_when_text_is_pasted_in_it() => AfterStarting(it => it.Paste("c\nd")).Must().Be("- a\n  - c\n    d‸\n  - b");
       [XF] public void loses_the_blank_line_when_bold_text_is_typed_in_it() => AfterStarting(it => it.Toggle(TextFormats.Bold), Type("c")).Must().Be("- a\n  - **c‸**\n  - b");
-      [XF] public void loses_the_blank_line_when_it_becomes_an_item_of_the_outer_list() => AfterStarting(DeleteBackwards).Must().Be("- a\n- ‸\n  - b");
+      [XF] public void loses_the_blank_line_when_it_becomes_an_item_of_the_outer_list() => AfterStarting(it => it.Outdent()).Must().Be("- a\n- ‸\n  - b");
+      [XF] public void is_gone_with_the_blank_line_when_deleting_backwards_in_it() => AfterStarting(DeleteBackwards).Must().Be("- a‸\n  - b");
       [XF] public void loses_the_blank_line_when_text_is_typed_in_it_after_another_was_started_below_it() => AfterStarting(it => it.Select(TextSelection.CaretAt(3)), StartNewBlock, Type("c")).Must().Be("- a\n  - c‸\n  - \n  - b");
       [XF] public void loses_the_blank_line_in_a_quote() => Of("> - a‸\n>   - b", StartNewBlock, Type("c")).Must().Be("> - a\n>   - c‸\n>   - b");
       [XF] public void loses_the_blank_line_with_windows_line_breaks() => Of("- a‸\r\n  - b", StartNewBlock, Type("c")).Must().Be("- a\r\n  - c‸\r\n  - b");

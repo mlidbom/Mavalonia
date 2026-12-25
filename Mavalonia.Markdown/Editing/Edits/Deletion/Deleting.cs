@@ -3,6 +3,7 @@ using Mavalonia.Markdown.Editing.Edits.Nesting;
 using Mavalonia.Markdown.Editing.Looks;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Edits.Deletion;
@@ -50,10 +51,23 @@ class Deleting
       CodeBlock { Text.IsEmpty: true } code => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: code).ByRemoving(code.Source),
       TableCell cell => GoToTheCellBefore(cell),
       CodeBlock or SourceBlock => GoToTheEndOfTheBlockBefore(),
+      _ when Rendered.StartsAListItem(Block) => TheMarkerOfTheListItem(),
       _ when Block.Containers.Innermost is {} container && Rendered.IsTheFirstBlockInside(container, Block) => new LeavingAContainer(_caret).Change(),
       _ when Rendered.BlockBefore(Block) is ThematicBreak thematicBreak => Remove(thematicBreak),
       _ => Rendered.BlockBefore(Block) is {} previous ? Join(previous, Block) : Nothing()
    };
+
+   ///<summary>Without it, the text of the item goes on the line above, when that is one of the same list or of the item that the list is in. Otherwise it becomes a paragraph where the item was.</summary>
+   SourceChange TheMarkerOfTheListItem()
+   {
+      if(Rendered.BlockBefore(Block) is not {} previous || !IsInAListItemAbove(previous)) return ChangeToAParagraph();
+      if(Block.Text.IsEmpty) return RemoveTheEmptyParagraphAfter(previous, Block);
+
+      return CanHaveTextJoined(previous) ? JoinTheTextsOf(previous, Block) : ChangeToAParagraph();
+
+      SourceChange ChangeToAParagraph() => new LeavingAContainer(_caret).ChangeToAParagraph();
+      bool IsInAListItemAbove(RenderedBlock block) => Rendered.ItemBeforeTheOneStartedBy(Block) is not null || (Block.Containers.WithoutTheInnermost.Innermost is ListItem itemAroundTheList && block.IsInside(itemAroundTheList));
+   }
 
    SourceChange WhatIsAfterTheBlock() => Rendered.BlockAfter(Block) is {} next ? Join(Block, next) : Nothing();
 
@@ -77,6 +91,8 @@ class Deleting
 
    SourceChange RemoveTheEmptyParagraphAfter(RenderedBlock block, RenderedBlock paragraph)
    {
+      if(RestOfAListItem.After(paragraph, Rendered) is not null) return JoinTheTextsOf(block, paragraph);
+
       var removal = new RemovingBlocks(RenderedRange.OfAll(Rendered, paragraph, paragraph)).Change();
       return removal.WithTheCaretAt(removal.After.OffsetWhereTypingCanContinue(RenderedPosition.AtTheEndOf(block).Offset));
    }
@@ -93,11 +109,7 @@ class Deleting
 
    static bool CanHaveTextJoined(RenderedBlock block) => block is Paragraph or Heading;
 
-   SourceChange JoinTheTextsOf(RenderedBlock first, RenderedBlock second)
-   {
-      var endOfFirst = RenderedPosition.AtTheEndOf(first);
-      return TextBetween(endOfFirst, RenderedPosition.AtTheStartOf(second)).WithTheCaretAt(Rendered.NumbersOf(endOfFirst));
-   }
+   SourceChange JoinTheTextsOf(RenderedBlock first, RenderedBlock second) => new JoiningABlockWithTheOneBefore(Rendered, first, second).Change();
 
    SourceChange GoAcrossTheBorderBetween(RenderedBlock first, RenderedBlock second) =>
       SourceChange.OnlyMoveTheCaretTo(Rendered, Block == first ? RenderedPosition.AtTheStartOf(second) : RenderedPosition.AtTheEndOf(first));
