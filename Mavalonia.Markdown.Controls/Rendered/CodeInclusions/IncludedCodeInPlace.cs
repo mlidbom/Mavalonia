@@ -3,7 +3,7 @@ using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
-namespace Mavalonia.Markdown.Controls.Rendered;
+namespace Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
 
 ///<summary>Markdown as a <see cref="MarkdownView"/> displays it: with the code that its lines include in place of those lines, as far as it is loaded.</summary>
 sealed class IncludedCodeInPlace

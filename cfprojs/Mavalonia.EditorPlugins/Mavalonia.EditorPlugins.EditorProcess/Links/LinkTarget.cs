@@ -24,9 +24,12 @@ sealed partial class LinkTarget
                : StartsWithAProtocol().IsMatch(_written) ? ""
                : Uri.UnescapeDataString(_written);
       return PathAndLine().Match(path) is { Success: true } file && !IsOfAnotherMachineOrADevice(file.Groups["path"].Value)
-                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, LineIn(file.Groups["line"]), LineIn(file.Groups["lastLine"]) is {} last && last >= LineIn(file.Groups["line"]) ? last : null)
+                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, LineIn(file.Groups["line"]), LastLineIn(file))
                 : null;
    }
+
+   ///<summary>Null when it says none, or one before the first.</summary>
+   static int? LastLineIn(Match file) => LineIn(file.Groups["lastLine"]) is {} last && last >= LineIn(file.Groups["line"]) ? last : null;
 
    ///<summary>Null when it says none. There is no line 0.</summary>
    static int? LineIn(Group digits) => int.TryParse(digits.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0 ? number : null;

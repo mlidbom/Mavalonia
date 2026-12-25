@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;

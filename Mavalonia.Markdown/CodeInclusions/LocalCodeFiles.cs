@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace Mavalonia.Markdown.CodeInclusions;
 
 ///<summary>
@@ -8,7 +6,7 @@ namespace Mavalonia.Markdown.CodeInclusions;
 ///</summary>
 ///<remarks>
 /// A file of another machine isn't read, since that may give the machine what it takes to log in as the user, unless the folder is on that machine too.<br/>
-/// Nor is a file that isn't text, or is longer than <see cref="LongestFile"/> bytes: that isn't code to be read in a document.
+/// Nor is a file that isn't text, or is longer than 1 MB: that isn't code to be read in a document.
 ///</remarks>
 public sealed class LocalCodeFiles : ICodeFiles, IDisposable
 {
@@ -19,16 +17,17 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
 
    readonly string _folder;
 
-   ///<summary>The files that have been asked for, by their full paths, whether or not they exist.</summary>
-   readonly ConcurrentDictionary<string, bool> _askedFor = new(StringComparer.OrdinalIgnoreCase);
-
-   ///<summary>By the folder that each watches. Null for a folder that doesn't exist, or that isn't the user's to read.</summary>
-   readonly ConcurrentDictionary<string, Lazy<FileSystemWatcher?>> _watchers = new(StringComparer.OrdinalIgnoreCase);
+   ///<summary>Those that have been asked for.</summary>
+   readonly FollowedFiles _followed;
 
    volatile bool _isDisposed;
 
    ///<param name="folder">The folder that the markdown file is in.</param>
-   public LocalCodeFiles(string folder) => _folder = Path.GetFullPath(folder);
+   public LocalCodeFiles(string folder)
+   {
+      _folder = Path.GetFullPath(folder);
+      _followed = new FollowedFiles(whenChanged: () => Changed?.Invoke(this, EventArgs.Empty));
+   }
 
    ///<inheritdoc/>
    ///<remarks>A change that is being told of on another thread as this is disposed may still be heard after that.</remarks>
@@ -37,12 +36,17 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
    ///<inheritdoc/>
    public Task<string?> TextOf(string path) => Task.Run(() => Read(path));
 
+   public void Dispose()
+   {
+      _isDisposed = true;
+      _followed.Dispose();
+   }
+
    async Task<string?> Read(string path)
    {
       if(_isDisposed || FullPathOf(path) is not {} file) return null;
 
-      _askedFor[file] = true;
-      Watch(Path.GetDirectoryName(file)!); // Before it's read, so that no change after that is missed.
+      _followed.Add(file); // Before it's read, so that no change after that is missed.
 
       foreach(var wait in WaitsForTheWriter)
       {
@@ -80,6 +84,7 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
 
    static bool IsOfADrive(string root) => root is [var letter, ':', '\\'] && char.IsAsciiLetter(letter);
 
+   ///<summary>Null when the file isn't text, or is too long.</summary>
    static string? TextIn(string file)
    {
       using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -88,59 +93,5 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
       using var reader = new StreamReader(stream);
       var text = reader.ReadToEnd();
       return text.Contains('\0', StringComparison.Ordinal) ? null : text;
-   }
-
-   void Watch(string folder)
-   {
-      _ = _watchers.GetOrAdd(folder, it => new Lazy<FileSystemWatcher?>(() => WatcherOf(it))).Value;
-      if(_isDisposed) DisposeTheWatchers(); // It was disposed meanwhile.
-   }
-
-   FileSystemWatcher? WatcherOf(string folder)
-   {
-      if(!Directory.Exists(folder)) return null;
-
-      var watcher = new FileSystemWatcher(folder);
-      watcher.Changed += TellOf;
-      watcher.Created += TellOf;
-      watcher.Deleted += TellOf;
-      watcher.Renamed += (_, renaming) =>
-      {
-         if(_askedFor.ContainsKey(renaming.OldFullPath) || _askedFor.ContainsKey(renaming.FullPath)) Tell();
-      };
-      watcher.Error += (_, _) => Tell(); // There were more changes than it could keep. Any file may have changed.
-
-      try
-      {
-         watcher.EnableRaisingEvents = true;
-         return watcher;
-      }
-      catch(FileNotFoundException) // What it throws of a folder that the user may not read. Anyone may have written the path.
-      {
-         watcher.Dispose();
-         return null;
-      }
-   }
-
-   void TellOf(object sender, FileSystemEventArgs change)
-   {
-      if(_askedFor.ContainsKey(change.FullPath)) Tell();
-   }
-
-   void Tell()
-   {
-      if(!_isDisposed) Changed?.Invoke(this, EventArgs.Empty);
-   }
-
-   public void Dispose()
-   {
-      _isDisposed = true;
-      DisposeTheWatchers();
-   }
-
-   void DisposeTheWatchers()
-   {
-      foreach(var folder in _watchers.Keys)
-         if(_watchers.TryRemove(folder, out var watcher)) watcher.Value?.Dispose();
    }
 }

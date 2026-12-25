@@ -1,7 +1,7 @@
 using Avalonia.Threading;
 using Mavalonia.Markdown.CodeInclusions;
 
-namespace Mavalonia.Markdown.Controls.Rendered;
+namespace Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
 
 ///<summary>The code that a <see cref="RenderedMarkdownView"/> shows from files, as far as it is loaded. Each file is loaded when code in it is first asked for. Used on the UI thread only.</summary>
 sealed class LoadedCode
