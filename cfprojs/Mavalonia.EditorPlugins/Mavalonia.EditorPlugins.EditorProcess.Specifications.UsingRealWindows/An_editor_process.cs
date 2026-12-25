@@ -32,7 +32,7 @@ public class An_editor_process : IDisposable
    static T WaitFor<T>(Func<T?> find) where T : class
    {
       T? found = null;
-      SpinWait.SpinUntil(() => (found = find()) is not null, TimeSpan.FromSeconds(8)).Must().BeTrue();
+      SpinWait.SpinUntil(() => (found = find()) is not null, TimeSpan.FromMinutes(1)).Must().BeTrue();
       return found!;
    }
 

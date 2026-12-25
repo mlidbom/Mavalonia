@@ -10,7 +10,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
 ///<summary>The editor process itself, started as an IDE starts it, but on a hidden desktop.</summary>
 sealed class RunningEditorProcess : IDisposable
 {
-   static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(8);
+   static readonly TimeSpan LongEnough = TimeSpan.FromMinutes(1); // For the process to start, answer or end, which is many times slower on GitHub's machines than on a developer's.
 
    readonly HiddenProcess _process;
    readonly StreamWriter _input;

@@ -10,7 +10,7 @@ namespace Mavalonia.EditorPlugins.VisualStudio.Specifications.EditorProcess;
 ///<summary>The editor process itself. It has no window, since it's told to show no editor.</summary>
 public class A_running_editor_process
 {
-   static readonly TimeSpan LongEnough = TimeSpan.FromSeconds(8);
+   static readonly TimeSpan LongEnough = TimeSpan.FromMinutes(1); // It takes 0.5 s on a developer's machine, and up to 8 s on GitHub's when the process crashes.
    static readonly string Program = Path.ChangeExtension(typeof(Mavalonia.EditorPlugins.EditorProcess.Protocol.IdeConnection).Assembly.Location, ".exe");
 
    readonly List<string> _errors = [];
