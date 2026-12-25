@@ -13,6 +13,9 @@ class WindowsKeyboard
    const uint KeyUp = 0x0101;
    const uint Char = 0x0102;
 
+   const int IsDown = 1;
+   const int IsReleased = 1 | (1 << 30) | (1 << 31);
+
    readonly WindowHandle _window;
 
    internal WindowsKeyboard(Window window) => _window = new WindowHandle(window.TryGetPlatformHandle()!.Handle);
@@ -20,16 +23,26 @@ class WindowsKeyboard
    ///<summary>Gives the window the focus among those of its thread. The window in front, that a person is using, stays in front.</summary>
    internal void FocusTheWindow() => SetFocus(_window.Value);
 
-   internal void Type(char typed) => Send(Char, typed, 0);
+   ///<summary>Types <paramref name="typed"/>, whatever the layout of the keyboard, while a key is held down that types nothing itself.</summary>
+   ///<remarks>
+   /// A person's typing always has a key that goes down before the character comes. Avalonia, as of 12.1.5, counts on that: once an input method has been reset, as when a <see cref="TextBox"/> gets the focus,<br/>
+   /// it ignores the characters that come (<c>Imm32InputMethod.Reset</c> sets <c>WindowImpl._ignoreWmChar</c>) until a key that it knows goes down or up.
+   ///</remarks>
+   internal void Type(char typed)
+   {
+      GoDown(KeyboardKey.Shift);
+      Send(Char, typed, 0);
+      GoUp(KeyboardKey.Shift);
+   }
 
    internal void Press(KeyboardKey key)
    {
-      const int isDown = 1;
-      const int isReleased = 1 | (1 << 30) | (1 << 31);
-
-      Send(KeyDown, (int)key, isDown);
-      Send(KeyUp, (int)key, isReleased);
+      GoDown(key);
+      GoUp(key);
    }
+
+   void GoDown(KeyboardKey key) => Send(KeyDown, (int)key, IsDown);
+   void GoUp(KeyboardKey key) => Send(KeyUp, (int)key, IsReleased);
 
    void Send(uint message, int what, int details)
    {

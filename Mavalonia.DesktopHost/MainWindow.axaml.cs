@@ -8,7 +8,7 @@ using Mavalonia.Markdown.Controls;
 
 namespace Mavalonia.DesktopHost;
 
-///<summary>Has an editor, with a box to find text in it and with the paths in it shown as links, and beside it what is written there as it's to be read, and tabs of sample documents to select and copy from.</summary>
+///<summary>Has an editor, with a bar to find text in it and with the paths in it shown as links, and beside it what is written there as it's to be read, and tabs of sample documents to select and copy from.</summary>
 partial class MainWindow : Window
 {
    public MainWindow()
@@ -19,7 +19,6 @@ partial class MainWindow : Window
       var preview = new TabWithAMarkdownView("Preview", document.Text);
       document.TextChanged += (_, _) => preview.View.Markdown = document.Text;
       Editor.Document = document;
-      _ = new FindInTheEditor(Editor, Find, document, this);
       _ = new PathsInTheEditor(Editor, document);
 
       Tabs.Items.Add(preview);
@@ -28,6 +27,8 @@ partial class MainWindow : Window
    }
 
    MarkdownView ViewOfTheTabThatIsShown => ((TabWithAMarkdownView)Tabs.SelectedItem!).View;
+
+   void FindInTheEditor(object? sender, RoutedEventArgs e) => FindBar.Open();
 
    void QuoteWhatIsSelected(object? sender, RoutedEventArgs e)
    {

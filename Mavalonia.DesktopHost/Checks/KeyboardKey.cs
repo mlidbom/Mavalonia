@@ -4,5 +4,8 @@ namespace Mavalonia.DesktopHost.Checks;
 enum KeyboardKey
 {
    Backspace = 0x08,
-   Enter = 0x0D
+   Enter = 0x0D,
+   Shift = 0x10,
+   Escape = 0x1B,
+   F3 = 0x72
 }

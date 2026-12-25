@@ -23,12 +23,15 @@
          <ToggleButton x:Name="IsDark" IsCheckedChanged="ChangeTheTheme">Dark</ToggleButton>
          <ToggleButton x:Name="ReadsFrontMatter" IsCheckedChanged="ReadFrontMatterOrNot" ToolTip.Tip="Shows the YAML between two --- lines at the very start as code, in the editor and in every tab, as in the tab A skill">Front matter</ToggleButton>
          <ToggleButton x:Name="HasShortLines" IsCheckedChanged="LimitTheLinesOrNot" ToolTip.Tip="Lets lines of text be up to about 80 characters long, in the editor and in every tab, however wide they are">80 characters a line</ToggleButton>
-         <TextBox x:Name="Find" Width="220" PlaceholderText="Find in the editor (Ctrl+F)" ToolTip.Tip="F3 or Enter: the next one. Shift+F3: the one before. Escape: back to the editor." />
+         <Button Click="FindInTheEditor" HotKey="Ctrl+F" ToolTip.Tip="Ctrl+F: finds text in the editor, wherever in the window the focus is">Find</Button>
          <TextBlock x:Name="ClickedLink" VerticalAlignment="Center" Margin="8,0" />
       </StackPanel>
       <Grid ColumnDefinitions="*,*" Margin="8,0,8,8">
          <Border Classes="Frame" Margin="0,0,4,0">
-            <controls:MarkdownEditor x:Name="Editor" Padding="12,10" Watermark="Write something" />
+            <DockPanel>
+               <controls:FindBar x:Name="FindBar" DockPanel.Dock="Top" Editor="{Binding #Editor}" CornerRadius="3,3,0,0" />
+               <controls:MarkdownEditor x:Name="Editor" Padding="12,10" Watermark="Write something" />
+            </DockPanel>
          </Border>
          <TabControl x:Name="Tabs" Grid.Column="1" Margin="4,0,0,0" Padding="0,4,0,0" />
       </Grid>

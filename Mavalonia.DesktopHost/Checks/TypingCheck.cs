@@ -6,7 +6,7 @@ using AvaloniaEdit.Document;
 
 namespace Mavalonia.DesktopHost.Checks;
 
-///<summary>Types into the editor on the real desktop, says whether what comes of it is right, and ends the application.<br/>
+///<summary>Types into the editor on the real desktop, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
 /// The specifications run on the headless platform, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
@@ -16,7 +16,7 @@ class TypingCheck
 {
    internal const string Argument = "--check-typing";
 
-   const string Expected = "**bold** text\n\n- item\n- next one";
+   const string Expected = "**bold** text\n\n- found\n- next one";
    static readonly PixelPoint OffTheScreen = new(-30000, -30000);
    static readonly TimeSpan BetweenKeys = TimeSpan.FromMilliseconds(30); // So that the view is laid out and drawn between them, as when a person types.
 
@@ -64,9 +64,21 @@ class TypingCheck
       await InTheRenderedView();
       await Type(" one");
 
+      await TypeOverWhatIsFound("item", "found");
+
       var markdown = _window.Editor.Document.Text.ReplaceLineEndings("\n");
       if(markdown == Expected) End(exitCode: 0, "Typing works.");
       else End(exitCode: 1, $"Typing gave:\n{markdown}\n\nExpected:\n{Expected}");
+
+      // The text ends up in the editor only when the match is selected, and the editor gets the focus as the bar closes.
+      async Task TypeOverWhatIsFound(string textToFind, string text)
+      {
+         await Press(KeyboardKey.F3);
+         await Type(textToFind);
+         await Press(KeyboardKey.Enter);
+         await Press(KeyboardKey.Escape);
+         await Type(text);
+      }
 
       async Task InTheRenderedView() => await In(showsSource: false);
       async Task InTheSourceView() => await In(showsSource: true);
