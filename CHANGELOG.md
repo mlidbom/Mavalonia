@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-25
+
 ### Added
 
 - **`FindBar`, a control with which a person finds text in a `MarkdownEditor`.** An editor has none unless the application
