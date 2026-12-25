@@ -40,7 +40,7 @@ public sealed class MavaloniaPackage : AsyncPackage
       RegisterEditorFactory(new MarkdownEditorFactory(_editors));
 
       var extension = typeof(MavaloniaPackage).Assembly.GetName();
-      _updater = new Updater(_web, extension.Version, Path.Combine(Path.GetTempPath(), $"{extension.Name}.vsix"), SilentInstaller.Of(AppDomain.CurrentDomain.BaseDirectory, UserLocalDataPath), reason => ActivityLog.TryLogWarning("Mavalonia's updates", reason));
+      _updater = new Updater(_web, extension.Version, Path.Combine(Path.GetTempPath(), $"{extension.Name}.vsix"), SilentInstaller.Of(AppDomain.CurrentDomain.BaseDirectory, UserLocalDataPath) is {} installer ? installer.Start : null, reason => ActivityLog.TryLogWarning("Mavalonia's updates", reason));
       Task.Run(_updater.DownloadAsync, cancellationToken).FileAndForget("mavalonia/updates"); // Nothing of Visual Studio waits for it.
    }
 

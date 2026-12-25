@@ -12,9 +12,9 @@ namespace Mavalonia.EditorPlugins.VisualStudio.Updates;
 ///<param name="web">Asked for the published version, and for its file.</param>
 ///<param name="installed">The version that runs.</param>
 ///<param name="file">Where to put the download.</param>
-///<param name="installer">Null when nothing is to be installed.</param>
+///<param name="startInstalling">Given the path of the download when Visual Studio closes, and returns at once. Null when nothing is to be installed.</param>
 ///<param name="log">Told why there is no update, on any thread.</param>
-sealed class Updater(HttpClient web, Version installed, string file, SilentInstaller? installer, Action<string> log)
+sealed class Updater(HttpClient web, Version installed, string file, Action<string>? startInstalling, Action<string> log)
 {
    ///<summary>Installed extensions ask here for all time. So it must never change.</summary>
    internal static readonly Uri PublishedVersionAddress = new("https://raw.githubusercontent.com/mlidbom/Mavalonia/ide-plugin-updates/visual-studio.json");
@@ -45,7 +45,7 @@ sealed class Updater(HttpClient web, Version installed, string file, SilentInsta
 
       try
       {
-         if(installer != null) installer.Start(file);
+         if(startInstalling != null) startInstalling(file);
          else log("The update isn't installed, since this Visual Studio was started with a suffix.");
       }
       catch(Win32Exception failure)

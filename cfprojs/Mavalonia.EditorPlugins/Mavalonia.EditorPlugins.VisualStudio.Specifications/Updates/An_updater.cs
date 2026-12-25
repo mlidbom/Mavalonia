@@ -7,7 +7,7 @@ using Extension::Mavalonia.EditorPlugins.VisualStudio.Updates;
 
 namespace Mavalonia.EditorPlugins.VisualStudio.Specifications.Updates;
 
-///<summary>Version 1.2.0 is installed. Of the web and of Visual Studio's installer, there are doubles here.</summary>
+///<summary>Version 1.2.0 is installed. Of the web and of the installer, there are doubles here.</summary>
 public class An_updater : IDisposable
 {
    static readonly byte[] Vsix = "the extension"u8.ToArray();
@@ -20,7 +20,6 @@ public class An_updater : IDisposable
 
    protected An_updater()
    {
-      File.WriteAllText(PathOf("installer.cmd"), $"@echo %* > \"{PathOf("arguments.tmp")}\"\r\n@move \"{PathOf("arguments.tmp")}\" \"{PathOf("arguments.txt")}\" > nul");
       _client = new HttpClient(_web);
       _web.Answers[InReleases] = Vsix;
    }
@@ -33,32 +32,29 @@ public class An_updater : IDisposable
       GC.SuppressFinalize(this);
    }
 
-   string PathOf(string name) => Path.Combine(_folder.FullName, name);
-   string Download => PathOf("extension.vsix");
+   string Download => Path.Combine(_folder.FullName, "extension.vsix");
 
    void Publish(string version, string? address = null, string? sha256 = null) =>
       _web.Answers[Updater.PublishedVersionAddress.AbsoluteUri] = System.Text.Encoding.UTF8.GetBytes($$"""{"version":"{{version}}","address":"{{address ?? InReleases}}","sha256":"{{sha256 ?? Convert.ToHexStringLower(SHA256.HashData(Vsix))}}"}""");
 
    ///<summary>Runs a Visual Studio with the extension, and closes it.</summary>
-   ///<returns>What the installer was started with. Null when it wasn't started.</returns>
+   ///<returns>What was installed. Null when nothing was.</returns>
    async Task<string?> RunVisualStudioAsync(bool withASuffix = false)
    {
-      File.Delete(PathOf("arguments.txt"));
-      var updater = new Updater(_client, new Version(1, 2, 0, 0), Download, withASuffix ? null : new SilentInstaller(PathOf("installer.cmd"), "fb906655"), _log.Add);
+      string? installed = null;
+      var updater = new Updater(_client, new Version(1, 2, 0, 0), Download, withASuffix ? null : vsix => installed = vsix, _log.Add);
       await updater.DownloadAsync();
+      installed.Must().BeNull(); // Not while Visual Studio runs.
       updater.InstallWhatIsDownloaded();
-
-      for(var waited = 0; waited < 100 && !File.Exists(PathOf("arguments.txt")) && _log.Count == 0 && File.Exists(Download); waited++) await Task.Delay(50);
-      if(!File.Exists(PathOf("arguments.txt"))) await Task.Delay(300); // Long enough for an installer that shouldn't have been started.
-      return File.Exists(PathOf("arguments.txt")) ? (await File.ReadAllTextAsync(PathOf("arguments.txt"))).Trim() : null;
+      return installed;
    }
 
    public class installs_a_newer_version_when_Visual_Studio_closes : An_updater
    {
-      [XF] public async Task without_a_window_in_that_instance_only()
+      [XF] public async Task and_not_before()
       {
          Publish("1.3.0");
-         (await RunVisualStudioAsync()).Must().Be($"/quiet /instanceIds:fb906655 /logFile:{SilentInstaller.LogFileName} \"{Download}\"");
+         (await RunVisualStudioAsync()).Must().Be(Download);
          (await File.ReadAllBytesAsync(Download)).SequenceEqual(Vsix).Must().BeTrue();
          _log.Must().BeEmpty();
       }
@@ -110,6 +106,15 @@ public class An_updater : IDisposable
 
    public class installs_nothing_and_tells_why : An_updater
    {
+      [XF] public async Task when_the_installer_can_not_be_started()
+      {
+         Publish("1.3.0");
+         var updater = new Updater(_client, new Version(1, 2, 0, 0), Download, new SilentInstaller(Path.Combine(_folder.FullName, "missing.exe"), "fb906655").Start, _log.Add);
+         await updater.DownloadAsync();
+         updater.InstallWhatIsDownloaded();
+         _log.Single().Must().Contain("missing.exe");
+      }
+
       [XF] public async Task when_nothing_is_published() => await FailsWithAsync("404");
 
       [XF] public async Task when_what_is_published_can_not_be_read()
