@@ -35,6 +35,7 @@ here: see [releasing](dev_docs/releasing.md).
     text changes and as the view is switched. It says which match is selected and how many there are.
   - It highlights the matches with `MatchBrush`, in colours that suit the theme unless it's set, and leaves the
     application's own `MarkdownEditor.Highlights` as they are.
+  - An application that has a `FindBar` of its own gets CS0104 [ambiguous reference] in files that import both namespaces, and needs a using alias there.
   - More about it: [Finding text](dev_docs/using-the-controls-in-an-application.md#finding-text-findbar).
 
 ### Changed
