@@ -7,5 +7,6 @@
   <depends>com.intellij.modules.jna</depends>
   <extensions defaultExtensionNs="com.intellij">
     <fileEditorProvider id="mavalonia-markdown-editor" implementation="mavalonia.editorplugins.rider.tabs.MarkdownFileEditorProvider" isDocumentRequired="true"/>
+    <updateSettingsProvider implementation="mavalonia.editorplugins.rider.updates.UpdateRepository"/>
   </extensions>
 </idea-plugin>
