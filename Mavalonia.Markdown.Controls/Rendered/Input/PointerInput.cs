@@ -65,7 +65,7 @@ class PointerInput
       _view.SelectingStarts();
       _isPressed = true;
       _pressedAt = point;
-      _pressedOnALink = _view.TargetAt(point) is {} target ? new PressOnALink(point, target) : null;
+      _pressedOnALink = _view.TargetAt(point, e.KeyModifiers) is {} target ? new PressOnALink(point, target) : null;
 
       var position = _view.Layout.PositionNearestTo(point);
       switch(e.ClickCount)
@@ -117,7 +117,7 @@ class PointerInput
    {
       var isAClick = e.InitialPressMouseButton == MouseButton.Left && _pressedAt is not null && _view.Shown?.Selection.IsEmpty == true;
       var point = e.GetPosition(_view);
-      return isAClick && _pressedOnALink is {} press && press.IsClickedBy(point, _view.TargetAt(point)) ? press.Target : null;
+      return isAClick && _pressedOnALink is {} press && press.IsClickedBy(point, _view.TargetAt(point, e.KeyModifiers)) ? press.Target : null;
    }
 
    internal void EndSelecting()

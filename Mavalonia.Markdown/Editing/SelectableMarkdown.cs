@@ -1,6 +1,8 @@
 using JetBrains.Annotations;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Html;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Editing;
 
@@ -34,7 +36,10 @@ public abstract class SelectableMarkdown
    public string SelectedMarkdown => Selection.IsEmpty ? "" : new MarkdownOfASelection(Selected).Markdown;
 
    ///<summary>What is selected as HTML, for programs that take rich text. Empty when it's nothing but code, which is text.</summary>
-   public string SelectedHtml => Selection.IsEmpty || Selected.IsCode ? "" : HtmlOfMarkdown.Of(SelectedMarkdown, Rendered.Dialect);
+   public string SelectedHtml => Selection.IsEmpty || Selected.IsCode ? "" : HtmlOfMarkdown.Of(SelectedMarkdown, Rendered.Dialect, CodeShownFor);
+
+   ///<summary>The code that is shown in place of the lines that are written as <paramref name="inclusion"/> is. Null where the lines themselves are shown.</summary>
+   IncludedCode? CodeShownFor(CodeInclusion inclusion) => Rendered.Blocks.OfType<IncludedCodeBlock>().Select(it => it.Code).FirstOrDefault(it => it.Inclusion.Written == inclusion.Written);
 
    ///<summary>The text that is seen of what is selected, without markup, for programs that take plain text.<br/>
    /// Within one block, it's the chars that are selected. Across blocks, each is on lines of its own, a list's items with their markers and a table's cells separated by tabs.</summary>

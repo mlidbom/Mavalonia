@@ -54,7 +54,7 @@ class PointerInput
 
    string? TargetClickedBy(PointerReleasedEventArgs e) => _pressedOnALink is {} press && press.IsClickedBy(e.GetPosition(_view), TargetOfTheLinkAt(e)) ? press.Target : null;
 
-   ///<summary>A link is one that the markdown has, or else one of the application's, or else a URL. None is beside the text, also not beside a row that the line wraps after.</summary>
+   ///<summary>A link is one that the markdown has, or else one of the application's, or else a URL. With the keys that links are followed with, it's first of all a line that includes code. None is beside the text, also not beside a row that the line wraps after.</summary>
    string? TargetOfTheLinkAt(PointerEventArgs e)
    {
       var textView = _view.TextArea.TextView;
@@ -65,7 +65,8 @@ class PointerInput
       if(IsBesideTheText(pointedAt)) return null;
 
       var column = pointedAt.VisualColumn;
-      return _editor.TargetOfTheLinkAt(line.FirstDocumentLine.Offset + line.GetRelativeOffset(column)) ?? UrlAt(column, line);
+      var offset = line.FirstDocumentLine.Offset + line.GetRelativeOffset(column);
+      return (_view.FollowsLinksWith(e.KeyModifiers) ? _editor.TargetOfTheCodeIncludedAt(offset) : null) ?? _editor.TargetOfTheLinkAt(offset) ?? UrlAt(column, line);
 
       bool IsBesideTheText(TextViewPosition position) => position.IsAtEndOfLine || position.VisualColumn >= line.VisualLength;
    }

@@ -24,6 +24,7 @@ static class RenderedMarkdownDescriptionEX
          Heading heading => $"heading {heading.Level}",
          CodeBlock code => $"code {code.Language}".TrimEnd(),
          ThematicBreak => "break",
+         CodeInclusionLine => "inclusion",
          SourceBlock => "source",
          AlertTitle => "title",
          TableCell cell => $"{(cell.IsInTheHeader ? "header" : "cell")} {cell.Row},{cell.Column}",

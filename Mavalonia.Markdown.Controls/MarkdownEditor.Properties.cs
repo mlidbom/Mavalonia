@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
 
 namespace Mavalonia.Markdown.Controls;
@@ -21,6 +22,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = RenderedMarkdownView.CodeFilesProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
@@ -82,6 +85,17 @@ partial class MarkdownEditor
    /// shown in a box as code is, with YAML's colours, and edited as it is written. Otherwise the first <c>---</c> is a line across the page.</summary>
    ///<remarks>The <c>---</c> lines aren't shown in the rendered view, as the fences of code aren't. They stay in the document, and the source view shows them.</remarks>
    public bool ReadsFrontMatter { get => GetValue(ReadsFrontMatterProperty); set => SetValue(ReadsFrontMatterProperty, value); }
+
+   ///<summary>
+   /// The files that a line such as <c>[!code-csharp[](file.cs#region)]</c> includes code from, as in documentation written for docfx: a <see cref="LocalCodeFiles"/> for a document that is a file.<br/>
+   /// Null, as it is unless it's set, for none, so that such a line is text as any other.
+   ///</summary>
+   ///<remarks>
+   /// The rendered view shows the line, which is edited as it is written, and below it the code, as soon as it's loaded, and anew when the files change. The code itself isn't in the document, and can't be edited here.<br/>
+   /// Where there is no such file, or it has no such region, that is said below the line instead.<br/>
+   /// Ctrl and a click on the line, in either view, or on the code raise <see cref="LinkClicked"/>, with the file and the lines in it as the target, such as <c>file.cs#L12-L16</c>.
+   ///</remarks>
+   public ICodeFiles? CodeFiles { get => GetValue(CodeFilesProperty); set => SetValue(CodeFilesProperty, value); }
 
    ///<summary>
    /// About how many characters long a line of text may be in the rendered view, however wide the editor is: see <see cref="RenderedMarkdownView.MaxLineLength"/>.<br/>

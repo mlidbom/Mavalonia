@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering;
@@ -18,14 +19,15 @@ class EditorInAWindow
 {
    ///<param name="markdown">The document, with what is selected of it.</param>
    ///<param name="readsFrontMatter">The editor's <see cref="MarkdownEditor.ReadsFrontMatter"/>, from the start, so that what is selected is where it is in what is rendered with it.</param>
-   internal EditorInAWindow(string markdown, bool readsFrontMatter = false) : this(MarkdownWithSelection.Parse(markdown), readsFrontMatter) {}
+   ///<param name="codeFiles">The editor's <see cref="MarkdownEditor.CodeFiles"/>, from the start too.</param>
+   internal EditorInAWindow(string markdown, bool readsFrontMatter = false, ICodeFiles? codeFiles = null) : this(MarkdownWithSelection.Parse(markdown), readsFrontMatter, codeFiles) {}
 
-   EditorInAWindow(MarkdownWithSelection markdown, bool readsFrontMatter) : this(new TextDocument(markdown.Markdown), readsFrontMatter) => Editor.Selection = markdown.Selection;
+   EditorInAWindow(MarkdownWithSelection markdown, bool readsFrontMatter, ICodeFiles? codeFiles) : this(new TextDocument(markdown.Markdown), readsFrontMatter, codeFiles) => Editor.Selection = markdown.Selection;
 
    ///<summary>An editor of <paramref name="document"/>, such as one that another editor edits too. Its caret is at the end.</summary>
-   internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false)
+   internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false, ICodeFiles? codeFiles = null)
    {
-      Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10), ReadsFrontMatter = readsFrontMatter };
+      Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10), ReadsFrontMatter = readsFrontMatter, CodeFiles = codeFiles };
       Editor.LinkClicked += (_, click) => LinkClicks.Add(click);
       Window = new HeadlessWindow(Editor);
       Editor.FocusTheView();

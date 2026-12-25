@@ -106,6 +106,7 @@ class MarkdownReader
          case YamlFrontMatterBlock frontMatter: _blocks.Add(FrontMatterReader.Read(_markdown, frontMatter)); break;
          case FencedCodeBlock code: _blocks.Add(new FencedCodeReader(_markdown, place.Containers).Read(code)); break;
          case MarkdigCodeBlock code: _blocks.Add(new IndentedCodeReader(_markdown, place).Read(code)); break;
+         case MarkdigCodeInclusion line: _blocks.Add(new CodeInclusionLine(place.Containers, ReaderOfText(place.Containers).ReadAsSource(RangeOf(line)), line.Inclusion)); break;
          case ThematicBreakBlock thematicBreak: _blocks.Add(new ThematicBreak(place.Containers, RangeOf(thematicBreak))); break;
          case LeafBlock leaf: _blocks.Add(AsSource(RangeOf(leaf), place.Containers)); break;
          case ContainerBlock container: ReadBlocksIn(container, place); break;

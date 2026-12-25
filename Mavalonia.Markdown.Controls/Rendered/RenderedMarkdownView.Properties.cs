@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using JetBrains.Annotations;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -34,6 +35,7 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<IBrush> SelectionBrushProperty = AvaloniaProperty.Register<RenderedMarkdownView, IBrush>(nameof(SelectionBrush), new ImmutableSolidColorBrush(Colors.DodgerBlue, 0.4));
    [PublicAPI]
    public static readonly StyledProperty<bool> ColoursCodeProperty = AvaloniaProperty.Register<RenderedMarkdownView, bool>(nameof(ColoursCode), true);
+   public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = AvaloniaProperty.Register<RenderedMarkdownView, ICodeFiles?>(nameof(CodeFiles));
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
    static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
@@ -77,6 +79,16 @@ partial class RenderedMarkdownView
    ///<summary>Whether code in a language that is known is drawn in the colours that it has in VS Code.</summary>
    public bool ColoursCode { get => GetValue(ColoursCodeProperty); set => SetValue(ColoursCodeProperty, value); }
 
+   ///<summary>
+   /// The files that a line such as <c>[!code-csharp[](file.cs#region)]</c> includes code from, as in documentation written for docfx: a <see cref="LocalCodeFiles"/> for the markdown in a file.<br/>
+   /// Null, as it is unless it's set, for none, so that such a line is text as any other.
+   ///</summary>
+   ///<remarks>
+   /// The code is shown in a box as code in the markdown is, as soon as it's loaded, and anew when the files change. Where there is no such file, or it has no such region, the box says so.<br/>
+   /// Ctrl and a click on the code raise <see cref="MarkdownView.LinkClickedEvent"/>, with the file and the lines in it as the target, such as <c>file.cs#L12-L16</c>.
+   ///</remarks>
+   public ICodeFiles? CodeFiles { get => GetValue(CodeFilesProperty); set => SetValue(CodeFilesProperty, value); }
+
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
    ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
@@ -108,12 +120,16 @@ partial class RenderedMarkdownView
           IsDark,
           SpaceForCodeBlockButtons,
           ColoursOf,
-          ImageOf);
+          ImageOf,
+          CodeBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
 
    ///<summary>Null when there is none to show, or not yet.</summary>
    private protected virtual IImage? ImageOf(InlineImage image) => null;
+
+   ///<summary>The code to show below <paramref name="line"/>, which includes it. Null when there's none to show, or not yet.</summary>
+   private protected virtual IncludedCodeBlock? CodeBelow(CodeInclusionLine line) => null;
 
    private protected virtual double SpaceForCodeBlockButtons => 0;
 

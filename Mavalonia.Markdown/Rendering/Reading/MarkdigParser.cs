@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Markdig;
 using Markdig.Extensions.EmphasisExtras;
 using Markdig.Extensions.Tables;
@@ -13,18 +14,18 @@ static class MarkdigParser
    ///<summary>How deep inlines may be, the blocks that they are inside counted too. Markdig itself can't write what is much deeper as HTML.</summary>
    const int Deepest = 100;
 
-   static readonly MarkdownPipeline PipelineForEditing = PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo().Build();
-   static readonly MarkdownPipeline PipelineForEditingWithFrontMatter = PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo().UseYamlFrontMatter().Build();
-   static readonly MarkdownPipeline PipelineForReading = PipelineOfWhatIsOnlyRead().Build();
-   static readonly MarkdownPipeline PipelineForReadingWithFrontMatter = PipelineOfWhatIsOnlyRead().UseYamlFrontMatter().Build();
+   static readonly ConcurrentDictionary<MarkdownDialect, MarkdownPipeline> Pipelines = [];
 
-   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => (dialect.IsForReading, dialect.ReadsFrontMatter) switch
+   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => Pipelines.GetOrAdd(dialect, PipelineOf);
+
+   static MarkdownPipeline PipelineOf(MarkdownDialect dialect)
    {
-      (true, true) => PipelineForReadingWithFrontMatter,
-      (true, false) => PipelineForReading,
-      (false, true) => PipelineForEditingWithFrontMatter,
-      (false, false) => PipelineForEditing
-   };
+      var builder = dialect.IsForReading ? PipelineOfWhatIsOnlyRead() : PipelineWithoutTheMarkupThatPeopleTypeWithoutMeaningTo();
+      if(dialect.ReadsFrontMatter) builder.UseYamlFrontMatter();
+      if(dialect.IncludesCode) builder.BlockParsers.Insert(0, new CodeInclusionParser());
+
+      return builder.Build();
+   }
 
    ///<summary>Null when blocks or inlines are inside one another deeper than they can be read, which nobody writes: hundreds deep.</summary>
    internal static MarkdownDocument? Parse(string markdown, MarkdownDialect dialect)

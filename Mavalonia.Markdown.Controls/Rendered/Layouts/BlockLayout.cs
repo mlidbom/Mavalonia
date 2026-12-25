@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Editing;
@@ -28,10 +29,20 @@ class BlockLayout
    }
 
    internal RenderedBlock Block { get; }
+
+   ///<summary>Where it is, without the <see cref="CodeBelow"/>.</summary>
    internal Rect Bounds { get; }
+
+   ///<summary>The code that is shown below a <see cref="CodeInclusionLine"/>, where that is edited. Null when none is.</summary>
+   internal BlockLayout? CodeBelow { get; init; }
+
+   internal Rect BoundsWithTheCodeBelow => CodeBelow is null ? Bounds : Bounds.Union(CodeBelow.Bounds);
 
    ///<summary>The same block in the same place, but for where its <see cref="Bounds"/> end.</summary>
    internal BlockLayout EndingAt(double right) => new(Block, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)), _text, _originOfText, _appearance);
+
+   ///<summary>The same block in the same place, with <paramref name="code"/> as the <see cref="CodeBelow"/>.</summary>
+   internal BlockLayout WithCodeBelow(BlockLayout code) => new(Block, Bounds, _text, _originOfText, _appearance) { CodeBelow = code };
 
    ///<summary>
    /// Whether the buttons of the code are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
@@ -61,6 +72,7 @@ class BlockLayout
       }
 
       if(Block is not CodeBlock) DrawTheBackgroundOfTheCodeInTheText(context);
+      CodeBelow?.DrawBackground(context);
    }
 
    ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>.</summary>
@@ -91,8 +103,11 @@ class BlockLayout
    }
 
    ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links.</summary>
-   internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links) =>
+   internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links)
+   {
       _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code ? _appearance.ColoursOf(code) : null, links), viewport);
+      CodeBelow?.DrawText(context, viewport, LinkedStretches.Of([]));
+   }
 
    ///<summary>
    /// Where <paramref name="caret"/> is drawn: over the start of the char after it, or, <see cref="Caret.IsOnTheSideOfTheCharBefore"/>, over the end of the one before it, as inside code where it ends.<br/>
@@ -150,6 +165,14 @@ class BlockLayout
       Block.Text.StretchesOfTheSameFormatting.Where(it => TargetOf(it.Formatting) is not null && Shows(new PartOfABlock(Block, it.Start, it.Start + it.Length), point))
            .Select(it => TargetOf(it.Formatting))
            .FirstOrDefault();
+
+   ///<summary>What includes the code at <paramref name="point"/>, or the line there that includes code. Null when neither is there.</summary>
+   internal CodeInclusion? CodeInclusionAt(Point point) => Block switch
+   {
+      IncludedCodeBlock code when Bounds.Contains(point) => code.Code.Inclusion,
+      CodeInclusionLine line when CodeBelow?.Bounds.Contains(point) == true || Shows(new PartOfABlock(line, 0, line.Text.Length), point) => line.Inclusion,
+      _ => null
+   };
 
    static string? TargetOf(TextFormatting formatting) => formatting.Link?.Target ?? formatting.Image?.Source;
 

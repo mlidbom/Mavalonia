@@ -10,13 +10,15 @@ public sealed class MarkdownToRead : SelectableMarkdown
 
    public MarkdownToRead(string markdown, MarkdownDialect dialect) => _rendered = Original = RenderedMarkdown.Of(markdown, dialect);
 
+   ///<summary>The markdown as it is, without any other text in place of its own.</summary>
    internal RenderedMarkdown Original { get; private set; }
    internal override RenderedMarkdown MarkdownToCopy => Original;
 
-   internal void ShowLabels(RenderedMarkdown labelled)
+   ///<summary>Shows <paramref name="displayed"/>, which is <see cref="Original"/> with other text in place of some of its own, such as the labels of links, or that itself.</summary>
+   internal void Display(RenderedMarkdown displayed)
    {
-      if(labelled == _rendered) return;
-      _rendered = labelled;
+      if(displayed == _rendered) return;
+      _rendered = displayed;
       Selection = WhereItIsShown(Selection);
    }
 

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Editing;
@@ -35,7 +36,7 @@ class DocumentLayout
    ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
    internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<LinkOfTheApplication> links, Rect viewport)
    {
-      var visible = _blocks.Where(it => it.Bounds.Intersects(viewport)).ToList();
+      var visible = _blocks.Where(it => it.BoundsWithTheCodeBelow.Intersects(viewport)).ToList();
 
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
@@ -58,7 +59,7 @@ class DocumentLayout
 
    internal Point StartOfTheFirstLine => _blocks[0].StartOfFirstLine;
 
-   internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.Bounds, point))!.PositionNearestTo(point);
+   internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.BoundsWithTheCodeBelow, point))!.PositionNearestTo(point);
 
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
@@ -73,6 +74,9 @@ class DocumentLayout
    ///</summary>
    internal string? TargetAt(Point point, PartsByBlock<LinkOfTheApplication> links) =>
       _blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is {} block ? block.TargetAt(point) ?? TargetOfTheLinkAt(point, block, links) : null;
+
+   ///<inheritdoc cref="BlockLayout.CodeInclusionAt"/>
+   internal CodeInclusion? CodeInclusionAt(Point point) => _blocks.Select(it => it.CodeInclusionAt(point)).FirstOrDefault(it => it is not null);
 
    static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
       links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();

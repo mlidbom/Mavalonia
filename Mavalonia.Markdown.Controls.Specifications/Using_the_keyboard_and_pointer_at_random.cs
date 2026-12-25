@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Included_code;
 using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
@@ -12,6 +13,8 @@ public class Using_the_keyboard_and_pointer_at_random
 {
    const string Markdown = "# a‸\n\n> b **c**\n>\n> - d\n>   - e\n\n| A | B |\n|---|---|\n| 1 |  |\n\n```\nx\n\ny\n```\n\n1. f\n2. g\n\n---\n\nh";
 
+   const string MarkdownThatIncludesCode = $"a‸\n{ACodeFile.InclusionOfTheRegion}\nb\n\n- c\n\n  {ACodeFile.InclusionOfTheRegion}\n- {ACodeFile.InclusionOfTheRegion}\n\n> {ACodeFile.InclusionOfTheRegion}\n\n{ACodeFile.InclusionOfTheRegion}";
+
    static readonly PhysicalKey[] Keys =
    [
       PhysicalKey.Enter, PhysicalKey.Backspace, PhysicalKey.Delete, PhysicalKey.Tab, PhysicalKey.ArrowUp, PhysicalKey.ArrowDown, PhysicalKey.ArrowLeft, PhysicalKey.ArrowRight, PhysicalKey.Home, PhysicalKey.End, PhysicalKey.B, PhysicalKey.E, PhysicalKey.Z
@@ -20,12 +23,15 @@ public class Using_the_keyboard_and_pointer_at_random
    static readonly RawInputModifiers[] Modifiers = [RawInputModifiers.None, RawInputModifiers.None, RawInputModifiers.Shift, RawInputModifiers.Control];
    static readonly string[] Typed = ["a", " ", "**", "`", "- ", "> ", "|", "word "];
 
-   [XFOnUIThread] public void never_fails()
+   [XFOnUIThread] public void never_fails() => NeverFailsIn(() => new EditorInAWindow(Markdown));
+   [XFOnUIThread] public void never_fails_where_lines_include_code() => NeverFailsIn(() => new EditorInAWindow(MarkdownThatIncludesCode, codeFiles: ACodeFile.InMemory));
+
+   static void NeverFailsIn(Func<EditorInAWindow> open)
    {
       for(var seed = 0; seed < 8; seed++)
       {
          var random = new Random(seed);
-         var editor = new EditorInAWindow(Markdown);
+         var editor = open();
          ShowSomethingOverTheText(editor, random);
          for(var time = 0; time < 60; time++) DoSomethingAtRandom(editor, random);
          editor.Editor.Document.Text.Must().NotBeNull();

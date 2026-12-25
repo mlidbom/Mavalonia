@@ -52,6 +52,7 @@ class DocumentLayoutBuilder
    double SmallestIndentationInAListItem => _appearance.Scaled(24);
    double SpaceAfterAMarker => _appearance.Scaled(5);
    double PaddingOfCode => _appearance.Scaled(8);
+   double SpaceBetweenALineAndTheCodeBelowIt => _appearance.Scaled(4);
    double NarrowestText => _appearance.Scaled(40);
 
    ///<summary>Where the lines of text end, unless what they're in leaves them no room before it. Code, images and tables go on to where the area ends.</summary>
@@ -74,8 +75,13 @@ class DocumentLayoutBuilder
    void EndTheBoxesOfCode()
    {
       var rightOfTheWidestText = RightOfTheWidestText;
-      foreach(var (index, block) in _blocks.Index().Where(it => it.Item.Block is CodeBlock).ToList())
-         _blocks[index] = block.EndingAt(Math.Max(rightOfTheWidestText, block.RightOfItsLinesWithin(_area.Right)));
+      foreach(var (index, block) in _blocks.Index().ToList())
+      {
+         if(block.Block is CodeBlock) _blocks[index] = WithItsBoxEnded(block);
+         else if(block.CodeBelow is {} code) _blocks[index] = block.WithCodeBelow(WithItsBoxEnded(code));
+      }
+
+      BlockLayout WithItsBoxEnded(BlockLayout code) => code.EndingAt(Math.Max(rightOfTheWidestText, code.RightOfItsLinesWithin(_area.Right)));
    }
 
    void LayOut(RenderedBlock block)
@@ -83,17 +89,33 @@ class DocumentLayoutBuilder
       LeaveSpaceBefore(block);
       if(block is CodeBlock) _top += _appearance.SpaceForCodeBlockButtons;
 
+      var layout = AtTheTop(block);
+      _top = layout.Bounds.Bottom;
+      if(block is CodeInclusionLine line && _appearance.CodeBelow(line) is {} code) layout = layout.WithCodeBelow(LayOutBelowTheLine(code));
+
+      _blocks.Add(layout);
+      DecorateContainersOf(block, layout.StartOfFirstLine.Y, layout.BaselineOfTheFirstLine);
+   }
+
+   BlockLayout LayOutBelowTheLine(IncludedCodeBlock code)
+   {
+      _top += SpaceBetweenALineAndTheCodeBelowIt;
+      var layout = AtTheTop(code);
+      _top = layout.Bounds.Bottom;
+      return layout;
+   }
+
+   ///<summary>The layout of <paramref name="block"/> where the next block starts.</summary>
+   BlockLayout AtTheTop(RenderedBlock block)
+   {
       var left = LeftOf(block);
       var padding = block is CodeBlock ? PaddingOfCode : 0;
       var rightOfLines = block is CodeBlock ? _area.Right : RightOfText;
       var text = _texts.Of(block, new WidthLimits(OfLines: rightOfLines - left - 2 * padding, OfImages: _area.Right - left - 2 * padding).AtLeast(NarrowestText));
       var right = Math.Min(_area.Right, Math.Max(RightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
       var bounds = new Rect(left, _top, Math.Max(0, right - left), text.Height + 2 * padding);
-      var originOfText = bounds.TopLeft + new Point(padding, padding);
 
-      _blocks.Add(new BlockLayout(block, bounds, text, originOfText, _appearance));
-      _top = bounds.Bottom;
-      DecorateContainersOf(block, originOfText.Y, baseline: originOfText.Y + text.Baseline);
+      return new BlockLayout(block, bounds, text, originOfText: bounds.TopLeft + new Point(padding, padding), _appearance);
    }
 
    void LayOut(Table table)

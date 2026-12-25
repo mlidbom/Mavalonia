@@ -1,3 +1,4 @@
+using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -9,6 +10,7 @@ sealed class LinkLabels
 {
    readonly RenderedMarkdown _original;
    readonly List<TextLink> _labels = [];
+   readonly ReplacedRanges _replaced;
 
    internal LinkLabels(RenderedMarkdown original, IReadOnlyList<TextLink> links)
    {
@@ -19,6 +21,7 @@ sealed class LinkLabels
          if(IsOverlapped(link) || !CanBeLabelled(link.Range)) continue;
          if(_labels.Count == 0 || _labels[^1] != link) _labels.Add(link);
       }
+      _replaced = new ReplacedRanges([.._labels.Select(it => (it.Range, it.Label!.Length))]);
 
       bool IsOverlapped(TextLink link) => links.Any(other => other != link && Overlap(link.Range, other.Range));
 
@@ -45,23 +48,7 @@ sealed class LinkLabels
    static (PlainTextRange Range, string? Label) LabelOver(TextLink link) => (link.Range, link.Label);
 
    ///<summary>The range on screen. Any part of a replaced range covers the label that stands for it.</summary>
-   internal PlainTextRange Displayed(PlainTextRange range)
-   {
-      var start = Position(range.Start, atEnd: false);
-      return new PlainTextRange(start, range.Length == 0 ? 0 : Position(range.End, atEnd: true) - start);
-   }
-
-   int Position(int index, bool atEnd)
-   {
-      var difference = 0;
-      foreach(var link in _labels)
-      {
-         if(index <= link.Range.Start) break;
-         if(index < link.Range.End) return link.Range.Start + difference + (atEnd ? link.Label!.Length : 0);
-         difference += link.Label!.Length - link.Range.Length;
-      }
-      return index + difference;
-   }
+   internal PlainTextRange Displayed(PlainTextRange range) => _replaced.Displayed(range);
 
    ///<summary>A reading copy of the markdown with the labels applied before layout, or the markdown itself when there are none. Each character of a label selects the original source range.</summary>
    ///<remarks>It's read from the markdown anew, so it's made once, when it's first needed.</remarks>
@@ -98,9 +85,9 @@ sealed class LinkLabels
          read = until;
       }
       while(read < original.Length) chars.Add(original.Chars[read++]);
-      var shownStart = Position(start, atEnd: false);
-      var markup = original.Markups.Select(it => it with { FirstIndex = Position(start + it.FirstIndex, atEnd: false) - shownStart,
-                                                           EndIndex = Position(start + it.EndIndex, atEnd: true) - shownStart });
+      var shownStart = _replaced.Displayed(start, atEnd: false);
+      var markup = original.Markups.Select(it => it with { FirstIndex = _replaced.Displayed(start + it.FirstIndex, atEnd: false) - shownStart,
+                                                           EndIndex = _replaced.Displayed(start + it.EndIndex, atEnd: true) - shownStart });
       block.Text = new RenderedText(chars, [..markup], original.Source);
    }
 }

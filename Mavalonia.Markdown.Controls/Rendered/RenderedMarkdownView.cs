@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.VisualTree;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
@@ -25,6 +27,10 @@ public abstract partial class RenderedMarkdownView : Control
 
    readonly PointerInput _pointer;
    readonly LatestLayout _latestLayout = new();
+
+   ///<summary>Null when code isn't included from any files.</summary>
+   LoadedCode? _includedCode;
+
    Rect _viewport = new(0, 0, double.MaxValue, double.MaxValue);
 
    ///<summary>The part of the view that was drawn last. Scrolling inside it needs nothing to be drawn anew.</summary>
@@ -80,8 +86,8 @@ public abstract partial class RenderedMarkdownView : Control
       if(((ILogical)this).IsAttachedToLogicalTree && _latestLayout.LooksOtherwiseThan(Appearance)) LayOutAnew();
    }
 
-   ///<summary>To be done when there are other images to show than before.</summary>
-   private protected void ShowOtherImages()
+   ///<summary>To be done when there are other images, or other included code, to show than before.</summary>
+   private protected void LayOutAnewWithTheSameTexts()
    {
       _latestLayout.ForgetAllButTheTexts();
       InvalidateMeasure();
@@ -99,6 +105,36 @@ public abstract partial class RenderedMarkdownView : Control
    {
       base.OnPropertyChanged(change);
       if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) _latestLayout.ForgetAll();
+      else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
+   }
+
+   void IncludeCodeFrom(ICodeFiles? files)
+   {
+      _includedCode?.StopFollowingTheFiles();
+      _includedCode = files is null ? null : new LoadedCode(files, whenOther: ShowOtherIncludedCode);
+      if(this.IsAttachedToVisualTree()) _includedCode?.FollowTheFiles();
+      ShowOtherIncludedCode();
+   }
+
+   ///<summary>To be done when there is other included code to show than before.</summary>
+   private protected virtual void ShowOtherIncludedCode() => LayOutAnewWithTheSameTexts();
+
+   ///<summary>The code that <paramref name="inclusion"/> includes. Null while it isn't loaded, and when code isn't included from any files.</summary>
+   private protected IncludedCode? CodeOf(CodeInclusion inclusion) => _includedCode?.Of(inclusion);
+
+   ///<summary>Where the code that <paramref name="inclusion"/> includes is: the file, and the lines in it once they're known, such as <c>file.cs#L12-L16</c>.</summary>
+   internal string TargetOf(CodeInclusion inclusion) => CodeOf(inclusion)?.Target ?? inclusion.Path;
+
+   protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+   {
+      base.OnAttachedToVisualTree(e);
+      _includedCode?.FollowTheFiles();
+   }
+
+   protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+   {
+      base.OnDetachedFromVisualTree(e);
+      _includedCode?.StopFollowingTheFiles();
    }
 
    protected override Size MeasureOverride(Size availableSize)
@@ -140,8 +176,13 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => PartsByBlock<LinkOfTheApplication>.None;
 
-   ///<summary>Where what can be clicked at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
-   internal string? TargetAt(Point point) => Layout.TargetAt(point, LinksOfTheApplication);
+   ///<summary>Where what a click with <paramref name="modifiers"/> at <paramref name="point"/> follows leads: a link, or else an image, or, with the keys that links are followed with in an editor, first of all included code. Null when none is there.</summary>
+   ///<remarks>Code needs those keys in a view too, as a click in it is otherwise the start of selecting, as in other text.</remarks>
+   internal string? TargetAt(Point point, KeyModifiers modifiers) => TargetIn(Layout, point, modifiers);
+
+   ///<inheritdoc cref="TargetAt"/>
+   private protected string? TargetIn(DocumentLayout layout, Point point, KeyModifiers modifiers) =>
+      this.FollowsLinksWith(modifiers) && layout.CodeInclusionAt(point) is {} inclusion ? TargetOf(inclusion) : layout.TargetAt(point, LinksOfTheApplication);
 
    ///<summary>Draws what is to be over the text.</summary>
    private protected virtual void DrawOver(DrawingContext context) {}

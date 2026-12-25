@@ -1,3 +1,4 @@
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Reading;
@@ -17,6 +18,13 @@ public class RenderedMarkdown
 
    public static RenderedMarkdown Of(string markdown) => Of(markdown, MarkdownDialect.ForEditing);
    public static RenderedMarkdown Of(string markdown, MarkdownDialect dialect) => new(markdown, dialect, MarkdownReader.Read(markdown, dialect));
+
+   ///<summary>The same markdown, with the code that its lines include in place of those lines, as far as <paramref name="codeOf"/> knows it. This itself when it knows none.</summary>
+   internal RenderedMarkdown WithIncludedCode(Func<CodeInclusion, IncludedCode?> codeOf)
+   {
+      IReadOnlyList<RenderedBlock> blocks = [..Blocks.Select(it => it is CodeInclusionLine line && codeOf(line.Inclusion) is {} code ? new IncludedCodeBlock(line, code) : it)];
+      return blocks.SequenceEqual(Blocks) ? this : new RenderedMarkdown(Source, Dialect, blocks);
+   }
 
    ///<summary>The markdown.</summary>
    public string Source { get; }

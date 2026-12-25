@@ -9,6 +9,7 @@ using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -199,6 +200,10 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>Where the link at <paramref name="offset"/> of the markdown leads: one that the markdown has, or else the last of <see cref="Links"/> there. Null when none is there. Only while the control is in a window.</summary>
    internal string? TargetOfTheLinkAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset)?.Target ?? Links.Where(it => it.Range.Contains(offset)).Select(it => it.Target).LastOrDefault();
 
+   ///<summary>Where the code is that the line at <paramref name="offset"/> of the markdown includes: see <see cref="CodeFiles"/>. Null when it includes none. Only while the control is in a window.</summary>
+   internal string? TargetOfTheCodeIncludedAt(int offset) =>
+      _renderedEditor!.Rendered.Blocks.OfType<CodeInclusionLine>().FirstOrDefault(it => it.Source.Contains(offset)) is {} line ? RenderedView.TargetOf(line.Inclusion) : null;
+
    ///<summary>Where the caret of the view that is shown is, from the corner of the editor: such as to show something beside it.</summary>
    ///<remarks>Only while the editor is in a window. It is outside of the editor's bounds while the caret is scrolled out of sight.</remarks>
    public Rect CaretRectangle => ShowsSource
@@ -242,7 +247,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       if(change.Property == DocumentProperty) Edit(change.GetOldValue<TextDocument?>(), change.GetNewValue<TextDocument>());
       else if(change.Property == ShowsSourceProperty) Show(source: change.GetNewValue<bool>());
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
-      else if(change.Property == ReadsFrontMatterProperty && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
+      else if((change.Property == ReadsFrontMatterProperty || change.Property == CodeFilesProperty) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }
@@ -278,10 +283,17 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 
    RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, EffectiveDialect);
 
-   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on.<br/>
+   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, and with included code where there are <see cref="CodeFiles"/>.<br/>
    /// <c>RenderedMarkdown.Of(Document.Text, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the editor.</summary>
    [PublicAPI]
-   public MarkdownDialect EffectiveDialect => ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
+   public MarkdownDialect EffectiveDialect
+   {
+      get
+      {
+         var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
+         return CodeFiles is null ? dialect : dialect.WithIncludedCode;
+      }
+   }
 
    void StopEditingAsRendered()
    {

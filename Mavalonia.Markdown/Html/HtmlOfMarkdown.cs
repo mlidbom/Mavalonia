@@ -4,6 +4,7 @@ using Markdig.Helpers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Renderers.Html.Inlines;
+using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Reading;
@@ -14,16 +15,19 @@ namespace Mavalonia.Markdown.Html;
 static partial class HtmlOfMarkdown
 {
    ///<summary>Empty when <paramref name="markdown"/> is plain text, and when it can't be read.</summary>
-   internal static string Of(string markdown, MarkdownDialect dialect)
+   ///<param name="markdown">The markdown.</param>
+   ///<param name="dialect">What is markup in it.</param>
+   ///<param name="codeShownFor">The code that is shown in place of a line that includes it. Null where the line itself is shown.</param>
+   internal static string Of(string markdown, MarkdownDialect dialect, Func<CodeInclusion, IncludedCode?> codeShownFor)
    {
       if(dialect == MarkdownDialect.PlainText || MarkdigParser.Parse(markdown, dialect) is not {} document) return "";
 
       using var html = new StringWriter();
-      RendererOf(dialect, html).Render(document);
+      RendererOf(dialect, codeShownFor, html).Render(document);
       return html.ToString();
    }
 
-   static HtmlRenderer RendererOf(MarkdownDialect dialect, StringWriter html)
+   static HtmlRenderer RendererOf(MarkdownDialect dialect, Func<CodeInclusion, IncludedCode?> codeShownFor, StringWriter html)
    {
       var renderer = new HtmlRenderer(html);
       MarkdigParser.PipelineFor(dialect).Setup(renderer);
@@ -33,6 +37,7 @@ static partial class HtmlOfMarkdown
       renderer.ObjectRenderers.Replace<LinkInlineRenderer>(new WriterOfLinks());
       renderer.ObjectRenderers.Replace<HtmlBlockRenderer>(new WriterOfHtmlBlocks(dialect));
       renderer.ObjectRenderers.Replace<HtmlInlineRenderer>(new WriterOfInlineHtml(dialect));
+      renderer.ObjectRenderers.Add(new WriterOfIncludedCode(codeShownFor));
       renderer.ObjectRenderers.RemoveAll(it => it is YamlFrontMatterHtmlRenderer); // Markdig leaves front matter out. Where it's shown, it's code, so it's written as code.
 
       return renderer;
