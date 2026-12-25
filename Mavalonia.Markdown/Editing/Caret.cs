@@ -1,5 +1,6 @@
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing;
@@ -32,6 +33,9 @@ class Caret
 
    ///<summary>Whether the line that it's on is empty, and isn't the last of its block.</summary>
    internal bool IsAtAnEmptyLineInsideItsBlock => !IsAtTheEndOfItsBlock && Block.Text.Chars[Index].IsLineBreak && Position.TextBeforeItOnItsLine.Length == 0;
+
+   ///<summary>Whether the caret is in an empty list item that is written without a space after its marker, as an editor that trims lines leaves it. Text typed there would be a part of the marker.</summary>
+   internal bool IsRightAfterAMarker => Block is Paragraph { Text.IsEmpty: true, Containers.Innermost: ListItem } && Offset > 0 && !char.IsWhiteSpace(Rendered.Source[Offset - 1]);
 
    ///<summary>The spaces between what is shown before the caret and the caret. Markdown shows none at the end of a cell, nor before some line breaks, but does as soon as there is text after them.</summary>
    ///<remarks>

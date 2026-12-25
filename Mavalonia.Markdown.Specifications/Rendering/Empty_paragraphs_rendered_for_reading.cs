@@ -27,6 +27,7 @@ public class Empty_paragraphs_rendered_for_reading
    [XF] public void are_outside_the_quote_whose_mark_is_not_on_their_line() => BlocksOf("> a\n\n\n\nb").Must().SequenceEqual(["quote > paragraph \"a\"", "paragraph \"\"", "paragraph \"b\""]);
    [XF] public void are_inside_the_list_item_whose_indentation_is_on_their_line() => BlocksOf("- a\n\n  \n\n  b").Must().SequenceEqual(["• > paragraph \"a\"", "• > paragraph \"\"", "• > paragraph \"b\""]);
    [XF] public void are_outside_the_list_whose_indentation_is_not_on_their_line() => BlocksOf("- a\n\n\n\n- b").Must().SequenceEqual(["• > paragraph \"a\"", "paragraph \"\"", "• > paragraph \"b\""]);
+   [XF] public void are_inside_a_list_item_whose_marker_is_alone_on_its_line_before_a_list_in_the_item() => BlocksOf("- a\n- \n  - b").Must().SequenceEqual(["• > paragraph \"a\"", "• > paragraph \"\"", "• > • > paragraph \"b\""]);
    [XF] public void are_inside_an_alert() => BlocksOf("> [!NOTE]\n> a\n>\n>\n>\n> b").Must().SequenceEqual(["Note > title \"Note\"", "Note > paragraph \"a\"", "Note > paragraph \"\"", "Note > paragraph \"b\""]);
 
    [XF] public void are_there_around_a_comment_but_it_is_not() => BlocksOf("a\n\n\n\n<!-- c -->\n\n\n\nb").Must().SequenceEqual(["paragraph \"a\"", "paragraph \"\"", "paragraph \"\"", "paragraph \"b\""]);

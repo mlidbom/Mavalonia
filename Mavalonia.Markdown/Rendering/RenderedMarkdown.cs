@@ -114,6 +114,9 @@ public class RenderedMarkdown
    ///<summary>Whether <paramref name="block"/> is the first of the blocks inside <paramref name="container"/>.</summary>
    internal bool IsTheFirstBlockInside(BlockContainer container, RenderedBlock block) => BlockBefore(block)?.IsInside(container) != true;
 
+   ///<summary>Whether <paramref name="other"/> is shown the same: as the same kinds of blocks with the same text, inside the same kinds of containers.</summary>
+   internal bool LooksLike(RenderedMarkdown other) => Blocks.Count == other.Blocks.Count && Blocks.Zip(other.Blocks).All(it => it.First.LooksLike(it.Second));
+
    ///<summary>Whether there is no line between <paramref name="block"/> and the block after it.</summary>
    internal bool IsFollowedByABlockOnTheNextLine(RenderedBlock block) => BlockAfter(block) is {} next && Source.StartOfLineAfter(block.Source.End) == Source.StartOfLineAt(next.Source.Start);
 

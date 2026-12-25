@@ -43,6 +43,23 @@ public class Starting_a_new_block
    [XF] public void in_an_empty_list_item_of_a_list_in_a_list_makes_it_an_item_of_the_outer_list() => From("- a\n  - b\n  - ‸").Must().Be("- a\n  - b\n- ‸");
    [XF] public void in_an_empty_numbered_list_item_of_a_list_in_a_list_makes_it_the_next_item_of_the_outer_list() => From("1. a\n   - b\n   - ‸").Must().Be("1. a\n   - b\n2. ‸");
 
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_adds_a_first_item_to_that_list_after_a_blank_line() => From("- a\n  - b‸\n    - c").Must().Be("- a\n  - b\n\n    - ‸\n    - c");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_after_a_blank_line_in_it_adds_a_first_item_after_that_blank_line() => From("- a‸\n\n  - b").Must().Be("- a\n\n  - ‸\n  - b");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_in_a_quote_adds_a_first_item_in_the_quote() => From("> - a‸\n>   - b").Must().Be("> - a\n>\n>   - ‸\n>   - b");
+   [XF] public void at_the_end_of_a_list_item_with_a_numbered_list_in_it_gives_the_first_item_the_number_that_list_starts_with() => From("- a‸\n\n  3) b\n  4) c").Must().Be("- a\n\n  3) ‸\n  3) b\n  4) c");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_that_is_indented_further_than_needed_adds_a_first_item_as_far_in() => From("- a‸\n    - b").Must().Be("- a\n\n    - ‸\n    - b");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_that_is_indented_with_a_tab_adds_a_first_item_with_a_tab() => From("- a‸\n\t- b").Must().Be("- a\n\n\t- ‸\n\t- b");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_with_windows_line_breaks_adds_those() => From("- a‸\r\n  - b").Must().Be("- a\r\n\r\n  - ‸\r\n  - b");
+   [XF] public void at_the_end_of_a_heading_in_a_list_item_with_a_list_in_it_adds_a_first_item_to_that_list() => From("- # a‸\n  - b").Must().Be("- # a\n  - ‸\n  - b");
+   [XF] public void on_the_empty_last_line_of_a_list_item_with_a_list_in_it_makes_a_first_item_of_it() => From("- a\n  ‸\n\n  - b").Must().Be("- a\n\n  - ‸\n  - b");
+   [XF] public void in_the_middle_of_a_list_item_with_a_list_in_it_leaves_the_list_in_the_second_of_the_two() => From("- a‸b\n  - c").Must().Be("- a\n- ‸b\n  - c");
+   [XF] public void in_a_second_paragraph_of_a_list_item_right_before_a_list_adds_a_third() => From("- a\n\n  b‸\n  - c").Must().Be("- a\n\n  b\n\n  ‸\n\n  - c");
+   [XF] public void at_the_start_of_the_first_item_of_a_list_in_a_list_item_adds_an_empty_one_before_it_after_a_blank_line() => From("- a\n  - ‸b").Must().Be("- a\n\n  - \n  - ‸b");
+   [XF] public void at_the_start_of_an_item_after_another_adds_an_empty_one_between_them() => From("- a\n- ‸b").Must().Be("- a\n- \n- ‸b");
+   [XF] public void in_an_empty_list_item_with_a_list_in_it_makes_it_an_item_of_the_outer_list_with_that_list_in_it() => From("- a\n  - b\n\n    - ‸\n    - c").Must().Be("- a\n  - b\n  - ‸\n    - c");
+   [XF] public void at_the_end_of_a_list_item_with_a_list_in_it_again_and_again_takes_that_list_out_of_the_lists_with_the_new_item() =>
+      Of("- a\n  - b‸\n    - c", it => it.StartNewBlock(), it => it.StartNewBlock(), it => it.StartNewBlock(), it => it.StartNewBlock(), Type("d")).Must().Be("- a\n  - b\n\nd‸\n\n- c");
+
    [XF] public void in_a_quote_adds_a_paragraph_to_it() => From("> a‸").Must().Be("> a\n>\n> ‸");
    [XF] public void in_an_empty_paragraph_at_the_end_of_a_quote_leaves_the_quote() => From("> a\n>\n> ‸").Must().Be("> a\n\n‸");
    [XF] public void in_an_empty_paragraph_in_the_middle_of_a_quote_makes_it_two_quotes() => From("> a\n>\n> ‸\n>\n> b").Must().Be("> a\n\n‸\n\n> b");

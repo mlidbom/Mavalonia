@@ -29,6 +29,10 @@ public class Rendered_empty_paragraphs
    [XF] public void are_inside_the_list_item_for_a_marker_and_a_space() => Rendered("- a\n- ", "• > paragraph \"a\"", "• > paragraph \"\"");
    [XF] public void are_inside_the_list_item_whose_indentation_is_on_their_line() => Rendered("- a\n\n  ", "• > paragraph \"a\"", "• > paragraph \"\"");
    [XF] public void are_inside_a_list_inside_a_quote() => Rendered("> - a\n> - ", "quote > • > paragraph \"a\"", "quote > • > paragraph \"\"");
+   [XF] public void are_inside_a_list_item_whose_marker_is_alone_on_its_line_before_a_list_in_the_item() => Rendered("- a\n- \n  - b", "• > paragraph \"a\"", "• > paragraph \"\"", "• > • > paragraph \"b\"");
+   [XF] public void are_inside_such_an_item_without_a_space_after_its_marker_too() => Rendered("1. a\n2.\n   - b", "1. > paragraph \"a\"", "2. > paragraph \"\"", "2. > • > paragraph \"b\"");
+   [XF] public void are_not_there_for_a_list_item_that_starts_with_a_list_on_the_line_of_its_marker() => Rendered("- - a\n  - b", "• > • > paragraph \"a\"", "• > • > paragraph \"b\"");
+   [XF] public void are_not_there_for_a_list_item_whose_text_is_on_the_line_after_its_marker() => Rendered("-\n  a", "• > paragraph \"a\"");
    [XF] public void are_empty_headings_for_a_number_sign_and_a_space() => Rendered("# ", "heading 1 \"\"");
    [XF] public void are_empty_code_for_an_empty_line_between_fences() => Rendered("```\n\n```", "code \"\"");
    [XF] public void are_empty_code_for_fences_with_no_line_between_them() => Rendered("```\n```", "code \"\"");

@@ -32,7 +32,15 @@ class SplittingABlock
       return WithTheCaretAfterTheFirst(Changes().FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? Changes().First());
    }
 
-   IEnumerable<SourceChange> Changes() => new[] { Separator, Separator + LineBreaks.BlankLine }.SelectMany(it => _split.With(it, caret: it.Length));
+   IEnumerable<SourceChange> Changes() => [..Splits(), ..SplitsAfterABlankLine()];
+
+   IEnumerable<SourceChange> Splits() => new[] { Separator, Separator + LineBreaks.BlankLine }.SelectMany(it => _split.With(it, caret: it.Length));
+
+   ///<summary>With nothing left in the first, such as when it's an empty list item, it's shown right under text only after a blank line.</summary>
+   IEnumerable<SourceChange> SplitsAfterABlankLine() =>
+      _split.First.Length == 0 && _rendered.BlockBefore(_block) is {} previous && _rendered.IsFollowedByABlockOnTheNextLine(previous)
+         ? Splits().Select(it => it.FollowedBy(SourceChange.Insert(it.After, previous.Source.End, new LineBreaksInside(_rendered, _block.Containers.SharedWith(previous.Containers)).BlankLine)))
+         : [];
 
    LineBreaksInside LineBreaks => new(_rendered, _block.Containers);
 

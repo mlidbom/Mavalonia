@@ -16,6 +16,7 @@ public class Editing_anywhere
    [
       "# Head *one*\n\nSome **bold**, *italic*, ***both***, ~~gone~~ and `code` text, [a *link*](https://example.org) and <https://example.org>.",
       "- one **two**\n- *three*\n  - four `five`\n    second line\n- six\n\n1. seven\n2. eight\n\n   nine",
+      "- one\n  - two\n- \n  - three\n    - four *five*\n-\n  - six",
       "> quote **one** two\n> three\n>\n> - four\n> - *five*\n>\n> > six",
       "Before\n\n| Aa | **Bb** |\n|----|----|\n| `cc` dd | [ee](https://example.org) |\n| ff \\| gg | ~~hh~~ |\n\nAfter",
       "> | Aa | Bb |\n> |---|---|\n> | cc | *dd* |\n>\n> after",

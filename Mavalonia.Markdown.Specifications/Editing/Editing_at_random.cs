@@ -17,6 +17,8 @@ public class Editing_at_random
       "C:\\a\\_b\\*.c **D:\\.d\\** \\\\e\\_f\n\n| ~\\_g | .\\_h\\ |\n|---|---|"
    ];
 
+   static readonly string[] DocumentsWithListsInLists = ["- a\n  - b\n    - c\n  - d", "1. a\n2. \n   - b\n     - c", "- a\n    - b\n    - c\n\ne", "> - a\n>   - b\n>     - c", "- a\r\n  - b\r\n    - c\r\n- d", "a\n- b\n  - c\n\n    d"];
+
    static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", "---", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
@@ -32,10 +34,16 @@ public class Editing_at_random
    static readonly string[] TypedWithoutBackslashes = ["a", "b", " ", "1", ".", "-", "---", "#", ">", "*", "~", "|", "=", "+", "https://a.b/c"];
    static readonly string[] PastedWithoutBackslashes = ["x", "x\ny", "- a\n- b", "> q\n> r", "# h\n\np", "a\r\nb\r\n", "\n", "1. a\n   - b"];
 
-   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(AfterEditingAtRandom)]);
+   //bug: With other documents or seeds than these, the caret is also left on a line that isn't shown by typing ``` right before HTML, as in "a\n\n‸<div>", which makes a fence of the line of the <div>;
+   //   by Enter after a tab after the definition of a link, "[a]: b\t‸"; and by Enter on the second line of a quote whose first is empty, "> \\\n> ‸a", in a list item.
+   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(it => AfterEditingAtRandom(it, Documents))]);
+   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInListsInLists = new(() => [..Enumerable.Range(0, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithListsInLists))]);
 
    [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrong.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrong.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
+
+   [XF] public void of_lists_in_lists_never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrongInListsInLists.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
+   [XF] public void of_lists_in_lists_never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrongInListsInLists.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
 
    [XF] public void never_shows_the_backslash_that_a_hard_line_break_is_written_with() => Enumerable.Range(0, 600).SelectMany(ShownBackslashesAfterEditingAtRandom).Must().BeEmpty();
 
@@ -60,10 +68,10 @@ public class Editing_at_random
    ///<param name="IsTheCaretHidden">Whether the caret after it is shown on another line than text typed there goes on.</param>
    record WhatIsWrong(string Edit, bool IsNotInOrder, bool IsTheCaretHidden);
 
-   static IReadOnlyList<WhatIsWrong> AfterEditingAtRandom(int seed)
+   static IReadOnlyList<WhatIsWrong> AfterEditingAtRandom(int seed, string[] documents)
    {
       var random = new Random(seed);
-      var document = new TextDocument(Documents[random.Next(Documents.Length)]);
+      var document = new TextDocument(documents[random.Next(documents.Length)]);
       using var editor = new RenderedEditor(document, TextSelection.CaretAt(random.Next(document.TextLength + 1)));
 
       var wrong = new List<WhatIsWrong>();

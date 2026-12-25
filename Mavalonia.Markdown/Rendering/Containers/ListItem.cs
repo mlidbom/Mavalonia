@@ -50,6 +50,9 @@ public class ListItem : BlockContainer
    ///<summary>The item, were it the first of a list.</summary>
    internal ListItem AsTheFirstOfItsList() => Number is null ? this : new ListItem(MarkerOf(1), 1, _width);
 
+   ///<summary>A new item to come before this one, the first of its list. It gets this one's number, which the list counts on from.</summary>
+   internal ListItem NewItemBefore() => new(_marker, Number, _marker.Length + 1);
+
    ///<summary>A new item to follow this one in its list.</summary>
    internal ListItem NewItemAfter()
    {

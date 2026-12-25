@@ -28,7 +28,7 @@ class LeavingAnEmptyParagraph
 
       return removals.FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? OnlyTheMarkup();
 
-      // No markdown shows an empty paragraph before a list in the same list item.
+      // A list item that starts with a blank line ends at a second one, so no markdown shows an empty paragraph there with more of the item after a blank line.
       SourceChange OnlyTheMarkup()
       {
          var removal = SourceChange.Remove(_rendered, markup);

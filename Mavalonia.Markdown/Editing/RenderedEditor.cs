@@ -19,6 +19,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    readonly UndoSteps _undoSteps;
    readonly HardLineBreaks _hardLineBreaks = new();
    readonly EscapesOfTypedText _escapesOfTypedText;
+   readonly BlankLinesBeforeEmptyItems _blankLinesBeforeEmptyItems;
 
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
@@ -33,6 +34,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _document = new RenderedDocument(document, dialect);
       _undoSteps = new UndoSteps(document);
       _escapesOfTypedText = new EscapesOfTypedText(document);
+      _blankLinesBeforeEmptyItems = new BlankLinesBeforeEmptyItems(document);
       Selection = WhereItIsShown(selection);
       _document.ChangedByOthers += FollowTheChange;
    }
@@ -114,6 +116,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public SourceRange Quote(string markdown) => AsOneUndo(() =>
    {
       DeleteTheSelection();
+      SeparateTheCaretFromTheMarkerBeforeIt();
       if(new Quoting(Caret) is { IsPossible: false } elsewhere) Make(elsewhere.GoToWhereItIsPossible());
       return Make(new Quoting(Caret).Of(markdown));
    });
@@ -212,11 +215,18 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(Selection.IsEmpty || IsAllOfSeveralBlocks(selected) || deleting.TextAtItsStart is not {} text)
       {
          DeleteTheSelection();
+         SeparateTheCaretFromTheMarkerBeforeIt();
          return InsertionTarget.At(Caret);
       }
 
       MakeAll(deleting.ChangesAfterTheTextAtItsStart());
       return InsertionTarget.InPlaceOf(text.ByNumbers.In(Rendered));
+   }
+
+   ///<summary>Writes the space that a list item's marker needs after it before text is inserted there, where it has none.</summary>
+   void SeparateTheCaretFromTheMarkerBeforeIt()
+   {
+      if(Caret.IsRightAfterAMarker) Make(SourceChange.Insert(Rendered, Caret.Offset, " "));
    }
 
    ///<returns>The stretch of the markdown afterwards that <paramref name="change"/> wrote.</returns>
@@ -237,8 +247,10 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<param name="lineBreak">The line break that the person breaks a line with by it. Null when that isn't what they do.</param>
    SourceRange Make(SourceChange change, ParagraphLineBreak? lineBreak = null)
    {
+      change = _blankLinesBeforeEmptyItems.RemoveFromBeforeItemsWithText(Rendered, change);
       var rewritingsOfLineBreaks = _hardLineBreaks.Follow(Rendered, change, newLineBreak: lineBreak);
       _document.Make(change);
+      _blankLinesBeforeEmptyItems.Find(change);
       foreach(var rewriting in rewritingsOfLineBreaks) _document.Make(rewriting);
 
       Selection = TextSelection.CaretAt(OffsetAfterwards(change.Caret));

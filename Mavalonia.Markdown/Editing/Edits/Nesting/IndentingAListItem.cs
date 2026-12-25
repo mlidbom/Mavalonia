@@ -56,7 +56,7 @@ class IndentingAListItem
    }
 
    bool IsInsideTheItemBefore(SourceChange change) =>
-      Rendered.NumberOf(Block) is var number && number < change.After.Blocks.Count && change.After.Blocks[number].Containers.Count == Block.Containers.Count + 1;
+      change.After.Blocks.Count == Rendered.Blocks.Count && change.After.Blocks[Rendered.NumberOf(Block)].Containers.Count == Block.Containers.Count + 1;
 
    SourceChange WithTheLineBreakBefore(string lineBreak) =>
       SourceChange.Replace(Rendered, new SourceRange(BlockBefore.Source.End, LastBlock.Source.End), lineBreak + FirstLine() + OtherLines())

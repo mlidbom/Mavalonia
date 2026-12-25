@@ -71,6 +71,14 @@ class SourceChange
       return new SourceChange(new SourceRange(start, lengthBeforeBoth - lengthUnchangedAfterBoth), next.After.Source[start..^lengthUnchangedAfterBoth], next.Written, next.After, next.Caret);
    }
 
+   ///<summary>This change, with <paramref name="removed"/>, a range of the markdown after it, removed as well. What is <see cref="Written"/> is what it was, and the caret is where it was in that.</summary>
+   internal SourceChange FollowedByRemoving(SourceRange removed)
+   {
+      var removal = Remove(After, removed);
+      var both = FollowedBy(removal);
+      return new SourceChange(both.Replaced, both.Replacement, new SourceRange(removal.Move(Written.Start), removal.Move(Written.End)), both.After, removal.Move(Caret));
+   }
+
    ///<summary>Where <paramref name="offset"/>, which isn't inside what is <see cref="Replaced"/>, is after the change. One where text is inserted is before that.</summary>
    internal int Move(int offset) => offset <= Replaced.Start ? offset : offset + Replacement.Length - Replaced.Length;
 

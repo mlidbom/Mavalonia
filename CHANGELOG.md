@@ -7,6 +7,29 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
+### Changed
+
+- **Enter at the end of a list item with a list in it adds an empty first item to that list, in the rendered view of
+  `MarkdownEditor`.** It added an item after the one the caret was in, which took the list along, and the caret went into
+  the first item of that list.
+- **The blank line that an empty list item needs right under text goes away once the item has text.** Without it, standard
+  markdown takes the item's marker for the underline of a heading. The editor wrote one already when an item was emptied or
+  indented, and left it there, which other viewers may space the list out for. Undo brings it back, and a blank line that was
+  there before stays.
+
+### Fixed
+
+- **An empty list item with a list in it is shown, in both controls:** with its bullet or number on a line of its own, which
+  the caret can be on in `MarkdownEditor`. The bullet was drawn beside the first item of the list in it, and when the last
+  letter of such an item was deleted, the caret jumped to the item before.
+- **Enter at the start of the first item of a list in a list item adds an empty item before it.** It added a `-` to the text
+  above.
+- **A list item that leaves its list takes all that is in it along,** such as a list inside it. That stayed as far in as it
+  was, and once the item was out of all lists, a list inside it could become text such as `- c`, or code in other viewers.
+- **Text typed in an empty list item without a space after its marker, before a list in it, gets that space.**
+
 ## [0.32.0] - 2026-12-25
 
 ### Added

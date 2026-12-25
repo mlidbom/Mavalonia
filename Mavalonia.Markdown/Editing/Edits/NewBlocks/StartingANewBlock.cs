@@ -25,7 +25,7 @@ class StartingANewBlock
       Heading { Text.IsEmpty: true } heading => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: heading).ByRemoving(heading.Marks),
       Heading when _caret.IsAtTheStartOfItsBlock => InsertAnEmptyParagraphBefore(),
       { Text.IsEmpty: true, Containers.Innermost: not null } => new LeavingAContainer(_caret).Change(),
-      _ => MakingATable.Of(_caret)?.Change() ?? new SplittingABlock(_caret).Change()
+      _ => MakingATable.Of(_caret)?.Change() ?? AddingAFirstItem.At(_caret)?.Change() ?? new SplittingABlock(_caret).Change()
    };
 
    SourceChange GoToTheCellBelow(TableCell cell) =>

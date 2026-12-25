@@ -64,7 +64,7 @@ partial class ParagraphLineBreak
 
    ///<summary>Null when that would change what is shown.</summary>
    internal SourceChange? AddBackslash() =>
-      SourceChange.Insert(_rendered, EndOfLine, @"\") is var change && change.After.Blocks.Count == _rendered.Blocks.Count && change.After.Blocks.Zip(_rendered.Blocks).All(it => it.First.LooksLike(it.Second)) ? change : null;
+      SourceChange.Insert(_rendered, EndOfLine, @"\") is var change && change.After.LooksLike(_rendered) ? change : null;
 
    internal SourceChange RemoveBackslash() => SourceChange.Remove(_rendered, new SourceRange(EndOfLine - 1, EndOfLine));
 

@@ -58,7 +58,7 @@ class EscapesOfTypedText
                      .Where(it => IsEscapeOutsideCode(it) && IsCodeAfterwards(it))
                      .Select(BackslashAfterwards)
                      .OrderDescending() // From the last, so that those before it stay where they are.
-                     .Aggregate(change, RemoveBackslash);
+                     .Aggregate(change, (it, backslash) => it.FollowedByRemoving(new SourceRange(backslash, backslash + 1)));
 
       bool IsEscapeOutsideCode(SourceRange escape) => before.PositionAt(escape.Start) is { IsAtTheEndOfItsBlock: false } position && position.Block.Text.Chars[position.Index] is var escaped && escaped.Source == escape && !IsPipeInACell(position.Block, escaped);
       bool IsCodeAfterwards(SourceRange escape) => change.After.PositionAt(BackslashAfterwards(escape)) is { IsAtTheEndOfItsBlock: false } position && position.Block.Text.Chars[position.Index].Formatting.Has(TextFormats.Code);
@@ -67,10 +67,4 @@ class EscapesOfTypedText
 
    ///<summary>It ends the cell in code too, unless it's escaped.</summary>
    static bool IsPipeInACell(RenderedBlock block, RenderedChar escaped) => block is TableCell && escaped.Value == '|';
-
-   static SourceChange RemoveBackslash(SourceChange change, int backslash)
-   {
-      var removal = SourceChange.Remove(change.After, new SourceRange(backslash, backslash + 1));
-      return change.FollowedBy(removal.WithTheCaretAt(removal.Move(change.Caret)));
-   }
 }

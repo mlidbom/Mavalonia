@@ -161,9 +161,14 @@ class MarkdownReader
       var reader = new ListItemReader(_markdown, item, number, place);
 
       if(item.Count == 0)
+      {
          _blocks.Add(reader.ReadEmpty());
-      else
-         ReadBlocksIn(item, reader.PlaceOfItsBlocks);
+         return;
+      }
+
+      var placeOfItsBlocks = reader.PlaceOfItsBlocks;
+      if(reader.HasAnEmptyLineBeforeAList) _blocks.Add(reader.ReadTheEmptyLine(placeOfItsBlocks.Containers));
+      ReadBlocksIn(item, placeOfItsBlocks);
    }
 
    void ReadTable(MarkdigTable table, BlockContainers containers)

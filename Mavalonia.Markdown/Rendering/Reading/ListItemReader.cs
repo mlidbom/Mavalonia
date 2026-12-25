@@ -44,6 +44,13 @@ class ListItemReader
          ? new Paragraph(_place.Containers, new TextReader(_markdown, _place.Containers).ReadAsText(new SourceRange(_item.Span.Start, EndOfMarker))) // So far, it may be the start of anything, such as of -5.
          : Paragraph.EmptyAt(EndOfLine, InTheItem(ColumnAfterTheSpaceAfterTheMarker).Containers);
 
+   ///<summary>Whether the item starts with a list that is on the line after its marker. The line of the marker is then an empty one of the item, where its text can be written.</summary>
+   internal bool HasAnEmptyLineBeforeAList => _item is [ListBlock, ..] && _markdown.SkipSpaces(EndOfMarker) == EndOfLine;
+
+   ///<summary>Reads the line with the marker, where <see cref="HasAnEmptyLineBeforeAList"/>.</summary>
+   ///<param name="containers">Those that the blocks in the item are inside.</param>
+   internal Paragraph ReadTheEmptyLine(BlockContainers containers) => Paragraph.EmptyAt(EndOfLine, containers);
+
    PlaceOfBlocks InTheItem(int column) => _place.In(new ListItem(_marker, _number, WidthUpTo(column)), column);
 
    ///<summary>No item is narrower than its marker and a space. That has to be said, since Markdig counts tabs in other ways than as chars.</summary>
