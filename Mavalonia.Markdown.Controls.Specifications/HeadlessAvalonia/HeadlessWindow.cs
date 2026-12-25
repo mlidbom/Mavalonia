@@ -131,6 +131,24 @@ class HeadlessWindow
       }
    }
 
+   ///<summary>Presses the key, and doesn't release it. A modifier key is one too.</summary>
+   ///<param name="key">The key.</param>
+   ///<param name="modifiers">The modifier keys that are down afterwards.</param>
+   public void PressDown(PhysicalKey key, RawInputModifiers modifiers)
+   {
+      _window.KeyPressQwerty(key, modifiers);
+      DoWhatIsPending();
+   }
+
+   ///<summary>Releases the key.</summary>
+   ///<param name="key">The key.</param>
+   ///<param name="modifiers">The modifier keys that are down afterwards.</param>
+   public void LetGo(PhysicalKey key, RawInputModifiers modifiers)
+   {
+      _window.KeyReleaseQwerty(key, modifiers);
+      DoWhatIsPending();
+   }
+
    ///<summary>Where <paramref name="point"/> of <paramref name="visual"/> is in the window.</summary>
    public Point PointOf(Visual visual, Point point) => visual.TranslatePoint(point, _window)!.Value;
 
