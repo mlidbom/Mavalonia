@@ -1,6 +1,7 @@
 package mavalonia.editorplugins.rider
 
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.diagnostic.trace
 import com.intellij.util.concurrency.AppExecutorUtil
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -14,7 +15,10 @@ internal class EditorProcess(program: Path, receive: (MessageFromEditorProcess) 
 
     init {
         thread(name = "Receiving from Mavalonia's editor process", isDaemon = true) {
-            process.inputStream.bufferedReader(Charsets.US_ASCII).forEachLine { receive(MessageFromEditorProcess.ofLine(it)) }
+            process.inputStream.bufferedReader(Charsets.US_ASCII).forEachLine {
+                log.trace { "from the editor process: $it" }
+                receive(MessageFromEditorProcess.ofLine(it))
+            }
             log.info("Mavalonia's editor process ended with exit code ${process.waitFor()}.")
             ended()
         }
@@ -27,7 +31,9 @@ internal class EditorProcess(program: Path, receive: (MessageFromEditorProcess) 
     /** Never waits for the process. */
     fun send(message: MessageToEditorProcess) = sending.execute {
         if (!process.isAlive) return@execute
-        input.write(message.toLine() + "\n")
+        val line = message.toLine()
+        log.trace { "to the editor process: $line" }
+        input.write(line + "\n")
         input.flush()
     }
 

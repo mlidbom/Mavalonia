@@ -32,6 +32,7 @@ internal class MarkdownFileEditor(project: Project, private val file: VirtualFil
 
     init {
         panel.add(canvas, BorderLayout.CENTER)
+        SavingADocument(document).registerIn(panel, this)
     }
 
     fun takeIn(message: MessageFromEditorProcess) {
