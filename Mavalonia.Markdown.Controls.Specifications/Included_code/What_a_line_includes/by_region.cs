@@ -9,7 +9,7 @@ public class by_region
    [XFOnUIThread] public void is_the_code_between_the_start_and_the_end_of_the_region() => ShownOf("#two", WithRegions).Must().Be("c");
    [XFOnUIThread] public void leaves_out_the_lines_that_mark_a_region_in_it() => ShownOf("#one", WithRegions).Must().Be("b\nc\nd");
    [XFOnUIThread] public void leads_to_the_lines_of_the_region() => TargetOf("#one", WithRegions).Must().Be("f.cs#L3-L7");
-   [XFOnUIThread] public void leads_to_the_line_of_a_region_of_one_line() => TargetOf("#two", WithRegions).Must().Be("f.cs#L5");
+   [XFOnUIThread] public void leads_to_the_line_of_a_region_of_one_line() => TargetOf("#two", WithRegions).Must().Be("f.cs#L5-L5");
    [XFOnUIThread] public void takes_no_heed_of_capital_letters() => ShownOf("#TWO", WithRegions).Must().Be("c");
    [XFOnUIThread] public void may_be_said_as_an_option() => ShownOf("?name=two", WithRegions).Must().Be("c");
    [XFOnUIThread] public void pairs_the_end_of_a_region_without_a_name_with_its_start() => ShownOf("#a", "#region a\nb\n#region\nc\n#endregion\nd\n#endregion\ne").Must().Be("b\nc\nd");

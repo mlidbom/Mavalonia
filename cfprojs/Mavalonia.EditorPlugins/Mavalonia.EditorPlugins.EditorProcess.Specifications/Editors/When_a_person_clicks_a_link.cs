@@ -16,7 +16,7 @@ public class When_a_person_clicks_a_link : EditorsOfASimulatedIde
    {
       Window.ClickHolding(PhysicalKey.ControlLeft, RawInputModifiers.Control, InTheLink);
       ExchangeMessages();
-      Ide.Heard.Must().SequenceEqual([new MessageToIde.OpenFile(SimulatedIde.Editor, "other.md", 3)]);
+      Ide.Heard.Must().SequenceEqual([new MessageToIde.OpenFile(SimulatedIde.Editor, "other.md", 3, null)]);
    }
 
    [XFOnUIThread] public void without_Ctrl_nothing_is_opened()

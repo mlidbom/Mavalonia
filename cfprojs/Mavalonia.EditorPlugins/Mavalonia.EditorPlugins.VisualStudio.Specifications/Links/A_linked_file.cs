@@ -9,7 +9,7 @@ namespace Mavalonia.EditorPlugins.VisualStudio.Specifications.Links;
 
 public class A_linked_file
 {
-   LinkedFile Linked(string link, string document) => new(new MessageToIde.OpenFile(Editor: 1, link, Line: null), document);
+   LinkedFile Linked(string link, string document) => new(new MessageToIde.OpenFile(Editor: 1, link, Line: null, LastLine: null), document);
 
    public class has_its_path : A_linked_file
    {

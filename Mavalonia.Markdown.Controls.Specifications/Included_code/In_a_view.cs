@@ -104,7 +104,7 @@ public class In_a_view
          }
 
          [XFOnUIThread] public void the_new_code_is_displayed() => _view.View.DisplayedText.Must().Be("before\nnew\nafter");
-         [XFOnUIThread] public void a_click_with_Ctrl_leads_to_the_new_lines() => _view.ClickWithCtrl(ACodeFile.InclusionOfTheRegion).ClickedLinks.Must().SequenceEqual(["shop.cs#L3"]);
+         [XFOnUIThread] public void a_click_with_Ctrl_leads_to_the_new_lines() => _view.ClickWithCtrl(ACodeFile.InclusionOfTheRegion).ClickedLinks.Must().SequenceEqual(["shop.cs#L3-L3"]);
       }
 
       public class that_is_no_longer_in_a_window : with_a_line_between_paragraphs

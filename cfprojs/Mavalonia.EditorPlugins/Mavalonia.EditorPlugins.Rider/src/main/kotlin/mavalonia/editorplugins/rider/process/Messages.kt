@@ -55,7 +55,7 @@ internal sealed interface MessageFromEditorProcess {
     ) : MessageFromEditorProcess
 
     @Serializable @SerialName("mouseButton") data class MouseButton(override val editor: Int, val button: Int) : MessageFromEditorProcess
-    @Serializable @SerialName("openFile") data class OpenFile(override val editor: Int, val path: String, val line: Int?) : MessageFromEditorProcess
+    @Serializable @SerialName("openFile") data class OpenFile(override val editor: Int, val path: String, val line: Int?, val lastLine: Int?) : MessageFromEditorProcess
     @Serializable @SerialName("openWebPage") data class OpenWebPage(override val editor: Int, val address: String) : MessageFromEditorProcess
 
     companion object {

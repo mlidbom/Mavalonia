@@ -35,8 +35,8 @@ class MessagesTest : TestCase() {
         )
         assertRead(MessageFromEditorProcess.Focused(1), """{"kind":"focused","editor":1}""")
         assertRead(MessageFromEditorProcess.MouseButton(1, 4), """{"kind":"mouseButton","button":4,"editor":1}""")
-        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", 12), """{"kind":"openFile","path":"a.md","line":12,"editor":1}""")
-        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", null), """{"kind":"openFile","path":"a.md","line":null,"editor":1}""")
+        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", 12, 16), """{"kind":"openFile","path":"a.md","line":12,"lastLine":16,"editor":1}""")
+        assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", null, null), """{"kind":"openFile","path":"a.md","line":null,"lastLine":null,"editor":1}""")
         assertRead(MessageFromEditorProcess.OpenWebPage(1, "https://example.org/"), """{"kind":"openWebPage","address":"https://example.org/","editor":1}""")
         assertRead(
             MessageFromEditorProcess.Key(1, true, 83, "S", control = true, alt = false, shift = false, time = 1798203600000),

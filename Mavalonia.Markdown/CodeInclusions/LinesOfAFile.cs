@@ -5,8 +5,8 @@ namespace Mavalonia.Markdown.CodeInclusions;
 ///<param name="Last">The number of the last. One less than <paramref name="First"/> when there are none, as between two lines that say where a region starts and ends.</param>
 readonly record struct LinesOfAFile(int First, int Last)
 {
-   ///<summary>As the end of a link to them says it, such as <c>L12-L16</c>, as on GitHub.</summary>
-   internal string InALink => Last > First ? $"L{First}-L{Last}" : $"L{First}";
+   ///<summary>As the end of a link to them says it, such as <c>L12-L16</c>, as on GitHub. One line is <c>L12-L12</c>, so that it's to be selected too, and not only gone to. Where there are none, it's the line to go to.</summary>
+   internal string InALink => Last >= First ? $"L{First}-L{Last}" : $"L{First}";
 
    public override string ToString() => Last > First ? $"{First}-{Last}" : $"{First}";
 }

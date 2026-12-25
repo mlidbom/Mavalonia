@@ -45,8 +45,8 @@ public class Messages_as_lines_of_JSON
         .Must().Be("""{"kind":"key","isPressed":true,"virtualKey":83,"character":"S","control":true,"alt":false,"shift":false,"time":1798203600000,"editor":1}""");
 
    [XF] public void mouseButton_is_written() => Written(new MessageToIde.MouseButton(1, 4)).Must().Be("""{"kind":"mouseButton","button":4,"editor":1}""");
-   [XF] public void openFile_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", 12)).Must().Be("""{"kind":"openFile","path":"a.md","line":12,"editor":1}""");
-   [XF] public void openFile_without_a_line_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", null)).Must().Be("""{"kind":"openFile","path":"a.md","line":null,"editor":1}""");
+   [XF] public void openFile_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", 12, 16)).Must().Be("""{"kind":"openFile","path":"a.md","line":12,"lastLine":16,"editor":1}""");
+   [XF] public void openFile_without_a_line_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", null, null)).Must().Be("""{"kind":"openFile","path":"a.md","line":null,"lastLine":null,"editor":1}""");
    [XF] public void openWebPage_is_written() => Written(new MessageToIde.OpenWebPage(1, "https://example.org/")).Must().Be("""{"kind":"openWebPage","address":"https://example.org/","editor":1}""");
 
    ///<summary>Each half of an emoji is a character of its own, and what is typed may be sent as two edits, of a half each.</summary>

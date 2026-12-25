@@ -24,11 +24,11 @@ sealed partial class LinkTarget
                : StartsWithAProtocol().IsMatch(_written) ? ""
                : Uri.UnescapeDataString(_written);
       return PathAndLine().Match(path) is { Success: true } file && !IsOfAnotherMachineOrADevice(file.Groups["path"].Value)
-                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, LineIn(file))
+                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, NumberIn(file.Groups["line"]), NumberIn(file.Groups["lastLine"]) is {} last && last >= NumberIn(file.Groups["line"]) ? last : null)
                 : null;
    }
 
-   static int? LineIn(Match file) => int.TryParse(file.Groups["line"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var line) ? line : null;
+   static int? NumberIn(Group digits) => int.TryParse(digits.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
    static bool IsOfAnotherMachineOrADevice(string path) => path.Length > 1 && path[0] is '/' or '\\' && path[1] is '/' or '\\';
 
@@ -36,7 +36,7 @@ sealed partial class LinkTarget
    [GeneratedRegex(@"^(?![^:]*\.[^:]*(:\d+){1,2}$)[a-z][a-z0-9+.-]+:", RegexOptions.IgnoreCase)]
    private static partial Regex StartsWithAProtocol();
 
-   ///<summary>A path that may be followed by a line, as in <c>Program.cs:12</c>, <c>Program.cs:12:5</c> and <c>Program.cs#L12</c>, or by the name of a heading, as in <c>README.md#building</c>.</summary>
-   [GeneratedRegex(@"^(?<path>([a-z]:)?[^:#?*""<>|]+)((:(?<line>\d+)(:\d+)?)|(#L(?<line>\d+)[^#]*)|([#?].*))?$", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
+   ///<summary>A path that may be followed by a line, as in <c>Program.cs:12</c>, <c>Program.cs:12:5</c> and <c>Program.cs#L12</c>, by several, as in <c>Program.cs#L12-L16</c>, or by the name of a heading, as in <c>README.md#building</c>.</summary>
+   [GeneratedRegex(@"^(?<path>([a-z]:)?[^:#?*""<>|]+)((:(?<line>\d+)(:\d+)?)|(#L(?<line>\d+)(C\d+)?(-L(?<lastLine>\d+))?[^#]*)|([#?].*))?$", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
    private static partial Regex PathAndLine();
 }

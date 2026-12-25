@@ -78,6 +78,9 @@ sealed class LinkedFile(MessageToIde.OpenFile link, string document)
       }
 
       ErrorHandler.ThrowOnFailure(tab.Show());
-      if(link.Line is {} line) VsShellUtilities.GetTextView(tab)?.SetCaretPos(line - 1, 0);
+      if(link.Line is not {} line || VsShellUtilities.GetTextView(tab) is not {} view) return;
+
+      if(link.LastLine is {} last) new LinesToSelect(line, last).SelectIn(view, visualStudio);
+      else view.SetCaretPos(line - 1, 0);
    }
 }

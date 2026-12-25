@@ -44,7 +44,8 @@ abstract record MessageToIde(int Editor)
    ///<param name="Editor">The number that the IDE has given the editor.</param>
    ///<param name="Path">The path on this machine, in full or from the folder of the document. There may be no such file.</param>
    ///<param name="Line">The line to go to, where the first is 1. Null when the link doesn't say.</param>
-   internal sealed record OpenFile(int Editor, string Path, int? Line) : MessageToIde(Editor);
+   ///<param name="LastLine">The last of the lines to select, from <paramref name="Line"/> on, with what is folded in them unfolded. Null when the link leads to no more than a place.</param>
+   internal sealed record OpenFile(int Editor, string Path, int? Line, int? LastLine) : MessageToIde(Editor);
 
    ///<summary>The user has asked for the web page that a link leads to.</summary>
    ///<param name="Editor">The number that the IDE has given the editor.</param>

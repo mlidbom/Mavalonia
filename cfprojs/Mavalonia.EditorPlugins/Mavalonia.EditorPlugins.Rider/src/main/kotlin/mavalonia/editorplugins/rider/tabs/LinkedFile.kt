@@ -31,6 +31,7 @@ internal class LinkedFile(private val document: VirtualFile, private val link: M
             file == null || file.isDirectory -> StatusBar.Info.set("There is no file ${path ?: link.path}", project)
             !file.canBeShownByRider -> StatusBar.Info.set("Rider can't show $path itself, so the link wasn't opened", project)
             link.line == null -> FileEditorManager.getInstance(project).requestOpenFile(file)
+            link.lastLine != null -> FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file, link.line - 1, 0), true)?.let { LinesToSelect(link.line, link.lastLine).selectIn(it) }
             else -> OpenFileDescriptor(project, file, link.line - 1, 0).navigateInEditor(project, true) // Its other ways of navigating may open the file in another program.
         }
     }

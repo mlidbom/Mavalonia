@@ -8,7 +8,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Links;
 public static class The_target_of_a_link
 {
    static MessageToIde? OpeningOf(string target) => new LinkTarget(target).OpeningIn(1);
-   static MessageToIde File(string path, int? line = null) => new MessageToIde.OpenFile(1, path, line);
+   static MessageToIde File(string path, int? line = null, int? lastLine = null) => new MessageToIde.OpenFile(1, path, line, lastLine);
 
    public class that_is_opened
    {
@@ -20,7 +20,11 @@ public static class The_target_of_a_link
       [XF] public void is_a_line_of_a_file() => OpeningOf("src/Program.cs:12").Must().Be(File("src/Program.cs", 12));
       [XF] public void is_a_line_of_a_file_beside_the_document() => OpeningOf("Program.cs:12").Must().Be(File("Program.cs", 12));
       [XF] public void is_a_line_and_column_of_a_file() => OpeningOf(@"C:\Dev\Program.cs:12:5").Must().Be(File(@"C:\Dev\Program.cs", 12));
-      [XF] public void is_a_line_of_a_file_as_GitHub_writes_it() => OpeningOf("src/Program.cs#L12-L14").Must().Be(File("src/Program.cs", 12));
+      [XF] public void is_a_line_of_a_file_as_GitHub_writes_it() => OpeningOf("src/Program.cs#L12").Must().Be(File("src/Program.cs", 12));
+      [XF] public void is_several_lines_of_a_file_as_GitHub_writes_them() => OpeningOf("src/Program.cs#L12-L14").Must().Be(File("src/Program.cs", 12, 14));
+      [XF] public void is_several_lines_of_a_file_as_GitHub_writes_them_with_columns() => OpeningOf("src/Program.cs#L12C3-L14C5").Must().Be(File("src/Program.cs", 12, 14));
+      [XF] public void is_one_line_to_select_when_it_is_the_first_and_the_last() => OpeningOf("Program.cs#L12-L12").Must().Be(File("Program.cs", 12, 12));
+      [XF] public void is_the_first_line_when_the_last_is_before_it() => OpeningOf("Program.cs#L12-L3").Must().Be(File("Program.cs", 12));
       [XF] public void is_a_file_when_the_link_leads_to_a_heading_in_it() => OpeningOf("README.md#building").Must().Be(File("README.md"));
    }
 
