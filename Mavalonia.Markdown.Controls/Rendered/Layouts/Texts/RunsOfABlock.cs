@@ -17,16 +17,16 @@ class RunsOfABlock
 
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
-   readonly double _widthAvailable;
+   readonly double _maxWidthOfImages;
 
    ///<param name="block">The block.</param>
    ///<param name="appearance">How it's to look.</param>
-   ///<param name="widthAvailable">How wide an image may be.</param>
-   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, double widthAvailable)
+   ///<param name="maxWidthOfImages">How wide an image may be.</param>
+   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, double maxWidthOfImages)
    {
       _block = block;
       _appearance = appearance;
-      _widthAvailable = widthAvailable;
+      _maxWidthOfImages = maxWidthOfImages;
    }
 
    double FontSize => _block is Heading heading ? _appearance.FontSizeOfHeading(heading.Level) : _appearance.FontSize;
@@ -58,7 +58,7 @@ class RunsOfABlock
 
    IEnumerable<TextOfABlock.Run> FormattedRuns() =>
       _block.Text.StretchesOfTheSameFormatting.Select(it => it.Formatting.Image is {} image && _appearance.ImageOf(image) is {} loaded
-                                                               ? new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), new DrawnImage(loaded, it.Length, _widthAvailable, PropertiesOf(it.Formatting)))
+                                                               ? new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), new DrawnImage(loaded, it.Length, _maxWidthOfImages, PropertiesOf(it.Formatting)))
                                                                : new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting)));
 
    ///<summary>What is between the stretches that have a colour is drawn as code without any.</summary>

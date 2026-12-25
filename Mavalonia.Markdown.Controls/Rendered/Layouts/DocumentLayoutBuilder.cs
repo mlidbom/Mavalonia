@@ -53,6 +53,9 @@ class DocumentLayoutBuilder
    double PaddingOfCode => _appearance.Scaled(8);
    double NarrowestText => _appearance.Scaled(40);
 
+   ///<summary>Where the lines of text end, unless what they're in leaves them no room before it. Code, images and tables go on to where the area ends.</summary>
+   double RightOfText => Math.Min(_area.Right, _area.Left + _texts.MaxLineWidth);
+
    void LayOutBlocks()
    {
       foreach(var block in _rendered.Blocks)
@@ -71,8 +74,10 @@ class DocumentLayoutBuilder
 
       var left = LeftOf(block);
       var padding = block is CodeBlock ? PaddingOfCode : 0;
-      var text = _texts.Of(block, Math.Max(NarrowestText, _area.Right - left - 2 * padding));
-      var bounds = new Rect(left, _top, Math.Max(0, _area.Right - left), text.Height + 2 * padding);
+      var rightOfLines = block is CodeBlock ? _area.Right : RightOfText;
+      var text = _texts.Of(block, new WidthLimits(OfLines: rightOfLines - left - 2 * padding, OfImages: _area.Right - left - 2 * padding).AtLeast(NarrowestText));
+      var right = Math.Min(_area.Right, Math.Max(RightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
+      var bounds = new Rect(left, _top, Math.Max(0, right - left), text.Height + 2 * padding);
       var originOfText = bounds.TopLeft + new Point(padding, padding);
 
       _blocks.Add(new BlockLayout(block, bounds, text, originOfText, _appearance));

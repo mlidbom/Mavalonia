@@ -9,7 +9,7 @@ partial class TextLayouts
    // ReSharper disable NotAccessedPositionalProperty.Local : they are what makes two equal.
    readonly record struct Looks(string Text, string Formatting, string KindOfBlock, string Images)
    {
-      internal bool DependsOnTheWidth => Images.Length > 0;
+      internal bool HasImages => Images.Length > 0;
 
       internal static Looks Of(RenderedBlock block, MarkdownAppearance appearance) =>
          new(block.Text.Value, new string([..block.Text.Chars.Select(it => InOneChar(it.Formatting))]), KindOf(block), ImagesIn(block, appearance));

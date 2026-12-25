@@ -41,6 +41,8 @@ Copying: Ctrl+C in the view, or `Copy()`, puts the text that is seen on the clip
 editor.Quote(view.SelectedMarkdown);
 ```
 
+**Long lines:** `MaxLineLength`, on both controls, is about how many characters long a line of text may be, however wide the control is: 50 to 80 is what is usually advised. It's null unless it's set, for lines as long as the control is wide. Code, images and tables may still be as wide as the control, so give it that width, rather than a `MaxWidth`. Text is at the left of it. Setting it lays out anew, so a setting of the application's can be bound to it. To set it for all views at once, use a style with the selector `:is(controls|MarkdownView)`, which subclasses match too. In a `MarkdownEditor`, it's for the rendered view.
+
 Something is selected in one `MarkdownView` of a window at a time. A selection doesn't reach across views yet.
 
 It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes, math and diagrams are shown as they're written. Code and wide tables wrap: there's no horizontal scrolling.

@@ -4,7 +4,7 @@ using Avalonia.Media.TextFormatting;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 
-///<summary>An image, no wider than the text may be.</summary>
+///<summary>An image, no wider than it may be.</summary>
 class DrawnImage : DrawableTextRun
 {
    readonly IImage _image;

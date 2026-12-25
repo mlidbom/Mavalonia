@@ -27,6 +27,7 @@
       <ScrollViewer x:Name="ScrollOfTheRenderedView" Focusable="False">
          <rendered:RenderedEditorView x:Name="RenderedView"
                                         Watermark="{Binding #Root.Watermark}"
+                                        MaxLineLength="{Binding #Root.MaxLineLength}"
                                         StartNewBlockGesture="{Binding #Root.StartNewBlockGesture}"
                                         BreakLineGesture="{Binding #Root.BreakLineGesture}"
                                         ToggleBoldGesture="{Binding #Root.ToggleBoldGesture}"

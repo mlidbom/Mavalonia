@@ -21,6 +21,7 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<FontFamily> MonospaceFontFamilyProperty = AvaloniaProperty.Register<RenderedMarkdownView, FontFamily>(nameof(MonospaceFontFamily), new FontFamily("Cascadia Mono, Consolas, Menlo, monospace"));
    [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<double>?> HeadingFontSizesProperty = AvaloniaProperty.Register<RenderedMarkdownView, IReadOnlyList<double>?>(nameof(HeadingFontSizes));
+   public static readonly StyledProperty<int?> MaxLineLengthProperty = AvaloniaProperty.Register<RenderedMarkdownView, int?>(nameof(MaxLineLength), validate: it => it is null or > 0);
    [PublicAPI]
    public static readonly StyledProperty<IBrush?> FaintForegroundProperty = AvaloniaProperty.Register<RenderedMarkdownView, IBrush?>(nameof(FaintForeground));
    [PublicAPI]
@@ -35,7 +36,7 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<bool> ColoursCodeProperty = AvaloniaProperty.Register<RenderedMarkdownView, bool>(nameof(ColoursCode), true);
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
-   static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
+   static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
 
    [PublicAPI]
    public FontFamily FontFamily { get => GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
@@ -49,6 +50,16 @@ partial class RenderedMarkdownView
    ///<summary>The font sizes of headings, from the first level on. Levels that it has none for get the last. Null for sizes in proportion to <see cref="FontSize"/>.</summary>
    [PublicAPI]
    public IReadOnlyList<double>? HeadingFontSizes { get => GetValue(HeadingFontSizesProperty); set => SetValue(HeadingFontSizesProperty, value); }
+
+   ///<summary>
+   /// About how many characters long a line of text may be, however wide the control is: long lines are hard to read, since the eye loses its way back to where the next one starts.<br/>
+   /// 50 to 80 is what is usually advised. Null, as it is unless it's set, for lines as long as the control is wide.
+   ///</summary>
+   ///<remarks>
+   /// The lines end where that many characters of typical text in <see cref="FontFamily"/> and <see cref="FontSize"/> would, so all text ends at the same place: that of headings, lists and quotes too.<br/>
+   /// In a table, each column may be as wide as that. Code, images, and tables as a whole may be as wide as the control.
+   ///</remarks>
+   public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
 
    ///<summary>What bullets, numbers and markdown shown as source are drawn with. Null for what the theme has.</summary>
    public IBrush? FaintForeground { get => GetValue(FaintForegroundProperty); set => SetValue(FaintForegroundProperty, value); }
@@ -87,6 +98,7 @@ partial class RenderedMarkdownView
           MonospaceFontFamily,
           FontSize,
           HeadingFontSizes,
+          MaxLineLength,
           Foreground ?? FromTheTheme("TextControlForeground", Brushes.Black),
           FaintForeground ?? FromTheTheme("TextControlPlaceholderForeground", Brushes.Gray),
           EffectiveLinkForeground,

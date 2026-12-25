@@ -11,8 +11,16 @@ partial class TextLayouts : IDisposable
    Dictionary<Looks, LayoutsOfAText> _used = [];
    Dictionary<Looks, LayoutsOfAText> _usedBefore = [];
    readonly Dictionary<string, TextLayout> _listMarkers = [];
+   readonly Lazy<double> _maxLineWidth;
 
-   internal TextLayouts(MarkdownAppearance appearance) => _appearance = appearance;
+   internal TextLayouts(MarkdownAppearance appearance)
+   {
+      _appearance = appearance;
+      _maxLineWidth = new Lazy<double>(() => appearance.MaxLineLength is {} length ? TypicalText.WidthOf(length, appearance) : double.PositiveInfinity);
+   }
+
+   ///<summary>How wide a line of text may be for its length to be within <see cref="MarkdownAppearance.MaxLineLength"/>. Infinite when any length is.</summary>
+   internal double MaxLineWidth => _maxLineWidth.Value;
 
    ///<summary>Does <paramref name="layOut"/>, and then forgets the layouts of the texts that it didn't use.</summary>
    internal TResult Use<TResult>(Func<TResult> layOut)
@@ -26,12 +34,12 @@ partial class TextLayouts : IDisposable
       return result;
    }
 
-   internal LaidOutText Of(RenderedBlock block, double width)
+   internal LaidOutText Of(RenderedBlock block, WidthLimits limits)
    {
       var looks = Looks.Of(block, _appearance);
-      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(it => new RunsOfABlock(block, _appearance, it), looks.DependsOnTheWidth);
+      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(widthOfImages => new RunsOfABlock(block, _appearance, widthOfImages), looks.HasImages);
 
-      return text.At(width);
+      return text.Within(limits);
    }
 
    LayoutsOfAText? UsedBefore(Looks looks)

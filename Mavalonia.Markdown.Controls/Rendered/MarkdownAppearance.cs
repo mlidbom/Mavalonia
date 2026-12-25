@@ -7,12 +7,13 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The fonts and brushes that rendered markdown is drawn with, and the colours of code and the images, as far as they are known.</summary>
+///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, and the colours of code and the images, as far as they are known.</summary>
 record MarkdownAppearance(
    FontFamily FontFamily,
    FontFamily MonospaceFontFamily,
    double FontSize,
    IReadOnlyList<double>? HeadingFontSizes,
+   int? MaxLineLength,
    IBrush Foreground,
    IBrush FaintForeground,
    IBrush LinkForeground,

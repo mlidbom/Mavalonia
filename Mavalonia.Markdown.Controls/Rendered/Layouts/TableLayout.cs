@@ -4,7 +4,7 @@ using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts;
 
-///<summary>Lays out a table: each column as wide as its widest cell, or, when the table would be too wide, the widest of them narrower, so that they are as wide as each other.</summary>
+///<summary>Lays out a table: each column as wide as its widest cell, whose lines are no longer than those of other text, or, when the table would be too wide, the widest of them narrower, so that they are as wide as each other.</summary>
 class TableLayout
 {
    readonly Table _table;
@@ -39,7 +39,7 @@ class TableLayout
 
       return [..wanted.Select(it => Math.Min(it, widest))];
 
-      double WidthWantedBy(int column) => _table.Cells.Where(it => it.Column == column).Max(it => _texts.Of(it, double.PositiveInfinity).WidthIncludingTrailingWhitespace) + 2 * HorizontalPadding + 1;
+      double WidthWantedBy(int column) => _table.Cells.Where(it => it.Column == column).Max(it => _texts.Of(it, new WidthLimits(OfLines: _texts.MaxLineWidth, OfImages: double.PositiveInfinity)).WidthIncludingTrailingWhitespace) + 2 * HorizontalPadding + 1;
    }
 
    ///<summary>What the narrower columns leave of their share is there for the wider ones.</summary>
@@ -59,7 +59,7 @@ class TableLayout
 
    void LayOut(IReadOnlyList<TableCell> row, double left, IReadOnlyList<double> widths)
    {
-      var texts = row.Select(it => _texts.Of(it, Math.Max(1, widths[it.Column] - 2 * HorizontalPadding))).ToList();
+      var texts = row.Select(it => _texts.Of(it, WidthLimits.OfAll(Math.Max(1, widths[it.Column] - 2 * HorizontalPadding)))).ToList();
       var height = texts.Max(it => it.Height) + 2 * VerticalPadding;
 
       foreach(var (cell, text) in row.Zip(texts)) _cells.Add(LayOut(cell, text, new Rect(left + widths.Take(cell.Column).Sum(), Bottom, widths[cell.Column], height)));

@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-25
+
+### Added
+
+- **`MaxLineLength`, of `MarkdownView` and `MarkdownEditor`: about how many characters long a line of text may be,** however
+  wide the control is. Long lines are hard to read, since the eye loses its way back to where the next one starts: 50 to 80
+  characters is what is usually advised. It's null unless it's set, for lines as long as the control is wide, as before.
+  - The lines of headings, lists and quotes end where those of paragraphs do, and so does a line across the page.
+  - Code, images and tables may still be as wide as the control. A column of a table is no wider than a line of text may be.
+  - It's how many characters of typical text fit, in the font and size of the control, so a larger font makes the lines
+    wider, not shorter in characters.
+  - In `MarkdownEditor`, it's for the rendered view. The lines of the source view are as long as the editor is wide.
+
 ## [0.31.0] - 2026-12-24
 
 ### Changed

@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
+using Mavalonia.Markdown.Controls.Rendered;
 
 namespace Mavalonia.Markdown.Controls;
 
@@ -20,6 +21,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
    public static readonly StyledProperty<KeyGesture?> BreakLineGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(BreakLineGesture), new KeyGesture(Key.Enter, KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleBoldGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBoldGesture), new KeyGesture(Key.B, PlatformKeys.ControlOrCommand));
@@ -79,6 +82,12 @@ partial class MarkdownEditor
    /// shown in a box as code is, with YAML's colours, and edited as it is written. Otherwise the first <c>---</c> is a line across the page.</summary>
    ///<remarks>The <c>---</c> lines aren't shown in the rendered view, as the fences of code aren't. They stay in the document, and the source view shows them.</remarks>
    public bool ReadsFrontMatter { get => GetValue(ReadsFrontMatterProperty); set => SetValue(ReadsFrontMatterProperty, value); }
+
+   ///<summary>
+   /// About how many characters long a line of text may be in the rendered view, however wide the editor is: see <see cref="RenderedMarkdownView.MaxLineLength"/>.<br/>
+   /// Null, as it is unless it's set, for lines as long as the editor is wide. The lines of the source view are always that.
+   ///</summary>
+   public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
 
    ///<summary>A person has clicked a link. The editor itself opens nothing.</summary>
    ///<remarks>

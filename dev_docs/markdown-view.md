@@ -48,6 +48,11 @@ see [using the controls in an application](using-the-controls-in-an-application.
   - **Labels the same as those shown are left as they are** when the links are set again, as text with labels is read from the markdown anew, and laid out anew: 50 ms more for 400k characters.
   - **The dots are the font's underline,** at its thickness and place, with dots as long as the line is thick and gaps twice as long, so a dotted part and a solid part beside it read as one underline. Gaps as long as the dots blur into a faint solid line at 100%, and longer dots read as dashes from 150%.
 - **Blocks are spaced as browsers and GitHub space them:** 1 em apart, and 1.5 em above a heading, so that markdown looks the same here as where it's read elsewhere (Magnus, 2026-12-19). At 8/14 em, a new paragraph looked almost like a line break here and like a blank line elsewhere.
+- **A line of text may be given a greatest length, in characters** (`MaxLineLength`), as Magnus lost his way back to the start of the next line in views as wide as his windows (Magnus, 2026-12-25, in [is newlines even the way to handle my problem/need](cloyt:topic?id=a3c4080828874ef48542949464d6be4a)). It's off by default, and each application decides.
+  - **All text ends at the same place,** `DocumentLayoutBuilder.RightOfText`: a line in a list or a quote is that much shorter, rather than ending further to the right.
+  - **Code, images and tables go on past it,** as they're no easier to read when they're wrapped or made smaller. The box of code is as wide as text, or as its longest line. A column of a table is text, so its lines are no longer than others.
+  - **The width of a character is that of typical text** (`TypicalText`), not that of a `0` as CSS has it: a line has room for more characters of text than zeros.
+  - **The source view is left out:** AvaloniaEdit wraps all lines at the same width, those of code and tables too.
 - **A table that is too wide** has its narrow columns as wide as their text. The others share the rest.
 - **What nobody writes doesn't fail:** what is inside one another too deep is shown as its source, and NULs as the character that replaces them.
 - **Streaming is setting the markdown again.** Blocks that look the same keep their layouts, and the selection stays when the text before its end is the same.

@@ -8,36 +8,36 @@ class LayoutsOfAText : IDisposable
 {
    const int MostLayoutsKeptBesidesThoseInUse = 1;
 
-   readonly Func<double, RunsOfABlock> _runsAtWidth;
-   readonly bool _dependsOnTheWidth;
+   readonly Func<double, RunsOfABlock> _runsWithImagesOfWidth;
+   readonly bool _hasImages;
 
    ///<summary>The one needed latest last.</summary>
-   readonly List<(double Width, LaidOutText Text)> _layouts = [];
+   readonly List<(WidthLimits Limits, LaidOutText Text)> _layouts = [];
 
    ///<summary>How many of the last layouts are in use. The same text may be in several places that are of different widths.</summary>
    int _countInUse;
 
-   ///<param name="runsAtWidth">The runs of the text, where it may be so wide.</param>
-   ///<param name="dependsOnTheWidth">Whether its runs are others at another width, as an image's are.</param>
-   internal LayoutsOfAText(Func<double, RunsOfABlock> runsAtWidth, bool dependsOnTheWidth)
+   ///<param name="runsWithImagesOfWidth">The runs of the text, where its images may be so wide.</param>
+   ///<param name="hasImages">Whether it has images, whose runs are others where they may be of another width.</param>
+   internal LayoutsOfAText(Func<double, RunsOfABlock> runsWithImagesOfWidth, bool hasImages)
    {
-      _runsAtWidth = runsAtWidth;
-      _dependsOnTheWidth = dependsOnTheWidth;
+      _runsWithImagesOfWidth = runsWithImagesOfWidth;
+      _hasImages = hasImages;
    }
 
    ///<summary>To be done when all texts are to be laid out anew, so that no layout is in use any more.</summary>
    internal void StartAnew() => _countInUse = 0;
 
-   internal LaidOutText At(double width)
+   internal LaidOutText Within(WidthLimits limits)
    {
-      var index = _layouts.FindIndex(it => it.Width.Equals(width) || (!_dependsOnTheWidth && it.Text.WidthIncludingTrailingWhitespace <= Math.Min(width, it.Width) && !it.Text.IsWrapped));
-      return index < 0 ? UseANewOne(width) : UseAgain(index);
+      var index = _layouts.FindIndex(it => it.Limits == limits || (!_hasImages && it.Text.WidthIncludingTrailingWhitespace <= Math.Min(limits.OfLines, it.Limits.OfLines) && !it.Text.IsWrapped));
+      return index < 0 ? UseANewOne(limits) : UseAgain(index);
    }
 
-   LaidOutText UseANewOne(double width)
+   LaidOutText UseANewOne(WidthLimits limits)
    {
-      var text = new LaidOutText(_runsAtWidth(width), width);
-      Use((width, text));
+      var text = new LaidOutText(_runsWithImagesOfWidth(limits.OfImages), limits.OfLines);
+      Use((limits, text));
       return text;
    }
 
@@ -51,7 +51,7 @@ class LayoutsOfAText : IDisposable
       return layout.Text;
    }
 
-   void Use((double Width, LaidOutText Text) layout)
+   void Use((WidthLimits Limits, LaidOutText Text) layout)
    {
       _layouts.Add(layout);
       _countInUse++;

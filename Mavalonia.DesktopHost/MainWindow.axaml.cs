@@ -46,6 +46,13 @@ partial class MainWindow : Window
       foreach(var tab in Tabs.Items.OfType<TabWithAMarkdownView>()) tab.View.ReadsFrontMatter = reads;
    }
 
+   void LimitTheLinesOrNot(object? sender, RoutedEventArgs e)
+   {
+      int? maxLineLength = HasShortLines.IsChecked == true ? 80 : null;
+      Editor.MaxLineLength = maxLineLength;
+      foreach(var tab in Tabs.Items.OfType<TabWithAMarkdownView>()) tab.View.MaxLineLength = maxLineLength;
+   }
+
    void TellOfTheClickedLink(object? sender, LinkClickedEventArgs click)
    {
       ClickedLink.Text = $"Clicked a link to {click.Target}{WithWhatKeys()}, in {InWhat()}";
