@@ -13,7 +13,7 @@ A change Magnus agreed on, and a simple bug fix, are released as soon as they're
 3. `git tag v<version>`, then `git push origin v<version>`.
 4. When the shared feed serves the version, as `https://nuget.compze.net/flatcontainer/mavalonia/index.json` shows,
    tell whoever waits for it. Don't wait for nuget.org.
-5. See that the plugins for Rider and Visual Studio are published too, about 20 minutes later:
+5. See that the plugins for Rider and Visual Studio are published too, 5 to 20 minutes later:
    `gh run list --workflow editor-plugins.yml --limit 5` shows a run named `Editor plugins <version>, published`. Nobody
    else is told when it fails: see [the plugins](#the-plugins-for-rider-and-visual-studio).
 
