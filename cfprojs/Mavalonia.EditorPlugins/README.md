@@ -89,6 +89,13 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
 - **Ctrl and a click open a link.** Anyone may have written the document, such as an AI, so only web pages and files of this
   machine are opened, and a file is only ever shown in the IDE (`Links.LinkTarget`, `tabs.LinkedFile`). A link to a file of
   another machine isn't: it could give that machine what it takes to log in as the user.
+- **A link to several lines of a file,** such as `Program.cs#L12-L16`, opens the IDE's text editor with those lines selected,
+  and with what is folded in them unfolded (`LinesToSelect` in both plugins).
+- **Code that a line includes from a file is shown below the line,** as in documentation written for docfx:
+  `[!code-csharp[](Shop.cs#ordering)]`. Ctrl and a click on the line or on the code select the code in its file. The path goes
+  on from the folder of the Markdown file, which the plugin tells when it opens an editor (`Protocol.MessageFromIde.Open`).
+  The editor process reads the file itself (`CodeInclusions.LocalCodeFiles`), as it is on the disk, and again each time it's
+  saved. It reads no file of another machine either, unless the Markdown file is on that machine too.
 
 ## The setting
 

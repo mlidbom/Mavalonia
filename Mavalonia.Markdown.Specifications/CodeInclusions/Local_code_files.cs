@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.Markdown.CodeInclusions;
@@ -10,21 +11,35 @@ public class Local_code_files : IDisposable
 
    readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("Mavalonia local code files ");
    readonly LocalCodeFiles _files;
-   readonly SemaphoreSlim _changes = new(0);
+
+   ///<summary>One for each time that a change was told of. A change may be on its way still as the specification ends, so it's nothing that is disposed.</summary>
+   readonly Channel<bool> _changes = Channel.CreateUnbounded<bool>();
 
    public Local_code_files()
    {
       Directory.CreateDirectory(PathOf("docs"));
       Write("docs/a.cs", "a");
       _files = new LocalCodeFiles(PathOf("docs"));
-      _files.Changed += (_, _) => _changes.Release();
+      _files.Changed += (_, _) => _changes.Writer.TryWrite(true);
    }
 
    public void Dispose()
    {
       _files.Dispose();
-      _changes.Dispose();
       _folder.Delete(recursive: true);
+   }
+
+   async Task<bool> IsAChangeToldWithin(TimeSpan time)
+   {
+      using var end = new CancellationTokenSource(time);
+      try
+      {
+         return await _changes.Reader.ReadAsync(end.Token);
+      }
+      catch(OperationCanceledException)
+      {
+         return false;
+      }
    }
 
    string PathOf(string path) => Path.Combine(_folder.FullName, path);
@@ -92,7 +107,7 @@ public class Local_code_files : IDisposable
 
    public class tell_when : Local_code_files
    {
-      async Task IsTold() => (await _changes.WaitAsync(LongEnough)).Must().BeTrue();
+      async Task IsTold() => (await IsAChangeToldWithin(LongEnough)).Must().BeTrue();
 
       public tell_when() => _files.TextOf("a.cs").Wait(LongEnough);
 
@@ -127,6 +142,6 @@ public class Local_code_files : IDisposable
    {
       await _files.TextOf("a.cs");
       Write("docs/b.cs", "b");
-      (await _changes.WaitAsync(TimeSpan.FromMilliseconds(300))).Must().BeFalse();
+      (await IsAChangeToldWithin(TimeSpan.FromMilliseconds(300))).Must().BeFalse();
    }
 }

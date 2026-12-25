@@ -31,6 +31,7 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
    public LocalCodeFiles(string folder) => _folder = Path.GetFullPath(folder);
 
    ///<inheritdoc/>
+   ///<remarks>A change that is being told of on another thread as this is disposed may still be heard after that.</remarks>
    public event EventHandler? Changed;
 
    ///<inheritdoc/>
@@ -119,7 +120,10 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
       if(_askedFor.ContainsKey(change.FullPath)) Tell();
    }
 
-   void Tell() => Changed?.Invoke(this, EventArgs.Empty);
+   void Tell()
+   {
+      if(!_isDisposed) Changed?.Invoke(this, EventArgs.Empty);
+   }
 
    public void Dispose()
    {
