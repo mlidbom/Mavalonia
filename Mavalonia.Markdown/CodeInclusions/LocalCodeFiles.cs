@@ -63,12 +63,19 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
       return null;
    }
 
-   ///<summary>Null when it's on another machine, or a device, such as <c>CON</c>. Escapes such as <c>%20</c> are read as in a link.</summary>
+   ///<summary>Null when it's on another machine, or a device, such as <c>CON</c>, and when it can't be a path at all. Escapes such as <c>%20</c> are read as in a link.</summary>
    string? FullPathOf(string path)
    {
-      var file = Path.GetFullPath(Path.Combine(_folder, Uri.UnescapeDataString(path)));
-      var root = Path.GetPathRoot(file)!;
-      return IsOfADrive(root) || root.Equals(Path.GetPathRoot(_folder), StringComparison.OrdinalIgnoreCase) ? file : null;
+      try
+      {
+         var file = Path.GetFullPath(Path.Combine(_folder, Uri.UnescapeDataString(path)));
+         var root = Path.GetPathRoot(file)!;
+         return IsOfADrive(root) || root.Equals(Path.GetPathRoot(_folder), StringComparison.OrdinalIgnoreCase) ? file : null;
+      }
+      catch(Exception e) when(e is ArgumentException or PathTooLongException) // It has a zero character, or is too long. Anyone may have written it.
+      {
+         return null;
+      }
    }
 
    static bool IsOfADrive(string root) => root is [var letter, ':', '\\'] && char.IsAsciiLetter(letter);

@@ -25,6 +25,13 @@ public static class The_target_of_a_link
       [XF] public void is_several_lines_of_a_file_as_GitHub_writes_them_with_columns() => OpeningOf("src/Program.cs#L12C3-L14C5").Must().Be(File("src/Program.cs", 12, 14));
       [XF] public void is_one_line_to_select_when_it_is_the_first_and_the_last() => OpeningOf("Program.cs#L12-L12").Must().Be(File("Program.cs", 12, 12));
       [XF] public void is_the_first_line_when_the_last_is_before_it() => OpeningOf("Program.cs#L12-L3").Must().Be(File("Program.cs", 12));
+      [XF] public void is_a_file_when_the_line_is_0_which_there_is_none_of()
+      {
+         OpeningOf("Program.cs:0").Must().Be(File("Program.cs"));
+         OpeningOf("Program.cs#L0-L0").Must().Be(File("Program.cs"));
+         OpeningOf("Program.cs#L0-L3").Must().Be(File("Program.cs"));
+      }
+
       [XF] public void is_a_file_when_the_link_leads_to_a_heading_in_it() => OpeningOf("README.md#building").Must().Be(File("README.md"));
    }
 

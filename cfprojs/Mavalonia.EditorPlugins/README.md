@@ -95,7 +95,8 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
   `[!code-csharp[](Shop.cs#ordering)]`. Ctrl and a click on the line or on the code select the code in its file. The path goes
   on from the folder of the Markdown file, which the plugin tells when it opens an editor (`Protocol.MessageFromIde.Open`).
   The editor process reads the file itself (`CodeInclusions.LocalCodeFiles`), as it is on the disk, and again each time it's
-  saved. It reads no file of another machine either, unless the Markdown file is on that machine too.
+  saved. It reads no file of another machine either, unless the Markdown file is on that machine too. A Markdown file that is
+  moved while it's open keeps the folder it was in until it's opened again.
 
 ## The setting
 
@@ -207,7 +208,9 @@ by hand:
 - **Keys:** Ctrl+Tab, Shift twice, a shortcut of two strokes whose second is a letter alone, Alt and a letter, Alt+F4.
 - **The focus:** it's back in the editor after Escape in a popup, in a tool window and in a dialog, and after another tab is
   closed.
-- **The rest:** a split, a link to a file, a link to a program, which isn't opened, and the task manager's End task on
+- **Links:** one to a file, one to a program, which isn't opened, and Ctrl and a click on code that a line includes from a file
+  that isn't open yet, with a region inside the code: Rider folds regions a while after it has opened a file.
+- **The rest:** a split, and the task manager's End task on
   `Mavalonia.EditorPlugins.EditorProcess`.
 
 A second Rider with settings of its own leaves the one you work in alone. Set the environment variable `RIDER_VM_OPTIONS` to

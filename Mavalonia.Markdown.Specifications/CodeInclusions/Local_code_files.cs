@@ -86,6 +86,9 @@ public class Local_code_files : IDisposable
       [XF] public Task a_device() => HaveNoTextOf(@"\\.\C:");
       [XF] public Task what_cannot_be_a_path() => HaveNoTextOf("a|b?*<>:c\n.cs");
 
+      [XF] public Task what_cannot_be_a_path_since_it_has_a_zero_character() => HaveNoTextOf("a%00b.cs");
+      [XF] public Task what_cannot_be_a_path_since_it_is_too_long() => HaveNoTextOf(new string('a', 40_000));
+
       [XF] public async Task a_file_that_is_not_text()
       {
          Write("docs/b.exe", "MZ\0b");

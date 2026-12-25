@@ -24,11 +24,12 @@ sealed partial class LinkTarget
                : StartsWithAProtocol().IsMatch(_written) ? ""
                : Uri.UnescapeDataString(_written);
       return PathAndLine().Match(path) is { Success: true } file && !IsOfAnotherMachineOrADevice(file.Groups["path"].Value)
-                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, NumberIn(file.Groups["line"]), NumberIn(file.Groups["lastLine"]) is {} last && last >= NumberIn(file.Groups["line"]) ? last : null)
+                ? new MessageToIde.OpenFile(editor, file.Groups["path"].Value, LineIn(file.Groups["line"]), LineIn(file.Groups["lastLine"]) is {} last && last >= LineIn(file.Groups["line"]) ? last : null)
                 : null;
    }
 
-   static int? NumberIn(Group digits) => int.TryParse(digits.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
+   ///<summary>Null when it says none. There is no line 0.</summary>
+   static int? LineIn(Group digits) => int.TryParse(digits.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0 ? number : null;
 
    static bool IsOfAnotherMachineOrADevice(string path) => path.Length > 1 && path[0] is '/' or '\\' && path[1] is '/' or '\\';
 

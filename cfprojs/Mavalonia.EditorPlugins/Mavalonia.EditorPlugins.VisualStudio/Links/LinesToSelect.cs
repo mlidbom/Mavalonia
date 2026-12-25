@@ -23,7 +23,8 @@ sealed class LinesToSelect(int first, int last)
 
       ExpandWhatIsCollapsedIn(view, firstLine, lastLine, visualStudio);
       ErrorHandler.ThrowOnFailure(view.SetSelection(lastLine, endOfTheLastLine, firstLine, 0));
-      ErrorHandler.ThrowOnFailure(view.EnsureSpanVisible(new TextSpan { iStartLine = firstLine, iEndLine = lastLine, iEndIndex = endOfTheLastLine }));
+      ErrorHandler.ThrowOnFailure(view.EnsureSpanVisible(new TextSpan { iStartLine = firstLine, iEndLine = lastLine })); // Up to the start of the last line, whose end may be far to the right.
+      ErrorHandler.ThrowOnFailure(view.EnsureSpanVisible(new TextSpan { iStartLine = firstLine, iEndLine = firstLine }));
    }
 
    static void ExpandWhatIsCollapsedIn(IVsTextView view, int firstLine, int lastLine, IServiceProvider visualStudio)
