@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-25
+
 ### Added
 
 - **Code from files, in both controls, for documentation written for docfx.** A line such as
