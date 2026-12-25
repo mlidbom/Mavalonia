@@ -30,7 +30,7 @@ sealed class Editor : IDisposable
       _windowsOfTheIde = windowsOfTheIde;
 
       var document = new TextDocument(text);
-      document.UndoStack.SizeLimit = 0; // The IDE's document has the undo of the text, which its text editor and this one share.
+      document.UndoStack.SizeLimit = 0; // The IDE's document has the undo of the text.
       _text = new SynchronizedText(document, Send);
 
       _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };

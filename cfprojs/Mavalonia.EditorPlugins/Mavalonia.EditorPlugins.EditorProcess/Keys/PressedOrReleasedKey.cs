@@ -4,21 +4,32 @@ using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Keys;
 
-///<summary>A key that the user has pressed or released.</summary>
-///<param name="Key">The key.</param>
-///<param name="Modifiers">The modifier keys that are down afterwards.</param>
-///<param name="IsPressed">Whether it's pressed, rather than released.</param>
-readonly record struct PressedOrReleasedKey(Key Key, KeyModifiers Modifiers, bool IsPressed)
+///<summary>A key that the user has just pressed or released.</summary>
+sealed class PressedOrReleasedKey
 {
-   internal PressedOrReleasedKey(KeyEventArgs e, bool IsPressed) : this(e.Key, e.KeyModifiers, IsPressed) {}
+   readonly DateTimeOffset _time = DateTimeOffset.UtcNow;
+   readonly KeyModifiers _modifiers;
+   readonly bool _isPressed;
+
+   PressedOrReleasedKey(KeyEventArgs e, bool isPressed)
+   {
+      Key = e.Key;
+      _modifiers = e.KeyModifiers;
+      _isPressed = isPressed;
+   }
+
+   internal static PressedOrReleasedKey Pressed(KeyEventArgs e) => new(e, isPressed: true);
+   internal static PressedOrReleasedKey Released(KeyEventArgs e) => new(e, isPressed: false);
+
+   internal Key Key { get; }
 
    internal KeyStroke Stroke => new(VirtualKey, Character, Control, Alt, Shift);
 
    int VirtualKey => KeyInterop.VirtualKeyFromKey(Key);
    string? Character => KeyboardLayout.CharacterOf(VirtualKey)?.ToString();
-   bool Control => Modifiers.HasFlag(KeyModifiers.Control);
-   bool Alt => Modifiers.HasFlag(KeyModifiers.Alt);
-   bool Shift => Modifiers.HasFlag(KeyModifiers.Shift);
+   bool Control => _modifiers.HasFlag(KeyModifiers.Control);
+   bool Alt => _modifiers.HasFlag(KeyModifiers.Alt);
+   bool Shift => _modifiers.HasFlag(KeyModifiers.Shift);
 
-   internal MessageToIde InEditor(int editor) => new MessageToIde.Key(editor, IsPressed, VirtualKey, Character, Control, Alt, Shift);
+   internal MessageToIde InEditor(int editor) => new MessageToIde.Key(editor, _isPressed, VirtualKey, Character, Control, Alt, Shift, _time.ToUnixTimeMilliseconds());
 }

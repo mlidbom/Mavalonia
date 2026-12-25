@@ -1,3 +1,4 @@
+using Avalonia;
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
 using Mavalonia.EditorPlugins.EditorProcess.Keys;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
@@ -16,6 +17,15 @@ sealed class Editors
    {
       _tellTheIde = tellTheIde;
       _windowsOfTheIde = windowsOfTheIde;
+      LeaveUndoingToTheIde();
+   }
+
+   ///<summary>Makes Ctrl+Z and Ctrl+Y keys that the editors don't use, which go to the IDE. Its document has the undo of the text, which its text editor and these share.</summary>
+   static void LeaveUndoingToTheIde()
+   {
+      var keys = Application.Current!.PlatformSettings!.HotkeyConfiguration;
+      keys.Undo.Clear();
+      keys.Redo.Clear();
    }
 
    ///<summary>Does what the IDE says. To be called on the UI thread.</summary>

@@ -5,7 +5,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Keys;
 ///<summary>The keyboard layout of the user.</summary>
 static partial class KeyboardLayout
 {
-   ///<summary>The character that a key types without a modifier key, in upper case. Null when it types none.</summary>
+   ///<summary>The character that a key types without a modifier key. A letter from A to Z is in upper case. Null when it types none.</summary>
    internal static char? CharacterOf(int virtualKey)
    {
       const uint virtualKeyToCharacter = 2;

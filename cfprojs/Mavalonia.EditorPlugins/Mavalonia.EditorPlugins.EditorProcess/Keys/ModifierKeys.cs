@@ -24,13 +24,13 @@ sealed class ModifierKeys
    internal void Press(KeyEventArgs e)
    {
       var isRepeatedByHoldingItDown = _given.Contains(e.Key) || _used.Contains(e.Key) || _unused.Any(it => it.Key == e.Key);
-      if(!isRepeatedByHoldingItDown) _unused.Add(new PressedOrReleasedKey(e, IsPressed: true));
+      if(!isRepeatedByHoldingItDown) _unused.Add(PressedOrReleasedKey.Pressed(e));
    }
 
    internal void Release(KeyEventArgs e)
    {
       if(_unused.Any(it => it.Key == e.Key)) UsedByTheIde();
-      if(_given.Remove(e.Key)) _give(new PressedOrReleasedKey(e, IsPressed: false));
+      if(_given.Remove(e.Key)) _give(PressedOrReleasedKey.Released(e));
       _used.Remove(e.Key);
    }
 

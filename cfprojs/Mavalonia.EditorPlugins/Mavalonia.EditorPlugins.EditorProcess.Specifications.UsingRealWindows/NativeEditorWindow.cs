@@ -1,0 +1,130 @@
+using System.Drawing;
+using System.Runtime.InteropServices;
+
+namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
+
+///<summary>The window that the editor process has embedded in one of an IDE, as Windows and a person's hands deal with it.</summary>
+sealed partial class NativeEditorWindow
+{
+   readonly WindowOfAnIde _ide;
+   readonly nint _handle;
+
+   NativeEditorWindow(WindowOfAnIde ide, nint handle)
+   {
+      _ide = ide;
+      _handle = handle;
+   }
+
+   ///<summary>That in <paramref name="ide"/>. Null when there is none, or it isn't shown.</summary>
+   internal static NativeEditorWindow? In(WindowOfAnIde ide)
+   {
+      const uint firstChild = 5;
+      var child = GetWindow((nint)ide.PartForTheEditor, firstChild);
+      return child != 0 && IsWindowVisible(child) ? new NativeEditorWindow(ide, child) : null;
+   }
+
+   internal int Process
+   {
+      get
+      {
+         _ = GetWindowThreadProcessId(_handle, out var process);
+         return process;
+      }
+   }
+
+   internal Size Size
+   {
+      get
+      {
+         GetClientRect(_handle, out var bounds);
+         return new Size(bounds.Right, bounds.Bottom);
+      }
+   }
+
+   ///<summary>Whether it has the keyboard focus among the windows of the IDE.</summary>
+   internal bool HasTheFocus => _ide.Do(GetFocus) == _handle;
+
+   ///<summary>Types what Windows types it as: a character that takes two is sent as two.</summary>
+   internal void Type(string text)
+   {
+      const uint character = 0x0102;
+      foreach(var typed in text) Send(character, typed, 1);
+   }
+
+   internal void Click(Point point)
+   {
+      const uint leftButtonDown = 0x0201, leftButtonUp = 0x0202;
+      var place = point.X | point.Y << 16;
+      Send(leftButtonDown, 1, place);
+      Send(leftButtonUp, 0, place);
+   }
+
+   ///<summary>Presses keys together, and releases them.</summary>
+   ///<param name="keys">By the numbers that Windows gives them. The last is no modifier key, the others are.</param>
+   internal void PressTogether(params int[] keys)
+   {
+      foreach(var key in keys) Send(MessageFor(isPressed: true, keys), key, 1, holding: keys[..Array.IndexOf(keys, key)].Append(key));
+      foreach(var key in keys.Reverse()) Send(MessageFor(isPressed: false, keys), key, unchecked((int)0xC0000001), holding: keys[..Array.IndexOf(keys, key)]);
+   }
+
+   ///<summary>Windows has messages of their own for keys pressed together with Alt alone.</summary>
+   static uint MessageFor(bool isPressed, int[] keys)
+   {
+      const uint keyDown = 0x0100, keyUp = 0x0101, systemKeyDown = 0x0104, systemKeyUp = 0x0105;
+      var isWithAltAlone = keys.Contains(VirtualKey.Alt) && !keys.Contains(VirtualKey.Control);
+      return (isPressed, isWithAltAlone) switch
+      {
+         (true, false) => keyDown,
+         (false, false) => keyUp,
+         (true, true) => systemKeyDown,
+         (false, true) => systemKeyUp
+      };
+   }
+
+   ///<summary>Sends the message, and waits until it's handled, while the keyboard is as if <paramref name="holding"/> were down.</summary>
+   void Send(uint message, int what, int details, IEnumerable<int>? holding = null) => _ide.Do(() =>
+   {
+      var keyboard = new byte[256];
+      foreach(var key in holding ?? []) keyboard[key] = keyboard[VirtualKey.WithoutItsSide(key)] = 0x80;
+      SetKeyboardState(keyboard); // Of the threads of both windows: since one is embedded in the other, they share it.
+      return SendMessage(_handle, message, what, details);
+   });
+
+   struct Bounds
+   {
+#pragma warning disable CS0649 // Windows sets them.
+      internal int Left, Top, Right, Bottom;
+#pragma warning restore CS0649
+   }
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial nint GetWindow(nint window, uint which);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool IsWindowVisible(nint window);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial uint GetWindowThreadProcessId(nint window, out int process);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool GetClientRect(nint window, out Bounds bounds);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial nint GetFocus();
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool SetKeyboardState([In] byte[] keys);
+
+   [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial nint SendMessage(nint window, uint message, nint wParam, nint lParam);
+}

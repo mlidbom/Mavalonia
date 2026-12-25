@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- Runs the editor process itself, embedded in windows of Windows Forms that stand in for those of an IDE. All of it is on a desktop that is never shown, so nobody who uses the computer notices. -->
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+      <UseWindowsForms>true</UseWindowsForms>
+      <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageReference Include="Compze.Must" />
+      <PackageReference Include="Compze.xUnitBDD" />
+      <PackageReference Include="xunit.v3" />
+      <ProjectReference Include="..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj" />
+      <ProjectReference Include="..\Mavalonia.EditorPlugins.HiddenDesktops\Mavalonia.EditorPlugins.HiddenDesktops.csproj" />
+   </ItemGroup>
+</Project>

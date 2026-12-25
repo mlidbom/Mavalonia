@@ -65,7 +65,7 @@ sealed class KeysForTheIde
    {
       _modifierKeys.UsedByTheIde();
       _down.Add(e.Key);
-      var pressed = new PressedOrReleasedKey(e, IsPressed: true);
+      var pressed = PressedOrReleasedKey.Pressed(e);
       _give(pressed);
       _shortcuts.Given(pressed.Stroke);
       e.Handled = true;
@@ -80,7 +80,7 @@ sealed class KeysForTheIde
       }
       else if(_down.Remove(e.Key))
       {
-         _give(new PressedOrReleasedKey(e, IsPressed: false));
+         _give(PressedOrReleasedKey.Released(e));
          e.Handled = true;
       }
    }

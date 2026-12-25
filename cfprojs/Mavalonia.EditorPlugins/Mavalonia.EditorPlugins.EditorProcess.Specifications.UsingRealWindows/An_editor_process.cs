@@ -1,0 +1,171 @@
+using System.Drawing;
+using Compze.Must;
+using Compze.xUnitBDD;
+using Mavalonia.EditorPlugins.EditorProcess.Protocol;
+using Mavalonia.EditorPlugins.HiddenDesktops;
+
+namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
+
+public class An_editor_process : IDisposable
+{
+   const int Editor = 3;
+
+   readonly HiddenDesktop _desktop = new();
+   readonly WindowOfAnIde _ide;
+   readonly RunningEditorProcess _process;
+
+   public An_editor_process()
+   {
+      _ide = new WindowOfAnIde(_desktop);
+      _process = new RunningEditorProcess(_desktop);
+      _process.Tell(new MessageFromIde.Open(Editor, "one two"));
+   }
+
+   public void Dispose()
+   {
+      _process.Dispose();
+      _ide.Dispose();
+      _desktop.Dispose();
+      GC.SuppressFinalize(this);
+   }
+
+   static T WaitFor<T>(Func<T?> find) where T : class
+   {
+      T? found = null;
+      SpinWait.SpinUntil(() => (found = find()) is not null, TimeSpan.FromSeconds(8)).Must().BeTrue();
+      return found!;
+   }
+
+   static bool IsSoon(Func<bool> condition) => SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(5));
+
+   NativeEditorWindow Show()
+   {
+      _process.Tell(new MessageFromIde.Show(Editor, _ide.PartForTheEditor));
+      return WaitFor(() => NativeEditorWindow.In(_ide));
+   }
+
+   void GiveItTheKeyboardFocus()
+   {
+      _process.Tell(new MessageFromIde.Focus(Editor));
+      _process.Next<MessageToIde.Focused>();
+   }
+
+   NativeEditorWindow ShowWithTheKeyboardFocus()
+   {
+      var editor = Show();
+      GiveItTheKeyboardFocus();
+      return editor;
+   }
+
+   string InsertedByTheNextEdit() => _process.Next<MessageToIde.Edit>().Replacements.Single().Inserted;
+
+   [XF] public void ends_when_the_IDE_does()
+   {
+      Show();
+      _process.CloseTheConnection();
+      _process.EndsSoon().Must().BeTrue();
+      _process.ExitCode.Must().Be(0);
+   }
+
+   public class that_shows_an_editor_in_a_window_of_the_IDE : An_editor_process
+   {
+      readonly NativeEditorWindow _editor;
+      public that_shows_an_editor_in_a_window_of_the_IDE() => _editor = Show();
+
+      [XF] public void has_its_window_in_that_of_the_IDE() => _editor.Process.Must().Be(_process.Id);
+      [XF] public void fills_the_window_of_the_IDE() => IsSoon(() => _editor.Size == _ide.PartSize).Must().BeTrue();
+
+      [XF] public void fills_it_again_once_told_that_its_size_has_changed()
+      {
+         _ide.PartSize = new Size(700, 300);
+         _process.Tell(new MessageFromIde.Fit(Editor));
+         IsSoon(() => _editor.Size == new Size(700, 300)).Must().BeTrue();
+      }
+
+      [XF] public void has_the_keyboard_focus_once_told_to_take_it()
+      {
+         GiveItTheKeyboardFocus();
+         _editor.HasTheFocus.Must().BeTrue();
+      }
+
+      [XF] public void tells_that_a_click_gave_it_the_keyboard_focus()
+      {
+         _editor.Click(new Point(100, 100));
+         _process.Next<MessageToIde.Focused>().Editor.Must().Be(Editor);
+         _editor.HasTheFocus.Must().BeTrue();
+      }
+
+      public class and_has_the_keyboard_focus : that_shows_an_editor_in_a_window_of_the_IDE
+      {
+         public and_has_the_keyboard_focus() => GiveItTheKeyboardFocus();
+
+         string KeysGiven(int count) => string.Join(' ', Enumerable.Range(0, count).Select(_ => _process.Next<MessageToIde.Key>()).Select(it => $"{(it.IsPressed ? '+' : '-')}{it.VirtualKey:X}{(it.Control ? "c" : "")}{(it.Alt ? "a" : "")}{(it.Shift ? "s" : "")}"));
+
+         [XF] public void tells_of_the_text_that_is_typed()
+         {
+            _editor.Type("x");
+            InsertedByTheNextEdit().Must().Be("x");
+         }
+
+         [XF] public void tells_of_an_emoji_that_is_typed_in_two_halves_with_nothing_lost()
+         {
+            _editor.Type("\U0001F600");
+            (InsertedByTheNextEdit() + InsertedByTheNextEdit()).Must().Be("\U0001F600");
+         }
+
+         [XF] public void gives_the_IDE_Ctrl_and_S()
+         {
+            _editor.PressTogether(VirtualKey.Control, 'S');
+            KeysGiven(4).Must().Be("+A2c +53c -53c -A2");
+         }
+
+         [XF] public void gives_the_IDE_Ctrl_Shift_and_Tab()
+         {
+            _editor.PressTogether(VirtualKey.Control, VirtualKey.Shift, VirtualKey.Tab);
+            KeysGiven(6).Must().Be("+A2c +A0cs +9cs -9cs -A0c -A2");
+         }
+
+         [XF] public void gives_the_IDE_Alt_and_a_letter()
+         {
+            _editor.PressTogether(VirtualKey.Alt, 'F');
+            KeysGiven(4).Must().Be("+A4a +46a -46a -A4");
+         }
+
+         [XF] public void gives_the_IDE_Alt_and_F4()
+         {
+            _editor.PressTogether(VirtualKey.Alt, VirtualKey.F4);
+            KeysGiven(4).Must().Be("+A4a +73a -73a -A4");
+         }
+
+         [XF] public void gives_the_IDE_Escape()
+         {
+            _editor.PressTogether(VirtualKey.Escape);
+            KeysGiven(2).Must().Be("+1B -1B");
+         }
+      }
+
+      public class that_the_IDE_then_destroys : that_shows_an_editor_in_a_window_of_the_IDE
+      {
+         public that_the_IDE_then_destroys() => _ide.ReplaceThePartForTheEditor();
+
+         [XF] public void shows_the_editor_in_another_when_told_to()
+         {
+            ShowWithTheKeyboardFocus().Type("x");
+            InsertedByTheNextEdit().Must().Be("x");
+         }
+
+         [XF] public void does_so_also_when_first_told_to_hide_it()
+         {
+            _process.Tell(new MessageFromIde.Hide(Editor));
+            ShowWithTheKeyboardFocus().Type("x");
+            InsertedByTheNextEdit().Must().Be("x");
+         }
+      }
+   }
+
+   [XF] public void goes_on_when_the_IDE_has_destroyed_the_window_before_the_editor_is_in_it()
+   {
+      _process.Tell(new MessageFromIde.Show(Editor, 0x7FFFFFF0));
+      Show().Process.Must().Be(_process.Id);
+   }
+}

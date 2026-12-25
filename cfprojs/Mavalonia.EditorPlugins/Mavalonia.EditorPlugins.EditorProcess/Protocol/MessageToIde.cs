@@ -25,9 +25,10 @@ abstract record MessageToIde(int Editor)
    ///<param name="Editor">The number that the IDE has given the editor.</param>
    ///<param name="IsPressed">Whether the key is pressed, rather than released.</param>
    ///<param name="VirtualKey">The key, as Windows numbers it. For a modifier key, it says which of the two it is.</param>
-   ///<param name="Character">What the key types without a modifier key, in upper case, in the user's keyboard layout. Null when it types nothing.</param>
+   ///<param name="Character">What the key types without a modifier key in the user's keyboard layout. A letter from A to Z is in upper case. Null when it types nothing.</param>
    ///<param name="Control">Whether Ctrl is down, after a press or release of Ctrl itself.</param>
    ///<param name="Alt">Whether Alt is down, after a press or release of Alt itself.</param>
    ///<param name="Shift">Whether Shift is down, after a press or release of Shift itself.</param>
-   internal sealed record Key(int Editor, bool IsPressed, int VirtualKey, string? Character, bool Control, bool Alt, bool Shift) : MessageToIde(Editor);
+   ///<param name="Time">When the key was pressed or released, in milliseconds since 1970 in UTC. The IDE may be told later: a modifier key only once it's known to be for the IDE.</param>
+   internal sealed record Key(int Editor, bool IsPressed, int VirtualKey, string? Character, bool Control, bool Alt, bool Shift, long Time) : MessageToIde(Editor);
 }

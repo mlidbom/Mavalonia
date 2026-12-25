@@ -11,14 +11,5 @@ sealed class EditorApplication : Application
    {
       Styles.Add(new FluentTheme());
       RequestedThemeVariant = ThemeVariant.Light;
-      LeaveUndoingToTheIde();
-   }
-
-   ///<summary>Ctrl+Z and Ctrl+Y are then keys that the editors don't use, which go to the IDE. Its document has the undo of the text.</summary>
-   void LeaveUndoingToTheIde()
-   {
-      var keys = PlatformSettings!.HotkeyConfiguration;
-      keys.Undo.Clear();
-      keys.Redo.Clear();
    }
 }
