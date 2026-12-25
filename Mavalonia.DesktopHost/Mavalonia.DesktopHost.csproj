@@ -11,5 +11,7 @@
    </ItemGroup>
    <ItemGroup>
       <Content Include="Samples\**\*" CopyToOutputDirectory="PreserveNewest" />
+      <!-- The code that a sample includes is shown, not run. -->
+      <Compile Remove="Samples\**\*.cs" />
    </ItemGroup>
 </Project>

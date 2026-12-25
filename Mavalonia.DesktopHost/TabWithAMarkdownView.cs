@@ -10,7 +10,7 @@ class TabWithAMarkdownView : TabItem
    internal TabWithAMarkdownView(string header, string markdown)
    {
       Header = header;
-      View = new MarkdownView { Markdown = markdown, Padding = new Thickness(12, 10), LoadImage = Samples.LoadImage };
+      View = new MarkdownView { Markdown = markdown, Padding = new Thickness(12, 10), LoadImage = Samples.LoadImage, CodeFiles = Samples.CodeFiles };
       Content = new Border { Classes = { "Frame" }, Child = new ScrollViewer { Content = View } };
    }
 

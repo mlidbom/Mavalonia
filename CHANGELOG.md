@@ -7,6 +7,24 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Code from files, in both controls, for documentation written for docfx.** A line such as
+  `[!code-csharp[](Shop.cs#ordering)]` shows that region of the file, in the colours of its language: in place of the line in
+  a `MarkdownView`, and below it in a `MarkdownEditor`, where the line is edited as it's written.
+  - It's off until the application sets `CodeFiles`: `editor.CodeFiles = new LocalCodeFiles(folderOfTheMarkdownFile)`. That
+    reads files of this machine only, and shows the code anew when a file is saved. `ICodeFiles` is for files anywhere else.
+  - Regions, tags in comments such as `// <ordering>`, lines such as `#L12-L16` and whole files are read as docfx reads them.
+    When there's no such file or region, that is shown instead.
+  - Ctrl and a click on the code, or on its line, raise `LinkClicked` with the file and the lines as the target, such as
+    `Shop.cs#L7-L12`.
+  - `MarkdownDialect.WithIncludedCode` reads the lines as the controls do.
+  - More about it: [Code from files](dev_docs/using-the-controls-in-an-application.md#code-from-files-codefiles).
+
+### Changed
+
+- **`MarkdownDialect` is a record.** Two that read the same are equal, as they were.
+
 ## [0.35.0] - 2026-12-25
 
 ### Added

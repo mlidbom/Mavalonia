@@ -19,6 +19,7 @@ partial class MainWindow : Window
       var preview = new TabWithAMarkdownView("Preview", document.Text);
       document.TextChanged += (_, _) => preview.View.Markdown = document.Text;
       Editor.Document = document;
+      Editor.CodeFiles = Samples.CodeFiles;
       _ = new PathsInTheEditor(Editor, document);
 
       Tabs.Items.Add(preview);

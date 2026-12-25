@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Mavalonia.Markdown.CodeInclusions;
 
 namespace Mavalonia.DesktopHost;
 
@@ -7,6 +8,9 @@ namespace Mavalonia.DesktopHost;
 static class Samples
 {
    static readonly DirectoryInfo Folder = new(Path.Combine(AppContext.BaseDirectory, "Samples"));
+
+   ///<summary>The files that the documents shown in the tabs include code from, which are beside them. The editor has the same, so that a line copied from there works in it too.</summary>
+   internal static LocalCodeFiles CodeFiles { get; } = new(Path.Combine(Folder.FullName, "Tabs"));
 
    internal static string ReadWhatTheEditorStartsWith() => File.ReadAllText(Path.Combine(Folder.FullName, "What the editor starts with.md"));
 

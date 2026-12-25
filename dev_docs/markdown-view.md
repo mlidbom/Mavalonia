@@ -30,6 +30,16 @@ see [using the controls in an application](using-the-controls-in-an-application.
     (Magnus, 2026-12-20, in [Mavalonia: YAML front matter in the controls](cloyt:topic?id=f12d119f09004cf380f319e5b1109ffc)).
     Inside, it's a dialect of its own: `MarkdownDialect.WithFrontMatter`. It's shown as a block of YAML code, its `---`
     lines hidden as fences are, and edited as code is.
+  - **A line that includes code is read only where the application gives the files** (`CodeFiles`), as docfx reads it
+    (Magnus, 2026-12-25, in [including c# files and fragments as code blocks](cloyt:topic?id=f32a06bd45aa40ffa6ff3fa3529d6873)):
+    `MarkdownDialect.WithIncludedCode`.
+    - **There is no setting for the syntax.** A pattern could find the line, but not say what is meant by what follows the
+      `#`, which differs between documentation tools. `DocfxCodeInclusion` alone knows docfx's syntax, so that another can
+      be read beside it.
+    - **In the editor, the code is a part of the layout alone** (`BlockLayout.CodeBelow`): each char that is rendered stands
+      for a char of the markdown, and none of the code does. The line is always shown, so nothing moves as the caret does.
+    - **In a view, the code is in place of the line** (`IncludedCodeBlock`), as the label of a link is in place of its text:
+      all of its chars stand for the line, so it's selected as a whole.
 - **Copying puts the text that is seen on the clipboard as text,** as web pages and Word do, for the programs that know nothing of markdown, such as an IDE that a name of code is pasted into (Magnus, 2026-12-14: "The number of times I have pasted into anywhere other than the mavalonia edit box and I have been happy that what was pasted was markdown: Zero"). Beside it go the markdown, in a format of our own, so that pasting in our editor takes the markdown as it is and not the HTML converted back, and HTML for programs that take rich text. Copy as markdown (Ctrl+Shift+C) puts the markdown as the text instead, for programs that take markdown as text, such as a terminal. The same goes for the rendered view of the editor; its source view copies the markdown as text, since that's what is seen there.
   - **The text** (`TextOfASelection`): within one block, it's the chars that are selected, as they're shown: code without its backticks, a link as its text, an image as its description, a char without the backslash that escapes it, and a label of the application's in place of the link it's over. Across blocks, each block is on lines of its own, as a browser copies a page:
     - a blank line between blocks, as between paragraphs, and one more for each empty paragraph;
@@ -66,6 +76,7 @@ see [using the controls in an application](using-the-controls-in-an-application.
 ## Not done
 
 - Horizontal scrolling, so code and wide tables wrap.
+- Selecting a part of the code that a line includes from a file.
 - Selection across messages.
 - Rich text on the clipboard of other systems than Windows.
 - The alignment of the columns of tables.
