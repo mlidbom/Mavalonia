@@ -34,7 +34,7 @@ internal class SynchronizedDocument(private val document: EditedDocument, privat
     fun open() {
         changes = 0
         edits = 0
-        send(MessageToEditorProcess.Open(editor, document.text, lineBreak = "\n")) // Rider's documents have no other, whatever their files have.
+        send(MessageToEditorProcess.Open(editor, document.text, lineBreak = "\n", document.folder)) // Rider's documents have no other line break, whatever their files have.
     }
 
     fun make(edit: MessageFromEditorProcess.Edit) {

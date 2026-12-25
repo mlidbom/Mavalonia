@@ -3,6 +3,7 @@ package mavalonia.editorplugins.rider.tabs
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.fileTypes.INativeFileType
 import com.intellij.openapi.fileTypes.UnknownFileType
 import com.intellij.openapi.project.Project
@@ -31,9 +32,14 @@ internal class LinkedFile(private val document: VirtualFile, private val link: M
             file == null || file.isDirectory -> StatusBar.Info.set("There is no file ${path ?: link.path}", project)
             !file.canBeShownByRider -> StatusBar.Info.set("Rider can't show $path itself, so the link wasn't opened", project)
             link.line == null -> FileEditorManager.getInstance(project).requestOpenFile(file)
-            link.lastLine != null -> FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file, link.line - 1, 0), true)?.let { LinesToSelect(link.line, link.lastLine).selectIn(it) }
-            else -> OpenFileDescriptor(project, file, link.line - 1, 0).navigateInEditor(project, true) // Its other ways of navigating may open the file in another program.
+            else -> goTo(link.line, file, project)
         }
+    }
+
+    private fun goTo(line: Int, file: VirtualFile, project: Project) {
+        OpenFileDescriptor(project, file, line - 1, 0).navigateInEditor(project, true) // Its other ways of navigating may open the file in another program.
+        val textEditor = (FileEditorManager.getInstance(project).getSelectedEditor(file) as? TextEditor)?.editor
+        if (link.lastLine != null && textEditor != null) LinesToSelect(line, link.lastLine).selectIn(textEditor)
     }
 
     /** Files of other types Rider opens in another program, which may run them, or it asks the user whether to. */

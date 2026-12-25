@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
@@ -115,7 +116,12 @@ sealed class MarkdownTab : WindowPane, IOleCommandTarget
 
    FrameOfATab Frame => new((IVsWindowFrame)GetService(typeof(SVsWindowFrame)));
 
-   string PathOfTheDocument => ComponentOf<ITextDocumentFactoryService>().TryGetTextDocument(TextBuffer!, out var document) ? document.FilePath : throw new InvalidOperationException("The text buffer isn't that of a file.");
+   string PathOfTheDocument => PathOfTheFile ?? throw new InvalidOperationException("The text buffer isn't that of a file.");
+
+   ///<summary>Null when the text buffer isn't that of a file.</summary>
+   string? PathOfTheFile => ComponentOf<ITextDocumentFactoryService>().TryGetTextDocument(TextBuffer!, out var document) ? document.FilePath : null;
+
+   string? FolderOfTheDocument => Path.GetDirectoryName(PathOfTheFile) is { Length: > 0 } folder ? folder : null;
 
    int IOleCommandTarget.QueryStatus(ref Guid group, uint count, OLECMD[] commands, IntPtr text)
    {
@@ -166,6 +172,7 @@ sealed class MarkdownTab : WindowPane, IOleCommandTarget
          _tab = tab;
          _number = tab._editors.Add(tab);
          _document = new TextBufferDocument(textBuffer,
+                                            tab.FolderOfTheDocument,
                                             tab.ComponentOf<ITextBufferUndoManagerProvider>().GetTextBufferUndoManager(textBuffer).TextBufferUndoHistory,
                                             tab.ComponentOf<IEditorOptionsFactoryService>().GetOptions(textBuffer));
          _synchronizedDocument = new SynchronizedDocument(_document, _number, tab._editors.Send);

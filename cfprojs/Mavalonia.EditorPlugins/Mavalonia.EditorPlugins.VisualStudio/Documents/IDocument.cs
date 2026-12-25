@@ -10,6 +10,9 @@ interface IDocument
    ///<summary>The line break that is to be written in it, <c>\n</c> or <c>\r\n</c>.</summary>
    string LineBreak { get; }
 
+   ///<summary>The full path of the folder that its file is in. Null when it has none.</summary>
+   string? Folder { get; }
+
    ///<summary>Raised right after the text has changed, other than by <see cref="TryToReplace"/>.</summary>
    event Action<DocumentChange> Changed;
 

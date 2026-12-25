@@ -11,6 +11,8 @@ sealed class DocumentInMemory(string text) : IDocument
 
    public string LineBreak { get; init; } = "\n";
 
+   public string? Folder { get; init; }
+
    public event Action<DocumentChange>? Changed;
 
    ///<summary>Whether its file can be written.</summary>

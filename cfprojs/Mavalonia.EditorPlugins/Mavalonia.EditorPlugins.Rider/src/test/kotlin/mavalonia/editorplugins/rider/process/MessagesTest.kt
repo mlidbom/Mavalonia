@@ -8,7 +8,8 @@ class MessagesTest : TestCase() {
     private fun assertRead(message: MessageFromEditorProcess, line: String) = assertEquals(message, MessageFromEditorProcess.ofLine(line))
 
     fun `test what is written`() {
-        assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n"}""", MessageToEditorProcess.Open(1, "one\ntwo", "\r\n"))
+        assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n","folder":"C:\\docs"}""", MessageToEditorProcess.Open(1, "one\ntwo", "\r\n", "C:\\docs"))
+        assertWritten("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n"}""", MessageToEditorProcess.Open(1, "one", "\n", folder = null))
         assertWritten("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""", MessageToEditorProcess.Appearance(true, "#1E1F22", "#BCBEC4", 13.5))
         assertWritten("""{"kind":"show","editor":1,"window":123456}""", MessageToEditorProcess.Show(1, 123456))
         assertWritten("""{"kind":"hide","editor":1}""", MessageToEditorProcess.Hide(1))
@@ -48,7 +49,7 @@ class MessagesTest : TestCase() {
 
     fun `test any character is written in ASCII, and half an emoji comes through`() {
         val all = (Char.MIN_VALUE..Char.MAX_VALUE).joinToString("")
-        val line = MessageToEditorProcess.Open(1, all, "\n").toLine()
+        val line = MessageToEditorProcess.Open(1, all, "\n", folder = null).toLine()
         assertTrue(line.all { it in ' '..'~' })
         val half = "\uD83D\uDE00".take(1)
         assertRead(MessageFromEditorProcess.Edit(1, 0, listOf(Replacement(0, 0, half)), 1), """{"kind":"edit","changesBefore":0,"replacements":[{"offset":0,"removedLength":0,"inserted":"${'\\'}ud83d"}],"undoStep":1,"editor":1}""")

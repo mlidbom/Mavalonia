@@ -14,6 +14,7 @@ public class Messages_as_lines_of_JSON
    static string Written(MessageToIde message) => JsonSerializer.Serialize(message, Messages.Default.MessageToIde);
 
    [XF] public void open_is_read() => Read("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n"}""").Must().Be(new MessageFromIde.Open(1, "one\ntwo", "\r\n"));
+   [XF] public void open_with_a_folder_is_read() => Read("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n","folder":"C:\\docs"}""").Must().Be(new MessageFromIde.Open(1, "one", "\n", @"C:\docs"));
    [XF] public void show_is_read() => Read("""{"kind":"show","editor":1,"window":123456}""").Must().Be(new MessageFromIde.Show(1, 123456));
    [XF] public void hide_is_read() => Read("""{"kind":"hide","editor":1}""").Must().Be(new MessageFromIde.Hide(1));
    [XF] public void fit_is_read() => Read("""{"kind":"fit","editor":1}""").Must().Be(new MessageFromIde.Fit(1));

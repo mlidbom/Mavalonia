@@ -12,8 +12,9 @@ sealed class TextBufferDocument : IDocument, IDisposable
    readonly ITextUndoHistory _undoHistory;
    readonly IEditorOptions _options;
 
-   internal TextBufferDocument(ITextBuffer textBuffer, ITextUndoHistory undoHistory, IEditorOptions options)
+   internal TextBufferDocument(ITextBuffer textBuffer, string? folder, ITextUndoHistory undoHistory, IEditorOptions options)
    {
+      Folder = folder;
       _textBuffer = textBuffer;
       _undoHistory = undoHistory;
       _options = options;
@@ -26,6 +27,8 @@ sealed class TextBufferDocument : IDocument, IDisposable
 
    ///<summary>That of the first line, or else, in a document of one line, that which Visual Studio itself would write.</summary>
    public string LineBreak => (_textBuffer.CurrentSnapshot.GetLineFromLineNumber(0).GetLineBreakText() is { Length: > 0 } ofTheFirstLine ? ofTheFirstLine : _options.GetOptionValue(DefaultOptions.NewLineCharacterOptionId)) == "\n" ? "\n" : "\r\n";
+
+   public string? Folder { get; }
 
    public event Action<DocumentChange>? Changed;
 

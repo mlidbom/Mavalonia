@@ -11,7 +11,7 @@ public class A_synchronized_document : IDisposable
 {
    const int Editor = 7;
 
-   readonly DocumentInMemory _document = new("one two") { LineBreak = "\r\n" };
+   readonly DocumentInMemory _document = new("one two") { LineBreak = "\r\n", Folder = @"C:\docs" };
    readonly List<MessageFromIde> _sent = [];
    readonly SynchronizedDocument _synchronized;
 
@@ -25,7 +25,7 @@ public class A_synchronized_document : IDisposable
 
    static MessageToIde.Edit Insert(string text, int changesBefore, int undoStep = 1) => new(Editor, changesBefore, [new Replacement(0, 0, text)], undoStep);
 
-   [XF] public void opens_an_editor_of_its_text_with_its_line_break() => _sent.Single().Must().Be(new MessageFromIde.Open(Editor, "one two", "\r\n"));
+   [XF] public void opens_an_editor_of_its_text_with_its_line_break_and_its_folder() => _sent.Single().Must().Be(new MessageFromIde.Open(Editor, "one two", "\r\n", @"C:\docs"));
 
    public class when_the_editor_edits_the_text_that_it_has : A_synchronized_document
    {

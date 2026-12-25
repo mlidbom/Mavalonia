@@ -34,7 +34,7 @@ sealed class SynchronizedDocument : IDisposable
    {
       _changes = 0;
       _edits = 0;
-      _send(new MessageFromIde.Open(_editor, _document.Text, _document.LineBreak));
+      _send(new MessageFromIde.Open(_editor, _document.Text, _document.LineBreak, _document.Folder));
    }
 
    void TellOf(DocumentChange change)

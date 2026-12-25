@@ -10,11 +10,15 @@ import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.toNioPathOrNull
 import mavalonia.editorplugins.rider.process.Replacement
 
 /** What [SynchronizedDocument] needs of the document that is edited. */
 internal interface EditedDocument {
     val text: String
+
+    /** The full path of the folder that its file is in. Null when that isn't one of the file system, such as one in an archive. */
+    val folder: String?
 
     /** Whether what changes the document now is that the user undoes or redoes something. */
     val isUndoingOrRedoing: Boolean
@@ -31,6 +35,8 @@ internal interface EditedDocument {
 
 internal class DocumentOfRider(private val document: Document, private val project: Project, private val parent: Disposable) : EditedDocument {
     override val text: String get() = document.text
+
+    override val folder: String? get() = FileDocumentManager.getInstance().getFile(document)?.parent?.toNioPathOrNull()?.toString()
 
     override val isUndoingOrRedoing: Boolean get() = UndoManager.getInstance(project).isUndoOrRedoInProgress
 

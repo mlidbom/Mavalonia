@@ -13,6 +13,7 @@ class SynchronizedDocumentTest : TestCase() {
         val undoSteps = mutableListOf<Any>()
         var whenWritingIsRequested: () -> Boolean = { true }
         override var isUndoingOrRedoing = false
+        override val folder = "C:\\docs"
 
         override fun whenChanged(tell: (Replacement) -> Unit) {
             this.tell = tell
@@ -39,9 +40,9 @@ class SynchronizedDocumentTest : TestCase() {
 
     private fun edit(changesBefore: Int, vararg replacements: Replacement, undoStep: Int = 1) = synchronized.make(MessageFromEditorProcess.Edit(1, changesBefore, replacements.toList(), undoStep))
 
-    fun `test it's opened with the text, whose line breaks are line feeds`() {
+    fun `test it's opened with the text, whose line breaks are line feeds, and with the folder of its file`() {
         synchronized.open()
-        assertEquals(listOf(MessageToEditorProcess.Open(1, "one two", "\n")), sent)
+        assertEquals(listOf(MessageToEditorProcess.Open(1, "one two", "\n", "C:\\docs")), sent)
     }
 
     fun `test an edit is made in the document and confirmed, and is not told of as a change`() {
