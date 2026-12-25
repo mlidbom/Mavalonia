@@ -12,22 +12,16 @@ sealed class IncludedCode
    }
 
    ///<param name="inclusion">What to include.</param>
-   ///<param name="file">The text of the file that it's to be included from. Null when there is none.</param>
-   internal static IncludedCode Of(CodeInclusion inclusion, string? file)
+   ///<param name="file">The file that it's to be included from. Null when there is none.</param>
+   internal static IncludedCode Of(CodeInclusion inclusion, CodeFile? file)
    {
       if(file is null) return Missing(inclusion, $"There is no file {inclusion.Path} that can be shown");
+      if(inclusion.Part.In(file) is not {} lines) return Missing(inclusion, $"{inclusion.Path} has no {inclusion.Part.Description}");
 
-      var codeFile = new CodeFile(file);
-      if(inclusion.Part.In(codeFile) is not {} lines) return Missing(inclusion, $"{inclusion.Path} has no {inclusion.Part.Description}");
-
-      return new IncludedCode(inclusion, codeFile.CodeOn(lines, withMarkers: inclusion.Part is not PartOfAFile.Named), isMissing: false, TargetOf(inclusion, lines));
+      return new IncludedCode(inclusion, file.CodeOn(lines, inclusion.Part.ShowsMarkers), isMissing: false, inclusion.Path + inclusion.Part.EndOfALinkTo(lines));
    }
 
    static IncludedCode Missing(CodeInclusion inclusion, string why) => new(inclusion, why, isMissing: true, inclusion.Path);
-
-   ///<summary>All of a file is the file itself.</summary>
-   static string TargetOf(CodeInclusion inclusion, IReadOnlyList<LinesOfAFile> lines) =>
-      inclusion.Part is PartOfAFile.All ? inclusion.Path : $"{inclusion.Path}#{new LinesOfAFile(lines.Min(it => it.First), lines.Max(it => it.Last)).InALink}";
 
    internal CodeInclusion Inclusion { get; }
 

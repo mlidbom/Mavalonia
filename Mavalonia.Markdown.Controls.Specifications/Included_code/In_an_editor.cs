@@ -92,7 +92,7 @@ public class In_an_editor
          HeightUpToWhatIsAfter(Line, _editor).Must().BeLessThan(before - 30);
       }
 
-      [XFOnUIThread] public void the_code_goes_away_with_the_region_and_that_is_said_instead()
+      [XFOnUIThread] public void a_click_with_Ctrl_leads_to_the_file_once_the_region_is_gone()
       {
          _files[ACodeFile.Path] = "";
          _editor.Window.RenderFrame();
@@ -128,6 +128,22 @@ public class In_an_editor
       [XFOnUIThread] public void Backspace_in_the_empty_paragraph_after_it_removes_that() => Press(PhysicalKey.Backspace, $"{Line}\n\n‸").Must().Be($"{Line}‸");
       [XFOnUIThread] public void Backspace_at_its_start_goes_to_the_end_of_the_text_before_it() => Press(PhysicalKey.Backspace, $"a\n\n‸{Line}").Must().Be($"a‸\n\n{Line}");
       [XFOnUIThread] public void Delete_with_all_of_it_selected_leaves_an_empty_paragraph() => Press(PhysicalKey.Delete, $"a\n\n⟦{Line}⟧\n\nb").Must().Be("a\n\n‸\n\nb");
+
+      [XFOnUIThread] public void a_change_of_the_files_has_only_the_file_read_anew_that_the_line_has_now()
+      {
+         var files = ACodeFile.InMemory;
+         var editor = EditorOf("[!code-csharp[](s‸.cs#order)]", files);
+         foreach(var typed in "hop")
+         {
+            editor.Type(typed.ToString());
+            editor.Window.RenderFrame();
+         }
+
+         files.AskedFor.Clear();
+         files[ACodeFile.Path] = "";
+         editor.Window.RenderFrame();
+         files.AskedFor.Must().SequenceEqual([ACodeFile.Path]);
+      }
 
       [XFOnUIThread] public async Task is_pasted_as_it_is()
       {

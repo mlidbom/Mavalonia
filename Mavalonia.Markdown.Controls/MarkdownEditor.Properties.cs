@@ -45,6 +45,9 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly RoutedEvent<MenuOpeningEventArgs> MenuOpeningEvent = MarkdownView.MenuOpeningEvent;
 
+   ///<summary>Those that <see cref="EffectiveDialect"/> depends on, and so what the rendered view shows of the same text.</summary>
+   internal static readonly AvaloniaProperty[] PropertiesThatTheDialectDependsOn = [ReadsFrontMatterProperty, CodeFilesProperty];
+
    ///<summary>The document. Its text is the markdown, and is all that is edited: the two views show the same text.</summary>
    public TextDocument Document { get => GetValue(DocumentProperty); set => SetValue(DocumentProperty, value); }
 

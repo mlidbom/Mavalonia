@@ -19,12 +19,11 @@ public class RenderedMarkdown
    public static RenderedMarkdown Of(string markdown) => Of(markdown, MarkdownDialect.ForEditing);
    public static RenderedMarkdown Of(string markdown, MarkdownDialect dialect) => new(markdown, dialect, MarkdownReader.Read(markdown, dialect));
 
-   ///<summary>The same markdown, with the code that its lines include in place of those lines, as far as <paramref name="codeOf"/> knows it. This itself when it knows none.</summary>
-   internal RenderedMarkdown WithIncludedCode(Func<CodeInclusion, IncludedCode?> codeOf)
-   {
-      IReadOnlyList<RenderedBlock> blocks = [..Blocks.Select(it => it is CodeInclusionLine line && codeOf(line.Inclusion) is {} code ? new IncludedCodeBlock(line, code) : it)];
-      return blocks.SequenceEqual(Blocks) ? this : new RenderedMarkdown(Source, Dialect, blocks);
-   }
+   ///<summary>What its lines include, as far as those are shown rather than the code.</summary>
+   internal IEnumerable<CodeInclusion> CodeInclusions => Blocks.OfType<CodeInclusionLine>().Select(it => it.Inclusion);
+
+   ///<summary>The same markdown, shown as <paramref name="blocks"/> instead of as its own.</summary>
+   internal RenderedMarkdown With(IReadOnlyList<RenderedBlock> blocks) => new(Source, Dialect, blocks);
 
    ///<summary>The markdown.</summary>
    public string Source { get; }
@@ -104,6 +103,9 @@ public class RenderedMarkdown
 
    ///<summary>The link that is written at <paramref name="offset"/>: its label, or the markup around that. Null when none is.</summary>
    internal Link? LinkWrittenAt(int offset) => Blocks.FirstOrDefault(it => it.Text.Source.Contains(offset))?.Text.LinkWrittenAt(offset);
+
+   ///<summary>What the line at <paramref name="offset"/> includes from a file. Null when it isn't a line that does.</summary>
+   internal CodeInclusion? CodeInclusionAt(int offset) => Blocks.OfType<CodeInclusionLine>().FirstOrDefault(it => it.Source.Contains(offset))?.Inclusion;
 
    internal PositionByNumbers NumbersOf(RenderedPosition position) => new(NumberOf(position.Block), position.Index);
 

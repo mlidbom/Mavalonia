@@ -19,6 +19,9 @@ public class CodeBlock : RenderedBlock
    ///<summary>The language that the opening fence says the code is in. Empty when it says none.</summary>
    public string Language { get; }
 
+   ///<summary>Whether its text is code, to be copied and opened as such.</summary>
+   internal virtual bool HasCode => true;
+
    ///<summary>Whether there is no line between the fences, not even an empty one, so that the first line of code has to be added before any can be written.</summary>
    internal bool HasNoLine { get; }
 

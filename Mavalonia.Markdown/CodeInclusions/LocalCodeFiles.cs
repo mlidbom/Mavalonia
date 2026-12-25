@@ -6,7 +6,8 @@ namespace Mavalonia.Markdown.CodeInclusions;
 ///</summary>
 ///<remarks>
 /// A file of another machine isn't read, since that may give the machine what it takes to log in as the user, unless the folder is on that machine too.<br/>
-/// Nor is a file that isn't text, or is longer than 1 MB: that isn't code to be read in a document.
+/// Nor is a file that isn't text, or is longer than 1 MB: that isn't code to be read in a document.<br/>
+/// A file in a folder that doesn't exist is followed only once it's asked for again after the folder is made.
 ///</remarks>
 public sealed class LocalCodeFiles : ICodeFiles, IDisposable
 {
@@ -48,33 +49,32 @@ public sealed class LocalCodeFiles : ICodeFiles, IDisposable
 
       _followed.Add(file); // Before it's read, so that no change after that is missed.
 
-      foreach(var wait in WaitsForTheWriter)
+      for(var time = 0;; time++)
       {
          try
          {
             return TextIn(file);
          }
-         catch(IOException e) when(e is not (FileNotFoundException or DirectoryNotFoundException or PathTooLongException))
+         catch(IOException e) when(time < WaitsForTheWriter.Length && e is not (FileNotFoundException or DirectoryNotFoundException or PathTooLongException))
          {
-            await Task.Delay(wait).ConfigureAwait(false);
+            await Task.Delay(WaitsForTheWriter[time]).ConfigureAwait(false);
          }
-         catch(Exception e) when(e is IOException or UnauthorizedAccessException) // There's no such file, or it's a folder, or not the user's to read. Anyone may have written the path.
+         catch(Exception e) when(e is IOException or UnauthorizedAccessException) // There's no such file, or it's a folder, or not the user's to read, or its writer isn't done yet. Anyone may have written the path.
          {
             return null;
          }
       }
-
-      return null;
    }
 
-   ///<summary>Null when it's on another machine, or a device, such as <c>CON</c>, and when it can't be a path at all. Escapes such as <c>%20</c> are read as in a link.</summary>
+   ///<summary>Null when it's on another machine, or a device, such as <c>CON</c>, or is a drive itself, and when it can't be a path at all. Escapes such as <c>%20</c> are read as in a link.</summary>
    string? FullPathOf(string path)
    {
       try
       {
          var file = Path.GetFullPath(Path.Combine(_folder, Uri.UnescapeDataString(path)));
          var root = Path.GetPathRoot(file)!;
-         return IsOfADrive(root) || root.Equals(Path.GetPathRoot(_folder), StringComparison.OrdinalIgnoreCase) ? file : null;
+         var isOfThisMachineOrThatOfTheFolder = IsOfADrive(root) || root.Equals(Path.GetPathRoot(_folder), StringComparison.OrdinalIgnoreCase);
+         return isOfThisMachineOrThatOfTheFolder && Path.GetDirectoryName(file) is not null ? file : null;
       }
       catch(Exception e) when(e is ArgumentException or PathTooLongException) // It has a zero character, or is too long. Anyone may have written it.
       {

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Included_code;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_find_bar;
 
@@ -19,6 +20,15 @@ public class What_it_finds
    [XFOnUIThread] public void is_the_markup_in_the_source_view() => Finding("**", "a **two** b", showsSource: true).Must().Be("a ⟦**⟧two** b");
    [XFOnUIThread] public void is_no_line_break_between_two_paragraphs_that_nothing_is_selected_of() => new EditorWithAFindBar("‸one\n\ntwo three").Find(" ").Says.Must().Be("1 of 1");
    [XFOnUIThread] public void is_a_space_in_a_cell_of_a_table() => Finding("b c", "| a | b c |\n|---|---|").Must().Be("| a | ⟦b c⟧ |\n|---|---|");
+
+   [XFOnUIThread] public void is_found_anew_when_the_application_has_lines_include_code_which_are_shown_as_they_are_written()
+   {
+      var editor = new EditorWithAFindBar("‸[!code[Main](shop.cs)]").Find("shop");
+      var before = editor.Says;
+      editor.Editor.CodeFiles = ACodeFile.InMemory;
+      HeadlessWindow.DoWhatIsPending();
+      (before, editor.Says).Must().Be(("No matches", "1 match"));
+   }
 
    public class as_the_view_is_switched
    {

@@ -9,7 +9,14 @@ sealed class CodeFilesInMemory : ICodeFiles
 
    public event EventHandler? Changed;
 
-   public Task<string?> TextOf(string path) => Task.FromResult(_texts.GetValueOrDefault(path));
+   ///<summary>The paths of the files that have been asked for, once for each time.</summary>
+   internal List<string> AskedFor { get; } = [];
+
+   public Task<string?> TextOf(string path)
+   {
+      AskedFor.Add(path);
+      return Task.FromResult(_texts.GetValueOrDefault(path));
+   }
 
    ///<summary>The text of the file at <paramref name="path"/>. Setting it tells that the files have changed.</summary>
    internal string this[string path]

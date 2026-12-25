@@ -89,8 +89,7 @@ class DocumentLayoutBuilder
       LeaveSpaceBefore(block);
       if(block is CodeBlock) _top += _appearance.SpaceForCodeBlockButtons;
 
-      var layout = AtTheTop(block);
-      _top = layout.Bounds.Bottom;
+      var layout = LayOutAtTheTop(block);
       if(block is CodeInclusionLine line && _appearance.CodeBelow(line) is {} code) layout = layout.WithCodeBelow(LayOutBelowTheLine(code));
 
       _blocks.Add(layout);
@@ -100,13 +99,11 @@ class DocumentLayoutBuilder
    BlockLayout LayOutBelowTheLine(IncludedCodeBlock code)
    {
       _top += SpaceBetweenALineAndTheCodeBelowIt;
-      var layout = AtTheTop(code);
-      _top = layout.Bounds.Bottom;
-      return layout;
+      return LayOutAtTheTop(code);
    }
 
-   ///<summary>The layout of <paramref name="block"/> where the next block starts.</summary>
-   BlockLayout AtTheTop(RenderedBlock block)
+   ///<summary>Lays out <paramref name="block"/> where the next block starts, and has that start after it.</summary>
+   BlockLayout LayOutAtTheTop(RenderedBlock block)
    {
       var left = LeftOf(block);
       var padding = block is CodeBlock ? PaddingOfCode : 0;
@@ -114,6 +111,7 @@ class DocumentLayoutBuilder
       var text = _texts.Of(block, new WidthLimits(OfLines: rightOfLines - left - 2 * padding, OfImages: _area.Right - left - 2 * padding).AtLeast(NarrowestText));
       var right = Math.Min(_area.Right, Math.Max(RightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
       var bounds = new Rect(left, _top, Math.Max(0, right - left), text.Height + 2 * padding);
+      _top = bounds.Bottom;
 
       return new BlockLayout(block, bounds, text, originOfText: bounds.TopLeft + new Point(padding, padding), _appearance);
    }

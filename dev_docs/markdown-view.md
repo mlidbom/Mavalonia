@@ -34,8 +34,8 @@ see [using the controls in an application](using-the-controls-in-an-application.
     (Magnus, 2026-12-25, in [including c# files and fragments as code blocks](cloyt:topic?id=f32a06bd45aa40ffa6ff3fa3529d6873)):
     `MarkdownDialect.WithIncludedCode`.
     - **There is no setting for the syntax.** A pattern could find the line, but not say what is meant by what follows the
-      `#`, which differs between documentation tools. `DocfxCodeInclusion` alone knows docfx's syntax, so that another can
-      be read beside it.
+      `#`, which differs between documentation tools. `DocfxCodeInclusion` and `DocfxMarkedParts` alone know docfx's
+      syntax, so that another can be read beside it.
     - **In the editor, the code is a part of the layout alone** (`BlockLayout.CodeBelow`): each char that is rendered stands
       for a char of the markdown, and none of the code does. The line is always shown, so nothing moves as the caret does.
     - **In a view, the code is in place of the line** (`IncludedCodeBlock`), as the label of a link is in place of its text:

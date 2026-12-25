@@ -38,6 +38,10 @@ public sealed record MarkdownDialect
    [PublicAPI]
    public MarkdownDialect WithIncludedCode => IsMarkdown ? this with { IncludesCode = true } : this;
 
+   ///<summary>Such as <c>ForReading.WithFrontMatter</c>.</summary>
+   ///<remarks>The one that a record has by itself would never end: each dialect has others as its properties.</remarks>
+   public override string ToString() => $"{_use switch { Use.Editing => nameof(ForEditing), Use.Reading => nameof(ForReading), _ => nameof(PlainText) }}{(ReadsFrontMatter ? $".{nameof(WithFrontMatter)}" : "")}{(IncludesCode ? $".{nameof(WithIncludedCode)}" : "")}";
+
    internal bool ReadsFrontMatter { get; private init; }
 
    internal bool IncludesCode { get; private init; }

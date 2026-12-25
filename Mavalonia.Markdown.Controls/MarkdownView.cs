@@ -7,7 +7,6 @@ using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered;
-using Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
@@ -40,10 +39,11 @@ public class MarkdownView : RenderedMarkdownView
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = RoutedEvent.Register<MarkdownView, LinkClickedEventArgs>(nameof(LinkClicked), RoutingStrategies.Bubble);
    public static readonly RoutedEvent<MenuOpeningEventArgs> MenuOpeningEvent = RoutedEvent.Register<MarkdownView, MenuOpeningEventArgs>(nameof(MenuOpening), RoutingStrategies.Bubble);
 
+   static readonly AvaloniaProperty[] PropertiesThatWhatIsReadDependsOn = [MarkdownProperty, DialectProperty, ReadsFrontMatterProperty, CodeFilesProperty];
+
    readonly ReadingKeys _keys;
    readonly MarkdownToRead _read = new("", MarkdownDialect.ForReading);
-   LinkLabels? _labels;
-   IncludedCodeInPlace? _includedCode;
+   DisplayedMarkdown _displayed = DisplayedMarkdown.Of(RenderedMarkdown.Of(""));
    PartsByBlock<LinkOfTheApplication> _linksAsShown = PartsByBlock<LinkOfTheApplication>.None;
    PartsByBlock<IBrush> _highlightsAsShown = PartsByBlock<IBrush>.None;
 
@@ -153,7 +153,7 @@ public class MarkdownView : RenderedMarkdownView
    private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
-   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [..PartsOf(range).SelectMany(Layout.BoundsOf)];
+   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._displayed.PartsOf(range).SelectMany(Layout.BoundsOf)];
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    public string? TargetOfTheLinkAt(Point point) => Layout.TargetAt(point, LinksOfTheApplication);
@@ -190,7 +190,7 @@ public class MarkdownView : RenderedMarkdownView
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(change.Property == MarkdownProperty || change.Property == DialectProperty || change.Property == ReadsFrontMatterProperty || change.Property == CodeFilesProperty)
+      if(PropertiesThatWhatIsReadDependsOn.Contains(change.Property))
       {
          _read.Show(Markdown, EffectiveDialect);
          ShowTheLinks();
@@ -200,51 +200,19 @@ public class MarkdownView : RenderedMarkdownView
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
    }
 
-   ///<summary>To be done when the links change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing and clicking.</summary>
+   ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
-      TakeTheLabelsOfTheLinks();
-      DisplayTheLabelsAndTheIncludedCode();
-      _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), PartsSeenOf(it.Range))));
+      _displayed = _displayed.FollowedBy(_read.Original, Links, CodeOf);
+      _read.Display(_displayed.Rendered);
+      _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), _displayed.PartsSeenOf(it.Range))));
       ShowTheHighlights();
    }
 
-   ///<remarks>The same labels as those shown are left as they are: text with others is read from the markdown anew, and laid out anew.</remarks>
-   void TakeTheLabelsOfTheLinks()
-   {
-      var labels = Links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(_read.Original, Links) : null;
-      if(labels is null || !labels.AreTheSameAs(_labels)) _labels = labels;
-   }
-
-   ///<summary>Displays the labels in place of the text they're over, and then the code in place of the lines that include it.</summary>
-   void DisplayTheLabelsAndTheIncludedCode()
-   {
-      var labelled = _labels?.Applied ?? _read.Original;
-      if(_includedCode?.Markdown != labelled) _includedCode = new IncludedCodeInPlace(labelled, CodeOf);
-      _read.Display(_includedCode.Displayed);
-   }
-
-   private protected override void ShowOtherIncludedCode()
-   {
-      _includedCode = null;
-      ShowTheLinks();
-   }
+   private protected override void ShowOtherIncludedCode() => ShowTheLinks();
 
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
-   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, PartsSeenOf(it.Range))));
-
-   ///<summary>As <see cref="PartsOf"/>, but without code that is displayed in place of the line that includes it: what is over a part of that line is over nothing that is seen.</summary>
-   IEnumerable<PartOfABlock> PartsSeenOf(PlainTextRange range) => PartsOf(range).Where(it => it.Block is not IncludedCodeBlock);
-
-   ///<summary>The parts of the blocks that show <paramref name="range"/> of <see cref="PlainText"/>.</summary>
-   IEnumerable<PartOfABlock> PartsOf(PlainTextRange range) => _read.Rendered.PlainText.PartsOf(Displayed(range));
-
-   ///<summary>Where <paramref name="range"/> of <see cref="PlainText"/> is in the text that is shown: further on or back where labels or included code before it are longer or shorter than what they replace.</summary>
-   PlainTextRange Displayed(PlainTextRange range)
-   {
-      var labelled = _labels?.Displayed(range) ?? range;
-      return _includedCode?.RangeDisplayed(labelled) ?? labelled;
-   }
+   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsSeenOf(it.Range))));
 
    void LoadAllImagesAnew()
    {
@@ -304,12 +272,9 @@ public class MarkdownView : RenderedMarkdownView
    {
       Cursor = TargetIn(layout, point, modifiers) is null ? Cursors.OfText : Cursors.OfALink;
 
-      if(layout.CodeAt(point) is { Block: not IncludedCodeBlock { Code.IsMissing: true } } code) _codeBlockButtons?.ShowFor(AsItIsWithoutLabels(code.Block), code.Bounds, canOpen: _openCodeBlockRequested is not null, IsDark);
+      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, canOpen: _openCodeBlockRequested is not null, IsDark);
       else _codeBlockButtons?.Hide();
    }
-
-   ///<summary>Included code has no labels: in the original, there's only the line that includes it.</summary>
-   CodeBlock AsItIsWithoutLabels(CodeBlock block) => block is IncludedCodeBlock || _read.Rendered == _read.Original ? block : (CodeBlock)_read.Original.Blocks[_read.Rendered.NumberOf(block)];
 
    void CreateCodeBlockButtons()
    {

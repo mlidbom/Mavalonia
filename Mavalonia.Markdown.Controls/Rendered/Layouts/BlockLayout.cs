@@ -45,10 +45,10 @@ class BlockLayout
    internal BlockLayout WithCodeBelow(BlockLayout code) => new(Block, Bounds, _text, _originOfText, _appearance) { CodeBelow = code };
 
    ///<summary>
-   /// Whether the buttons of the code are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
+   /// Whether the buttons of the code, if there is any, are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
    /// Also to the right of those, as the buttons go on past code that is narrower than they are.
    ///</summary>
-   internal bool ShowsItsButtonsAt(Point point) => Block is CodeBlock && point.X >= Bounds.Left && point.Y >= Bounds.Top - _appearance.SpaceForCodeBlockButtons && point.Y <= Bounds.Bottom;
+   internal bool ShowsItsButtonsAt(Point point) => Block is CodeBlock { HasCode: true } && point.X >= Bounds.Left && point.Y >= Bounds.Top - _appearance.SpaceForCodeBlockButtons && point.Y <= Bounds.Bottom;
 
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);

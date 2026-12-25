@@ -105,7 +105,7 @@ sealed class MatchesInAnEditor : IDisposable
          change.GetNewValue<TextDocument>().TextChanged += FindAnew;
          FindAnew();
       }
-      else if(change.Property == MarkdownEditor.ShowsSourceProperty || change.Property == MarkdownEditor.ReadsFrontMatterProperty) FindAnew();
+      else if(change.Property == MarkdownEditor.ShowsSourceProperty || MarkdownEditor.PropertiesThatTheDialectDependsOn.Contains(change.Property)) FindAnew();
    }
 
    ///<summary>Nothing is highlighted in the editor any more.</summary>

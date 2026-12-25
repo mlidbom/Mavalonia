@@ -9,7 +9,6 @@ using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
-using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -201,8 +200,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    internal string? TargetOfTheLinkAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset)?.Target ?? Links.Where(it => it.Range.Contains(offset)).Select(it => it.Target).LastOrDefault();
 
    ///<summary>Where the code is that the line at <paramref name="offset"/> of the markdown includes: see <see cref="CodeFiles"/>. Null when it includes none. Only while the control is in a window.</summary>
-   internal string? TargetOfTheCodeIncludedAt(int offset) =>
-      _renderedEditor!.Rendered.Blocks.OfType<CodeInclusionLine>().FirstOrDefault(it => it.Source.Contains(offset)) is {} line ? RenderedView.TargetOf(line.Inclusion) : null;
+   internal string? TargetOfTheCodeIncludedAt(int offset) => _renderedEditor!.Rendered.CodeInclusionAt(offset) is {} inclusion ? RenderedView.TargetOf(inclusion) : null;
 
    ///<summary>Where the caret of the view that is shown is, from the corner of the editor: such as to show something beside it.</summary>
    ///<remarks>Only while the editor is in a window. It is outside of the editor's bounds while the caret is scrolled out of sight.</remarks>
@@ -247,7 +245,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       if(change.Property == DocumentProperty) Edit(change.GetOldValue<TextDocument?>(), change.GetNewValue<TextDocument>());
       else if(change.Property == ShowsSourceProperty) Show(source: change.GetNewValue<bool>());
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
-      else if((change.Property == ReadsFrontMatterProperty || change.Property == CodeFilesProperty) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
+      else if(PropertiesThatTheDialectDependsOn.Contains(change.Property) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }

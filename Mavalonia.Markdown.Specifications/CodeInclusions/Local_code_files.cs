@@ -84,6 +84,9 @@ public class Local_code_files : IDisposable
       [XF] public Task a_file_of_another_machine() => HaveNoTextOf(@"\\localhost\c$\Windows\win.ini");
       [XF] public Task a_file_of_another_machine_whose_path_is_escaped() => HaveNoTextOf("%5C%5Clocalhost/c$/Windows/win.ini");
       [XF] public Task a_device() => HaveNoTextOf(@"\\.\C:");
+      [XF] public Task a_drive() => HaveNoTextOf("C:/");
+      [XF] public Task the_drive_that_the_folder_is_on() => HaveNoTextOf("/");
+      [XF] public Task what_goes_further_up_than_there_are_folders() => HaveNoTextOf(string.Concat(Enumerable.Repeat("../", 40)));
       [XF] public Task what_cannot_be_a_path() => HaveNoTextOf("a|b?*<>:c\n.cs");
 
       [XF] public Task what_cannot_be_a_path_since_it_has_a_zero_character() => HaveNoTextOf("a%00b.cs");
@@ -137,6 +140,31 @@ public class Local_code_files : IDisposable
       {
          await _files.TextOf("b.cs");
          Write("docs/b.cs", "b");
+         await IsTold();
+      }
+
+      [XF] public async Task a_file_changes_whose_folder_was_made_after_it_was_first_asked_for()
+      {
+         await _files.TextOf("later/b.cs");
+         Directory.CreateDirectory(PathOf("docs/later"));
+         await _files.TextOf("later/b.cs");
+         Write("docs/later/b.cs", "b");
+         await IsTold();
+      }
+
+      [XF] public async Task a_file_changes_whose_folder_was_deleted_and_made_again()
+      {
+         Directory.CreateDirectory(PathOf("docs/again"));
+         Write("docs/again/b.cs", "b");
+         await _files.TextOf("again/b.cs");
+         Directory.Delete(PathOf("docs/again"), recursive: true);
+         await IsTold();
+         await Task.Delay(300); // The end of the folder is told of in several ways, one after the other.
+
+         Directory.CreateDirectory(PathOf("docs/again"));
+         await _files.TextOf("again/b.cs");
+         while(_changes.Reader.TryRead(out _)) {}
+         Write("docs/again/b.cs", "c");
          await IsTold();
       }
    }

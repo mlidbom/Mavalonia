@@ -57,7 +57,7 @@ static partial class DocfxCodeInclusion
    static LinesOfAFile? LinesIn(string range, string prefix) => range.Split('-') switch
    {
       [var line] when NumberIn(line, prefix) is {} number => new LinesOfAFile(number, number),
-      [var first, ""] when NumberIn(first, prefix) is {} number => new LinesOfAFile(number, int.MaxValue),
+      [var first, ""] when NumberIn(first, prefix) is {} number => new LinesOfAFile(number, LinesOfAFile.EndOfTheFile),
       [var first, var last] when NumberIn(first, prefix) is {} start && NumberIn(last, prefix) is {} end => new LinesOfAFile(start, end),
       _ => null
    };

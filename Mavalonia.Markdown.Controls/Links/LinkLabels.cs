@@ -1,4 +1,3 @@
-using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;

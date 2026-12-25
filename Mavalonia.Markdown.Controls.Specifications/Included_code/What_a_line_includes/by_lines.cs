@@ -18,5 +18,6 @@ public class by_lines
    [XFOnUIThread] public void may_be_said_as_several_ranges() => ShownOf("?range=1-2,4", Lines).Must().Be("1\n2\n4");
    [XFOnUIThread] public void leads_from_the_first_of_several_ranges_to_the_last() => TargetOf("?range=1-2,4", Lines).Must().Be("f.cs#L1-L4");
    [XFOnUIThread] public void shows_the_lines_that_mark_a_region_too() => ShownOf("#L1-L3", "#region a\nb\n#endregion").Must().Be("#region a\nb\n#endregion");
+   [XFOnUIThread] public void says_that_there_are_no_such_lines_up_to_the_end() => ShownOf("#L7-", Lines).Must().Be("f.cs has no line 7-");
    [XFOnUIThread] public void says_that_there_are_no_such_lines() => ShownOf("#L7-L9", Lines).Must().Be("f.cs has no line 7-9");
 }

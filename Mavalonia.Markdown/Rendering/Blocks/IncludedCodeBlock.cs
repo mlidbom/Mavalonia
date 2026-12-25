@@ -10,6 +10,9 @@ sealed class IncludedCodeBlock : CodeBlock
 
    internal IncludedCode Code { get; }
 
+   ///<summary>Not when it says why there's none.</summary>
+   internal override bool HasCode => !Code.IsMissing;
+
    ///<summary>Why there's no code isn't code in any language.</summary>
    static string LanguageOf(IncludedCode code) => code.IsMissing ? "" : code.Inclusion.Language;
 

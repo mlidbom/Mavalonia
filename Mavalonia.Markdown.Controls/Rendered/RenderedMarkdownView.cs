@@ -30,7 +30,7 @@ public abstract partial class RenderedMarkdownView : Control
    readonly LatestLayout _latestLayout = new();
 
    ///<summary>Null when code isn't included from any files.</summary>
-   LoadedCode? _includedCode;
+   LoadedCode? _loadedCode;
 
    Rect _viewport = new(0, 0, double.MaxValue, double.MaxValue);
 
@@ -111,9 +111,9 @@ public abstract partial class RenderedMarkdownView : Control
 
    void IncludeCodeFrom(ICodeFiles? files)
    {
-      _includedCode?.StopFollowingTheFiles();
-      _includedCode = files is null ? null : new LoadedCode(files, whenOther: ShowOtherIncludedCode);
-      if(this.IsAttachedToVisualTree()) _includedCode?.FollowTheFiles();
+      _loadedCode?.StopFollowingTheFiles();
+      _loadedCode = files is null ? null : new LoadedCode(files, included: () => Shown?.MarkdownToCopy.CodeInclusions ?? [], whenOther: ShowOtherIncludedCode);
+      if(this.IsAttachedToVisualTree()) _loadedCode?.FollowTheFiles();
       ShowOtherIncludedCode();
    }
 
@@ -121,7 +121,7 @@ public abstract partial class RenderedMarkdownView : Control
    private protected virtual void ShowOtherIncludedCode() => LayOutAnewWithTheSameTexts();
 
    ///<summary>The code that <paramref name="inclusion"/> includes. Null while it isn't loaded, and when code isn't included from any files.</summary>
-   private protected IncludedCode? CodeOf(CodeInclusion inclusion) => _includedCode?.Of(inclusion);
+   private protected IncludedCode? CodeOf(CodeInclusion inclusion) => _loadedCode?.Of(inclusion);
 
    ///<summary>Where the code that <paramref name="inclusion"/> includes is: the file, and the lines in it once they're known, such as <c>file.cs#L12-L16</c>.</summary>
    internal string TargetOf(CodeInclusion inclusion) => CodeOf(inclusion)?.Target ?? inclusion.Path;
@@ -129,13 +129,13 @@ public abstract partial class RenderedMarkdownView : Control
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
       base.OnAttachedToVisualTree(e);
-      _includedCode?.FollowTheFiles();
+      _loadedCode?.FollowTheFiles();
    }
 
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
    {
       base.OnDetachedFromVisualTree(e);
-      _includedCode?.StopFollowingTheFiles();
+      _loadedCode?.StopFollowingTheFiles();
    }
 
    protected override Size MeasureOverride(Size availableSize)

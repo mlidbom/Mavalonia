@@ -1,6 +1,4 @@
-using Mavalonia.Markdown.Rendering.Texts;
-
-namespace Mavalonia.Markdown.Controls.Rendered;
+namespace Mavalonia.Markdown.Rendering.Texts;
 
 ///<summary>Ranges of a <see cref="PlainText"/> in place of which other text is displayed, longer or shorter: says where the rest of it is then.</summary>
 ///<param name="replacements">Each range, with how long what is displayed in place of it is. In the order of the text, and none overlaps another.</param>
