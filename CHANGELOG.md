@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-25
+
+### Fixed
+
+- **A `MarkdownView` that is only as wide as its content stays as wide as it is when the pointer comes to its code and
+  goes.** Over code that is narrower than Copy and Open, it grew to make room for them, and shrank as they were hidden, as
+  did the bubble of a chat message that it was in. Now it always has room for them.
+  - So a view with nothing but short code and short text is wider than before while the pointer is elsewhere: as wide as it
+    was with the pointer over the code. It has room for Open only while `OpenCodeBlockRequested` has a handler.
+  - The box of the code ends where it did.
+- **Code no longer moves down when the pointer first comes to it after the text has been made larger.** Until then, the
+  room above it was that for the buttons at the size before.
+
 ## [0.35.0] - 2026-12-25
 
 ### Added

@@ -57,6 +57,9 @@ see [using the controls in an application](using-the-controls-in-an-application.
   - **Once text wraps, that's where its lines wrap,** not where the longest of them happens to end: the boxes would move by a few pixels as text is written.
   - **Tables don't count as text here,** so a wide table makes no box wider.
   - **The pointer shows the buttons to the right of the box too:** they go on past code that is narrower than they are, and would be hidden on the way to them.
+- **The room for Copy and Open is kept while they're hidden too,** above the code and to the right, so that neither the code nor the bubble of a chat message moves as the pointer comes and goes: `CodeBlockButtons.HeightNeeded` and `CodeBlockButtons.WidthNeededFor`.
+  - **There is room for whatever Copy says,** "Copied" too, which is wider than "Copy".
+  - **`SizesOfAButton` measures a button that is never shown,** once for each text. Avalonia measures nothing in a hidden control, so the sizes of the hidden buttons themselves stayed those of the font that they had when they were last measured.
 - **A table that is too wide** has its narrow columns as wide as their text. The others share the rest.
 - **What nobody writes doesn't fail:** what is inside one another too deep is shown as its source, and NULs as the character that replaces them.
 - **Streaming is setting the markdown again.** Blocks that look the same keep their layouts, and the selection stays when the text before its end is the same.

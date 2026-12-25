@@ -106,9 +106,11 @@ public class MarkdownView : RenderedMarkdownView
    /// Clicking Open gives the application the original block, before any link labels.</summary>
    public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
    {
-      add { _openCodeBlockRequested += value; InvalidateArrange(); }
-      remove { _openCodeBlockRequested -= value; InvalidateArrange(); }
+      add { _openCodeBlockRequested += value; InvalidateMeasure(); }
+      remove { _openCodeBlockRequested -= value; InvalidateMeasure(); }
    }
+
+   bool CanOpenCode => _openCodeBlockRequested is not null;
 
    ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to a section of it, such as <see cref="MenuOpeningEventArgs.Clipboard"/>, or anywhere in <see cref="MenuOpeningEventArgs.Items"/>.</summary>
    ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
@@ -139,9 +141,15 @@ public class MarkdownView : RenderedMarkdownView
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => _linksAsShown;
 
-   ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line.</summary>
-   ///<remarks>Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.</remarks>
-   private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
+   ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line, or than the buttons of its code.</summary>
+   ///<remarks>
+   /// Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.<br/>
+   /// It has room for the buttons while they're hidden too, so that it stays as wide as it is when the pointer comes and goes.
+   ///</remarks>
+   private protected override double WidthToAskFor(DocumentLayout layout, double offered) =>
+      layout.CodeBlocks.Select(it => Math.Min(offered, it.Bounds.Left + _codeBlockButtons!.WidthNeededFor(it.Block, CanOpenCode) + Padding.Right))
+            .Append(layout.WidthOfWhatItShows)
+            .Max();
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
    public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [..PartsOf(range).SelectMany(Layout.BoundsOf)];
@@ -237,16 +245,14 @@ public class MarkdownView : RenderedMarkdownView
    protected override Size MeasureOverride(Size availableSize)
    {
       if(_codeBlockButtons is null && _read.Rendered.Blocks.Any(it => it is CodeBlock)) CreateCodeBlockButtons();
-      var height = _codeBlockButtons?.MeasureSpaceAboveTheBlock() ?? 0;
+      _codeBlockButtons?.Measure(Size.Infinity);
+      var height = _codeBlockButtons?.HeightNeeded ?? 0;
       if(height != _spaceForCodeBlockButtons)
       {
          _spaceForCodeBlockButtons = height;
          LayOutAnew();
       }
-      var text = base.MeasureOverride(availableSize);
-      if(_codeBlockButtons is not { IsVisible: true } buttons) return text;
-      buttons.Measure(Size.Infinity);
-      return text.WithWidth(Math.Max(text.Width, Math.Min(availableSize.Width, buttons.WidthNeeded + Padding.Right)));
+      return base.MeasureOverride(availableSize);
    }
 
    protected override Size ArrangeOverride(Size finalSize)
@@ -273,7 +279,7 @@ public class MarkdownView : RenderedMarkdownView
       if(layout.CodeAt(point) is {} code)
       {
          var original = _read.Rendered == _read.Original ? code.Block : (CodeBlock)_read.Original.Blocks[_read.Rendered.NumberOf(code.Block)];
-         _codeBlockButtons?.ShowFor(original, code.Bounds, canOpen: _openCodeBlockRequested is not null, IsDark);
+         _codeBlockButtons?.ShowFor(original, code.Bounds, CanOpenCode, IsDark);
       }
       else _codeBlockButtons?.Hide();
    }
