@@ -59,6 +59,15 @@ sealed partial class NativeEditorWindow
       Send(leftButtonUp, 0, place);
    }
 
+   internal void ClickWithCtrl(Point point)
+   {
+      const uint leftButtonDown = 0x0201, leftButtonUp = 0x0202;
+      const int leftButtonIsDown = 1, ctrlIsDown = 8;
+      var place = point.X | point.Y << 16;
+      Send(leftButtonDown, leftButtonIsDown | ctrlIsDown, place, holding: [VirtualKey.Control]);
+      Send(leftButtonUp, ctrlIsDown, place, holding: [VirtualKey.Control]);
+   }
+
    ///<summary>Clicks with the button of the mouse that goes back in a browser.</summary>
    internal void ClickWithTheBackButton()
    {

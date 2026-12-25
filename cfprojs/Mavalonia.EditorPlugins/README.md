@@ -57,6 +57,33 @@ To Rider, the plugin's `rider.EditorCanvas` has the focus while the editor has i
 the editor process to take it. When Java gives it to something else in Rider, Java takes it from the editor's window by
 itself.
 
+## Looks and links
+
+- **The editors look like the IDE's text editors:** the plugin tells the background, the text's colour, whether that's dark,
+  and the font size, and tells them again when they change (`Protocol.MessageFromIde.Appearance`).
+- **Ctrl and a click open a link.** Anyone may have written the document, such as an AI, so only web pages and files of this
+  machine are opened, and a file is only ever shown in the IDE (`Links.LinkTarget`, `rider.LinkedFile`). A link to a file of
+  another machine isn't: it could give that machine what it takes to log in as the user.
+
+## When something goes wrong
+
+- **The editor process crashes:** the plugin starts another, which goes on with the text of the IDE's document. What was typed
+  in the last moment is lost, and the caret is at the start. When a process ends within 10 s of its start, the tab says so
+  and asks before it starts another.
+- **The editor process hangs:** it ends itself after 10 s (`UIThreadWatch`). It has to, since Windows handles the keyboard and
+  the mouse for its windows and the IDE's together, so the IDE would hang too.
+- **An edit can't be made in the IDE's document,** such as in a file that is read-only: the editor gets the text of the document.
+
+## Installing the plugin in Rider
+
+1. Build it, as below.
+2. In Rider: Settings > Plugins > the gear > Install Plugin from Disk, and choose the zip in
+   `Mavalonia.EditorPlugins.Rider/build/distributions`.
+3. Restart Rider.
+
+It needs the .NET 11 runtime on the machine. To install a newer build, do the same again. To be rid of it, uninstall
+"Mavalonia Markdown Editor" in Settings > Plugins: Markdown files then open as before.
+
 ## Working with it
 
 - **Build the .NET part and run its specifications:** `dotnet test --solution Mavalonia.EditorPlugins.slnx`, in this folder.
@@ -64,5 +91,33 @@ itself.
 - **Build the plugin for Rider:** `./gradlew test buildPlugin` in `Mavalonia.EditorPlugins.Rider`, with a JDK 21 in
   `JAVA_HOME`. The zip is in `build/distributions`. It builds against an installed Rider when `localIdePath` is set in
   `~/.gradle/gradle.properties`, and otherwise downloads one.
+- **CI:** `.github/workflows/editor-plugins.yml` does both when the plugins or the controls change. The zip is among its
+  artifacts.
 - **See what the plugin and the process tell each other:** in Rider, Help > Diagnostic Tools > Debug Log Settings, add
   `#mavalonia.editorplugins.rider:trace`. It's in `idea.log` then, with all that is typed.
+
+### Trying it in a real Rider
+
+No specification runs a real Rider. After a change to the plugin's keys, focus or text, and for a new release of Rider, try
+by hand:
+
+- **Text:** type, Ctrl+S, Ctrl+Z, Ctrl+Y, a change of the file on disk, and typing in the text tab. The file keeps its line
+  breaks.
+- **Keys:** Ctrl+Tab, Shift twice, a shortcut of two strokes whose second is a letter alone, Alt and a letter, Alt+F4.
+- **The focus:** it's back in the editor after Escape in a popup, in a tool window and in a dialog, and after another tab is
+  closed.
+- **The rest:** a split, a link to a file, a link to a program, which isn't opened, and the task manager's End task on
+  `Mavalonia.EditorPlugins.EditorProcess`.
+
+A second Rider with settings of its own leaves the one you work in alone. Set the environment variable `RIDER_VM_OPTIONS` to
+a file with these lines, unzip the plugin into the folder `plugins`, and start `rider64.exe`:
+
+```
+-Didea.config.path=C:/some/folder/config
+-Didea.system.path=C:/some/folder/system
+-Didea.plugins.path=C:/some/folder/plugins
+-Didea.log.path=C:/some/folder/log
+```
+
+`HiddenDesktops.HiddenDesktop.Start` starts it where nobody sees it. There, keys and clicks can be posted to its windows, but
+Rider's own UI takes the place of a click from the real mouse pointer, so clicks work only in the editor.

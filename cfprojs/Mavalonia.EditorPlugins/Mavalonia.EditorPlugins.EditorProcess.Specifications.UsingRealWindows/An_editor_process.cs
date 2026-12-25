@@ -18,7 +18,7 @@ public class An_editor_process : IDisposable
    {
       _ide = new WindowOfAnIde(_desktop);
       _process = new RunningEditorProcess(_desktop);
-      _process.Tell(new MessageFromIde.Open(Editor, "one two", "\n"));
+      _process.Tell(new MessageFromIde.Open(Editor, "[a link that is long enough to be clicked](other.md)", "\n"));
    }
 
    public void Dispose()
@@ -93,6 +93,13 @@ public class An_editor_process : IDisposable
          _editor.Click(new Point(100, 100));
          _process.Next<MessageToIde.Focused>().Editor.Must().Be(Editor);
          _editor.HasTheFocus.Must().BeTrue();
+      }
+
+      [XF] public void asks_the_IDE_for_the_file_that_a_link_leads_to_when_it_is_clicked_with_Ctrl()
+      {
+         _process.NextAfterRepeating<MessageToIde.MouseButton>(_editor.ClickWithTheBackButton); // Once this is seen, the link is drawn. A second click on that would be a double click.
+         _editor.ClickWithCtrl(new Point(100, 26));
+         _process.Next<MessageToIde.OpenFile>().Path.Must().Be("other.md");
       }
 
       [XF] public void gives_the_IDE_a_click_with_the_back_button_of_the_mouse() => _process.NextAfterRepeating<MessageToIde.MouseButton>(_editor.ClickWithTheBackButton).Button.Must().Be(4);

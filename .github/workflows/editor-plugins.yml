@@ -1,0 +1,72 @@
+# Builds and tests the plugins for editing Markdown in an IDE, cfprojs/Mavalonia.EditorPlugins, when they or the controls that
+# they show change. A workflow of its own: publish.yml doesn't wait for it, so a broken plugin can't stop a release of the
+# package Mavalonia, nor can the download of an IDE delay one.
+name: Editor plugins
+
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['v*']
+    paths:
+      - 'cfprojs/Mavalonia.EditorPlugins/**'
+      - 'Mavalonia.Markdown/**'
+      - 'Mavalonia.Markdown.Controls/**'
+      - 'Mavalonia.Markdown.Controls.Specifications/HeadlessAvalonia/**' # The specifications of the editor process use it.
+      - 'Directory.*.props'
+      - 'Directory.*.targets'
+      - '.github/workflows/editor-plugins.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cfprojs/Mavalonia.EditorPlugins
+
+jobs:
+  editor-process:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build, with warnings as errors
+        run: dotnet build Mavalonia.EditorPlugins.slnx -warnaserror
+
+      - name: Run the specifications
+        run: dotnet test --solution Mavalonia.EditorPlugins.slnx --no-build
+
+  rider:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # It downloads the Rider that gradle.properties names, as none is installed there.
+      - name: Test and build the plugin
+        working-directory: cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider
+        run: ./gradlew.bat test buildPlugin --console=plain --stacktrace
+
+      - name: Keep the plugin
+        uses: actions/upload-artifact@v7
+        with:
+          name: rider-plugin
+          path: cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider/build/distributions/*.zip
+          if-no-files-found: error
