@@ -24,22 +24,25 @@ public class That_is_open_and_released
       bar.IsAlive.Must().BeFalse();
    }
 
-   ///<summary>Avalonia keeps the control that had the focus last alive until another gets it, whatever control it is.</summary>
-   void GiveTheFocusToAnother()
-   {
-      var another = new TextBox();
-      _window.Content = another;
-      another.Focus();
-   }
-
+   ///<remarks>
+   /// Another open one takes its place, as Avalonia, as of 12.1.5, keeps two things alive until others like them come:<br/>
+   /// the control that had the focus last, and the last column with a star and a <see cref="ColumnDefinition.MaxWidth"/> that a <see cref="Grid"/> laid out,<br/>
+   /// which stays in the array that all grids share (<c>Grid.TempDefinitions</c>, of which <c>Grid.SetValid</c> clears the first half alone).
+   ///</remarks>
    WeakReference OpenedAndReleased()
    {
-      var editor = new MarkdownEditor { Document = _document };
+      var released = new WeakReference(OpenOneFor(_document));
+      OpenOneFor(new TextDocument("one"));
+      return released;
+   }
+
+   FindBar OpenOneFor(TextDocument document)
+   {
+      var editor = new MarkdownEditor { Document = document };
       var bar = new FindBar { Editor = editor };
       _window.Content = new DockPanel { Children = { bar, editor } };
       bar.Open();
       _window.Type("one");
-      GiveTheFocusToAnother();
-      return new WeakReference(bar);
+      return bar;
    }
 }
