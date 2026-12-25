@@ -63,9 +63,9 @@ class DocumentLayout
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
 
-   ///<summary>The code whose block or row of buttons contains <paramref name="point"/>, and where the code itself is drawn.</summary>
+   ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, and where the code itself is drawn.</summary>
    internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>
-      _blocks.FirstOrDefault(it => it.Block is CodeBlock && it.BoundsWithCodeBlockButtons.Contains(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
+      _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
 
    ///<summary>
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.
@@ -77,13 +77,10 @@ class DocumentLayout
    static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
       links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();
 
-   ///<summary>What is to the left or right of a point is nearer to it than what is above or below.</summary>
-   static double DistanceBetween(Rect bounds, Point point)
-   {
-      var horizontal = Math.Max(0, Math.Max(bounds.Left - point.X, point.X - bounds.Right));
-      var vertical = Math.Max(0, Math.Max(bounds.Top - point.Y, point.Y - bounds.Bottom));
-      return horizontal + vertical * 1000;
-   }
+   ///<summary>What is to the left or right of a point is nearer to it than what is above or below, however far away: tuples are compared by what comes first in them first.</summary>
+   static (double Vertical, double Horizontal) DistanceBetween(Rect bounds, Point point) =>
+      (Vertical: Math.Max(0, Math.Max(bounds.Top - point.Y, point.Y - bounds.Bottom)),
+       Horizontal: Math.Max(0, Math.Max(bounds.Left - point.X, point.X - bounds.Right)));
 
    internal LineLayout LineOf(RenderedPosition position) => LayoutOf(position.Block).LineOf(position.Index);
 

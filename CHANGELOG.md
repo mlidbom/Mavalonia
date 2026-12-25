@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-25
+
 ### Added
 
 - **`FindBar`, a control with which a person finds text in a `MarkdownEditor`.** An editor has none unless the application
@@ -21,6 +23,15 @@ here: see [releasing](dev_docs/releasing.md).
   - It highlights the matches with `MatchBrush`, in colours that suit the theme unless it's set, and leaves the
     application's own `MarkdownEditor.Highlights` as they are.
   - More about it: [Finding text](dev_docs/using-the-controls-in-an-application.md#finding-text-findbar).
+
+### Changed
+
+- **The box of a code block goes no further to the right than it needs to, in both controls.** It was as wide as the
+  control, or as `MaxLineLength` allows text to be, however short the code and the text were. Now it ends where the widest
+  line of text does, or after its own longest line when that's further to the right.
+  - Where text wraps, the box ends where its lines wrap, and code that wraps has a box as wide as the control, as before.
+  - Copy and Open are at the end of the box, so they're near the code in a wide `MarkdownView`. They're shown while the
+    pointer is to the right of the box too.
 
 ## [0.34.0] - 2026-12-25
 

@@ -50,9 +50,13 @@ see [using the controls in an application](using-the-controls-in-an-application.
 - **Blocks are spaced as browsers and GitHub space them:** 1 em apart, and 1.5 em above a heading, so that markdown looks the same here as where it's read elsewhere (Magnus, 2026-12-19). At 8/14 em, a new paragraph looked almost like a line break here and like a blank line elsewhere.
 - **A line of text may be given a greatest length, in characters** (`MaxLineLength`), as Magnus lost his way back to the start of the next line in views as wide as his windows (Magnus, 2026-12-25, in [is newlines even the way to handle my problem/need](cloyt:topic?id=a3c4080828874ef48542949464d6be4a)). It's off by default, and each application decides.
   - **All text ends at the same place,** `DocumentLayoutBuilder.RightOfText`: a line in a list or a quote is that much shorter, rather than ending further to the right.
-  - **Code, images and tables go on past it,** as they're no easier to read when they're wrapped or made smaller. The box of code is as wide as text, or as its longest line. A column of a table is text, so its lines are no longer than others.
+  - **Code, images and tables go on past it,** as they're no easier to read when they're wrapped or made smaller. A column of a table is text, so its lines are no longer than others.
   - **The width of a character is that of typical text** (`TypicalText`), not that of a `0` as CSS has it: a line has room for more characters of text than zeros.
   - **The source view is left out:** AvaloniaEdit wraps all lines at the same width, those of code and tables too.
+- **The box of code goes no further to the right than it needs to** (Magnus, 2026-12-25, in [code-blocks-use-only-the-space-they-need](cloyt:topic?id=1dd6a185dc4d40a29682d2c0dbb9c133)): `DocumentLayoutBuilder.EndTheBoxesOfCode`. It ends where the widest line of text does, or after its own longest line when that's further to the right. As wide as the view, it went far past text whose lines a file breaks itself.
+  - **Once text wraps, that's where its lines wrap,** not where the longest of them happens to end: the boxes would move by a few pixels as text is written.
+  - **Tables don't count as text here,** so a wide table makes no box wider.
+  - **The pointer shows the buttons to the right of the box too:** they go on past code that is narrower than they are, and would be hidden on the way to them.
 - **A table that is too wide** has its narrow columns as wide as their text. The others share the rest.
 - **What nobody writes doesn't fail:** what is inside one another too deep is shown as its source, and NULs as the character that replaces them.
 - **Streaming is setting the markdown again.** Blocks that look the same keep their layouts, and the selection stays when the text before its end is the same.

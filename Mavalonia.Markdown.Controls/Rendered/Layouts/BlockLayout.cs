@@ -30,11 +30,23 @@ class BlockLayout
    internal RenderedBlock Block { get; }
    internal Rect Bounds { get; }
 
-   ///<summary>Includes the space where a reader can move from the code to its buttons.</summary>
-   internal Rect BoundsWithCodeBlockButtons => Bounds.Inflate(new Thickness(0, _appearance.SpaceForCodeBlockButtons, 0, 0));
+   ///<summary>The same block in the same place, but for where its <see cref="Bounds"/> end.</summary>
+   internal BlockLayout EndingAt(double right) => new(Block, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)), _text, _originOfText, _appearance);
+
+   ///<summary>
+   /// Whether the buttons of the code are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
+   /// Also to the right of those, as the buttons go on past code that is narrower than they are.
+   ///</summary>
+   internal bool ShowsItsButtonsAt(Point point) => Block is CodeBlock && point.X >= Bounds.Left && point.Y >= Bounds.Top - _appearance.SpaceForCodeBlockButtons && point.Y <= Bounds.Bottom;
 
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);
+
+   ///<summary>
+   /// How far to the right its lines reach where they may go no further than <paramref name="limit"/>. That's <paramref name="limit"/> itself once any of them is wrapped,<br/>
+   /// though each ends a little before it: otherwise what is aligned to them would move by a few pixels as text is written.
+   ///</summary>
+   internal double RightOfItsLinesWithin(double limit) => _text.IsWrapped ? limit : Math.Min(limit, RightOfWhatItShows);
 
    ///<summary>Draws what is behind the text of the block: the background of code, the borders of a cell of a table, the line of a thematic break.</summary>
    ///<remarks>It's drawn before highlights and the selection, which an opaque <see cref="MarkdownAppearance.CodeBackground"/> would otherwise hide.</remarks>
