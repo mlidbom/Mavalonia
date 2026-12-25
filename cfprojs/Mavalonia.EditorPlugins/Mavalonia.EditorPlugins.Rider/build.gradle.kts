@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "mavalonia.editorplugins"
-version = providers.gradleProperty("pluginVersion").get()
+version = providers.environmentVariable("PLUGINS_VERSION").orNull.orEmpty().ifEmpty { providers.gradleProperty("pluginVersion").get() }
 
 repositories {
     mavenCentral()
@@ -28,7 +28,7 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "263"
+            sinceBuild = providers.gradleProperty("sinceBuild")
             untilBuild = provider { null }
         }
     }

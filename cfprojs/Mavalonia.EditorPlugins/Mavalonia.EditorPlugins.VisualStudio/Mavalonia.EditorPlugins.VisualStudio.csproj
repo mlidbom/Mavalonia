@@ -10,7 +10,13 @@
       <!-- Never install the extension in a Visual Studio of whoever builds it, from the command line or from Visual Studio itself. -->
       <DeployExtension>false</DeployExtension>
       <VsixDeployOnDebug>false</VsixDeployOnDebug>
+      <TargetVsixContainerName>$(MSBuildProjectName)-$(Version).vsix</TargetVsixContainerName>
    </PropertyGroup>
+   <!-- source.extension.vsixmanifest takes the version from here. -->
+   <Target Name="GetVersionOfTheVsix" Returns="$(Version)" />
+   <ItemGroup>
+      <Reference Include="System.Net.Http" />
+   </ItemGroup>
    <ItemGroup>
       <PackageReference Include="Microsoft.VisualStudio.Editor" ExcludeAssets="runtime" />
       <PackageReference Include="Microsoft.VisualStudio.Shell.15.0" ExcludeAssets="runtime" />

@@ -11,6 +11,8 @@
       <!-- Generate the XML doc file so that the build validates the crefs in doc comments: CS1574 flags a broken or stale one. CS1591 ("missing doc on a public member") isn't our policy. -->
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <NoWarn>$(NoWarn);CS1591</NoWarn>
-      <Version>0.1.0</Version>
+      <!-- The version of the plugins. The workflow that publishes them gives it, in the environment variable PLUGINS_VERSION. A build on a developer's machine has this one, which is older than any that is published. -->
+      <Version Condition="'$(PLUGINS_VERSION)' != ''">$(PLUGINS_VERSION)</Version>
+      <Version Condition="'$(PLUGINS_VERSION)' == ''">0.1.0</Version>
    </PropertyGroup>
 </Project>

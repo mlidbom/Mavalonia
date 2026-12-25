@@ -1,8 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Mavalonia.EditorPlugins.VisualStudio.Appearance;
 using Mavalonia.EditorPlugins.VisualStudio.Tabs;
+using Mavalonia.EditorPlugins.VisualStudio.Updates;
 using Microsoft.VisualStudio.ComponentModelHost;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -26,6 +29,8 @@ namespace Mavalonia.EditorPlugins.VisualStudio;
 public sealed class MavaloniaPackage : AsyncPackage
 {
    Editors? _editors;
+   readonly HttpClient _web = new();
+   Updater? _updater;
 
    protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
    {
@@ -33,11 +38,21 @@ public sealed class MavaloniaPackage : AsyncPackage
       var components = await this.GetServiceAsync<SComponentModel, IComponentModel>();
       _editors = new Editors(JoinableTaskFactory, new TextEditorAppearance(components.GetService<IClassificationFormatMapService>(), components.GetService<IEditorFormatMapService>()));
       RegisterEditorFactory(new MarkdownEditorFactory(_editors));
+
+      var extension = typeof(MavaloniaPackage).Assembly.GetName();
+      _updater = new Updater(_web, extension.Version, Path.Combine(Path.GetTempPath(), $"{extension.Name}.vsix"), SilentInstaller.Of(AppDomain.CurrentDomain.BaseDirectory, UserLocalDataPath), reason => ActivityLog.TryLogWarning("Mavalonia's updates", reason));
+      Task.Run(_updater.DownloadAsync, cancellationToken).FileAndForget("mavalonia/updates"); // Nothing of Visual Studio waits for it.
    }
 
    protected override void Dispose(bool disposing)
    {
-      if(disposing) _editors?.Dispose();
+      if(disposing)
+      {
+         _editors?.Dispose();
+         _updater?.InstallWhatIsDownloaded();
+         _web.Dispose();
+      }
+
       base.Dispose(disposing);
    }
 }
