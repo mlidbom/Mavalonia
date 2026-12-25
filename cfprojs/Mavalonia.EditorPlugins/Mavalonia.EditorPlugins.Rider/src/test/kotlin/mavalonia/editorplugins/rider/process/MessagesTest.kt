@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.process
 
 import junit.framework.TestCase
 

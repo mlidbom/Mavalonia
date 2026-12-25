@@ -1,10 +1,12 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.keys
 
-import junit.framework.TestCase
 import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
 import javax.swing.JPanel
 import javax.swing.KeyStroke
+import junit.framework.TestCase
+import mavalonia.editorplugins.rider.process.FirstStroke
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
 
 class JavaKeysTest : TestCase() {
     private fun eventOf(virtualKey: Int, character: String?, isPressed: Boolean = true, control: Boolean = false, alt: Boolean = false, shift: Boolean = false) =

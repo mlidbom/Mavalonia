@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.ide.ui.UISettingsListener
 import com.intellij.ide.ui.UISettingsUtils
@@ -8,6 +8,7 @@ import com.intellij.openapi.editor.colors.EditorColorsListener
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.ui.ColorUtil
 import java.awt.Color
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
 
 /** What Rider's text editors look like, by the colour scheme and the font size that the user has chosen. */
 internal object TextEditorAppearance {

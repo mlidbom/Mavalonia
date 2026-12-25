@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -12,6 +12,7 @@ import java.awt.event.KeyEvent
 import java.awt.event.WindowEvent
 import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
 
 /**
  * The part of a tab that the editor process shows an editor in. It has a window of its own, which the window of the editor is embedded in.

@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditor

@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.keys
 
 import com.intellij.ide.IdeEventQueue
 import com.intellij.openapi.Disposable
@@ -13,6 +13,8 @@ import java.awt.EventQueue
 import java.awt.event.InputEvent
 import java.awt.event.MouseEvent
 import javax.swing.Timer
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
 
 /** Has Rider do what its keymap says with the keys that are pressed in an editor and that the editor doesn't use. */
 internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, parent: Disposable) {

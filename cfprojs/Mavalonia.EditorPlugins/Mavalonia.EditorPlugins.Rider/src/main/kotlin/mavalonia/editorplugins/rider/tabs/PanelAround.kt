@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel

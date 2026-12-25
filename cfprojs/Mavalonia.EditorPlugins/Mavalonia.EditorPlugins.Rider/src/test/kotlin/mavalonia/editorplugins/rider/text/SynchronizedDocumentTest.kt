@@ -1,6 +1,10 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.text
 
 import junit.framework.TestCase
+import mavalonia.editorplugins.rider.process.EditorProcess
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
+import mavalonia.editorplugins.rider.process.Replacement
 
 /** Rider's end of keeping the two texts the same. The other end is specified in Mavalonia.EditorPlugins.EditorProcess.Specifications. */
 class SynchronizedDocumentTest : TestCase() {

@@ -49,11 +49,11 @@ the editor nor its find bar uses (`Keys.KeysForTheIde`), and the plugin has the 
   the IDE says that it no longer waits.
 - **Ctrl and the left Alt key are for shortcuts,** and AltGr is for characters, as in the IDEs.
 - **An action of the IDE that works only in a text editor doesn't work in the Mavalonia tab.** Rider's `SaveDocument`, which
-  is Ctrl+S in keymaps like Visual Studio's, is one, so the plugin has a save action of its own (`rider.SavingADocument`).
+  is Ctrl+S in keymaps like Visual Studio's, is one, so the plugin has a save action of its own (`text.SavingADocument`).
 
 ## The keyboard focus
 
-To Rider, the plugin's `rider.EditorCanvas` has the focus while the editor has it. When it gets the focus, the plugin tells
+To Rider, the plugin's `tabs.EditorCanvas` has the focus while the editor has it. When it gets the focus, the plugin tells
 the editor process to take it. When Java gives it to something else in Rider, Java takes it from the editor's window by
 itself.
 
@@ -62,7 +62,7 @@ itself.
 - **The editors look like the IDE's text editors:** the plugin tells the background, the text's colour, whether that's dark,
   and the font size, and tells them again when they change (`Protocol.MessageFromIde.Appearance`).
 - **Ctrl and a click open a link.** Anyone may have written the document, such as an AI, so only web pages and files of this
-  machine are opened, and a file is only ever shown in the IDE (`Links.LinkTarget`, `rider.LinkedFile`). A link to a file of
+  machine are opened, and a file is only ever shown in the IDE (`Links.LinkTarget`, `tabs.LinkedFile`). A link to a file of
   another machine isn't: it could give that machine what it takes to log in as the user.
 
 ## When something goes wrong

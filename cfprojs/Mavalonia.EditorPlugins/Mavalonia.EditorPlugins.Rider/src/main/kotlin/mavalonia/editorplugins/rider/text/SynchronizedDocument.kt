@@ -1,4 +1,7 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.text
+
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
 
 /**
  * Rider's end of what keeps the text of an editor the same as that of the document, though both may change at once.

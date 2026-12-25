@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.Disposable
@@ -10,6 +10,10 @@ import com.intellij.openapi.extensions.PluginId
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.ConcurrentLinkedQueue
+import mavalonia.editorplugins.rider.keys.Shortcuts
+import mavalonia.editorplugins.rider.process.EditorProcess
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
+import mavalonia.editorplugins.rider.process.MessageToEditorProcess
 
 /** The editors in all the tabs of Rider, which one process shows. */
 @Service(Service.Level.APP)

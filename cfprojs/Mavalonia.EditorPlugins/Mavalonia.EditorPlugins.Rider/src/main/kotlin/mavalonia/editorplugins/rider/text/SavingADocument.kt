@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.text
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager

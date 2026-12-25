@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.text
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.runWriteAction
@@ -10,6 +10,7 @@ import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import mavalonia.editorplugins.rider.process.Replacement
 
 /** What [SynchronizedDocument] needs of the document that is edited. */
 internal interface EditedDocument {

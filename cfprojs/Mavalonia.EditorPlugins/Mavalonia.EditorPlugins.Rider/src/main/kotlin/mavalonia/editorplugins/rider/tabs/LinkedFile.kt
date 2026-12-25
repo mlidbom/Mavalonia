@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.StatusBar
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
 
 /** The file that a link in [document] leads to. Anyone may have written the document, so the file is only ever shown in Rider. */
 internal class LinkedFile(private val document: VirtualFile, private val link: MessageFromEditorProcess.OpenFile) {

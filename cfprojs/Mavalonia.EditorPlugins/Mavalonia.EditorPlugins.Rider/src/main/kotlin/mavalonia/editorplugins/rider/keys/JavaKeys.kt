@@ -1,9 +1,11 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.keys
 
 import java.awt.Component
 import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
 import javax.swing.KeyStroke
+import mavalonia.editorplugins.rider.process.FirstStroke
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
 
 /* The keys as the editor process tells them, by the number that Windows gives them, and as Java and Rider's keymap do. */
 

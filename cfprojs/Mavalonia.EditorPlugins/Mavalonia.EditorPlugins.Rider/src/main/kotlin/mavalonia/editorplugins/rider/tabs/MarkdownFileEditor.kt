@@ -1,4 +1,4 @@
-package mavalonia.editorplugins.rider
+package mavalonia.editorplugins.rider.tabs
 
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.command.undo.DocumentReference
@@ -13,6 +13,11 @@ import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
+import mavalonia.editorplugins.rider.keys.Shortcuts
+import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
+import mavalonia.editorplugins.rider.text.DocumentOfRider
+import mavalonia.editorplugins.rider.text.SavingADocument
+import mavalonia.editorplugins.rider.text.SynchronizedDocument
 
 /** The tab in which a Markdown file is edited with Mavalonia. */
 internal class MarkdownFileEditor(private val project: Project, private val file: VirtualFile, private val document: Document) : UserDataHolderBase(), FileEditor, DocumentReferenceProvider {
