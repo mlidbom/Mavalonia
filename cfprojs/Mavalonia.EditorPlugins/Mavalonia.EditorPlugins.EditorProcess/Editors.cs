@@ -11,6 +11,7 @@ sealed class Editors
    readonly IWindowsOfTheIde _windowsOfTheIde;
    readonly IdeShortcuts _shortcuts = new();
    readonly Dictionary<int, Editor> _editors = [];
+   int? _maxLineLength;
 
    internal Editors(Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
    {
@@ -23,14 +24,21 @@ sealed class Editors
    {
       switch(message)
       {
-         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open, _shortcuts, _tellTheIde, _windowsOfTheIde)); break;
+         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open, _shortcuts, _tellTheIde, _windowsOfTheIde) { MaxLineLength = _maxLineLength }); break;
          case MessageFromIde.Close close: Close(close.Editor); break;
          case MessageFromIde.ToAnEditor toAnEditor: _editors[toAnEditor.Editor].Handle(toAnEditor); break;
          case MessageFromIde.Appearance appearance: EditorAppearance.Set(appearance); break;
+         case MessageFromIde.MaxLineLength maxLineLength: LimitTheLinesTo(maxLineLength.Characters); break;
          case MessageFromIde.FirstStrokes firstStrokes: _shortcuts.FirstStrokes = firstStrokes.Strokes; break;
          case MessageFromIde.AwaitSecondStroke await: _shortcuts.AwaitsASecondStroke = await.IsAwaited; break;
          default: throw new ArgumentOutOfRangeException(nameof(message), message, "Nothing handles it.");
       }
+   }
+
+   void LimitTheLinesTo(int? characters)
+   {
+      _maxLineLength = characters;
+      foreach(var editor in _editors.Values) editor.MaxLineLength = characters;
    }
 
    void Close(int number)

@@ -47,6 +47,9 @@ sealed class Editor : IDisposable
       _keysForTheIde = new KeysForTheIde(_around, shortcuts, UndoesOrRedoesInTheText, key => _tellTheIde(key.InEditor(_number)));
    }
 
+   ///<inheritdoc cref="MarkdownEditor.MaxLineLength"/>
+   internal int? MaxLineLength { get => _editor.MaxLineLength; set => _editor.MaxLineLength = value; }
+
    ///<summary>A click without Ctrl only puts the caret in the link, to edit it.</summary>
    void OpenTheLink(object? sender, LinkClickedEventArgs click)
    {
