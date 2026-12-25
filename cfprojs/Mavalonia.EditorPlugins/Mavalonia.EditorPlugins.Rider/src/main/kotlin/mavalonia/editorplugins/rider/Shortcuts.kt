@@ -19,7 +19,7 @@ internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, par
         private set
 
     /** Rider stops waiting for the second stroke of a shortcut after a while, and tells nobody. */
-    private val waiting = Timer(100) { tellWhetherASecondStrokeIsAwaited() }
+    private val waiting = Timer(100) { if (!isASecondStrokeAwaited) tell(false) }
 
     init {
         ApplicationManager.getApplication().messageBus.connect(parent).subscribe(KeymapManagerListener.TOPIC, object : KeymapManagerListener {
@@ -34,7 +34,7 @@ internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, par
         IdeEventQueue.getInstance().postEvent(key.asEventIn(canvas))
         EventQueue.invokeLater {
             isDispatchingAKey = false
-            if (key.isPressed && !key.isAModifierKey) tellWhetherASecondStrokeIsAwaited()
+            if (key.isPressed && !key.isAModifierKey) tell(isASecondStrokeAwaited)
             done()
         }
     }
@@ -52,9 +52,10 @@ internal class Shortcuts(private val send: (MessageToEditorProcess) -> Unit, par
         }
     }
 
-    private fun tellWhetherASecondStrokeIsAwaited() {
-        val isAwaited = IdeEventQueue.getInstance().keyEventDispatcher.state == KeyState.STATE_WAIT_FOR_SECOND_KEYSTROKE
-        send(MessageToEditorProcess.AwaitSecondStroke(isAwaited))
-        if (isAwaited) waiting.start() else waiting.stop()
+    private val isASecondStrokeAwaited: Boolean get() = IdeEventQueue.getInstance().keyEventDispatcher.state == KeyState.STATE_WAIT_FOR_SECOND_KEYSTROKE
+
+    private fun tell(isASecondStrokeAwaited: Boolean) {
+        send(MessageToEditorProcess.AwaitSecondStroke(isASecondStrokeAwaited))
+        if (isASecondStrokeAwaited) waiting.start() else waiting.stop()
     }
 }

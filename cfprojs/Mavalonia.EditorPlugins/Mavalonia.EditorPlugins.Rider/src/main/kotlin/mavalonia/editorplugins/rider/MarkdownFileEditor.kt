@@ -11,10 +11,8 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.components.JBLabel
-import java.awt.BorderLayout
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
-import javax.swing.JPanel
 import javax.swing.SwingConstants
 
 /** The tab in which a Markdown file is edited with Mavalonia. */
@@ -24,14 +22,9 @@ internal class MarkdownFileEditor(project: Project, private val file: VirtualFil
     private val synchronizedDocument = SynchronizedDocument(document, project, number, editors::send, this)
     val canvas = EditorCanvas(number, editors::send)
 
-    /** Rider gives the focus only to a component of Swing's, which the canvas isn't. */
-    private val panel = object : JPanel(BorderLayout()) {
-        override fun requestFocus() = canvas.requestFocus()
-        override fun requestFocusInWindow(): Boolean = canvas.requestFocusInWindow()
-    }
+    private val panel = PanelAround(canvas)
 
     init {
-        panel.add(canvas, BorderLayout.CENTER)
         SavingADocument(document).registerIn(panel, this)
     }
 
