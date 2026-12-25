@@ -4,10 +4,11 @@ using Avalonia.Interactivity;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Keys;
 
-///<summary>Finds the keys that an editor doesn't use, which the IDE never sees by itself, and gives them to it.</summary>
+///<summary>Finds the keys that an editor doesn't use, which the IDE never sees by itself, and gives them to it. An editor here is all that is in the tab, a find bar too.</summary>
 sealed class KeysForTheIde
 {
    readonly IdeShortcuts _shortcuts;
+   readonly Func<KeyEventArgs, bool> _isAlwaysForTheIde;
    readonly Action<PressedOrReleasedKey> _give;
    readonly ModifierKeys _modifierKeys;
 
@@ -19,10 +20,12 @@ sealed class KeysForTheIde
 
    ///<param name="around">What the editor is in.</param>
    ///<param name="shortcuts">The shortcuts of the IDE.</param>
+   ///<param name="isAlwaysForTheIde">Whether a key that is pressed is for the IDE though the editor has a use for it.</param>
    ///<param name="give">Gives the IDE a key.</param>
-   internal KeysForTheIde(Control around, IdeShortcuts shortcuts, Action<PressedOrReleasedKey> give)
+   internal KeysForTheIde(Control around, IdeShortcuts shortcuts, Func<KeyEventArgs, bool> isAlwaysForTheIde, Action<PressedOrReleasedKey> give)
    {
       _shortcuts = shortcuts;
+      _isAlwaysForTheIde = isAlwaysForTheIde;
       _give = give;
       _modifierKeys = new ModifierKeys(give);
       around.AddHandler(InputElement.KeyDownEvent, PressBeforeTheEditor, RoutingStrategies.Tunnel);
@@ -40,7 +43,7 @@ sealed class KeysForTheIde
 
    void PressBeforeTheEditor(object? sender, KeyEventArgs e)
    {
-      if(!_shortcuts.AwaitsASecondStroke || ModifierKeys.IsOne(e.Key)) return;
+      if(ModifierKeys.IsOne(e.Key) || !_shortcuts.AwaitsASecondStroke && !_isAlwaysForTheIde(e)) return;
 
       _givenBeforeTheEditor = e;
       Give(e);
@@ -55,7 +58,7 @@ sealed class KeysForTheIde
          _modifierKeys.Press(e);
          e.Handled = true; // Or Windows would open the menu of the window when Alt is released.
       }
-      else if(e.Handled || e.TypesText || e.IsForWindows)
+      else if(e.Handled || e.TypesText || e.MovesTheFocus || e.IsForWindows)
          _modifierKeys.UsedByTheEditor();
       else
          Give(e);

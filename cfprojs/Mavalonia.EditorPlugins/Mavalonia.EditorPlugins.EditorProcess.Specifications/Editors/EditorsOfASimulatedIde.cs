@@ -42,6 +42,13 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
       ExchangeMessages();
    }
 
+   ///<summary>As when something else in the IDE gets it, such as a popup.</summary>
+   private protected void LoseTheKeyboardFocus()
+   {
+      _focusChanged(false);
+      TopLevel.GetTopLevel(_shown)!.FocusManager!.Focus(null);
+   }
+
    private protected void HideTheEditor() => _editors.Handle(new MessageFromIde.Hide(SimulatedIde.Editor));
 
    private protected void Tell(MessageFromIde message) => _editors.Handle(message);

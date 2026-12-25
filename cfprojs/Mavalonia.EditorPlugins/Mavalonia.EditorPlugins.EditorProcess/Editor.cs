@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using AvaloniaEdit.Document;
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
@@ -18,10 +19,13 @@ sealed class Editor : IDisposable
    readonly Action<MessageToIde> _tellTheIde;
    readonly IWindowsOfTheIde _windowsOfTheIde;
    readonly MarkdownEditor _editor;
-   readonly Border _around;
+   readonly DockPanel _around;
    readonly SynchronizedText _text;
    readonly KeysForTheIde _keysForTheIde;
    IEmbeddedWindow? _window;
+
+   ///<summary>What had the keyboard focus when the editor lost it.</summary>
+   IInputElement? _focusedLast;
 
    internal Editor(int number, string text, IdeShortcuts shortcuts, Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
    {
@@ -30,12 +34,19 @@ sealed class Editor : IDisposable
       _windowsOfTheIde = windowsOfTheIde;
 
       var document = new TextDocument(text);
-      document.UndoStack.SizeLimit = 0; // The IDE's document has the undo of the text.
+      document.UndoStack.SizeLimit = 0; // The IDE undoes.
       _text = new SynchronizedText(document, Send);
 
       _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
-      _around = new Border { Child = _editor, Background = Brushes.White };
-      _keysForTheIde = new KeysForTheIde(_around, shortcuts, key => _tellTheIde(key.InEditor(_number)));
+      _around = new DockPanel { Background = Brushes.White, Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
+      _keysForTheIde = new KeysForTheIde(_around, shortcuts, UndoesOrRedoesInTheText, key => _tellTheIde(key.InEditor(_number)));
+   }
+
+   ///<summary>The IDE's document has the undo of the text, which its text editor and this one share. The box of the find bar has an undo of its own.</summary>
+   bool UndoesOrRedoesInTheText(KeyEventArgs e)
+   {
+      var keys = Application.Current!.PlatformSettings!.HotkeyConfiguration;
+      return _editor.IsKeyboardFocusWithin && keys.Undo.Concat(keys.Redo).Any(it => it.Matches(e));
    }
 
    public void Dispose()
@@ -77,11 +88,12 @@ sealed class Editor : IDisposable
    {
       if(hasTheFocus)
       {
-         _editor.FocusTheView();
+         if(_focusedLast is not { IsEffectivelyVisible: true } focusedLast || !focusedLast.Focus()) _editor.FocusTheView();
          _tellTheIde(new MessageToIde.Focused(_number));
       }
       else
       {
+         _focusedLast = TopLevel.GetTopLevel(_around)?.FocusManager?.GetFocusedElement();
          _keysForTheIde.LoseTheFocus();
       }
    }
