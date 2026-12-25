@@ -90,6 +90,20 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
   machine are opened, and a file is only ever shown in the IDE (`Links.LinkTarget`, `tabs.LinkedFile`). A link to a file of
   another machine isn't: it could give that machine what it takes to log in as the user.
 
+## The setting
+
+**"Wrap lines longer than 80 characters"** is about the text in the rendered view, in all the tabs. It's on with 80 characters
+until the user changes it, and takes 20 to 500, as the same setting in Cloyt does. Off, a line is as long as the tab is wide. The
+lines of the source always are.
+
+- **In Rider:** Settings > Tools > Mavalonia Markdown Editor (`settings.SettingsPage`). Rider keeps it in
+  `mavalonia-markdown-editor.xml`, among its own settings.
+- **In Visual Studio:** Tools > Options > Mavalonia Markdown Editor. `Settings/registration.json` declares it, and Visual
+  Studio shows it, checks it and keeps it in its `settings.json`. There, each setting has a row of its own, so the number is
+  below the checkbox.
+- **The editor process has no settings.** The plugin tells it how long a line may be when it starts, and at each change
+  (`Protocol.MessageFromIde.MaxLineLength`). Until then, there is no limit.
+
 ## When something goes wrong
 
 - **The editor process crashes:** the plugin starts another, which goes on with the text of the IDE's document. What was typed
@@ -197,7 +211,10 @@ a file with these lines, unzip the plugin into the folder `plugins`, and start `
 -Didea.system.path=C:/some/folder/system
 -Didea.plugins.path=C:/some/folder/plugins
 -Didea.log.path=C:/some/folder/log
+-Dea.auto.report.allowed=false
 ```
+
+The last line keeps it from sending error reports to JetBrains, which Rider does by itself in new settings.
 
 `HiddenDesktops.HiddenDesktop.Start` starts it where nobody sees it. There, keys and clicks can be posted to its windows, but
 Rider's own UI takes the place of a click from the real mouse pointer, so clicks work only in the editor.

@@ -16,6 +16,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(Confirm), "confirm")]
 [JsonDerivedType(typeof(Reset), "reset")]
 [JsonDerivedType(typeof(Appearance), "appearance")]
+[JsonDerivedType(typeof(MaxLineLength), "maxLineLength")]
 [JsonDerivedType(typeof(FirstStrokes), "firstStrokes")]
 [JsonDerivedType(typeof(AwaitSecondStroke), "awaitSecondStroke")]
 abstract record MessageFromIde
@@ -63,6 +64,10 @@ abstract record MessageFromIde
    ///<param name="Foreground">The colour of text.</param>
    ///<param name="FontSize">The size of the font, in pixels on a monitor with a scale of 100%.</param>
    internal sealed record Appearance(bool IsDark, string Background, string Foreground, double FontSize) : MessageFromIde;
+
+   ///<summary>About how many characters long a line of text may be in the rendered view of every editor, however wide its tab is. Until it's told, there is no limit.</summary>
+   ///<param name="Characters">Null when there is no limit.</param>
+   internal sealed record MaxLineLength(int? Characters = null) : MessageFromIde;
 
    ///<summary>The key strokes that shortcuts of two strokes start with.</summary>
    internal sealed record FirstStrokes(IReadOnlyList<KeyStroke> Strokes) : MessageFromIde;

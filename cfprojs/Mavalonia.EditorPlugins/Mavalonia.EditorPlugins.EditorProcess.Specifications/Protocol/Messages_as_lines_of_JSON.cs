@@ -26,6 +26,9 @@ public class Messages_as_lines_of_JSON
    [XF] public void appearance_is_read() =>
       Read("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""").Must().Be(new MessageFromIde.Appearance(true, "#1E1F22", "#BCBEC4", 13.5));
 
+   [XF] public void maxLineLength_is_read() => Read("""{"kind":"maxLineLength","characters":80}""").Must().Be(new MessageFromIde.MaxLineLength(80));
+   [XF] public void maxLineLength_without_a_limit_is_read() => Read("""{"kind":"maxLineLength"}""").Must().Be(new MessageFromIde.MaxLineLength());
+
    [XF] public void change_is_read() =>
       Read("""{"kind":"change","editor":1,"editsBefore":2,"replacements":[{"offset":3,"removedLength":4,"inserted":"five"}],"isUndo":true}""")
         .Must().Satisfy(it => it is MessageFromIde.Change { Editor: 1, EditsBefore: 2, Replacements: [{ Offset: 3, RemovedLength: 4, Inserted: "five" }], IsUndo: true });

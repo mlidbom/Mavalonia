@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Mavalonia.EditorPlugins.VisualStudio.Appearance;
+using Mavalonia.EditorPlugins.VisualStudio.Settings;
 using Mavalonia.EditorPlugins.VisualStudio.Tabs;
 using Mavalonia.EditorPlugins.VisualStudio.Updates;
 using Microsoft.VisualStudio.ComponentModelHost;
@@ -25,6 +26,8 @@ namespace Mavalonia.EditorPlugins.VisualStudio;
 [ProvideEditorExtension(typeof(MarkdownEditorFactory), ".md", 0x200)]
 [ProvideEditorExtension(typeof(MarkdownEditorFactory), ".markdown", 0x200)]
 [ProvideEditorExtension(typeof(MarkdownEditorFactory), ".txt", 0x200)]
+[ProvideSettingsManifest(PackageRelativeManifestFile = @"Settings\registration.json")]
+[ProvideSettingsObserver(typeof(LineLengthObserver))]
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The base class is, and calls Dispose here.")]
 public sealed class MavaloniaPackage : AsyncPackage
 {
@@ -43,6 +46,9 @@ public sealed class MavaloniaPackage : AsyncPackage
       _updater = new Updater(_web, extension.Version, Path.Combine(Path.GetTempPath(), $"{extension.Name}.vsix"), SilentInstaller.Of(AppDomain.CurrentDomain.BaseDirectory, UserLocalDataPath) is {} installer ? installer.Start : null, reason => ActivityLog.TryLogWarning("Mavalonia's updates", reason));
       Task.Run(_updater.DownloadAsync, cancellationToken).FileAndForget("mavalonia/updates"); // Nothing of Visual Studio waits for it.
    }
+
+   ///<summary>Visual Studio calls it once the package is initialized.</summary>
+   protected override Task<object?> CreateSettingsObserverAsync(Type observerType, SettingsObserverArguments args, CancellationToken token) => Task.FromResult<object?>(new LineLengthObserver(args, _editors!));
 
    protected override void Dispose(bool disposing)
    {

@@ -18,6 +18,7 @@ sealed class Editors : IDisposable
    readonly TextEditorAppearance _appearance;
    readonly KeyBindings _keyBindings;
    readonly Dictionary<int, MarkdownTab> _tabs = [];
+   int? _maxLineLength;
    RunningEditorProcess? _process;
    int _lastNumber;
 
@@ -38,6 +39,19 @@ sealed class Editors : IDisposable
 
    ///<summary>That of the text editors, which the editors have too.</summary>
    internal Color Background => _appearance.Background;
+
+   ///<summary>About how many characters long a line of text may be in the rendered view of every editor. Null when there is no limit.</summary>
+   internal int? MaxLineLength
+   {
+      get => _maxLineLength;
+      set
+      {
+         if(value == _maxLineLength) return;
+
+         _maxLineLength = value;
+         TellTheMaxLineLength();
+      }
+   }
 
    ///<returns>The number of the editor, by which it and the process tell each other of it.</returns>
    internal int Add(MarkdownTab tab)
@@ -69,6 +83,7 @@ sealed class Editors : IDisposable
       var process = _process = new RunningEditorProcess(RunningEditorProcess.Program, errors => ActivityLog.LogError("Mavalonia's editor process", errors));
       process.ServeAsync().FileAndForget("mavalonia/editorprocess/serve");
       TellTheAppearance();
+      TellTheMaxLineLength();
       _keyBindings.TellTheFirstStrokes();
       _joinableTaskFactory.RunAsync(() => TakeInAllAsync(process)).FileAndForget("mavalonia/editorprocess/receive");
    }
@@ -78,6 +93,8 @@ sealed class Editors : IDisposable
       Send(_appearance.Current);
       foreach(var tab in _tabs.Values) tab.ShowTheBackground();
    }
+
+   void TellTheMaxLineLength() => Send(new MessageFromIde.MaxLineLength(_maxLineLength));
 
    ///<summary>
    /// Takes in what the process tells, in order. Each message waits until Visual Studio has done what the one before it is for:<br/>
