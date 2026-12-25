@@ -127,8 +127,44 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **What the keys and the menu do is public,** for buttons and menus of the application: `Cut()`, `Copy()`, `CopyAsMarkdown()`, `Paste()`, `PasteText()`, `PasteAsQuote()`, `SelectAll()`, `ToggleFormat(TextFormats)` and `ToggleList(ListKind)`. They do it in the view that is shown.
 - **`LinkClicked`** is the same event as that of `MarkdownView`, so one handler on what both are in is enough. Its `Source` is the `MarkdownEditor` or the `MarkdownView`. A click raises it, in both views, and the editor itself opens nothing. The click puts the caret in the link too, so an application may want to open only what is clicked with Ctrl: see the event's `KeyModifiers`. Links are those that markdown has, those that the application shows in `Links`, and, in the source view, URLs too, wherever they are.
 - **Showing links where the markdown has none,** such as paths or names of code: give them to `Links`, each a range of `Document` with its target, and an underline and a colour if it's to have its own. They're shown in both views. Find them as text to highlight is found: in `PlainText.Value`, whose `PlainText.SourceOf(range)` is the markdown of a match, so that one list is right for both views. They move with the edits. One whose text is changed goes away, as its target was found for the text that it was, and so does one over text that is made bold, which is written anew inside its markup; text typed at either end of one leaves it. So find them anew when the text changes, such as in `Document.TextChanged`. When that takes a while, such as off the UI thread, set only what was found in the text that is there now, as the ranges are of that. Setting `Document` takes them away. A link written in the markdown is clicked rather than one over it, the last of those that overlap rather than the others, and, in the source view, one over a URL rather than the URL. Unlike those of `MarkdownView`, they have no labels: an editor shows what is written. The desktop host's `PathsInTheEditor` links paths as an application would.
-- **Finding text, as a find bar does:** search what the view that is shown shows: in the rendered view `PlainText.Value`, the text without markup, whose `PlainText.SourceOf(range)` is the markdown a match is shown from; in the source view `Document.Text`. Give what is found to `Highlights`, ranges of `Document` with a brush each, the last uppermost. They're drawn in both views, behind the selection, and in the rendered view behind the text alone, not its markup. They move with the edits, over the text they were set over: text typed inside one becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is made bold does, since it's written anew inside its markup. So search anew when the text changes, such as in `Document.TextChanged`, where `PlainText` is of the new text already, and when `ShowsSource` or `ReadsFrontMatter` does. Setting `Document` takes them away. To go to one, set `Selection` to it and call `BringTheSelectionIntoView()`, which scrolls as little as it takes. Ctrl+F, F3 and Shift+F3 go on to the application in both views: the source view has no search box of its own, as AvaloniaEdit's other editors do. The desktop host's `FindInTheEditor` finds in the editor as an application would.
+- **Finding text:** a [`FindBar`](#finding-text-findbar) does it. **Without one, finding is the application's:** Ctrl+F, F3 and Shift+F3 go on to the application in both views, since the source view has no search box of its own, as AvaloniaEdit's other editors do.
+- **Highlighting text, such as what the application itself has searched for:** search what the view that is shown shows: in the rendered view `PlainText.Value`, the text without markup, whose `PlainText.SourceOf(range)` is the markdown a match is shown from; in the source view `Document.Text`. Give what is found to `Highlights`, ranges of `Document` with a brush each, the last uppermost. They're drawn in both views, behind the selection, and in the rendered view behind the text alone, not its markup. They move with the edits, over the text they were set over: text typed inside one becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is made bold does, since it's written anew inside its markup. So search anew when the text changes, such as in `Document.TextChanged`, where `PlainText` is of the new text already, and when `ShowsSource` or `ReadsFrontMatter` does. Setting `Document` takes them away. To go to one, set `Selection` to it and call `BringTheSelectionIntoView()`, which scrolls as little as it takes.
 - **`Quote(markdown)`** adds a quote where the caret is and puts the caret after it. It works while the control isn't shown. It returns the stretch of `Document` that it wrote.
 - **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyt, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
 - **Pasting images** is the application's. The editor takes Ctrl+V also when there's only an image on the clipboard, and then inserts nothing: handle the key before it does, in the tunnel phase.
 - **An exception while using the clipboard,** such as when another program holds it, surfaces on the dispatcher as any other does.
+
+## Finding text: `FindBar`
+
+A bar in which a person finds text in a `MarkdownEditor`. The editor has none unless the application adds one:
+
+```xml
+<DockPanel>
+   <controls:FindBar DockPanel.Dock="Top" Editor="{Binding #Editor}" />
+   <controls:MarkdownEditor x:Name="Editor" />
+</DockPanel>
+```
+
+It isn't seen, and takes no room, until it's opened. Above the editor, as here, it's never over a match. To have it float over the text instead, put both in a `Panel`, with the bar after the editor and aligned to a corner: a match can then be behind it.
+
+**What a person does with it:**
+
+| Keys | In the editor | In the bar |
+| --- | --- | --- |
+| Ctrl+F | Opens the bar, with what is selected as the text to find, or else what was looked for last | Selects the text in the box |
+| F3, Shift+F3 | Go to the next match and the previous one, and open the bar if it's closed | The same |
+| Enter, Shift+Enter | What they do without a bar | Go to the next match and the previous one |
+| Escape | Closes the bar. While it's closed, Escape goes on to the application. | Closes the bar, and the editor gets the focus |
+
+- **What it finds** is what the view that is shown shows: the text without markup in the rendered view, and the markdown in the source view. It finds anew as the text changes, whoever changes it, and as the view is switched.
+- **What matches:** letters match whether they're upper or lower case, and white space matches any other white space, so that a phrase is found also where it goes on to the next line.
+- **The match it goes to is selected** in the editor, and scrolled to. After the last comes the first. The bar says which one is selected, such as `2 of 5`, or only how many there are, such as `5 matches`, once the selection is elsewhere.
+- **The other matches are highlighted,** over the application's own `Highlights`, which the bar leaves as they are.
+
+**What the application decides:**
+
+- **The keys:** `OpenGesture`, `NextMatchGesture` and `PreviousMatchGesture`, null for none. The bar gets them from the editor and from itself, when the editor has no use for them. An application that handles one of them in the tunnel phase, or has it in the `KeyBindings` of what the editor is in, gets it before the bar does.
+- **Opening it from elsewhere,** such as by a button, or by Ctrl+F when the focus is outside the editor: `Open()`, `Close()`, `SelectNextMatch()` and `SelectPreviousMatch()` do what the keys do, and `IsOpen` can be bound to. The bar must be in a window and have an `Editor` for them. The desktop host's button Find does so, with `HotKey="Ctrl+F"`.
+- **How it looks:** `Background`, `BorderBrush`, `BorderThickness`, `CornerRadius` and `Padding` of the bar, and `MatchBrush`, which the matches are highlighted with. Unless they're set, on the bar or in a style with the selector `controls|FindBar`, they suit the theme, light or dark. The match that is selected looks as any selection in the editor does.
+
+It finds in a `MarkdownEditor` only, not in a `MarkdownView`, and doesn't replace text.

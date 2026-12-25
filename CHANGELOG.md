@@ -7,6 +7,21 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **`FindBar`, a control with which a person finds text in a `MarkdownEditor`.** An editor has none unless the application
+  adds one: `<controls:FindBar DockPanel.Dock="Top" Editor="{Binding #Editor}" />`. Without it, Ctrl+F, F3 and Shift+F3 go
+  on to the application, as before.
+  - Ctrl+F opens it, with what is selected in the editor as the text to find, and Escape closes it. F3 and Shift+F3, and
+    Enter and Shift+Enter in the bar, go to the next match and the previous one. `OpenGesture`, `NextMatchGesture` and
+    `PreviousMatchGesture` set other keys, and `Open()`, `Close()`, `SelectNextMatch()` and `SelectPreviousMatch()` do the
+    same for buttons and keys of the application.
+  - It finds in the text without markup in the rendered view, and in the markdown in the source view, and finds anew as the
+    text changes and as the view is switched. It says which match is selected and how many there are.
+  - It highlights the matches with `MatchBrush`, in colours that suit the theme unless it's set, and leaves the
+    application's own `MarkdownEditor.Highlights` as they are.
+  - More about it: [Finding text](dev_docs/using-the-controls-in-an-application.md#finding-text-findbar).
+
 ## [0.34.0] - 2026-12-25
 
 ### Changed
