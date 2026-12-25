@@ -29,6 +29,7 @@ internal sealed interface MessageToEditorProcess {
     @Serializable @SerialName("confirm") data class Confirm(val editor: Int, val edits: Int) : MessageToEditorProcess
     @Serializable @SerialName("reset") data class Reset(val editor: Int, val text: String) : MessageToEditorProcess
     @Serializable @SerialName("appearance") data class Appearance(val isDark: Boolean, val background: String, val foreground: String, val fontSize: Double) : MessageToEditorProcess
+    @Serializable @SerialName("maxLineLength") data class MaxLineLength(val characters: Int?) : MessageToEditorProcess
     @Serializable @SerialName("firstStrokes") data class FirstStrokes(val strokes: List<FirstStroke>) : MessageToEditorProcess
     @Serializable @SerialName("awaitSecondStroke") data class AwaitSecondStroke(val isAwaited: Boolean) : MessageToEditorProcess
 

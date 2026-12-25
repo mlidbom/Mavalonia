@@ -41,6 +41,11 @@
       <Compile Include="..\Mavalonia.EditorPlugins.EditorProcess\Texts\Replacement.cs" LinkBase="EditorProcess\Texts" />
    </ItemGroup>
 
+   <ItemGroup>
+      <!-- Declares the settings in Tools > Options to Visual Studio. -->
+      <Content Include="Settings\registration.json" IncludeInVSIX="true" />
+   </ItemGroup>
+
    <!-- The editor process, for the .vsix. It's published into a folder of its own, the obj folders of what it references too: so the build of the solution, which may build the same at the same time, isn't disturbed. -->
    <PropertyGroup>
       <EditorProcessBuild>$(MSBuildThisFileDirectory)..\artifacts\editor-process-for-visual-studio\</EditorProcessBuild>

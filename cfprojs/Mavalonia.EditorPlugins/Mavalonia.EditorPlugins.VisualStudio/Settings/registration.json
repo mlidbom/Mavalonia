@@ -1,0 +1,25 @@
+{
+  "categories": {
+    "mavaloniaMarkdownEditor": {
+      "title": "Mavalonia Markdown Editor"
+    }
+  },
+  "properties": {
+    "mavaloniaMarkdownEditor.wrapLongLines": {
+      "type": "boolean",
+      "title": "Wrap lines longer than",
+      "default": true,
+      "order": 1
+    },
+    "mavaloniaMarkdownEditor.maxLineLength": {
+      "type": "integer",
+      "title": "Characters",
+      "additionalKeywords": [ "Wrap lines longer than" ],
+      "default": 80,
+      "minimum": 20,
+      "maximum": 500,
+      "enableWhen": "${config:mavaloniaMarkdownEditor.wrapLongLines}==true",
+      "order": 2
+    }
+  }
+}
