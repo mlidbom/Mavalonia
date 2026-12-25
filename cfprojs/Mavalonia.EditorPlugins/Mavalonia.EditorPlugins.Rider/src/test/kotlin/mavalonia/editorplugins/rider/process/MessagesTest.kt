@@ -17,6 +17,8 @@ class MessagesTest : TestCase() {
         assertWritten("""{"kind":"close","editor":1}""", MessageToEditorProcess.Close(1))
         assertWritten("""{"kind":"confirm","editor":1,"edits":5}""", MessageToEditorProcess.Confirm(1, 5))
         assertWritten("""{"kind":"reset","editor":1,"text":"one"}""", MessageToEditorProcess.Reset(1, "one"))
+        assertWritten("""{"kind":"maxLineLength","characters":80}""", MessageToEditorProcess.MaxLineLength(80))
+        assertWritten("""{"kind":"maxLineLength"}""", MessageToEditorProcess.MaxLineLength(null))
         assertWritten("""{"kind":"awaitSecondStroke","isAwaited":true}""", MessageToEditorProcess.AwaitSecondStroke(true))
         assertWritten(
             """{"kind":"change","editor":1,"editsBefore":2,"replacements":[{"offset":3,"removedLength":4,"inserted":"five"}],"isUndo":true}""",
