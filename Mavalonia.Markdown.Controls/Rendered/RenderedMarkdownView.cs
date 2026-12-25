@@ -142,11 +142,11 @@ public abstract partial class RenderedMarkdownView : Control
    {
       var width = double.IsInfinity(availableSize.Width) ? WidthWhenAnyIsAvailable : availableSize.Width;
       var layout = LayOutAt(width);
-      return new Size(WidthToAskFor(layout), layout.Size.Height);
+      return new Size(WidthToAskFor(layout, availableSize.Width), layout.Size.Height);
    }
 
-   ///<summary>The width that the view asks for, of the <paramref name="layout"/> at the width it's offered: all of it, as an editor's view does, which has room to the right to write more in.</summary>
-   private protected virtual double WidthToAskFor(DocumentLayout layout) => layout.Size.Width;
+   ///<summary>The width that the view asks for, of the <paramref name="layout"/> at the width that it's <paramref name="offered"/>: all of it, as an editor's view does, which has room to the right to write more in.</summary>
+   private protected virtual double WidthToAskFor(DocumentLayout layout, double offered) => layout.Size.Width;
 
    protected override Size ArrangeOverride(Size finalSize)
    {

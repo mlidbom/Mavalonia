@@ -25,6 +25,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 - **`MarkdownDialect` is a record.** Two that read the same are equal, as they were.
 
+## [0.35.1] - 2026-12-25
+
+### Fixed
+
+- **A `MarkdownView` that is only as wide as its content stays as wide as it is when the pointer comes to its code and
+  goes.** Over code that is narrower than Copy and Open, it grew to make room for them, and shrank as they were hidden, as
+  did the bubble of a chat message that it was in. Now it always has room for them.
+  - So a view with nothing but short code and short text is wider than before while the pointer is elsewhere: as wide as the
+    buttons need, also while Copy says "Copied". It has room for Open only while `OpenCodeBlockRequested` has a handler.
+  - The box of the code ends where it did.
+- **Code no longer moves down when the pointer first comes to it after the text has been made larger.** Until then, the
+  room above it was that for the buttons at the size before.
+
 ## [0.35.0] - 2026-12-25
 
 ### Added
@@ -40,6 +53,7 @@ here: see [releasing](dev_docs/releasing.md).
     text changes and as the view is switched. It says which match is selected and how many there are.
   - It highlights the matches with `MatchBrush`, in colours that suit the theme unless it's set, and leaves the
     application's own `MarkdownEditor.Highlights` as they are.
+  - An application that has a `FindBar` of its own gets CS0104 [ambiguous reference] in files that import both namespaces, and needs a using alias there.
   - More about it: [Finding text](dev_docs/using-the-controls-in-an-application.md#finding-text-findbar).
 
 ### Changed

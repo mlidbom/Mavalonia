@@ -64,6 +64,9 @@ class DocumentLayout
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
 
+   ///<summary>Each block that has code, and so buttons for it, and where the code itself is drawn.</summary>
+   internal IEnumerable<(CodeBlock Block, Rect Bounds)> CodeBlocks => _blocks.Where(it => it.Block is CodeBlock { HasCode: true }).Select(it => ((CodeBlock)it.Block, it.Bounds));
+
    ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, and where the code itself is drawn.</summary>
    internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>
       _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;

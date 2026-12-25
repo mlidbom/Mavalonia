@@ -87,7 +87,7 @@ class DocumentLayoutBuilder
    void LayOut(RenderedBlock block)
    {
       LeaveSpaceBefore(block);
-      if(block is CodeBlock) _top += _appearance.SpaceForCodeBlockButtons;
+      if(block is CodeBlock { HasCode: true }) _top += _appearance.SpaceForCodeBlockButtons;
 
       var layout = LayOutAtTheTop(block);
       if(block is CodeInclusionLine line && _appearance.CodeBelow(line) is {} code) layout = layout.WithCodeBelow(LayOutBelowTheLine(code));

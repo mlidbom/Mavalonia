@@ -14,6 +14,8 @@ namespace Mavalonia.Markdown.Controls.Rendered;
 sealed class CodeBlockButtons : StackPanel
 {
    const double DistanceFromTheEdge = 4;
+   const string Open = "Open";
+   const string Copied = "Copied";
 
    static readonly IBrush DarkBackground = new ImmutableSolidColorBrush(Color.FromRgb(50, 50, 50));
    static readonly IBrush LightBackground = new ImmutableSolidColorBrush(Color.FromRgb(237, 237, 237));
@@ -21,8 +23,9 @@ sealed class CodeBlockButtons : StackPanel
    readonly DispatcherTimer _untilItSaysCopyAgain = new() { Interval = TimeSpan.FromSeconds(1.5) };
    Rect _boundsOfTheBlock;
 
-   readonly Button _copy = ButtonFor("Copy", "Copy the code");
-   readonly Button _open = ButtonFor("Open", "Open the code block");
+   readonly Button _copy = ButtonFor(LabelOfCopyFor(null), "Copy the code");
+   readonly Button _open = ButtonFor(Open, "Open the code block");
+   readonly SizesOfAButton _sizes = new(NewButton());
    readonly Border _behindOpen;
    readonly Border _behindCopy;
 
@@ -33,6 +36,7 @@ sealed class CodeBlockButtons : StackPanel
       Spacing = 4;
       Children.Add(_behindOpen = Behind(_open));
       Children.Add(_behindCopy = Behind(_copy));
+      Children.Add(_sizes);
       _open.Click += (_, _) => open(Block!);
       _copy.Click += (_, _) => CopyTheCode().SurfaceExceptions();
       _untilItSaysCopyAgain.Tick += (_, _) => SayCopy();
@@ -43,10 +47,13 @@ sealed class CodeBlockButtons : StackPanel
 
    static Button ButtonFor(string text, string description)
    {
-      var button = new Button { Content = text, Padding = new Thickness(8, 2), Focusable = false, Cursor = Cursors.OfAButton };
+      var button = NewButton();
+      button.Content = text;
       AutomationProperties.SetName(button, description);
       return button;
    }
+
+   static Button NewButton() => new() { Padding = new Thickness(8, 2), Focusable = false, Cursor = Cursors.OfAButton };
 
    ///<summary>The block the buttons act on, while shown.</summary>
    CodeBlock? Block { get; set; }
@@ -62,14 +69,15 @@ sealed class CodeBlockButtons : StackPanel
 
    internal void Hide() => (Block, IsVisible) = (null, false);
 
-   internal double WidthNeeded => _boundsOfTheBlock.Left + DesiredSize.Width + DistanceFromTheEdge;
+   ///<summary>The room that a block needs above it, including while its buttons are hidden.</summary>
+   internal double HeightNeeded => Math.Max(_sizes.Saying(Open).Height, _sizes.Saying(Copied).Height) + DistanceFromTheEdge;
 
-   ///<summary>The room a block needs above it, including while its buttons are hidden.</summary>
-   internal double MeasureSpaceAboveTheBlock()
+   ///<summary>The room that <paramref name="block"/> needs to the right of where it starts, including while its buttons are hidden, and whether Copy says that or <see cref="Copied"/>.</summary>
+   internal double WidthNeededFor(CodeBlock block, bool canOpen)
    {
-      _open.Measure(Size.Infinity);
-      _copy.Measure(Size.Infinity);
-      return Math.Max(_open.DesiredSize.Height, _copy.DesiredSize.Height) + DistanceFromTheEdge;
+      var copy = Math.Max(_sizes.Saying(LabelOfCopyFor(block)).Width, _sizes.Saying(Copied).Width);
+      var open = canOpen ? _sizes.Saying(Open).Width + Spacing : 0;
+      return open + copy + DistanceFromTheEdge;
    }
 
    internal void ArrangeAtItsBlock()
@@ -82,13 +90,16 @@ sealed class CodeBlockButtons : StackPanel
    void SayCopy()
    {
       _untilItSaysCopyAgain.Stop();
-      _copy.Content = Block is { Language.Length: > 0 } block ? $"{block.Language} · Copy" : "Copy";
+      _copy.Content = LabelOfCopyFor(Block);
    }
+
+   //bug: The first underscore of a language isn't shown: Copy says "ab · Copy" for `a_b`. The theme's buttons take it for the mark of an access key, as AccessText does, unless it's doubled.
+   static string LabelOfCopyFor(CodeBlock? block) => block is { Language.Length: > 0 } ? $"{block.Language} · Copy" : "Copy";
 
    async Task CopyTheCode()
    {
       await this.Clipboard.SetTextAsync(Block!.Text.Value);
-      _copy.Content = "Copied";
+      _copy.Content = Copied;
       _untilItSaysCopyAgain.Start();
    }
 }
