@@ -171,8 +171,48 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **Highlighting text, such as what the application itself has searched for:** search what the view that is shown shows: in the rendered view `PlainText.Value`, the text without markup, whose `PlainText.SourceOf(range)` is the markdown a match is shown from; in the source view `Document.Text`. Give what is found to `Highlights`, ranges of `Document` with a brush each, the last uppermost. They're drawn in both views, behind the selection, and in the rendered view behind the text alone, not its markup. They move with the edits, over the text they were set over: text typed inside one becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is made bold does, since it's written anew inside its markup. So search anew when the text changes, such as in `Document.TextChanged`, where `PlainText` is of the new text already, and when `ShowsSource`, `ReadsFrontMatter` or `CodeFiles` does. Setting `Document` takes them away. To go to one, set `Selection` to it and call `BringTheSelectionIntoView()`, which scrolls as little as it takes.
 - **`Quote(markdown)`** adds a quote where the caret is and puts the caret after it. It works while the control isn't shown. It returns the stretch of `Document` that it wrote.
 - **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyt, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
+- **When a person types a fence,** in the rendered view, a small box asks for the language of the code: see [The language of new code](#the-language-of-new-code-addedcodelanguages).
 - **Pasting images** is the application's. The editor takes Ctrl+V also when there's only an image on the clipboard, and then inserts nothing: handle the key before it does, in the tunnel phase.
 - **An exception while using the clipboard,** such as when another program holds it, surfaces on the dispatcher as any other does.
+
+## The language of new code: `AddedCodeLanguages`
+
+In the rendered view of a `MarkdownEditor`, the third backtick makes a block of code at once. A small box then opens beside the caret, in which a person types the language of the code, with a list of languages below it. It does so for a fence of tildes too, and when there is text after the fence, which becomes the code. It doesn't when code is pasted, nor when typing a fence is undone and redone, nor in the source view.
+
+**What a person does with it:**
+
+| What they do | What comes of it |
+| --- | --- |
+| Type | Finds languages. The best is selected: one that is called that, or whose files have that extension, then those whose name starts with it, then those whose name contains it. So `cs` is C#, `c` is C, and `sh` is Bash. |
+| The down and up arrows | Select another. Up from the first selects none, so that Enter takes what is typed. |
+| Enter, or a click on a language | The fence says the language, such as `csharp`, and the caret is in the code |
+| Enter with nothing typed, or Escape | No language, and the caret is in the code |
+| Enter on a word that isn't in the list | Asks whether to use it as the language, and add it to the list. Enter says yes, and Escape goes back to the word. |
+| A click on the ✕ of a language that was added | Removes it from the list |
+| A click elsewhere | No language, and what the click does otherwise |
+| Paste several lines | They become the code, with no language |
+
+- **The list has** Mermaid and the 63 languages that code is coloured in. The ones that we guess are used most are first, and the others follow by name.
+- **What can't be a language:** what the markdown wouldn't give back as it was typed, such as two words, or a word with a backtick or a comma in it. The box says so.
+- **Undoing** takes the language away first, and then the block.
+
+**Saving the languages that people add** is the application's. Until it does that, all its editors share them, and they're gone when it ends. To save them, give all editors one collection of the application's own, such as in a style, once, as it starts:
+
+```csharp
+var languages = new ObservableCollection<string>(settings.AddedCodeLanguages);
+languages.CollectionChanged += (_, _) => settings.SaveAddedCodeLanguages([..languages]);
+Styles.Add(new Style(it => it.OfType<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } });
+```
+
+Save and restore each as it is, in their order: the list sorts them itself. Put no others in it than words that a fence can say: choosing another throws. An added language is code without colours, unless Mavalonia knows it by then.
+
+**What the application notices of the box:** as little as can be had.
+
+- **No key pressed in it, nor text typed in it, reaches the editor or the application,** neither as the event tunnels nor as it bubbles. Nor do they reach the `KeyBindings` of the window, where popups are windows of their own, as they are on Windows unless the application has turned that off. So the keys that send a message don't while the box is open. The release of the Enter or Escape that closes the box does reach them, as a `KeyUp`.
+- **`LostFocus` and `GotFocus` aren't raised beyond the editor's view** as the box gets the focus and gives it back. When the focus goes from the box to something else, the editor's `LostFocus` is raised then. `IsKeyboardFocusWithin` of the editor, and the pseudo-class `:focus-within`, are false while the box has the focus: only Avalonia can set them.
+- **It opens below the line, or above it where the screen has no room below,** as for an editor at the bottom of a window. It's a window of its own, as a menu is, so the editor may be lower than it. It follows the code as the editor moves, and closes when that is scrolled out of sight.
+- **The language is never written in the wrong place:** when the block is gone, or its fence says a language by then, as another editor of the document may do, the box closes. So it does when `Document` or `ShowsSource` is set.
+- **Its font** is that of the editor, `FontFamily` and `FontSize`, and its colours suit the theme, light or dark.
 
 ## Finding text: `FindBar`
 

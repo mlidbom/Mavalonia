@@ -7,6 +7,30 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-26
+
+### Added
+
+- **A small box that asks for the language of new code, in the rendered view of a `MarkdownEditor`.** It opens beside the caret
+  when a person types a fence, such as three backticks, with a list of languages below it. Before, what was typed after the
+  fence became code, so a language could only be typed in the source view. There is nothing to turn on.
+  - Typing finds the language by its name, its short name or the extension of its files: `cs` is C#. Enter or a click takes it.
+    Enter with nothing typed, Escape or a click elsewhere leave the code without a language.
+  - The list has Mermaid and the 63 languages that the controls have colours for. Enter on another word asks whether to use it
+    as the language, and to add it to the list.
+  - The keys pressed in the box go neither to the editor nor to the application, and the application isn't told that the editor
+    loses the focus to it.
+  - More about it: [The language of new code](dev_docs/using-the-controls-in-an-application.md#the-language-of-new-code-addedcodelanguages).
+- **`MarkdownEditor.AddedCodeLanguages`,** the languages that people have added to the list: an `ObservableCollection<string>`.
+  Set it to one of the application's own, for all its editors, to save them. Otherwise all editors share one, and what is added
+  is gone when the application ends.
+
+### Fixed
+
+- **An underscore in the language of code is shown on its Copy button.** The button for `a_b` said `ab · Copy`.
+- **Undoing a change to the fence that code starts with leaves the caret in that code,** in the rendered view of a
+  `MarkdownEditor`. It went to the end of the block before it.
+
 ## [0.38.0] - 2026-12-26
 
 ### Added
