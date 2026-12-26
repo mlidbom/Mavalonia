@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-26
+
 ### Added
 
 - **Diagrams, in both controls.** Code in the language `mermaid` is shown as the diagram that it describes: in place of the

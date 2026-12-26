@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.Threading;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 
@@ -49,7 +50,11 @@ sealed class DrawnDiagrams
    }
 
    ///<summary>Not when it fails in a moment, which then surfaces as it does when that takes longer.</summary>
-   static bool IsDrawnInAMoment(Task<DrawnDiagram> drawing) => Task.WaitAny([drawing], LongestThatTheUIThreadWaits) == 0 && drawing.IsCompletedSuccessfully;
+   static bool IsDrawnInAMoment(Task<DrawnDiagram> drawing)
+   {
+      using(Dispatcher.UIThread.DisableProcessing()) // Otherwise Windows may have the UI thread handle messages while it waits, outside a layout pass, and what those do could ask for a diagram in the middle of this.
+         return Task.WaitAny([drawing], LongestThatTheUIThreadWaits) == 0 && drawing.IsCompletedSuccessfully;
+   }
 
    async Task KeepOnceItIsDrawn((string Description, DiagramLooks Looks) diagram, Task<DrawnDiagram> drawing)
    {
