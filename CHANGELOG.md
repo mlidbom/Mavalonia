@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-26
+
+### Fixed
+
+- **Both links of a diagram's type can be read and clicked in a narrow control too.** At 170 pixels, such as in the box of a
+  chat beside a panel, only the type and the start of the first link were seen. Now the type and the links are on as many
+  lines as it takes, below the diagram.
+- **The type and the links no longer hide most of a diagram that is drawn small,** such as a row of boxes that is far wider than
+  the control, so that a click on it opens it again. They're over no more than a quarter of a diagram. Otherwise they're beside
+  it, or below it when there's no room there.
+- **Nothing moves when they come and go there either:** the room below the diagram is kept while they're hidden. So there is
+  more space than before after a diagram in a narrow control, and after a small one. Elsewhere all looks as in 0.40.0.
+
 ## [0.40.0] - 2026-12-26
 
 ### Added

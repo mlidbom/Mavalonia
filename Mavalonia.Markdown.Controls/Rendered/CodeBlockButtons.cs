@@ -71,11 +71,12 @@ sealed class CodeBlockButtons : StackPanel
 
    internal void Hide() => (Block, IsVisible) = (null, false);
 
-   ///<summary>The room that a block needs above it, including while its buttons are hidden.</summary>
-   internal double HeightNeeded => Math.Max(_sizes.Saying(Open).Height, _sizes.Saying(Copied).Height) + DistanceFromTheEdge;
+   ///<summary>The room that code in no language needs for its buttons, including while they're hidden: its width, and the height above it.</summary>
+   ///<remarks>What changes the room that any code needs changes this too, such as a style of the application that makes the buttons larger, or an Open button as well.</remarks>
+   internal Size RoomNeeded(bool canOpen) => new(WidthNeededFor(null, canOpen), Math.Max(_sizes.Saying(Open).Height, _sizes.Saying(Copied).Height) + DistanceFromTheEdge);
 
-   ///<summary>The room that <paramref name="block"/> needs to the right of where it starts, including while its buttons are hidden, and whether Copy says that or <see cref="Copied"/>.</summary>
-   internal double WidthNeededFor(CodeBlock block, bool canOpen)
+   ///<summary>The room that <paramref name="block"/>, null for code in no language, needs to the right of where it starts, including while its buttons are hidden, and whether Copy says that or <see cref="Copied"/>.</summary>
+   internal double WidthNeededFor(CodeBlock? block, bool canOpen)
    {
       var copy = Math.Max(_sizes.Saying(LabelOfCopyFor(block)).Width, _sizes.Saying(Copied).Width);
       var open = canOpen ? _sizes.Saying(Open).Width + Spacing : 0;

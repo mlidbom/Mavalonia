@@ -17,19 +17,26 @@ class DocumentLayout
    readonly IReadOnlyList<BlockLayout> _blocks;
    readonly IReadOnlyList<ContainerDecoration> _decorations;
 
-   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, Size size, double widthOfWhatItShows)
+   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, Size size, double widthOfTheBlocks, double widthForTheButtons)
    {
       _rendered = rendered;
       _blocks = blocks;
       _decorations = decorations;
       Size = size;
-      WidthOfWhatItShows = Math.Min(size.Width, widthOfWhatItShows);
+      WidthForTheButtons = widthForTheButtons;
+      WidthOfWhatItShows = Math.Min(size.Width, Math.Max(widthOfTheBlocks, widthForTheButtons));
    }
 
    internal Size Size { get; }
 
-   ///<summary>How wide it needs to be to show what it shows as it does: as wide as it's laid out, or less when none of its lines is that long.</summary>
+   ///<summary>
+   /// How wide it needs to be to show what it shows as it does, also what is shown only while the pointer is there, such as the buttons of code:<br/>
+   /// as wide as it's laid out, or less when none of its lines is that long.
+   ///</summary>
    internal double WidthOfWhatItShows { get; }
+
+   ///<summary>How wide it needs to be for the buttons of all its code, with the caption of a diagram beside them. More than it's laid out when there's no room for that.</summary>
+   internal double WidthForTheButtons { get; }
 
    internal bool IsOf(RenderedMarkdown rendered, double width) => _rendered == rendered && Size.Width.Equals(width);
 
@@ -68,19 +75,12 @@ class DocumentLayout
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
 
-   ///<summary>Each block that has code, and so buttons for it, and how far to the left those can start, after the caption of a diagram.</summary>
-   internal IEnumerable<(CodeBlock Block, double StartOfItsButtons)> CodeBlocks => _blocks.Where(it => it.Block is CodeBlock { HasCode: true }).Select(it => ((CodeBlock)it.Block, it.Bounds.Left + (it.CaptionOfItsDiagram?.WidthBesideTheButtons ?? 0)));
+   ///<summary>The caption that is shown while the pointer is at <paramref name="point"/>, that of the diagram there. Null when none is there.</summary>
+   internal PlacedCaption? CaptionAt(Point point) => _blocks.FirstOrDefault(it => it.ShowsItsCaptionAt(point)) is {} block ? block.Caption?.PlaceAt(block) : null;
 
-   ///<summary>The caption of the diagram at <paramref name="point"/>, where it's shown: see <see cref="CaptionOfABlock.Place"/>. Null when none is there.</summary>
-   ///<param name="point">Where the pointer is.</param>
-   ///<param name="right">How far to the right there's room.</param>
-   ///<param name="widthOfTheButtonsOf">The room that the buttons of a block need.</param>
-   internal PlacedCaption? CaptionAt(Point point, double right, Func<CodeBlock, double> widthOfTheButtonsOf) =>
-      _blocks.FirstOrDefault(it => it.CaptionOfItsDiagram?.IsShownAt(point) == true) is { CaptionOfItsDiagram: {} caption, Block: CodeBlock code } ? caption.Place(right, widthOfTheButtonsOf(code)) : null;
-
-   ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, and where the code itself is drawn.</summary>
-   internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>
-      _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
+   ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, where the code itself is drawn, and how far to the left the buttons can start.</summary>
+   internal (CodeBlock Block, Rect Bounds, double StartOfItsButtons)? CodeAt(Point point) =>
+      _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds, layout.StartOfItsButtons) : null;
 
    ///<summary>The code of the diagram at <paramref name="point"/>, when that is drawn smaller than it is. Null when no such diagram is there.</summary>
    internal CodeBlock? CodeOfTheDiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.ShowsADiagramMadeSmallerAt(point)).Select(it => (CodeBlock)it.Block).FirstOrDefault();

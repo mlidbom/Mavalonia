@@ -120,6 +120,7 @@ partial class RenderedMarkdownView
           SelectionBrush,
           IsDark,
           SpaceForCodeBlockButtons,
+          WidthOfTheButtonsOf,
           ColoursOf,
           ImageOf,
           (description, looks) => DrawnDiagrams.OfTheApplication.Of(description, looks, whenOthersAreDrawn: ShowOtherDiagrams),
@@ -133,7 +134,11 @@ partial class RenderedMarkdownView
    ///<summary>What to show below <paramref name="block"/> that isn't of the markdown, the uppermost last: see <see cref="Layouts.BlockLayout.Below"/>.</summary>
    private protected abstract IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block);
 
+   ///<summary>The room that the buttons of code need above it. 0 in a view that has none.</summary>
    private protected virtual double SpaceForCodeBlockButtons => 0;
+
+   ///<summary>The width that the buttons of <paramref name="block"/> need. 0 in a view that has none.</summary>
+   private protected virtual double WidthOfTheButtonsOf(CodeBlock block) => 0;
 
    private protected bool IsDark => IsMadeFromTheDark(ActualThemeVariant);
 

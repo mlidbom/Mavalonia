@@ -3,33 +3,87 @@ using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts;
 
-///<summary>The caption of the diagram that a block describes: when it's shown, and where.</summary>
-readonly record struct CaptionOfABlock(BlockLayout Block, DiagramCaption Caption)
+///<summary>
+/// Where the caption of the diagram that a block describes is shown, which is decided as the block is laid out, so that nothing moves as the caption comes and goes.<br/>
+/// It's where nothing is, or over a small part of the diagram. Where there's room for neither, room is kept for it below the block.
+///</summary>
+sealed class CaptionOfABlock
 {
    ///<summary>Between it and what is beside it.</summary>
-   internal const double SpaceAround = 4;
+   const double SpaceAround = 4;
 
-   ///<summary>The room that <paramref name="caption"/> needs above a block.</summary>
-   internal static double SpaceAboveFor(DiagramCaption caption) => caption.Size.Height + SpaceAround;
+   ///<summary>The most of a diagram that it may be over: the rest is to be seen, and to be clicked to open the diagram.</summary>
+   const double LargestPartOfADiagramToCover = 0.25;
 
-   ///<summary>The room that it needs to the left of the buttons of the block, to be above that beside them.</summary>
-   internal double WidthBesideTheButtons => Caption.Size.Width + SpaceAround;
+   ///<summary>How much less room there may seem to be than there is: a view that is as wide as it needs to be adds the same widths in another order, which rounds the sum otherwise.</summary>
+   const double Rounding = 0.001;
 
-   ///<summary>Whether it's shown while the pointer is at <paramref name="point"/>: at the diagram, or, while none is drawn of the code as it is, at the code or at why there is none.</summary>
-   internal bool IsShownAt(Point point) => Block.IsBesideOrAbove(Block.Diagram?.Bounds ?? Block.BoundsWithWhatIsBelow, point);
+   readonly CaptionInLines _caption;
+   readonly double _right;
 
-   ///<summary>
-   /// Where it's shown: above the block, where there's room for it beside the buttons, which are <paramref name="widthOfTheButtons"/> wide, before <paramref name="right"/>.<br/>
-   /// Otherwise in the corner of the diagram, or, when none is drawn, beside the code, as far as there's room there. Then it's over the first line, which has little more than the type.
-   ///</summary>
-   internal PlacedCaption Place(double right, double widthOfTheButtons)
+   ///<param name="caption">The caption.</param>
+   ///<param name="left">Where the block starts.</param>
+   ///<param name="right">How far to the right there's room.</param>
+   ///<param name="widthOfTheButtons">The room that the buttons of the block need. Null when it has none.</param>
+   internal CaptionOfABlock(DiagramCaption caption, double left, double right, double? widthOfTheButtons)
    {
-      if(Block.SpaceAbove > 0 && Block.Bounds.Left + WidthBesideTheButtons + widthOfTheButtons <= right) return new PlacedCaption(Caption, AboveTheBlock);
-
-      return new PlacedCaption(Caption, Block.Diagram is {} diagram ? InTheCornerOf(diagram) : BesideTheCode(right));
+      _caption = caption.Within(right - left);
+      _right = right;
+      StartOfTheButtonsBesideIt = left + caption.OnOneLine.Size.Width + SpaceAround;
+      IsBesideTheButtons = widthOfTheButtons is {} width && StartOfTheButtonsBesideIt + width <= right + Rounding;
    }
 
-   Point AboveTheBlock => Block.Bounds.TopLeft - new Point(0, SpaceAboveFor(Caption));
-   static Point InTheCornerOf(BlockLayout diagram) => diagram.Bounds.TopLeft + new Point(SpaceAround, SpaceAround);
-   Point BesideTheCode(double right) => new(Math.Min(Block.Bounds.Right + SpaceAround, right - Caption.Size.Width), Block.Bounds.Top + SpaceAround);
+   ///<summary>Whether there's room for it above the block, beside the buttons.</summary>
+   internal bool IsBesideTheButtons { get; }
+
+   ///<summary>How far to the left the buttons can start for it to be beside them, whether or not there's room for that.</summary>
+   internal double StartOfTheButtonsBesideIt { get; }
+
+   ///<summary>What it needs beside something, or above or below it.</summary>
+   double Height => _caption.Size.Height + SpaceAround;
+
+   ///<summary>The room that it needs above the block. 0 when it's shown elsewhere.</summary>
+   internal double SpaceAbove => IsBesideTheButtons ? Height : 0;
+
+   ///<summary>The room that it needs below <paramref name="block"/> and what is below that. 0 when it's shown elsewhere.</summary>
+   internal double SpaceBelow(BlockLayout block) => PlaceElsewhereThanBelow(block) is null ? Height : 0;
+
+   internal PlacedCaption PlaceAt(BlockLayout block) => new(_caption, PlaceElsewhereThanBelow(block) ?? BelowIt(block));
+
+   ///<summary>Its place above <paramref name="block"/>, or among what that shows. Null when there's room for it at neither.</summary>
+   Point? PlaceElsewhereThanBelow(BlockLayout block) => IsBesideTheButtons ? AboveIt(block) : PlaceAmongWhatIsShown(block);
+
+   Point AboveIt(BlockLayout block) => block.Bounds.TopLeft - new Point(0, Height);
+   static Point BelowIt(BlockLayout block) => block.BoundsWithWhatIsBelow.BottomLeft + new Point(0, SpaceAround);
+
+   ///<summary>
+   /// Its place at the diagram, or, when none is drawn of the code as it is now, at the code. Null when there's no room for it there.<br/>
+   /// While a diagram is outdated, there's room for it when there was before, so that what is below stays where it is while a person writes.
+   ///</summary>
+   Point? PlaceAmongWhatIsShown(BlockLayout block)
+   {
+      if(!_caption.IsOnOneLine) return null;
+      if(block.DiagramOrOutdatedOne is not {} diagram) return BesideTheCode(block);
+      if(PlaceAtADiagram(diagram.BoundsOfWhatItShows) is not {} atTheDiagram) return null;
+
+      return block.Diagram is null ? BesideTheCode(block) : atTheDiagram;
+   }
+
+   ///<summary>To the right of the code, as far as there's room there. Then it's over the first line, which has little more than the type.</summary>
+   Point BesideTheCode(BlockLayout block) => new(Math.Min(block.Bounds.Right + SpaceAround, _right - _caption.Size.Width), block.Bounds.Top + SpaceAround);
+
+   ///<summary>In the corner of <paramref name="diagram"/>, or else to the right of it. Null when it would cover too much of the diagram there, or there's no room.</summary>
+   Point? PlaceAtADiagram(Rect diagram)
+   {
+      Point[] places = [diagram.TopLeft + new Point(SpaceAround, SpaceAround), diagram.TopRight + new Point(SpaceAround, SpaceAround)];
+      return places.Where(HasRoom).Select(it => (Point?)it).FirstOrDefault();
+
+      bool HasRoom(Point topLeft)
+      {
+         var bounds = new Rect(topLeft, _caption.Size);
+         return bounds.Right <= _right && bounds.Bottom <= diagram.Bottom && AreaOf(bounds.Intersect(diagram)) <= LargestPartOfADiagramToCover * AreaOf(diagram);
+      }
+
+      static double AreaOf(Rect bounds) => bounds.Width * bounds.Height;
+   }
 }

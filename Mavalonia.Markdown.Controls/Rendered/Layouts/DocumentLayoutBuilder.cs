@@ -37,10 +37,14 @@ class DocumentLayoutBuilder
       var builder = new DocumentLayoutBuilder(rendered, appearance, texts, width, padding);
       builder.LayOutBlocks();
       builder.EndTheBoxesOfCode();
-      return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), builder.RightOfWhatIsShown + padding.Right);
+      return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), widthOfTheBlocks: builder.RightOfTheBlocks + padding.Right, widthForTheButtons: builder.RightOfTheButtons + padding.Right);
    }
 
-   double RightOfWhatIsShown => _blocks.SelectMany(it => it.Below.Prepend(it)).Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
+   double RightOfTheBlocks => _blocks.SelectMany(it => it.Below.Prepend(it)).Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
+   double RightOfTheButtons => _blocks.Select(RightOfTheButtonsOf).DefaultIfEmpty(_area.Left).Max();
+
+   ///<summary>How far to the right the buttons of <paramref name="block"/> need room, with the caption of its diagram beside them, also when there's no room for that.</summary>
+   double RightOfTheButtonsOf(BlockLayout block) => WidthOfTheButtonsOf(block.Block) is {} width ? (block.Caption?.StartOfTheButtonsBesideIt ?? block.Bounds.Left) + width : _area.Left;
 
    ///<summary>As browsers and GitHub leave between paragraphs, so that markdown looks the same here as where it's read elsewhere.</summary>
    double SpaceBetweenBlocks => _appearance.Ems(1);
@@ -93,20 +97,32 @@ class DocumentLayoutBuilder
       var caption = CaptionOf(block);
       var spaceAbove = SpaceAbove(block, caption);
       _top += spaceAbove;
-      var layout = LayOutAtTheTop(block);
-      _blocks.Add(layout.With(LayOutBelow(_appearance.ShownBelow(block)), caption, spaceAbove));
+      var alone = LayOutAtTheTop(block);
+      var withoutSpaceBelow = alone.With(LayOutBelow(_appearance.ShownBelow(block)), caption, spaceAbove);
+      var layout = withoutSpaceBelow.WithSpaceBelow(SpaceBelow(withoutSpaceBelow));
+      _blocks.Add(layout);
+      _top += layout.SpaceBelow;
       DecorateContainersOf(block, layout.StartOfFirstLine.Y, layout.BaselineOfTheFirstLine);
    }
 
    ///<summary>Null when <paramref name="block"/> describes no diagram, or one of a type that isn't known.</summary>
-   DiagramCaption? CaptionOf(RenderedBlock block) => block is CodeBlock { DescribesADiagram: true } code && MermaidDiagramTypes.Of(code.Text.Value) is {} type ? _texts.OfCaption(type) : null;
+   CaptionOfABlock? CaptionOf(RenderedBlock block) =>
+      block is CodeBlock { DescribesADiagram: true } code && MermaidDiagramTypes.Of(code.Text.Value) is {} type ? new CaptionOfABlock(_texts.OfCaption(type), LeftOf(block), _area.Right, WidthOfTheButtonsOf(block)) : null;
 
-   ///<summary>The room for the buttons of code, and for <paramref name="caption"/> beside them. None in an editor, which has no such buttons.</summary>
-   double SpaceAbove(RenderedBlock block, DiagramCaption? caption)
+   ///<summary>The width that the buttons of <paramref name="block"/> need. Null when it has none, as in an editor.</summary>
+   double? WidthOfTheButtonsOf(RenderedBlock block) => block is CodeBlock { HasCode: true } code && _appearance.SpaceForCodeBlockButtons > 0 ? _appearance.WidthOfTheButtonsOf(code) : null;
+
+   ///<summary>The room for the buttons of <paramref name="block"/>, and for <paramref name="caption"/> when that's beside them.</summary>
+   double SpaceAbove(RenderedBlock block, CaptionOfABlock? caption) => WidthOfTheButtonsOf(block) is null ? 0 : Math.Max(_appearance.SpaceForCodeBlockButtons, caption?.SpaceAbove ?? 0);
+
+   ///<summary>
+   /// The room below <paramref name="block"/> for its <see cref="BlockLayout.Caption"/>, when that's shown there. While its diagram is outdated, no less than the caption of that had:<br/>
+   /// the code may say another type by now, or none that is known, and what is below stays where it is while a person writes.
+   ///</summary>
+   double SpaceBelow(BlockLayout block)
    {
-      if(block is not CodeBlock { HasCode: true } || _appearance.SpaceForCodeBlockButtons == 0) return 0;
-
-      return caption is null ? _appearance.SpaceForCodeBlockButtons : Math.Max(_appearance.SpaceForCodeBlockButtons, CaptionOfABlock.SpaceAboveFor(caption));
+      var captionOfTheDiagram = block.DiagramOrOutdatedOne is {} diagram ? CaptionOf(diagram.Block) : null;
+      return Math.Max(block.Caption?.SpaceBelow(block) ?? 0, captionOfTheDiagram?.SpaceBelow(block) ?? 0);
    }
 
    ///<summary>Lays out what is <see cref="BlockLayout.Below"/> a block, each under the one before, but for why the diagram before it is outdated: over that, so that nothing below moves when it comes and goes while a person writes.</summary>

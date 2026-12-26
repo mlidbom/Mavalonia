@@ -12,7 +12,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
-public abstract class In_a_view
+public abstract partial class In_a_view
 {
    static readonly string[] BothPages = [ShownLink.OnReadingClassDiagrams, ShownLink.OnWritingClassDiagrams];
 
@@ -163,6 +163,19 @@ public abstract class In_a_view
          }.Must().Be(new { links = 2, areAboveIt = true, buttonsAfterThem = 1, Width = width });
       }
 
+      ///<summary>At some of these sizes, such as 16.2, the widths that are added up for that have a slightly larger sum when they're added in another order.</summary>
+      [XFOnUIThread] public void it_has_that_room_too_when_its_width_is_not_rounded_to_whole_pixels()
+      {
+         _view.View.UseLayoutRounding = false;
+         for(var tenths = 160; tenths < 170; tenths++)
+         {
+            _view.View.FontSize = tenths / 10.0;
+            _view.Window.RenderFrame();
+            var diagram = InTheWindow(_view, Description);
+            LinksWithThePointerAt(_view, diagram.Center).Select(it => it.Bounds.Bottom <= diagram.Top).Must().SequenceEqual([true, true]);
+         }
+      }
+
       [XFOnUIThread] public void they_go_when_the_pointer_leaves_the_view()
       {
          var without = _view.Window.RenderFrame().Fingerprint;
@@ -172,27 +185,29 @@ public abstract class In_a_view
       }
    }
 
-   public class too_narrow_for_them_beside_the_buttons : In_a_view
+   ///<summary>As in a window that scrolls sideways.</summary>
+   public class in_a_view_that_is_offered_any_width : In_a_view
    {
-      readonly ViewInAWindow _view = ShowDrawn(ADiagram.Description);
+      readonly ViewInAWindow _view = Show("");
 
-      public too_narrow_for_them_beside_the_buttons()
+      public in_a_view_that_is_offered_any_width()
       {
-         _view.View.Width = 340;
-         _view.Window.RenderFrame();
+         _view.ScrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+         _view.View.HorizontalAlignment = HorizontalAlignment.Left;
+         _view.View.OpenCodeBlockRequested += (_, _) => {};
+         _view.View.FontSize = 20;
+         ShowDrawnIn(_view, ADiagram.Description, ADiagram.Markdown);
       }
 
-      [XFOnUIThread] public void they_are_over_the_diagram_and_the_buttons_above_it()
+      [XFOnUIThread] public void they_are_beside_the_buttons_however_wide_that_makes_the_view()
       {
-         var links = LinksWithThePointerAt(_view, _view.CenterOf(ADiagram.Description));
-         _view.Window.RenderFrame().SaveForInspectionAs("The caption of a diagram in a narrow view");
-         var topOfTheDiagram = InTheWindow(_view, ADiagram.Description).Top;
-         var right = _view.Window.PointOf(_view.View, new Point(340, 0)).X;
+         var diagram = InTheWindow(_view, ADiagram.Description);
+         var links = LinksWithThePointerAt(_view, diagram.Center);
          new
          {
-            linksOverIt = links.Count(it => it.Bounds.Top >= topOfTheDiagram && it.Bounds.Right <= right),
-            buttonsAboveIt = BoundsOfTheButtons(_view).Count(it => it.Bottom <= topOfTheDiagram && it.Right <= right)
-         }.Must().Be(new { linksOverIt = 2, buttonsAboveIt = 1 });
+            linksAboveIt = links.Count(it => it.Bounds.Bottom <= diagram.Top),
+            buttonsAfterThem = BoundsOfTheButtons(_view).Count(it => it.Left > links[^1].Bounds.Right && it.Right <= InsideThePadding(_view).Right)
+         }.Must().Be(new { linksAboveIt = 2, buttonsAfterThem = 2 });
       }
    }
 

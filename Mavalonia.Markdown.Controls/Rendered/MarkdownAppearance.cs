@@ -24,6 +24,7 @@ record MarkdownAppearance(
    IBrush SelectionBrush,
    bool IsDark,
    double SpaceForCodeBlockButtons,
+   Func<CodeBlock, double> WidthOfTheButtonsOf,
    Func<CodeBlock, ColouredCode?> ColoursOf,
    Func<InlineImage, IImage?> ImageOf,
    Func<string, DiagramLooks, DrawnDiagram?> Draw,

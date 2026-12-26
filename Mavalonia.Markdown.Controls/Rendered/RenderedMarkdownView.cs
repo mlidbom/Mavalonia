@@ -156,13 +156,19 @@ public abstract partial class RenderedMarkdownView : Control
 
    protected override Size MeasureOverride(Size availableSize)
    {
-      var width = double.IsInfinity(availableSize.Width) ? WidthWhenAnyIsAvailable : availableSize.Width;
-      var layout = LayOutAt(width);
-      return new Size(WidthToAskFor(layout, availableSize.Width), layout.Size.Height);
+      var layout = double.IsInfinity(availableSize.Width) ? LayOutWhereAnyWidthIsAvailable() : LayOutAt(availableSize.Width);
+      return new Size(WidthToAskFor(layout), layout.Size.Height);
    }
 
-   ///<summary>The width that the view asks for, of the <paramref name="layout"/> at the width that it's <paramref name="offered"/>: all of it, as an editor's view does, which has room to the right to write more in.</summary>
-   private protected virtual double WidthToAskFor(DocumentLayout layout, double offered) => layout.Size.Width;
+   ///<summary>The layout that is <see cref="WidthWhenAnyIsAvailable"/> wide, or wider when the buttons of code need that, with the caption of a diagram beside them.</summary>
+   DocumentLayout LayOutWhereAnyWidthIsAvailable()
+   {
+      var layout = LayOutAt(WidthWhenAnyIsAvailable);
+      return layout.WidthForTheButtons > layout.Size.Width ? LayOutAt(layout.WidthForTheButtons) : layout;
+   }
+
+   ///<summary>The width that the view asks for, of the <paramref name="layout"/> at the width that it's offered: all of it, as an editor's view does, which has room to the right to write more in.</summary>
+   private protected virtual double WidthToAskFor(DocumentLayout layout) => layout.Size.Width;
 
    protected override Size ArrangeOverride(Size finalSize)
    {
@@ -178,8 +184,14 @@ public abstract partial class RenderedMarkdownView : Control
       if(seen is { Width: > 0, Height: > 0 } && !_drawn.Contains(seen)) InvalidateVisual();
    }
 
+   ///<remarks>
+   /// Avalonia draws a view in something hidden too, which it doesn't measure. Drawing that would lay it out, and so measure the buttons of code, and Avalonia throws when anything is measured while it draws.<br/>
+   /// So nothing is drawn of it: Avalonia measures it, and draws it anew, once it's shown.
+   ///</remarks>
    public sealed override void Render(DrawingContext context)
    {
+      if(!IsMeasureValid) return;
+
       context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // So that the pointer hits the view where nothing is drawn.
       _drawn = _viewport.Inflate(new Thickness(0, HeightDrawnBeyondWhatIsSeen));
       if(Shown is not {} shown) return;
@@ -190,7 +202,7 @@ public abstract partial class RenderedMarkdownView : Control
    }
 
    ///<summary>The caption of the diagram that the pointer is at. Null when it's at none.</summary>
-   ///<remarks>It's found as the pointer moves and as the view is laid out, not as it's drawn: the buttons that it may be beside may have to be measured for it, and Avalonia throws when anything is measured anew while it draws.</remarks>
+   ///<remarks>It's found as the pointer moves and as the view is laid out, not as it's drawn: Avalonia throws when a view is to be drawn anew while it draws.</remarks>
    private protected PlacedCaption? ShownCaption
    {
       get;
@@ -202,9 +214,6 @@ public abstract partial class RenderedMarkdownView : Control
          InvalidateVisual();
       }
    }
-
-   ///<summary>The room that the buttons of <paramref name="block"/> need. 0 in a view that has none.</summary>
-   private protected virtual double WidthOfTheButtonsOf(CodeBlock block) => 0;
 
    ///<summary>What is drawn behind what is highlighted, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<IBrush> HighlightsToDraw => PartsByBlock<IBrush>.None;
@@ -306,7 +315,7 @@ public abstract partial class RenderedMarkdownView : Control
    }
 
    ///<summary>Shows what can be done with what is at <paramref name="point"/>, such as that a link can be clicked, and the caption of a diagram. Done anew when the view is laid out while the pointer is over it.</summary>
-   private protected virtual void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout) => ShownCaption = layout.CaptionAt(point, layout.Size.Width - Padding.Right, WidthOfTheButtonsOf);
+   private protected virtual void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout) => ShownCaption = layout.CaptionAt(point);
 
    ///<summary>A person has clicked at <paramref name="point"/>, where there's no link.</summary>
    internal void Click(Point point)

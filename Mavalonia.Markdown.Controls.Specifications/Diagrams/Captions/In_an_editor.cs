@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
-public class In_an_editor
+public partial class In_an_editor
 {
    const string LastLine = "Order *-- OrderLine";
    static readonly string[] BothPages = [ShownLink.OnReadingClassDiagrams, ShownLink.OnWritingClassDiagrams];

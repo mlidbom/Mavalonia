@@ -52,7 +52,9 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>Created when this view first lays out code.</summary>
    CodeBlockButtons? _codeBlockButtons;
-   double _spaceForCodeBlockButtons;
+
+   ///<summary>See <see cref="CodeBlockButtons.RoomNeeded"/>. Empty when there are none.</summary>
+   Size _roomForCodeBlockButtons;
 
    EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
 
@@ -153,10 +155,7 @@ public class MarkdownView : RenderedMarkdownView
    /// Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.<br/>
    /// It has room for the buttons while they're hidden too, so that it stays as wide as it is when the pointer comes and goes.
    ///</remarks>
-   private protected override double WidthToAskFor(DocumentLayout layout, double offered) =>
-      layout.CodeBlocks.Select(it => Math.Min(offered, it.StartOfItsButtons + WidthOfTheButtonsOf(it.Block) + Padding.Right))
-            .Append(layout.WidthOfWhatItShows)
-            .Max();
+   private protected override double WidthToAskFor(DocumentLayout layout) => layout.WidthOfWhatItShows;
 
    ///<summary>0 before this view first lays out code, when it has no buttons yet.</summary>
    private protected override double WidthOfTheButtonsOf(CodeBlock block) => _codeBlockButtons?.WidthNeededFor(block, CanOpenCode) ?? 0;
@@ -244,7 +243,7 @@ public class MarkdownView : RenderedMarkdownView
 
    private protected override IImage? ImageOf(InlineImage image) => _images?.Of(image);
 
-   private protected override double SpaceForCodeBlockButtons => _spaceForCodeBlockButtons;
+   private protected override double SpaceForCodeBlockButtons => _roomForCodeBlockButtons.Height;
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
@@ -256,10 +255,10 @@ public class MarkdownView : RenderedMarkdownView
    {
       if(_codeBlockButtons is null && _read.Rendered.Blocks.Any(it => it is CodeBlock { HasCode: true })) CreateCodeBlockButtons();
       _codeBlockButtons?.Measure(Size.Infinity);
-      var height = _codeBlockButtons?.HeightNeeded ?? 0;
-      if(height != _spaceForCodeBlockButtons)
+      var room = _codeBlockButtons?.RoomNeeded(CanOpenCode) ?? default;
+      if(room != _roomForCodeBlockButtons)
       {
-         _spaceForCodeBlockButtons = height;
+         _roomForCodeBlockButtons = room;
          LayOutAnew();
       }
       return base.MeasureOverride(availableSize);
@@ -287,10 +286,8 @@ public class MarkdownView : RenderedMarkdownView
 
       Cursor = TargetIn(layout, point, modifiers) is null && DiagramToOpenAt(point, layout) is null ? Cursors.OfText : Cursors.OfALink;
 
-      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, StartOfTheButtons(code.Bounds), CanOpenCode, Appearance.BackgroundOfButtons);
+      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, code.StartOfItsButtons, CanOpenCode, Appearance.BackgroundOfButtons);
       else _codeBlockButtons?.Hide();
-
-      double StartOfTheButtons(Rect block) => ShownCaption is { Bounds: var caption } && caption.Bottom <= block.Top ? caption.Right + CaptionOfABlock.SpaceAround : block.Left;
    }
 
    private protected override void RequestToOpen(CodeBlock shown) => Open(_displayed.WithoutLabels(shown));
