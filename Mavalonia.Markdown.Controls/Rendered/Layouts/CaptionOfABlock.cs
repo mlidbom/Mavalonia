@@ -5,15 +5,18 @@ namespace Mavalonia.Markdown.Controls.Rendered.Layouts;
 
 ///<summary>
 /// Where the caption of the diagram that a block describes is shown, which is decided as the block is laid out, so that nothing moves as the caption comes and goes.<br/>
-/// It's where nothing is, or over a small part of the diagram. Where there's room for neither, room is kept for it below the block.
+/// It's where nothing is, or over the top of a diagram that is high. Where there's room for neither, room is kept for it below the block.
 ///</summary>
 sealed class CaptionOfABlock
 {
    ///<summary>Between it and what is beside it.</summary>
    const double SpaceAround = 4;
 
-   ///<summary>The most of a diagram that it may be over: the rest is to be seen, and to be clicked to open the diagram.</summary>
-   const double LargestPartOfADiagramToCover = 0.25;
+   ///<summary>
+   /// The most of the height of a diagram that it may take when it's over that. In a lower diagram it would hide the names in the first row of what that shows,<br/>
+   /// such as all there is to the left in a flowchart with a single row of nodes, and be where a person clicks to open it.
+   ///</summary>
+   const double LargestPartOfTheHeightToCover = 0.1;
 
    ///<summary>How much less room there may seem to be than there is: a view that is as wide as it needs to be adds the same widths in another order, which rounds the sum otherwise.</summary>
    const double Rounding = 0.001;
@@ -72,7 +75,7 @@ sealed class CaptionOfABlock
    ///<summary>To the right of the code, as far as there's room there. Then it's over the first line, which has little more than the type.</summary>
    Point BesideTheCode(BlockLayout block) => new(Math.Min(block.Bounds.Right + SpaceAround, _right - _caption.Size.Width), block.Bounds.Top + SpaceAround);
 
-   ///<summary>In the corner of <paramref name="diagram"/>, or else to the right of it. Null when it would cover too much of the diagram there, or there's no room.</summary>
+   ///<summary>In the corner of <paramref name="diagram"/>, or else to the right of it. Null when the diagram is too low for it to be over that, and there's no room to the right.</summary>
    Point? PlaceAtADiagram(Rect diagram)
    {
       Point[] places = [diagram.TopLeft + new Point(SpaceAround, SpaceAround), diagram.TopRight + new Point(SpaceAround, SpaceAround)];
@@ -81,9 +84,7 @@ sealed class CaptionOfABlock
       bool HasRoom(Point topLeft)
       {
          var bounds = new Rect(topLeft, _caption.Size);
-         return bounds.Right <= _right && bounds.Bottom <= diagram.Bottom && AreaOf(bounds.Intersect(diagram)) <= LargestPartOfADiagramToCover * AreaOf(diagram);
+         return bounds.Right <= _right && bounds.Bottom <= diagram.Bottom && bounds.Intersect(diagram).Height <= LargestPartOfTheHeightToCover * diagram.Height;
       }
-
-      static double AreaOf(Rect bounds) => bounds.Width * bounds.Height;
    }
 }

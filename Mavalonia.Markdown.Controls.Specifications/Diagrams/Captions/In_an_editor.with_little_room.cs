@@ -134,12 +134,12 @@ public partial class In_an_editor
       }
    }
 
-   ///<summary>As many are whose boxes are in a row that is far wider than the editor.</summary>
-   public class where_the_diagram_is_drawn_so_small_that_they_would_hide_most_of_it : In_an_editor
+   ///<summary>Which is far wider than the editor, so that the diagram is drawn small.</summary>
+   public class where_the_boxes_of_the_diagram_are_in_one_row : In_an_editor
    {
       const string EndOfTheCode = "number 8]";
 
-      where_the_diagram_is_drawn_so_small_that_they_would_hide_most_of_it(double width) : base($"{ADiagram.MarkdownOfAWideOne[..^4]}‸\n```", it => it.BoundsOf("after")[0].Top - it.BoundsOf(EndOfTheCode)[0].Bottom > 50) => SetTheWidth(width);
+      where_the_boxes_of_the_diagram_are_in_one_row(double width) : base($"{ADiagram.MarkdownOfAWideOne[..^4]}‸\n```", it => it.BoundsOf("after")[0].Top - it.BoundsOf(EndOfTheCode)[0].Bottom > 50) => SetTheWidth(width);
 
       double TopOfTheDiagram => _editor.BoundsOf(EndOfTheCode)[0].Bottom + 12;
 
@@ -174,7 +174,16 @@ public partial class In_an_editor
          _editor.Window.RenderFrame().SaveForInspectionAs(name);
       }
 
-      public class in_a_narrow_editor : where_the_diagram_is_drawn_so_small_that_they_would_hide_most_of_it
+      ///<summary>As in the box for a reply on a topic in Cloyt. Over the diagram, they would hide less than a quarter of it, but all of three boxes.</summary>
+      public class in_an_editor_of_ordinary_width : where_the_boxes_of_the_diagram_are_in_one_row
+      {
+         public in_an_editor_of_ordinary_width() : base(690) {}
+
+         [XFOnUIThread] public void a_click_anywhere_on_it_opens_it() => AClickAnywhereOnItOpensIt();
+         [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 38, "The caption of a diagram of one row in an editor");
+      }
+
+      public class in_a_narrow_editor : where_the_boxes_of_the_diagram_are_in_one_row
       {
          public in_a_narrow_editor() : base(420) {}
 
@@ -182,12 +191,31 @@ public partial class In_an_editor
          [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 24, "The caption of a small diagram in a narrow editor");
       }
 
-      public class in_a_very_narrow_editor : where_the_diagram_is_drawn_so_small_that_they_would_hide_most_of_it
+      public class in_a_very_narrow_editor : where_the_boxes_of_the_diagram_are_in_one_row
       {
          public in_a_very_narrow_editor() : base(170) {}
 
          [XFOnUIThread] public void a_click_anywhere_on_it_opens_it() => AClickAnywhereOnItOpensIt();
          [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 12, "The caption of a small diagram in a very narrow editor");
+      }
+   }
+
+   public class where_the_boxes_of_the_diagram_are_in_a_few_rows_and_drawn_small : In_an_editor
+   {
+      const string LastRow = "start --> box4x1 --> box4x2 --> box4x3 --> box4x4 --> box4x5";
+      const double HeightOfTheDiagram = 195;
+
+      static readonly string Description = $"flowchart LR\n    {string.Join("\n    ", Enumerable.Range(1, 4).Select(it => LastRow.Replace("box4", $"box{it}", StringComparison.Ordinal)))}";
+
+      public where_the_boxes_of_the_diagram_are_in_a_few_rows_and_drawn_small() : base($"{ADiagram.InMarkdown(Description)}‸", it => it.BoundsOf("after")[0].Top - it.BoundsOf(LastRow)[0].Bottom > 150) => SetTheWidth(500);
+
+      [XFOnUIThread] public void they_hide_none_of_the_first_row()
+      {
+         var top = _editor.BoundsOf(LastRow)[0].Bottom + 12;
+         var diagram = Inside(top, top + HeightOfTheDiagram);
+         LinksBelow(diagram.Bottom).Count.Must().Be(2);
+         PixelsThatChangeWithThePointerAt(diagram.Center, diagram).Must().Be(0);
+         _editor.Window.RenderFrame().SaveForInspectionAs("The caption of a diagram of a few rows in an editor");
       }
    }
 
@@ -204,7 +232,7 @@ public partial class In_an_editor
          SetTheWidth(1900);
       }
 
-      [XFOnUIThread] public void they_are_below_it_though_they_would_hide_little_of_it()
+      [XFOnUIThread] public void they_are_below_it()
       {
          var top = _editor.BoundsOf(EndOfTheCode)[0].Bottom + 12;
          var after = TopOf("after");

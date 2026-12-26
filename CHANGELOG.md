@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.40.2] - 2026-12-26
+
+### Fixed
+
+- **The type of a diagram and its links no longer hide nodes of a diagram that is wide and low,** such as a flowchart whose
+  nodes are in one row, or in a few rows that are drawn small. They're over a diagram only when it's at least ten times as
+  high as they are, about 210 pixels at a font size of 14. Otherwise they're beside it, or in room of their own below it.
+
 ## [0.40.1] - 2026-12-26
 
 ### Fixed

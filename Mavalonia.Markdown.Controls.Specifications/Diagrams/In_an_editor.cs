@@ -135,8 +135,10 @@ public class In_an_editor
          _opened.Add(request.CodeBlock.Text.Value);
       }
 
-      ///<summary>Just above the space between the diagram and the text after it.</summary>
-      void ClickTheDiagram() => _editor.Window.Click(new Point(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("after")[0].Top - 24));
+      ///<summary>In the box of the diagram, which is just below that of the code.</summary>
+      Point PointInTheDiagram => new(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("[Box number 8]")[0].Bottom + 12 + 20);
+
+      void ClickTheDiagram() => _editor.Window.Click(PointInTheDiagram);
 
       bool IsTheCaretInTheCode => _editor.RangeOf(ADiagram.DescriptionOfAWideOne) is var code && _editor.Editor.Selection.Caret >= code.Start && _editor.Editor.Selection.Caret <= code.End;
 
@@ -185,7 +187,7 @@ public class In_an_editor
 
       [XFOnUIThread] public void the_pointer_shows_that_it_can_be_clicked_only_while_the_application_opens_it()
       {
-         var over = new Point(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("after")[0].Top - 24);
+         var over = PointInTheDiagram;
          _editor.Window.MoveThePointerTo(over);
          var without = _editor.RenderedView.Cursor?.ToString();
          _editor.Editor.OpenCodeBlockRequested += Open;
