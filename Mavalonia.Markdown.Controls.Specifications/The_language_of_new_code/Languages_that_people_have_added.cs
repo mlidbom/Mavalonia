@@ -42,11 +42,11 @@ public class Languages_that_people_have_added
       var saved = new List<string>();
       var languages = new ObservableCollection<string>(["zig"]);
       languages.CollectionChanged += (_, _) => saved = [..languages];
-      var (one, another) = (new MarkdownEditor(), new MarkdownEditor());
+      var (one, another) = (new MarkdownEditor(), new EditorOfTheApplication());
       var window = new HeadlessWindow(new StackPanel
       {
          Children = { one, another },
-         Styles = { new Style(it => it.OfType<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } } }
+         Styles = { new Style(it => it.Is<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } } }
       });
       one.FocusTheView();
       window.Type("```nim");
@@ -54,6 +54,8 @@ public class Languages_that_people_have_added
       saved.Must().SequenceEqual(["zig", "nim"]);
       another.AddedCodeLanguages.Must().SequenceEqual(["zig", "nim"]);
    }
+
+   sealed class EditorOfTheApplication : MarkdownEditor;
 
    public class in_an_application_that_does_nothing_about_them : Languages_that_people_have_added
    {

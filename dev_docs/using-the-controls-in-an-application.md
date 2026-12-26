@@ -201,8 +201,10 @@ In the rendered view of a `MarkdownEditor`, the third backtick makes a block of 
 ```csharp
 var languages = new ObservableCollection<string>(settings.AddedCodeLanguages);
 languages.CollectionChanged += (_, _) => settings.SaveAddedCodeLanguages([..languages]);
-Styles.Add(new Style(it => it.OfType<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } });
+Styles.Add(new Style(it => it.Is<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } });
 ```
+
+`Is<MarkdownEditor>()` reaches the editors of the application's own classes that inherit `MarkdownEditor` too, which `OfType<MarkdownEditor>()` doesn't.
 
 Save and restore each as it is, in their order: the list sorts them itself. Put no others in it than words that a fence can say: choosing another throws. An added language is code without colours, unless Mavalonia knows it by then.
 
