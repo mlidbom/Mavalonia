@@ -260,8 +260,6 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       EditAsRendered(Document, SourceView.TextSelection);
    }
 
-   //bug: A document that has been edited while the control had it keeps the control alive all the same, as long as the edit can be undone. AvaloniaEdit's text area, here that of SourceView,
-   //   puts an action in the document's undo stack at each edit that restores its caret and selection (RestoreCaretAndSelectionUndoAction), also while the rendered view is shown, and that holds the text area.
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
    {

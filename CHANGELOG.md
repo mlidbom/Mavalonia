@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-26
+
+### Fixed
+
+- **A `MarkdownEditor` that was written in is freed once it's released.** Its `Document` kept it in memory for as long as the
+  document itself was there, by what can be undone in it: 150 to 250 KB for each editor of a short text, and up to 4 MB for
+  one of 60,000 characters. Undo and redo work as before, also in an editor that is made later for the same document.
+
 ## [0.39.0] - 2026-12-26
 
 ### Added
