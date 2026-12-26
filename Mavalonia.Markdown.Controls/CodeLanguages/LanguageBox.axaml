@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:codeLanguages="using:Mavalonia.Markdown.Controls.CodeLanguages"
+             x:Class="Mavalonia.Markdown.Controls.CodeLanguages.LanguageBox"
+             x:Name="Root">
+   <UserControl.Resources>
+      <ResourceDictionary>
+         <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+               <SolidColorBrush x:Key="LanguageBoxBackground" Color="#F3F3F3" />
+               <SolidColorBrush x:Key="LanguageBoxBorderBrush" Color="#C4C4C4" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+               <SolidColorBrush x:Key="LanguageBoxBackground" Color="#2B2B2B" />
+               <SolidColorBrush x:Key="LanguageBoxBorderBrush" Color="#565656" />
+            </ResourceDictionary>
+         </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+   </UserControl.Resources>
+   <UserControl.Styles>
+      <Style Selector="ListBoxItem">
+         <Setter Property="MinHeight" Value="0" />
+         <!-- The scroll bar is over what is at the right edge. -->
+         <Setter Property="Padding" Value="7,2,18,2" />
+         <Setter Property="FontSize" Value="{Binding #Root.FontSize}" />
+         <!-- So that the keyboard stays in the box when an item is clicked. -->
+         <Setter Property="Focusable" Value="False" />
+      </Style>
+      <Style Selector="TextBlock.Faint">
+         <Setter Property="Opacity" Value="0.65" />
+      </Style>
+   </UserControl.Styles>
+   <Border Background="{DynamicResource LanguageBoxBackground}" BorderBrush="{DynamicResource LanguageBoxBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="3">
+      <DockPanel>
+         <!-- Without the menu that the theme gives it: as that closes, Avalonia gives the focus to the editor rather than back to the box. -->
+         <TextBox x:Name="Box"
+                  ContextFlyout="{x:Null}"
+                  PlaceholderText="Language, or Enter for none"
+                  AutomationProperties.Name="Language of the code"
+                  FontSize="{Binding #Root.FontSize}"
+                  MinHeight="0"
+                  Padding="6,3" />
+         <Panel>
+            <ListBox x:Name="Languages" AutomationProperties.Name="Languages" Background="Transparent" Focusable="False" Margin="0,3">
+               <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="codeLanguages:CodeLanguage">
+                     <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                IsVisible="{Binding IsAdded}"
+                                Click="RemoveFromTheList"
+                                Background="Transparent"
+                                Focusable="False"
+                                Margin="6,0,0,0"
+                                Padding="4"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Remove {0} from the list'}"
+                                ToolTip.Tip="Remove from the list">
+                           <Path Data="M0,0 L7,7 M7,0 L0,7" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" />
+                        </Button>
+                        <TextBlock DockPanel.Dock="Right" Classes="Faint" Text="{Binding WordUnlessItIsTheName}" Margin="8,0,0,0" />
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                     </DockPanel>
+                  </DataTemplate>
+               </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel x:Name="Message" IsVisible="False" Margin="7,5" Spacing="3">
+               <TextBlock x:Name="WhatIsSaid" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+               <TextBlock x:Name="KeysToAnswerWith" Classes="Faint" />
+            </StackPanel>
+         </Panel>
+      </DockPanel>
+   </Border>
+</UserControl>

@@ -36,6 +36,9 @@ class Typing
       return GoingPastAThematicBreak.ByTyping(text, change)?.Change() ?? change;
    }
 
+   ///<summary>Whether typing <paramref name="text"/> completes a fence that makes a <see cref="CodeBlock"/>.</summary>
+   internal bool MakesACodeBlock(string text) => MakingACodeBlock.ByTyping(text, _target) is not null;
+
    SourceChange TypeInTheBlock(string text) => _target.Block switch
    {
       CodeBlock code => OfCode(code, text),

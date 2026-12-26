@@ -21,7 +21,7 @@ public class Using_the_keyboard_and_pointer_at_random
    ];
 
    static readonly RawInputModifiers[] Modifiers = [RawInputModifiers.None, RawInputModifiers.None, RawInputModifiers.Shift, RawInputModifiers.Control];
-   static readonly string[] Typed = ["a", " ", "**", "`", "- ", "> ", "|", "word "];
+   static readonly string[] Typed = ["a", " ", "**", "`", "```", "- ", "> ", "|", "word "];
 
    [XFOnUIThread] public void never_fails() => NeverFailsIn(() => new EditorInAWindow(Markdown));
    [XFOnUIThread] public void never_fails_where_lines_include_code() => NeverFailsIn(() => new EditorInAWindow(MarkdownThatIncludesCode, codeFiles: ACodeFile.InMemory));

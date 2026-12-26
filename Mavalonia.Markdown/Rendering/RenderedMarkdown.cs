@@ -107,6 +107,9 @@ public class RenderedMarkdown
    ///<summary>What the line at <paramref name="offset"/> includes from a file. Null when it isn't a line that does.</summary>
    internal CodeInclusion? CodeInclusionAt(int offset) => Blocks.OfType<CodeInclusionLine>().FirstOrDefault(it => it.Source.Contains(offset))?.Inclusion;
 
+   ///<summary>The code whose opening fence, or the language that this says, is at <paramref name="offset"/>. Null when none is.</summary>
+   internal CodeBlock? CodeWithItsOpeningFenceAt(int offset) => Blocks.OfType<CodeBlock>().FirstOrDefault(it => it.EndOfTheOpeningFence is {} endOfTheFence && it.Source.Start <= offset && offset <= Source.EndOfLineAt(endOfTheFence));
+
    internal PositionByNumbers NumbersOf(RenderedPosition position) => new(NumberOf(position.Block), position.Index);
 
    ///<summary>The position that <paramref name="numbers"/> say, or the nearest there is.</summary>

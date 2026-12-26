@@ -193,7 +193,10 @@ public abstract partial class RenderedMarkdownView : Control
    private protected virtual void DrawOver(DrawingContext context) {}
 
    ///<summary>Where the end of the selection that moves is.</summary>
-   internal Rect CaretRectangle => Shown is null ? default : Layout.CaretAt(Shown.Caret);
+   internal Rect CaretRectangle => Shown is null ? default : CaretRectangleAt(Shown.Caret);
+
+   ///<summary>Where <paramref name="caret"/>, which is in what is rendered now, is drawn.</summary>
+   internal Rect CaretRectangleAt(Caret caret) => Layout.CaretAt(caret);
 
    internal void BringTheCaretIntoView()
    {

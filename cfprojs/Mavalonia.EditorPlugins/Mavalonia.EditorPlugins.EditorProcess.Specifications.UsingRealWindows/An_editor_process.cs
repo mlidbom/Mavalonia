@@ -122,6 +122,19 @@ public class An_editor_process : IDisposable
             (InsertedByTheNextEdit() + InsertedByTheNextEdit()).Must().Be("\U0001F600");
          }
 
+         ///<summary>The box that asks for the language of code is a window of its own, but the keys go on to the editor's.</summary>
+         [XF] public void puts_the_language_that_is_typed_after_a_fence_in_the_fence_and_gives_the_IDE_none_of_the_keys()
+         {
+            _editor.Type("```");
+            _editor.PressTogether(VirtualKey.Shift); // Windows types no character without a key, and Avalonia ignores those that come without one after the focus has moved.
+            _editor.Type("cs");
+            _editor.PressTogether(VirtualKey.Enter);
+            _process.Next<MessageToIde.Edit>(it => it.Replacements.Any(replacement => replacement.Inserted == "csharp"));
+
+            _editor.PressTogether(VirtualKey.Escape); // This is for the IDE again.
+            KeysGiven(2).Must().Be("+1B -1B");
+         }
+
          [XF] public void gives_the_IDE_Ctrl_and_S()
          {
             _editor.PressTogether(VirtualKey.Control, 'S');

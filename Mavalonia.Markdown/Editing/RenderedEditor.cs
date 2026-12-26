@@ -52,21 +52,31 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    RenderedChar? FirstSelectedChar => Selected.Start is { IsAtTheEndOfItsBlock: false } start ? start.Block.Text.Chars[start.Index] : null;
 
+   ///<summary>Tells that a person has just made a block of code by typing its fence. The fence doesn't say the language of the code yet: see <see cref="SayTheLanguage"/>.</summary>
+   internal event Action<TypedCodeBlock>? CodeBlockTyped;
+
    public void Type(string text)
    {
       var formatting = FormattingToType;
+      var makesACodeBlock = false;
 
       _undoSteps.AsPartOfTyping(() =>
       {
          var (target, typed) = _escapesOfTypedText.JoinWithTheBackslashBeforeIt(PrepareToInsertText(), text);
-         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, new Typing(target, formatting).Of(typed)));
+         var typing = new Typing(target, formatting);
+         makesACodeBlock = typing.MakesACodeBlock(typed);
+         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, typing.Of(typed)));
          _escapesOfTypedText.Find(target, typed, Caret);
       });
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
+      if(makesACodeBlock && Caret.Block is CodeBlock made) CodeBlockTyped?.Invoke(new TypedCodeBlock(this, made));
 
       bool IsShownAsTyped() => Caret.TextBeforeIt.EndsWith(text, StringComparison.Ordinal);
    }
+
+   ///<summary>Has the fence of <paramref name="code"/> say <paramref name="language"/>, and puts the caret at the start of the code. It's undone apart from the typing that made the block.</summary>
+   internal void SayTheLanguage(CodeBlock code, string language) => AsOneUndo(() => Make(new SayingTheLanguage(Rendered, code).Change(language)));
 
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>
    public void StartNewBlock() => Edit(() => new StartingANewBlock(Caret).Change());
@@ -168,7 +178,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
-      if(Rendered.OffsetWhereTypingCanContinue(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret); // What is inserted may end inside a line break, after its backslash.
+      if(WhereTypingContinuesAfter(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret);
 
       void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change)
       {
@@ -178,6 +188,9 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
          isTheCaretAfterAChange = true;
       }
    }
+
+   ///<summary>What is inserted may end inside a line break, after its backslash, or in the fence that code starts with, such as after the language that it says. Nothing is shown of the fence, so what is typed goes in the code after it.</summary>
+   int WhereTypingContinuesAfter(int offset) => Rendered.CodeWithItsOpeningFenceAt(offset)?.Text.Source.Start ?? Rendered.OffsetWhereTypingCanContinue(offset);
 
    void DeleteTheSelectionOr(Func<Deleting, SourceChange> delete)
    {

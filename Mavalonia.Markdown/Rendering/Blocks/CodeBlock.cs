@@ -22,6 +22,14 @@ public class CodeBlock : RenderedBlock
    ///<summary>The language alone, in capitals, as a fence may say it in any case. What follows it, as in <c>cs title="x"</c>, says something else.</summary>
    internal string NameOfTheLanguage => Language.Split([' ', ',', '{'], 2)[0].ToUpperInvariant();
 
+   ///<summary>Whether a fence can say <paramref name="language"/> as the language of the code after it: whether what is read of such a fence is the same word again.</summary>
+   ///<remarks>Not when it has white space, a backtick, a comma or a <c>{</c>, which end the word or the fence, nor when it has an escape or an entity, which is read as what it stands for.</remarks>
+   internal static bool CanSayTheLanguage(string language) =>
+      language.Length > 0 && !language.Any(char.IsWhiteSpace) && RenderedMarkdown.Of($"{Fence}{language}\n{Fence}").Blocks is [CodeBlock block] && block.Language == language && block.NameOfTheLanguage.Equals(language, StringComparison.OrdinalIgnoreCase);
+
+   ///<summary>Where the characters of the fence that it starts with end in the markdown, which is where the language is said. Null when it doesn't start with a fence, as front matter doesn't.</summary>
+   internal int? EndOfTheOpeningFence { get; init; }
+
    ///<summary>Whether a fence ends it. Code that none ends goes on to the end of the markdown, such as while it's still being written.</summary>
    internal bool IsEndedByAFence { get; init; }
 

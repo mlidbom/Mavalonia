@@ -1,22 +1,25 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
 
 namespace Mavalonia.DesktopHost.Checks;
 
-///<summary>Types into the editor on the real desktop, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
+///<summary>Types into the editor on the real desktop, also in the box that asks for the language of new code, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
 /// The specifications run on the headless platform, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
-/// The window is off the screen and never in front, so the check doesn't disturb whoever is using the computer.
+/// The window is off the screen and never in front, so the check doesn't disturb whoever is using the computer. Its popups, which Avalonia moves onto the screen, are drawn transparent.
 /// </remarks>
 class TypingCheck
 {
    internal const string Argument = "--check-typing";
 
-   const string Expected = "**bold** text\n\n- found\n- next one";
+   const string Expected = "**bold** text\n\n- found\n- next one\n\n```csharp\nvar\n```";
    static readonly PixelPoint OffTheScreen = new(-30000, -30000);
    static readonly TimeSpan BetweenKeys = TimeSpan.FromMilliseconds(30); // So that the view is laid out and drawn between them, as when a person types.
 
@@ -31,6 +34,7 @@ class TypingCheck
 
    internal void RunWhenTheWindowOpens()
    {
+      Application.Current!.Styles.Add(new Style(it => it.OfType<PopupRoot>()) { Setters = { new Setter(Visual.OpacityProperty, 0d), new Setter(InputElement.IsHitTestVisibleProperty, false) } });
       _window.ShowActivated = false;
       _window.ShowInTaskbar = false;
       _window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -63,6 +67,12 @@ class TypingCheck
 
       await InTheRenderedView();
       await Type(" one");
+
+      await Press(KeyboardKey.Enter);
+      await Press(KeyboardKey.Enter); // Out of the list.
+      await Type("```cs");
+      await Press(KeyboardKey.Enter);
+      await Type("var");
 
       await TypeOverWhatIsFound("item", "found");
 

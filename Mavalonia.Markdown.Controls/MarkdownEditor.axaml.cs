@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
+using Mavalonia.Markdown.Controls.CodeLanguages;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Source;
@@ -25,6 +26,9 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
    ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
    RenderedEditor? _renderedEditor;
+
+   ///<summary>Asks for the language of the block of code that was typed last. Null before the first.</summary>
+   AskingForTheLanguage? _askingForTheLanguage;
 
    public MarkdownEditor()
    {
@@ -256,6 +260,8 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       EditAsRendered(Document, SourceView.TextSelection);
    }
 
+   //bug: A document that has been edited while the control had it keeps the control alive all the same, as long as the edit can be undone. AvaloniaEdit's text area, here that of SourceView,
+   //   puts an action in the document's undo stack at each edit that restores its caret and selection (RestoreCaretAndSelectionUndoAction), also while the rendered view is shown, and that holds the text area.
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
    {
@@ -277,6 +283,14 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       StopEditingAsRendered();
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
       _renderedEditor.Changed += TellOfTheSelection;
+      _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
+   }
+
+   void AskForTheLanguageOf(TypedCodeBlock code)
+   {
+      BringTheCaretIntoView();
+      _askingForTheLanguage = new AskingForTheLanguage(this, RenderedView, code);
+      _askingForTheLanguage.Start();
    }
 
    RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, EffectiveDialect);
@@ -295,6 +309,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 
    void StopEditingAsRendered()
    {
+      _askingForTheLanguage?.Stop();
       RenderedView.Editor = null;
       _renderedEditor?.Dispose();
       _renderedEditor = null;
@@ -302,6 +317,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 
    void Show(bool source)
    {
+      _askingForTheLanguage?.Stop(); // It gives the focus back, before it's looked for here.
       var hadFocus = IsKeyboardFocusWithin;
 
       if(source && _renderedEditor is not null) SourceView.TextSelection = _renderedEditor.Selection;

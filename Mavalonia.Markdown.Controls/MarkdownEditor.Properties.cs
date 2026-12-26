@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,6 +11,9 @@ namespace Mavalonia.Markdown.Controls;
 
 partial class MarkdownEditor
 {
+   ///<summary>The <see cref="AddedCodeLanguages"/> of all editors that the application gives no others.</summary>
+   static readonly ObservableCollection<string> CodeLanguagesAddedInAnyEditor = []; // Before the property, which has it as its default.
+
    [PublicAPI]
    public static readonly StyledProperty<TextDocument> DocumentProperty = AvaloniaProperty.Register<MarkdownEditor, TextDocument>(nameof(Document));
    public static readonly StyledProperty<bool> ShowsSourceProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(ShowsSource));
@@ -26,6 +30,9 @@ partial class MarkdownEditor
    public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = RenderedMarkdownView.CodeFilesProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<ObservableCollection<string>> AddedCodeLanguagesProperty =
+      AvaloniaProperty.Register<MarkdownEditor, ObservableCollection<string>>(nameof(AddedCodeLanguages), CodeLanguagesAddedInAnyEditor, coerce: Coercion.InsteadOfNull(CodeLanguagesAddedInAnyEditor));
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
    public static readonly StyledProperty<KeyGesture?> BreakLineGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(BreakLineGesture), new KeyGesture(Key.Enter, KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleBoldGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBoldGesture), new KeyGesture(Key.B, PlatformKeys.ControlOrCommand));
@@ -105,6 +112,19 @@ partial class MarkdownEditor
    /// Null, as it is unless it's set, for lines as long as the editor is wide. The lines of the source view are always that.
    ///</summary>
    public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
+
+   ///<summary>
+   /// The languages that people have added to the list that they choose the language of a new block of code from, each as a fence says it, such as <c>zig</c>.<br/>
+   /// The editor adds one when a person says that it's to be in the list, and removes one when they click its ✕ there.
+   ///</summary>
+   ///<remarks>
+   /// Unless it's set, it's one collection that all editors of the application share, so what is added in one editor is in the list of the others, until the application ends.<br/>
+   /// For them to be there the next time too, give all editors one collection of the application's own, filled with the languages that it has saved, and save them each time that its <see cref="ObservableCollection{T}.CollectionChanged"/> tells of a change.<br/>
+   /// It's used on the UI thread only.
+   ///</remarks>
+#pragma warning disable CA2227 //review: The collection is the application's, which sets it for its editors to share it. It's a styled property, so that a style can.
+   public ObservableCollection<string> AddedCodeLanguages { get => GetValue(AddedCodeLanguagesProperty); set => SetValue(AddedCodeLanguagesProperty, value); }
+#pragma warning restore CA2227
 
    ///<summary>A person has clicked a link. The editor itself opens nothing.</summary>
    ///<remarks>
