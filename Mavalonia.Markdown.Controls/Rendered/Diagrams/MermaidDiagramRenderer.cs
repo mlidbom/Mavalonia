@@ -13,7 +13,7 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
 {
    ///<summary>The semicolon that may end the first line of a flowchart.</summary>
    [GeneratedRegex(@"(?<=^[ \t]*(graph|flowchart)[ \t]+\w+[ \t]*);(?=[ \t]*\r?$)", RegexOptions.Multiline)]
-   private static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
+   static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
 
    public DrawnDiagram Draw(string description, DiagramLooks looks)
    {

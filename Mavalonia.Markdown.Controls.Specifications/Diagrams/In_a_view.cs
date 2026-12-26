@@ -10,7 +10,6 @@ using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Html;
-using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 

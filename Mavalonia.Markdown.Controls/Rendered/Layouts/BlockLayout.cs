@@ -109,7 +109,7 @@ class BlockLayout
    ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links, and of what is <see cref="Below"/>.</summary>
    internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links)
    {
-      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock and not DiagramBlock ? _appearance.ColoursOf((CodeBlock)Block) : null, links), viewport);
+      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code and not DiagramBlock ? _appearance.ColoursOf(code) : null, links), viewport);
       foreach(var below in Below)
       {
          below.DrawBackground(context);
