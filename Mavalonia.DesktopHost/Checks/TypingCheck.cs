@@ -34,7 +34,7 @@ class TypingCheck
 
    internal void RunWhenTheWindowOpens()
    {
-      Application.Current!.Styles.Add(new Style(it => it.OfType<PopupRoot>()) { Setters = { new Setter(Visual.OpacityProperty, 0d), new Setter(InputElement.IsHitTestVisibleProperty, false) } });
+      DrawPopupsTransparent();
       _window.ShowActivated = false;
       _window.ShowInTaskbar = false;
       _window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -47,6 +47,11 @@ class TypingCheck
          End(exitCode: 1, $"Typing threw:\n{failure.Exception}");
       };
    }
+
+   static void DrawPopupsTransparent() => Application.Current!.Styles.Add(new Style(it => it.OfType<PopupRoot>())
+   {
+      Setters = { new Setter(Visual.OpacityProperty, 0d), new Setter(InputElement.IsHitTestVisibleProperty, false) }
+   });
 
    async Task Run()
    {

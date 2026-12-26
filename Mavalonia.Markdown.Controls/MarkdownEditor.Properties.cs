@@ -120,6 +120,7 @@ partial class MarkdownEditor
    ///<remarks>
    /// Unless it's set, it's one collection that all editors of the application share, so what is added in one editor is in the list of the others, until the application ends.<br/>
    /// For them to be there the next time too, give all editors one collection of the application's own, filled with the languages that it has saved, and save them each time that its <see cref="ObservableCollection{T}.CollectionChanged"/> tells of a change.<br/>
+   /// Each is one word that a fence can say, as those that the editor adds are. Choosing one that no fence can say throws.<br/>
    /// It's used on the UI thread only.
    ///</remarks>
 #pragma warning disable CA2227 //review: The collection is the application's, which sets it for its editors to share it. It's a styled property, so that a style can.

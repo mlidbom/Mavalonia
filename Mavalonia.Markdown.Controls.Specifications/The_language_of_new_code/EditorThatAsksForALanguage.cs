@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -24,7 +23,7 @@ class EditorThatAsksForALanguage
    EditorThatAsksForALanguage(EditorInAWindow editor, string[] added)
    {
       _editor = editor;
-      Editor.AddedCodeLanguages = new ObservableCollection<string>(added); // Not the one that all editors share, which would go on to the next specification.
+      Editor.AddedCodeLanguages = [..added]; // Not the one that all editors share, which would go on to the next specification.
    }
 
    ///<summary>One in which a person has just typed a fence, which it asks for the language of.</summary>
@@ -34,7 +33,7 @@ class EditorThatAsksForALanguage
    internal HeadlessWindow Window => _editor.Window;
    internal string Markdown => _editor.Markdown;
 
-   Visual Everything => (Visual)TopLevel.GetTopLevel(Editor)!;
+   Visual Everything => TopLevel.GetTopLevel(Editor)!;
 
    TextBox? TextBoxOrNull => Everything.GetVisualDescendants().OfType<TextBox>().SingleOrDefault(it => AutomationProperties.GetName(it) == "Language of the code");
 
@@ -52,18 +51,23 @@ class EditorThatAsksForALanguage
    internal ListBox List => Box.GetVisualDescendants().OfType<ListBox>().Single();
 
    ///<summary>What a person sees of the box. Null while there is none.</summary>
-   internal LanguageBoxAsSeen? Seen => IsAsking ? new LanguageBoxAsSeen(TextBox.Text ?? "", List is { IsEffectivelyVisible: true, SelectedItem: not null } ? TextOf(List.ContainerFromIndex(List.SelectedIndex)!) : null, Says) : null;
+   internal LanguageBoxAsSeen? Seen => IsAsking ? new LanguageBoxAsSeen(TextBox.Text ?? "", Selected, Says) : null;
+
+   ///<summary>The language that is selected in the list, as it's <see cref="Listed"/>. Null when none is, and while the box shows no list.</summary>
+   string? Selected => List is { IsEffectivelyVisible: true, SelectedItem: not null } ? TextOf(List.ContainerFromIndex(List.SelectedIndex)!) : null;
 
    ///<summary>What the box says in place of the list. Null while it shows the list.</summary>
    string? Says => List.IsEffectivelyVisible ? null : TextsIn(Box).Where(it => it.FindAncestorOfType<TextBox>() is null).Select(it => it.Text!).DefaultIfEmpty().Aggregate((all, it) => $"{all} {it}");
 
    ///<summary>Every language that the list has, from the first to the last, also those that a person has to scroll to.</summary>
-   internal IReadOnlyList<string> Listed => [..Enumerable.Range(0, List.IsEffectivelyVisible ? List.ItemCount : 0).Select(ItemAt).Select(TextOf)];
+   internal IReadOnlyList<string> Listed => [..Items.Select(TextOf)];
 
    ///<summary>As <see cref="Listed"/>, but only what people call them.</summary>
-   internal IReadOnlyList<string> ListedNames => [..Enumerable.Range(0, List.ItemCount).Select(ItemAt).Select(it => TextsIn(it).Last().Text!)];
+   internal IReadOnlyList<string> ListedNames => [..Items.Select(it => TextsIn(it).First().Text!)];
 
-   ///<summary>Each item as it's seen once it's scrolled to: the name, and then the word that the fence gets where that is another.</summary>
+   ///<summary>The items of the list, from the first to the last. Each is there only while it's looked at, as the list is scrolled to one after another. None while the box shows no list.</summary>
+   IEnumerable<Control> Items => Enumerable.Range(0, List.IsEffectivelyVisible ? List.ItemCount : 0).Select(ItemAt);
+
    Control ItemAt(int number)
    {
       List.ScrollIntoView(number);
@@ -71,7 +75,8 @@ class EditorThatAsksForALanguage
       return List.ContainerFromIndex(number)!;
    }
 
-   static string TextOf(Control item) => string.Join(' ', TextsIn(item).Reverse().Select(it => it.Text).Where(it => !string.IsNullOrEmpty(it)));
+   ///<summary>An item as it's seen: the name, and then the word that the fence gets where that is another.</summary>
+   static string TextOf(Control item) => string.Join(' ', TextsIn(item).Select(it => it.Text).Where(it => !string.IsNullOrEmpty(it)));
 
    static IEnumerable<TextBlock> TextsIn(Visual visual) => visual.GetVisualDescendants().OfType<TextBlock>().Where(it => it.IsEffectivelyVisible);
 
@@ -118,5 +123,5 @@ class EditorThatAsksForALanguage
 
    internal Button? RemovalOf(string listed) => ItemListedAs(listed).GetVisualDescendants().OfType<Button>().SingleOrDefault(it => it.IsEffectivelyVisible);
 
-   Control ItemListedAs(string listed) => Enumerable.Range(0, List.ItemCount).Select(ItemAt).First(it => TextOf(it) == listed);
+   Control ItemListedAs(string listed) => Items.First(it => TextOf(it) == listed);
 }

@@ -16,16 +16,9 @@ public class That_is_asked_for_in_an_editor_that_is_released
    [XFOnUIThread] public void does_not_keep_the_editor_alive_with_the_document_or_the_added_languages()
    {
       var editor = UsedAndReleased();
-      for(var attempt = 0; attempt < 5 && editor.IsAlive; attempt++)
-      {
-         _window.RenderFrame();
-         GC.Collect();
-         GC.WaitForPendingFinalizers();
-      }
-
+      _window.IsKeptAlive(editor).Must().BeFalse();
       GC.KeepAlive(_document);
       GC.KeepAlive(_added);
-      editor.IsAlive.Must().BeFalse();
    }
 
    ///<remarks>Another takes its place, as Avalonia keeps the control that had the focus last alive until another gets it.</remarks>

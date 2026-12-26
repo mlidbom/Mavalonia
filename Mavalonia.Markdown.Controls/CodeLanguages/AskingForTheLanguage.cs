@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Mavalonia.Markdown.Controls.Popups;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Editing;
 
@@ -10,7 +10,7 @@ namespace Mavalonia.Markdown.Controls.CodeLanguages;
 sealed class AskingForTheLanguage
 {
    readonly RenderedEditorView _view;
-   readonly RenderedEditor _editor;
+   readonly RenderedEditor _renderedEditor;
    readonly TypedCodeBlock _code;
    readonly LanguageBox _box;
    readonly PopupBesideTheText _popup;
@@ -23,14 +23,12 @@ sealed class AskingForTheLanguage
    internal AskingForTheLanguage(MarkdownEditor editor, RenderedEditorView view, TypedCodeBlock code)
    {
       _view = view;
-      _editor = view.Editor!;
+      _renderedEditor = view.Editor!;
       _code = code;
       _box = new LanguageBox
       {
          LanguagesToChooseFrom = new ListOfCodeLanguages(editor.AddedCodeLanguages),
-         PasteTextGesture = editor.PasteTextGesture,
-         [!TemplatedControl.FontFamilyProperty] = editor[!TemplatedControl.FontFamilyProperty], // The theme has a font of its own for popups.
-         [!TemplatedControl.FontSizeProperty] = editor[!TemplatedControl.FontSizeProperty]
+         PasteTextGesture = editor.PasteTextGesture
       };
       _popup = new PopupBesideTheText(editor, view, () => view.CaretRectangleAt(code.StartOfTheCode), _box);
       _focus = new LentFocus(view, _box);
@@ -38,16 +36,16 @@ sealed class AskingForTheLanguage
 
    internal void Start()
    {
-      _popup.Open();
-      _box.HasTheListAbove = _popup.IsAbove;
-      _box.TakeTheFocus();
-
       _box.Chosen += SayTheLanguage;
       _box.LeftEmpty += Stop;
       _box.CodePasted += PasteTheCode;
       _popup.Closed += Stop;
       _focus.LeftTheBox += Stop;
-      _editor.Changed += StopIfThereIsNothingToSayItOf;
+      _renderedEditor.Changed += StopIfThereIsNothingToSayItOf;
+
+      _popup.Open();
+      _box.HasTheListAbove = _popup.IsAbove;
+      _box.TakeTheFocus();
    }
 
    ///<summary>Closes the box, without a language. If it had the keyboard focus, the view gets it.</summary>
@@ -56,11 +54,14 @@ sealed class AskingForTheLanguage
       if(_hasStopped) return;
 
       _hasStopped = true;
-      _editor.Changed -= StopIfThereIsNothingToSayItOf;
-      if(_box.IsKeyboardFocusWithin || TopLevel.GetTopLevel(_view)?.FocusManager.GetFocusedElement() is null) _view.Focus();
+      _renderedEditor.Changed -= StopIfThereIsNothingToSayItOf;
+      if(HasTheFocus) _view.Focus();
       _popup.Close();
       _focus.End();
    }
+
+   ///<summary>Whether the box has the keyboard focus, or had it until it was closed, such as by a click elsewhere: nothing has it then.</summary>
+   bool HasTheFocus => _box.IsKeyboardFocusWithin || TopLevel.GetTopLevel(_view)?.FocusManager.GetFocusedElement() is null;
 
    void StopIfThereIsNothingToSayItOf(object? sender, EventArgs e)
    {

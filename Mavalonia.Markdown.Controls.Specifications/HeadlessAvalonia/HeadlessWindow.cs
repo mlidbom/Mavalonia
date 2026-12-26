@@ -174,6 +174,19 @@ class HeadlessWindow
       }
    }
 
+   ///<summary>Whether <paramref name="released"/> is still alive once the garbage collector has had its chances to collect it.</summary>
+   public bool IsKeptAlive(WeakReference released)
+   {
+      for(var attempt = 0; attempt < 5 && released.IsAlive; attempt++)
+      {
+         RenderFrame();
+         GC.Collect();
+         GC.WaitForPendingFinalizers();
+      }
+
+      return released.IsAlive;
+   }
+
    internal static void DoWhatIsPending()
    {
       Dispatcher.UIThread.RunJobs();

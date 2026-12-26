@@ -18,6 +18,8 @@ partial class LanguageBox : UserControl
    ///<inheritdoc cref="WidthInEms"/>
    const double HeightOfTheListInEms = 14;
 
+   readonly FoundLanguages _found;
+
    ListOfCodeLanguages _languages = new([]);
 
    ///<summary>The word that a person is asked whether to add to the list. Null while they aren't asked.</summary>
@@ -26,6 +28,8 @@ partial class LanguageBox : UserControl
    public LanguageBox()
    {
       InitializeComponent();
+      _found = new FoundLanguages(Languages);
+      _found.Clicked += Choose;
       SizeByTheFont();
       AddHandler(KeyDownEvent, Press, RoutingStrategies.Tunnel); // Before the box, which has another use for some of the keys.
       AddHandler(TextInputEvent, IgnoreMoreOfTheFence, RoutingStrategies.Tunnel);
@@ -34,7 +38,6 @@ partial class LanguageBox : UserControl
       {
          if(change.Property == TextBox.TextProperty) ShowWhatIsFound();
       };
-      Languages.Tapped += ChooseTheTapped;
    }
 
    ///<summary>Those to choose from.</summary>
@@ -84,20 +87,9 @@ partial class LanguageBox : UserControl
    ///<summary>The best is selected, for Enter to take it. With nothing typed none is, as Enter then means no language.</summary>
    void ShowWhatIsFound()
    {
-      var found = _languages.FoundBy(Typed);
       _wordToAdd = null;
       Message.IsVisible = false;
-      Languages.IsVisible = found.Count > 0;
-      Languages.ItemsSource = found;
-      Select(Typed.Length > 0 ? 0 : -1);
-   }
-
-   void Select(int number)
-   {
-      if(!Languages.IsVisible) return;
-
-      Languages.SelectedIndex = Math.Clamp(number, -1, Languages.ItemCount - 1);
-      Languages.ScrollIntoView(Math.Max(Languages.SelectedIndex, 0));
+      _found.Show(_languages.FoundBy(Typed), selectTheFirst: Typed.Length > 0);
    }
 
    void Press(object? sender, KeyEventArgs e)
@@ -116,8 +108,8 @@ partial class LanguageBox : UserControl
       {
          (Key.Enter, KeyModifiers.None) => Answer,
          (Key.Escape, KeyModifiers.None) => GoBack,
-         (Key.Down, KeyModifiers.None) => () => Select(Languages.SelectedIndex + 1),
-         (Key.Up, KeyModifiers.None) => () => Select(Languages.SelectedIndex - 1),
+         (Key.Down, KeyModifiers.None) => _found.SelectNext,
+         (Key.Up, KeyModifiers.None) => _found.SelectPrevious,
          (Key.Tab, _) => () => {}, // There is nowhere else to go in the box.
          _ => null
       };
@@ -126,11 +118,11 @@ partial class LanguageBox : UserControl
    void Answer()
    {
       if(_wordToAdd is {} word) Add(word);
-      else if(Languages is { IsVisible: true, SelectedItem: CodeLanguage selected }) Choose(selected);
+      else if(_found.Selected is {} selected) Choose(selected);
       else if(Typed.Length == 0) LeftEmpty?.Invoke();
       else if(_languages.Called(Typed) is {} called) Choose(called);
       else if(CodeBlock.CanSayTheLanguage(Typed)) AskWhetherToAdd(Typed);
-      else Say($"“{Typed}” can’t be a language. That has to be one word, without signs such as , {{ ` or \\", keys: "Esc: back");
+      else Refuse(Typed);
    }
 
    void Choose(CodeLanguage language) => Chosen?.Invoke(language.Word);
@@ -141,6 +133,8 @@ partial class LanguageBox : UserControl
       _wordToAdd = word;
    }
 
+   void Refuse(string word) => Say($"“{word}” can’t be a language. That has to be one word, without signs such as , {{ ` or \\", keys: "Esc: back");
+
    void Add(string word)
    {
       _languages.Add(word);
@@ -150,7 +144,7 @@ partial class LanguageBox : UserControl
    ///<summary>Says something in place of the list, until something else is typed.</summary>
    void Say(string message, string keys)
    {
-      Languages.IsVisible = false;
+      _found.Hide();
       Message.IsVisible = true;
       WhatIsSaid.Text = message;
       KeysToAnswerWith.Text = keys;
@@ -163,18 +157,10 @@ partial class LanguageBox : UserControl
       else LeftEmpty?.Invoke();
    }
 
-   void ChooseTheTapped(object? sender, TappedEventArgs e)
-   {
-      if(e.Source is Visual tapped && tapped.FindAncestorOfType<Button>(includeSelf: true) is null && tapped.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is CodeLanguage language) Choose(language);
-   }
-
    void RemoveFromTheList(object? sender, RoutedEventArgs e)
    {
-      var scrolledTo = Languages.Scroll!.Offset;
       _languages.Remove((CodeLanguage)((Button)sender!).DataContext!);
-      ShowWhatIsFound();
-      UpdateLayout();
-      Languages.Scroll.Offset = scrolledTo;
+      _found.StayScrolledWhile(ShowWhatIsFound);
    }
 
    ///<summary>A fence may be longer than the three characters that make the block. Those after them come here, such as when a keyboard types two backticks at a time.</summary>

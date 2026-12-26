@@ -108,7 +108,7 @@ public class RenderedMarkdown
    internal CodeInclusion? CodeInclusionAt(int offset) => Blocks.OfType<CodeInclusionLine>().FirstOrDefault(it => it.Source.Contains(offset))?.Inclusion;
 
    ///<summary>The code whose opening fence, or the language that this says, is at <paramref name="offset"/>. Null when none is.</summary>
-   internal CodeBlock? CodeWithItsOpeningFenceAt(int offset) => Blocks.OfType<CodeBlock>().FirstOrDefault(it => it.EndOfTheOpeningFence is {} endOfTheFence && it.Source.Start <= offset && offset <= Source.EndOfLineAt(endOfTheFence));
+   internal CodeBlock? CodeWithItsOpeningFenceAt(int offset) => Blocks.OfType<CodeBlock>().FirstOrDefault(it => it.EndOfTheOpeningFence is {} endOfTheFence && new SourceRange(it.Source.Start, Source.EndOfLineAt(endOfTheFence)).Touches(offset));
 
    internal PositionByNumbers NumbersOf(RenderedPosition position) => new(NumberOf(position.Block), position.Index);
 

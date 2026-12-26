@@ -55,8 +55,7 @@ public class Leaving_the_box
 
    [XFOnUIThread] public void takes_nothing_with_it_that_was_shown_over_the_text()
    {
-      var editor = new EditorThatAsksForALanguage("one\n\n‸");
-      editor.Editor.Highlights = [new(new(0, 3), Brushes.Yellow)];
+      var editor = new EditorThatAsksForALanguage("one\n\n‸") { Editor = { Highlights = [new(new(0, 3), Brushes.Yellow)] } };
       editor.Type("```").PressEscape().Editor.Highlights.Must().HaveCount(1);
    }
 }

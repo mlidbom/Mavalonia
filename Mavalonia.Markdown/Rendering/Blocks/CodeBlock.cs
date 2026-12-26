@@ -24,8 +24,10 @@ public class CodeBlock : RenderedBlock
 
    ///<summary>Whether a fence can say <paramref name="language"/> as the language of the code after it: whether what is read of such a fence is the same word again.</summary>
    ///<remarks>Not when it has white space, a backtick, a comma or a <c>{</c>, which end the word or the fence, nor when it has an escape or an entity, which is read as what it stands for.</remarks>
-   internal static bool CanSayTheLanguage(string language) =>
-      language.Length > 0 && !language.Any(char.IsWhiteSpace) && RenderedMarkdown.Of($"{Fence}{language}\n{Fence}").Blocks is [CodeBlock block] && block.Language == language && block.NameOfTheLanguage.Equals(language, StringComparison.OrdinalIgnoreCase);
+   internal static bool CanSayTheLanguage(string language) => language.Length > 0 && !language.Any(char.IsWhiteSpace) && IsReadAsItIsWritten(language);
+
+   static bool IsReadAsItIsWritten(string language) =>
+      RenderedMarkdown.Of($"{Fence}{language}\n{Fence}").Blocks is [CodeBlock block] && block.Language == language && block.NameOfTheLanguage.Equals(language, StringComparison.OrdinalIgnoreCase);
 
    ///<summary>Where the characters of the fence that it starts with end in the markdown, which is where the language is said. Null when it doesn't start with a fence, as front matter doesn't.</summary>
    internal int? EndOfTheOpeningFence { get; init; }

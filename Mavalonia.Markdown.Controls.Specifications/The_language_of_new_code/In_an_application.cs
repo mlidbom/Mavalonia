@@ -80,7 +80,7 @@ public class In_an_application
          _editor.Type("```");
       }
 
-      string NameOf(object? element) => element == _other ? "the other" : element is Visual visual && _editor.Editor.IsVisualAncestorOf(visual) ? "the editor" : $"{element ?? "nothing"}";
+      string NameOf(object? element) => ReferenceEquals(element, _other) ? "the other" : element is Visual visual && _editor.Editor.IsVisualAncestorOf(visual) ? "the editor" : $"{element ?? "nothing"}";
 
       [XFOnUIThread] public void it_does_not_see_that_the_box_has_it() => (_editor.TextBox.IsFocused, _seen.Count).Must().Be((true, 0));
       [XFOnUIThread] public void it_does_not_see_that_it_comes_back_with_a_language() => _editor.Type("cs").PressEnter().Must().Satisfy(it => it.Editor.IsKeyboardFocusWithin && _seen.Count == 0);

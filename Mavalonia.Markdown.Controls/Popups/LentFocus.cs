@@ -4,7 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
-namespace Mavalonia.Markdown.Controls.CodeLanguages;
+namespace Mavalonia.Markdown.Controls.Popups;
 
 ///<summary>
 /// Has a view of an editor lend the keyboard focus to a box of the editor's own without the application noticing: to it, the view has it until it goes to something else.<br/>
@@ -20,11 +20,11 @@ sealed class LentFocus
    {
       _view = view;
       _box = box;
-      _view.AddHandler(InputElement.LosingFocusEvent, HideThatItGoesToTheBox);
-      _view.AddHandler(InputElement.LostFocusEvent, HideThatItGoesToTheBox);
-      _view.AddHandler(InputElement.GettingFocusEvent, HideThatItComesFromTheBox);
-      _view.AddHandler(InputElement.GotFocusEvent, HideThatItComesFromTheBox);
-      _box.AddHandler(InputElement.LostFocusEvent, TellWhereItGoes);
+      _view.AddHandler(InputElement.LosingFocusEvent, HideTheLoan);
+      _view.AddHandler(InputElement.LostFocusEvent, HideTheLoan);
+      _view.AddHandler(InputElement.GettingFocusEvent, HideTheReturn);
+      _view.AddHandler(InputElement.GotFocusEvent, HideTheReturn);
+      _box.AddHandler(InputElement.LostFocusEvent, FollowItFromTheBox);
    }
 
    ///<summary>Tells that the focus has gone from the box, back to the view or to something else.</summary>
@@ -33,18 +33,18 @@ sealed class LentFocus
    ///<summary>To be done once the box is closed: from then on, the application is told all.</summary>
    internal void End()
    {
-      _view.RemoveHandler(InputElement.LosingFocusEvent, HideThatItGoesToTheBox);
-      _view.RemoveHandler(InputElement.LostFocusEvent, HideThatItGoesToTheBox);
-      _view.RemoveHandler(InputElement.GettingFocusEvent, HideThatItComesFromTheBox);
-      _view.RemoveHandler(InputElement.GotFocusEvent, HideThatItComesFromTheBox);
-      _box.RemoveHandler(InputElement.LostFocusEvent, TellWhereItGoes);
+      _view.RemoveHandler(InputElement.LosingFocusEvent, HideTheLoan);
+      _view.RemoveHandler(InputElement.LostFocusEvent, HideTheLoan);
+      _view.RemoveHandler(InputElement.GettingFocusEvent, HideTheReturn);
+      _view.RemoveHandler(InputElement.GotFocusEvent, HideTheReturn);
+      _box.RemoveHandler(InputElement.LostFocusEvent, FollowItFromTheBox);
    }
 
-   void HideThatItGoesToTheBox(object? sender, FocusChangingEventArgs e) => Hide(e, other: e.NewFocusedElement);
-   void HideThatItGoesToTheBox(object? sender, FocusChangedEventArgs e) => Hide(e, other: e.NewFocusedElement);
-   void HideThatItComesFromTheBox(object? sender, FocusChangingEventArgs e) => Hide(e, other: e.OldFocusedElement);
+   void HideTheLoan(object? sender, FocusChangingEventArgs e) => Hide(e, other: e.NewFocusedElement);
+   void HideTheLoan(object? sender, FocusChangedEventArgs e) => Hide(e, other: e.NewFocusedElement);
+   void HideTheReturn(object? sender, FocusChangingEventArgs e) => Hide(e, other: e.OldFocusedElement);
 
-   void HideThatItComesFromTheBox(object? sender, FocusChangedEventArgs e)
+   void HideTheReturn(object? sender, FocusChangedEventArgs e)
    {
       Hide(e, other: e.OldFocusedElement);
       if(e.Handled) LeftTheBox?.Invoke();
@@ -57,16 +57,16 @@ sealed class LentFocus
 
    bool IsOfTheBox(IInputElement? element) => element is Visual control && _box.IsVisualAncestorOf(control);
 
-   void TellWhereItGoes(object? sender, FocusChangedEventArgs e)
+   void FollowItFromTheBox(object? sender, FocusChangedEventArgs e)
    {
-      if(e.NewFocusedElement == _view || IsOfTheBox(e.NewFocusedElement)) return;
+      if(ReferenceEquals(e.NewFocusedElement, _view) || IsOfTheBox(e.NewFocusedElement)) return;
 
-      TellThatTheViewLosesItTo(e);
+      TellTheLossTo(e);
       LeftTheBox?.Invoke();
    }
 
    ///<summary>The application wasn't told when the box got it.</summary>
-   void TellThatTheViewLosesItTo(FocusChangedEventArgs next) => _view.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent)
+   void TellTheLossTo(FocusChangedEventArgs next) => _view.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent)
    {
       OldFocusedElement = _view,
       NewFocusedElement = next.NewFocusedElement,

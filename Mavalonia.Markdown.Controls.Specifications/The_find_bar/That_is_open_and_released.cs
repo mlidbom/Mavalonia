@@ -13,15 +13,8 @@ public class That_is_open_and_released
    [XFOnUIThread] public void is_not_kept_alive_by_the_document_of_its_editor()
    {
       var bar = OpenedAndReleased();
-      for(var attempt = 0; attempt < 5 && bar.IsAlive; attempt++)
-      {
-         _window.RenderFrame();
-         GC.Collect();
-         GC.WaitForPendingFinalizers();
-      }
-
+      _window.IsKeptAlive(bar).Must().BeFalse();
       GC.KeepAlive(_document);
-      bar.IsAlive.Must().BeFalse();
    }
 
    ///<remarks>

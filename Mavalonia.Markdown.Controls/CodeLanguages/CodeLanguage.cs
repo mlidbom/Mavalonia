@@ -9,7 +9,7 @@ sealed class CodeLanguage
    ///<param name="name">What people call it, such as <c>C#</c>.</param>
    ///<param name="word">What a fence says for it, such as <c>csharp</c>.</param>
    ///<param name="otherNames">What else it's called.</param>
-   ///<param name="fileExtensions">Those of its files, with a space between each two. They find it only when they're typed in full, as it takes a few letters for many of them to start like the name of another language.</param>
+   ///<param name="fileExtensions">Those of its files, with a space between each two. They find it only when they're typed in full: many start as the names of other languages do.</param>
    internal CodeLanguage(string name, string word, string[]? otherNames = null, string fileExtensions = "")
    {
       Name = name;

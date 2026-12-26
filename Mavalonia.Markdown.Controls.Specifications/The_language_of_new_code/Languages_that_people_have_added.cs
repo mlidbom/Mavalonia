@@ -1,3 +1,7 @@
+using System.Collections.ObjectModel;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Styling;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using static Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code.EditorThatAsksForALanguage;
@@ -20,6 +24,8 @@ public class Languages_that_people_have_added
       _editor.Must().Satisfy(it => it.IsAsking && it.TextBox.IsFocused && !it.Listed.Contains("zig") && it.Listed.Contains("Nim"));
    }
 
+   [XFOnUIThread] public void are_gone_from_what_is_found_when_they_are_removed() => _editor.Type("zig").RemoveFromTheList("zig").Seen.Must().Be(new LanguageBoxAsSeen("zig"));
+
    [XFOnUIThread] public void leave_the_list_scrolled_to_where_it_is_when_one_is_removed()
    {
       _editor.RemovalOf("Nim"); // Scrolls to it.
@@ -29,6 +35,25 @@ public class Languages_that_people_have_added
    }
 
    [XFOnUIThread] public void are_not_there_twice_when_the_list_has_them_by_now() => AfterAFence(added: ["rust", "CS"]).Listed.Count.Must().Be(64);
+
+   ///<summary>As the documentation says that an application saves them.</summary>
+   [XFOnUIThread] public void are_those_of_the_application_when_a_style_of_it_gives_all_editors_its_own()
+   {
+      var saved = new List<string>();
+      var languages = new ObservableCollection<string>(["zig"]);
+      languages.CollectionChanged += (_, _) => saved = [..languages];
+      var (one, another) = (new MarkdownEditor(), new MarkdownEditor());
+      var window = new HeadlessWindow(new StackPanel
+      {
+         Children = { one, another },
+         Styles = { new Style(it => it.OfType<MarkdownEditor>()) { Setters = { new Setter(MarkdownEditor.AddedCodeLanguagesProperty, languages) } } }
+      });
+      one.FocusTheView();
+      window.Type("```nim");
+      window.Press(PhysicalKey.Enter, times: 2);
+      saved.Must().SequenceEqual(["zig", "nim"]);
+      another.AddedCodeLanguages.Must().SequenceEqual(["zig", "nim"]);
+   }
 
    public class in_an_application_that_does_nothing_about_them : Languages_that_people_have_added
    {

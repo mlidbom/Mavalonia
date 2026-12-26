@@ -9,8 +9,8 @@ public class A_released_markdown_editor
    readonly HeadlessWindow _window = new(new MarkdownEditor());
    readonly TextDocument _document = new("one");
 
-   [XFOnUIThread] public void is_not_kept_alive_by_its_document() => AfterCollecting(ShownAndReleased()).IsAlive.Must().BeFalse();
-   [XFOnUIThread] public void that_never_was_shown_is_not_kept_alive_by_its_document() => AfterCollecting(ReleasedWithoutBeingShown()).IsAlive.Must().BeFalse();
+   [XFOnUIThread] public void is_not_kept_alive_by_its_document() => IsKeptAlive(ShownAndReleased()).Must().BeFalse();
+   [XFOnUIThread] public void that_never_was_shown_is_not_kept_alive_by_its_document() => IsKeptAlive(ReleasedWithoutBeingShown()).Must().BeFalse();
 
    WeakReference ShownAndReleased()
    {
@@ -22,17 +22,11 @@ public class A_released_markdown_editor
 
    WeakReference ReleasedWithoutBeingShown() => new(new MarkdownEditor { Document = _document });
 
-   ///<summary><paramref name="editor"/> once the garbage collector has had its chances to collect it, while its document lives on.</summary>
-   WeakReference AfterCollecting(WeakReference editor)
+   ///<summary>While its document lives on.</summary>
+   bool IsKeptAlive(WeakReference editor)
    {
-      for(var attempt = 0; attempt < 5 && editor.IsAlive; attempt++)
-      {
-         _window.RenderFrame();
-         GC.Collect();
-         GC.WaitForPendingFinalizers();
-      }
-
+      var isKeptAlive = _window.IsKeptAlive(editor);
       GC.KeepAlive(_document);
-      return editor;
+      return isKeptAlive;
    }
 }
