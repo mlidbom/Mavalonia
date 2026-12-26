@@ -1,9 +1,10 @@
+using System.Collections.Immutable;
 using Avalonia.Media;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The images that a <see cref="MarkdownView"/> shows, as far as they are loaded. Each is loaded when it's first asked for.</summary>
+///<summary>The images that a <see cref="RenderedMarkdownView"/> shows, as far as they are loaded. Each is loaded when it's first asked for.</summary>
 class LoadedImages
 {
    readonly Func<string, Task<IImage?>> _load;
@@ -20,20 +21,28 @@ class LoadedImages
       _whenLoaded = whenLoaded;
    }
 
+   ///<summary>The <see cref="InlineImage.Source"/> of each image that is loaded.</summary>
+   internal ImmutableHashSet<string> Sources { get; private set; } = [];
+
    internal IImage? Of(InlineImage image)
    {
-      if(!_images.TryGetValue(image.Source, out var loaded)) Load(image.Source).SurfaceExceptions();
+      LoadUnlessAskedForBefore(image);
+      return _images[image.Source];
+   }
 
-      return loaded;
+   internal void LoadUnlessAskedForBefore(InlineImage image)
+   {
+      if(!_images.ContainsKey(image.Source)) Load(image.Source).SurfaceExceptions();
    }
 
    async Task Load(string source)
    {
       _images[source] = null;
-      await Task.Yield(); // It's asked for while what is shown is being laid out.
+      await Task.Yield(); // It's asked for while what is shown is being laid out or drawn.
       if(await _load(source) is not {} image) return;
 
       _images[source] = image;
+      Sources = Sources.Add(source);
       _whenLoaded();
    }
 }

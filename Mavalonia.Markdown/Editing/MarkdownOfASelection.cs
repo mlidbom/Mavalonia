@@ -19,11 +19,11 @@ class MarkdownOfASelection
 
    internal string Markdown => WithDefinitionsOfLinks(_selected.IsInOneBlock ? MarkdownOfTextIn(_selected.Start.Block) : MarkdownOfSeveralBlocks());
 
-   ///<summary>A link whose definition is elsewhere in the text would not be a link without it.</summary>
+   ///<summary>A link or an image whose definition is elsewhere in the text would be neither without it.</summary>
    string WithDefinitionsOfLinks(string markdown)
    {
       var definitions = _selected.PartInEachBlock.SelectMany(it => it.Start.Block.Text.Chars.Take(it.Start.Index..it.End.Index))
-                                 .Select(it => it.Formatting.Link?.Definition)
+                                 .SelectMany(it => new[] { it.Formatting.Link?.Definition, it.Formatting.Image?.Definition })
                                  .OfType<string>()
                                  .Distinct()
                                  .Where(it => !markdown.Contains(it, StringComparison.Ordinal))
@@ -61,11 +61,11 @@ class MarkdownOfASelection
    }
 
    ///<summary>As it's written, unless it's shown otherwise without what is around it, as the <c>__a__</c> of <c>C:\__a__\b</c> is.</summary>
-   static string MarkdownThatShows(FormattedText text)
+   string MarkdownThatShows(FormattedText text)
    {
       return InlineMarkdownWriter.PreferredWayToWrite(text.WaysToWriteElsewhere.FirstOrDefault(it => IsShown(it.Trimmed.WithBareLineBreaks)) ?? text);
 
-      static bool IsShown(FormattedText text) => RenderedMarkdown.Of(InlineMarkdownWriter.PreferredWayToWrite(text)).Blocks is [{ Containers.Count: 0 } block] && text.LooksLike(block.Text);
+      bool IsShown(FormattedText part) => RenderedMarkdown.Of(InlineMarkdownWriter.PreferredWayToWrite(part), _rendered.Dialect.OfAPart).Blocks is [{ Containers.Count: 0 } block] && part.LooksLike(block.Text);
    }
 
    ///<summary>What is copied is the start of all the containers it starts in, also when it starts in the middle of a list item.</summary>

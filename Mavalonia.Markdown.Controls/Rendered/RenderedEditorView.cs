@@ -56,6 +56,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          field = value;
          _diagrams = value is null ? null : new DiagramsBelowTheirCode(value.Document);
          if(field is not null) field.Changed += ShowTheChange;
+         field?.ShowImages(SourcesOfLoadedImages);
          InvalidateWhatIsShown();
       }
    }
@@ -104,6 +105,15 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       CodeBlock { DescribesADiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
       _ => []
    };
+
+   ///<summary>An image is shown where its markup was once it's loaded, and that where the image was when images are to be loaded otherwise.</summary>
+   private protected override void ShowOtherImages()
+   {
+      Editor?.ShowImages(SourcesOfLoadedImages);
+      base.ShowOtherImages();
+   }
+
+   private protected override void LoadWhatIsNotLaidOut() => Load(Editor!.ImagesToLoad);
 
    void ShowTheChange(object? sender, EventArgs e)
    {

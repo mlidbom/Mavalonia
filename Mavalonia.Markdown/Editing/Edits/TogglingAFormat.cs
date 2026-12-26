@@ -16,8 +16,8 @@ class TogglingAFormat
    internal TogglingAFormat(RenderedRange selected, TextFormats format)
    {
       _format = format;
-      _texts = [..selected.PartInEachBlock.Where(it => !it.IsEmpty && it.Start.Block is Paragraph or Heading or TableCell)];
-      _allHaveTheFormat = _texts.SelectMany(it => FormattedText.In(it).Chars).All(it => it.IsWhiteSpace || it.Formatting.Has(format));
+      _texts = [..selected.PartInEachBlock.Where(it => !it.IsEmpty && it.Start.Block is Paragraph or Heading or TableCell && !FormattedText.In(it).Chars.All(formattedChar => formattedChar.IsAnImage))]; // No format shows on an image.
+      _allHaveTheFormat = _texts.SelectMany(it => FormattedText.In(it).Chars).All(it => it.IsWhiteSpace || it.IsAnImage || it.Formatting.Has(format));
    }
 
    ///<summary>Whether there is text whose format is taken away, rather than given: all of it has the format.</summary>

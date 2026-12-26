@@ -25,7 +25,8 @@ public readonly record struct TextFormatting(TextFormats Formats, Link? Link = n
    [PublicAPI]
    public bool Has(TextFormats format) => Formats.HasFlag(format);
 
-   internal TextFormatting With(TextFormats format) => this with { Formats = Formats | format };
+   ///<summary>With <paramref name="format"/> too. An image isn't given any: none shows on it, and as code it would be its markup.</summary>
+   internal TextFormatting With(TextFormats format) => Image is null ? this with { Formats = Formats | format } : this;
    internal TextFormatting Without(TextFormats format) => this with { Formats = Formats & ~format };
    internal TextFormatting WithToggled(TextFormats format) => Has(format) ? Without(format) : With(format);
 }

@@ -70,7 +70,7 @@ class PointerInput
       var position = _view.Layout.PositionNearestTo(point);
       switch(e.ClickCount)
       {
-         case 2: selectable.SelectTheWordAt(position); break;
+         case 2: selectable.SelectTheWordAt(_view.Layout.PositionOfTheImageAt(point) ?? position); break; // The nearest position to the right half of an image is after it.
          case 3: selectable.SelectTheBlockAt(position); break;
          default: selectable.MoveTo(position, extendSelection: e.KeyModifiers.HasFlag(KeyModifiers.Shift)); break;
       }

@@ -10,7 +10,7 @@ namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 ///<summary>The runs that the text of a block is drawn as.</summary>
 class RunsOfABlock
 {
-   ///<summary>Shows the empty line after a line break at the end of a text, without being seen itself.</summary>
+   ///<summary>Shows the empty line after a line break at the end of a text, without being seen itself. After an image at the end, it's what a caret there is drawn before: Avalonia has a caret after a last run that is drawn itself at the start of that.</summary>
    const string ZeroWidthSpace = "\u200B";
 
    const double SizeOfMonospace = 0.93;
@@ -56,11 +56,11 @@ class RunsOfABlock
    TextOfABlock TextOf(IEnumerable<TextOfABlock.Run> runs)
    {
       var text = _block.Text.Value;
-      if(Diagram is not null) return new TextOfABlock(text, [..runs]); // The line breaks in the text end no lines.
+      IReadOnlyList<TextOfABlock.Run> all = [..runs];
+      if(Diagram is not null) return new TextOfABlock(text, all); // The line breaks in the text end no lines.
 
-      if(text.Length > 0 && !text.EndsWith('\n', StringComparison.Ordinal)) return new TextOfABlock(text, [..runs]);
-
-      return new TextOfABlock(text + ZeroWidthSpace, [..runs, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]);
+      var needsAnEnd = text.Length == 0 || text.EndsWith('\n', StringComparison.Ordinal) || all[^1].Drawn is not null;
+      return needsAnEnd ? new TextOfABlock(text + ZeroWidthSpace, [..all, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]) : new TextOfABlock(text, all);
    }
 
    IEnumerable<TextOfABlock.Run> FormattedRuns() => Diagram is {} diagram ? [RunOf(diagram)] : RunsOfTheSameFormatting();

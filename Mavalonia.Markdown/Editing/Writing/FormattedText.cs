@@ -23,10 +23,13 @@ partial class FormattedText
    }
 
    ///<summary>The text that <paramref name="markdown"/> shows by itself, in a paragraph or in a cell, with the white space around it that isn't shown. Null when that isn't all that it shows, such as when it's a list.</summary>
-   internal static FormattedText? ShownBy(string markdown, bool inACell)
+   ///<param name="markdown">The markdown.</param>
+   ///<param name="inACell">Whether it's in a cell of a table.</param>
+   ///<param name="dialect">What it's read as.</param>
+   internal static FormattedText? ShownBy(string markdown, bool inACell, MarkdownDialect dialect)
    {
       var (before, after) = inACell ? ("| ", " |\n|---|") : ("", "");
-      var rendered = RenderedMarkdown.Of(before + markdown + after);
+      var rendered = RenderedMarkdown.Of(before + markdown + after, dialect);
       if(rendered.Blocks is not [Paragraph or TableCell] || rendered.Blocks[0] is not { Containers.Count: 0, Text.Source: var shown } block) return null;
 
       return Typed(rendered.Source[before.Length..shown.Start], TextFormatting.None)
@@ -56,7 +59,7 @@ partial class FormattedText
    internal FormattedText Select(Func<FormattedChar, FormattedChar> change) => new([..Chars.Select(change)]);
    FormattedText Select(Func<FormattedChar, int, FormattedChar> change) => new([..Chars.Select(change)]);
 
-   internal FormattedText WithoutFormatting => Typed(Value, TextFormatting.None);
+   internal FormattedText WithoutFormatting => Select(it => it.AsIfTyped(TextFormatting.None));
    internal FormattedText WithoutBold => Without(TextFormats.Bold);
 
    internal FormattedText With(TextFormats format) => Select(it => it.With(format));
@@ -73,7 +76,7 @@ partial class FormattedText
    }
 
    ///<summary>The text as it would be had a person just typed it: without the escapes it was written with.</summary>
-   internal FormattedText AsIfTyped => Select(it => FormattedChar.Typed(it.Value, it.Formatting));
+   internal FormattedText AsIfTyped => Select(it => it.AsIfTyped(it.Formatting));
 
    ///<summary>The text as <paramref name="block"/> shows it: markdown shows no white space at the start of a line, nor at either end of a cell, nor in a paragraph without anything else.</summary>
    internal FormattedText WithoutWhiteSpaceThatIsNotShownIn(RenderedBlock block) => block switch
@@ -121,8 +124,9 @@ partial class FormattedText
    ///<summary>The text without formatting, written as markdown.</summary>
    internal string MarkdownWithoutFormatting => string.Concat(Chars.Select(it => it.Markdown));
 
-   ///<summary>Whether the text looks like <paramref name="other"/>. White space looks the same in bold and italic, so for it only the formats that show on it count: see <see cref="TextFormatting.LooksTheSameOnWhiteSpaceAs"/>.</summary>
+   ///<summary>Whether the text looks like <paramref name="other"/>. White space looks the same in bold and italic, so for it only the formats that show on it count: see <see cref="TextFormatting.LooksTheSameOnWhiteSpaceAs"/>. An image looks the same in all formats.</summary>
    internal bool LooksLike(RenderedText other) => Length == other.Length && Chars.Zip(other.Chars).All(it => LookAlike(it.First, it.Second));
 
-   static bool LookAlike(FormattedChar one, RenderedChar other) => one.Value == other.Value && (one.IsWhiteSpace ? one.Formatting.LooksTheSameOnWhiteSpaceAs(other.Formatting) : one.Formatting.LooksLike(other.Formatting));
+   static bool LookAlike(FormattedChar one, RenderedChar other) =>
+      one.Value == other.Value && (one.IsWhiteSpace ? one.Formatting.LooksTheSameOnWhiteSpaceAs(other.Formatting) : one.Formatting.LooksLike(one.IsAnImage ? other.Formatting with { Formats = one.Formatting.Formats } : other.Formatting));
 }

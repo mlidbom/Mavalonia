@@ -22,6 +22,13 @@ public class RenderedMarkdown
    ///<summary>What its lines include, as far as those are shown rather than the code.</summary>
    internal IEnumerable<CodeInclusion> CodeInclusions => Blocks.OfType<CodeInclusionLine>().Select(it => it.Inclusion);
 
+   ///<summary>The images that are written in it, those too that are shown as their markup.</summary>
+   internal IReadOnlyList<InlineImage> Images => field ??= [..Blocks.SelectMany(it => it.Text.Images)];
+
+   ///<summary>The same markdown, read as <paramref name="dialect"/>, which differs from its own in <see cref="MarkdownDialect.Images"/> alone. The blocks are read anew only where that shows other images.</summary>
+   internal RenderedMarkdown WithImagesOf(MarkdownDialect dialect) =>
+      Images.All(it => dialect.Images.Include(it) == Dialect.Images.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
+
    ///<summary>The same markdown, shown as <paramref name="blocks"/> instead of as its own.</summary>
    internal RenderedMarkdown With(IReadOnlyList<RenderedBlock> blocks) => new(Source, Dialect, blocks);
 

@@ -9,8 +9,6 @@ namespace Mavalonia.Markdown.Rendering.Reading;
 ///<summary>Reads the text of one block.</summary>
 class TextReader
 {
-   const string DescriptionOfAnImageWithoutOne = "image";
-
    readonly string _markdown;
    readonly BlockContainers _containers;
    readonly int _shift;
@@ -69,7 +67,7 @@ class TextReader
          case LiteralInline literal: ReadLiteral(literal, formatting); break;
          case EmphasisInline emphasis: ReadEmphasis(emphasis, formatting); break;
          case CodeInline code: ReadCode(code, formatting); break;
-         case LinkInline { IsImage: true } image when IsForReading: ReadImage(image, formatting); break;
+         case LinkInline { IsImage: true } image: ReadImage(ImageOf(image), formatting); break;
          case LinkInline { IsImage: false, FirstChild: not null } link: ReadLink(link, formatting); break;
          case AutolinkInline link: ReadAutolink(link, formatting); break;
          case TaskList task: _text.Add(task.Checked ? BoxOfATask.Ticked : BoxOfATask.Empty, RangeOf(task), formatting); break;
@@ -116,18 +114,52 @@ class TextReader
    {
       var range = RangeOf(markdigLink);
       var content = new SourceRange(RangeOf(markdigLink.FirstChild!).Start, RangeOf(markdigLink.LastChild!).End);
-      var definition = markdigLink.Reference is { Span.IsEmpty: false } reference ? _markdown[reference.Span.Start..Math.Min(reference.Span.End + 1, _markdown.Length)] : null;
-      var link = new Link(markdigLink.GetDynamicUrl?.Invoke() ?? markdigLink.Url ?? "", opening: _markdown[range.Start..content.Start], closing: _markdown[content.End..range.End], definition);
+      var definition = RangeOfTheDefinitionOf(markdigLink) is {} definitionRange ? TextIn(definitionRange) : null;
+      var link = new Link(TargetOf(markdigLink), opening: _markdown[range.Start..content.Start], closing: _markdown[content.End..range.End], definition);
 
       _text.AddMarkup(range, content, new TextFormatting(TextFormats.None, link), () => ReadAll(markdigLink, formatting with { Link = link }));
    }
 
-   void ReadImage(LinkInline image, TextFormatting formatting)
-   {
-      var description = string.Concat(image.Descendants<Inline>().Select(AsPlainText));
-      var itsFormatting = formatting with { Image = new InlineImage(image.GetDynamicUrl?.Invoke() ?? image.Url ?? "") };
+   ///<summary>Where the link or the image leads.</summary>
+   static string TargetOf(LinkInline link) => link.GetDynamicUrl?.Invoke() ?? link.Url ?? "";
 
-      foreach(var value in description.Length > 0 ? description : DescriptionOfAnImageWithoutOne) _text.Add(value, RangeOf(image), itsFormatting);
+   ///<summary>Where the markdown defines what <paramref name="link"/> leads to, when that's elsewhere. Null otherwise.</summary>
+   SourceRange? RangeOfTheDefinitionOf(LinkInline link) => link.Reference is { Span.IsEmpty: false } reference ? new SourceRange(reference.Span.Start, Math.Min(reference.Span.End + 1, _markdown.Length)) : null;
+
+   string TextIn(SourceRange range) => _markdown[range.Start..range.End];
+
+   InlineImage ImageOf(LinkInline markdigImage)
+   {
+      var markup = RangeOf(markdigImage);
+      var definition = RangeOfTheDefinitionOf(markdigImage);
+      return new InlineImage(TargetOf(markdigImage), string.Concat(markdigImage.Descendants<Inline>().Select(AsPlainText)), markup, OnOneLine(markup))
+             {
+                DefinitionRange = definition,
+                Definition = definition is {} range ? TextIn(range) : null
+             };
+   }
+
+   ///<summary>The markdown in <paramref name="range"/>, with a space for each line break in it.</summary>
+   string OnOneLine(SourceRange range)
+   {
+      var text = "";
+      var start = range.Start;
+      for(var endOfLine = _markdown.EndOfLineAt(start); endOfLine < range.End; endOfLine = _markdown.EndOfLineAt(start))
+      {
+         text += _markdown[start..endOfLine] + " ";
+         start = _containers.StartOfTextOnTheLineAfter(_markdown, endOfLine);
+      }
+
+      return text + _markdown[start..range.End];
+   }
+
+   void ReadImage(InlineImage image, TextFormatting formatting)
+   {
+      _text.AddImage(image);
+
+      if(IsForReading) foreach(var value in image.Description) _text.Add(value, image.Markup, formatting with { Image = image });
+      else if(Dialect.Images.Include(image)) _text.Add(InlineImage.StandIn, image.Markup, formatting with { Image = image });
+      else _text.AddSource(image.Markup, formatting with { IsShownAsSource = true });
    }
 
    static string AsPlainText(Inline inline) => inline switch

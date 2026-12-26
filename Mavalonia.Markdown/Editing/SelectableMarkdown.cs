@@ -20,9 +20,15 @@ public abstract class SelectableMarkdown
       private protected set
       {
          field = value;
-         Changed?.Invoke(this, EventArgs.Empty);
+         WhenTheSelectionHasMoved();
+         TellOfAChange();
       }
    }
+
+   private protected void TellOfAChange() => Changed?.Invoke(this, EventArgs.Empty);
+
+   ///<summary>To do what follows from where <see cref="Selection"/> is now, before <see cref="Changed"/> tells of it.</summary>
+   private protected virtual void WhenTheSelectionHasMoved() {}
 
    internal Caret Caret => new(Rendered, Selection.Caret);
 

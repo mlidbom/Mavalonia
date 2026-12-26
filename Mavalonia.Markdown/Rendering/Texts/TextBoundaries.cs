@@ -3,7 +3,7 @@ using JetBrains.Annotations;
 
 namespace Mavalonia.Markdown.Rendering.Texts;
 
-///<summary>Where the characters and words of a text start and end, as a person sees them. They see an emoji as one character, however many <see cref="char"/>s it is.</summary>
+///<summary>Where the characters and words of a text start and end, as a person sees them. They see an emoji as one character, however many <see cref="char"/>s it is, and an image as a word of its own.</summary>
 public partial class TextBoundaries
 {
    readonly string _text;
@@ -24,7 +24,7 @@ public partial class TextBoundaries
       while(end > 0 && char.IsWhiteSpace(_text[end - 1])) end--;
 
       var start = end;
-      while(start > 0 && KindOf(start - 1) == KindOf(end - 1)) start--;
+      while(start > 0 && (start == end || AreOfTheSameWord(start - 1, end - 1))) start--;
       return start;
    }
 
@@ -41,12 +41,16 @@ public partial class TextBoundaries
    public int EndOfWordWithoutSpacesAfter(int index)
    {
       var end = index;
-      while(end < _text.Length && KindOf(end) == KindOf(index)) end++;
+      while(end < _text.Length && (end == index || AreOfTheSameWord(end, index))) end++;
       return end;
    }
 
+   ///<summary>Whether two chars, with none of another kind between them, are of the same word, punctuation or white space.</summary>
+   bool AreOfTheSameWord(int one, int another) => KindOf(one) == KindOf(another) && KindOf(one) != KindOfCharacter.Image;
+
    KindOfCharacter KindOf(int index) => _text[index] switch
    {
+      InlineImage.StandIn => KindOfCharacter.Image,
       var it when char.IsWhiteSpace(it) => KindOfCharacter.WhiteSpace,
       var it when char.IsLetterOrDigit(it) || char.IsSurrogate(it) || it == '_' => KindOfCharacter.OfAWord,
       _ => KindOfCharacter.Punctuation

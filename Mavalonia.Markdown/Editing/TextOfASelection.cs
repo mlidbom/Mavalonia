@@ -60,7 +60,7 @@ class TextOfASelection
    static string[] LinesOf(RenderedRange part) => part.Start.Block is TableCell ? [CharsOf(part).Replace('\n', ' ')] : CharsOf(part).Split('\n');
 
    ///<summary>The chars that are selected of the one block of <paramref name="part"/>.</summary>
-   static string CharsOf(RenderedRange part) => part.Start.Block.Text.Value[part.Start.Index..part.End.Index];
+   static string CharsOf(RenderedRange part) => string.Concat(part.Start.Block.Text.Chars.Take(part.Start.Index..part.End.Index).Select(it => it.Text));
 
    ///<summary>What is between the text of <paramref name="previous"/> and that of <paramref name="block"/>, which is right after it.</summary>
    static string SeparatorBetween(RenderedBlock previous, RenderedBlock block) => (previous, block) switch

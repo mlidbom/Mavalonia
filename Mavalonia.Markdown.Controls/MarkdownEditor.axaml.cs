@@ -232,8 +232,16 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    /// The text that the rendered view shows, without the markup, such as to search in what a person sees there.<br/>
    /// <see cref="Rendering.Texts.PlainText.SourceOf"/> says what markdown of <see cref="Document"/> a range of it is shown from, such as to highlight or select it.
    ///</summary>
-   ///<remarks>It's of the text that is there now: when that changes, get it anew.</remarks>
+   ///<remarks>
+   /// It's of what is shown now: when the text changes, get it anew.<br/>
+   /// An image that is shown is one char in it, U+FFFC. So where <see cref="LoadImage"/> is set, it's another too once an image is loaded, and as the caret leaves the markup of one.
+   ///</remarks>
    public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect)).PlainText;
+
+   ///<summary>Tells that the rendered view shows an image where it showed its markup, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
+   internal event Action? ImagesShownOtherwise;
+
+   void TellThatImagesAreShownOtherwise() => ImagesShownOtherwise?.Invoke();
 
    ///<summary>Puts the keyboard focus in the view that is shown.</summary>
    public void FocusTheView()
@@ -281,6 +289,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       StopEditingAsRendered();
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
       _renderedEditor.Changed += TellOfTheSelection;
+      _renderedEditor.ImagesShownOtherwise += TellThatImagesAreShownOtherwise;
       _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
    }
 
@@ -291,17 +300,22 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _askingForTheLanguage.Start();
    }
 
-   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, EffectiveDialect);
+   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, DialectWithAllLoadedImages);
 
-   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, and with included code where there are <see cref="CodeFiles"/>.<br/>
+   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, with included code where there are <see cref="CodeFiles"/>, and with the images that <see cref="LoadImage"/> has loaded.<br/>
    /// <c>RenderedMarkdown.Of(Document.Text, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the editor.</summary>
+   ///<remarks>It says which images are shown now, so get it anew along with the text.</remarks>
    [PublicAPI]
-   public MarkdownDialect EffectiveDialect
+   public MarkdownDialect EffectiveDialect => _renderedEditor?.Rendered.Dialect ?? DialectWithAllLoadedImages;
+
+   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, wherever the caret is.</summary>
+   MarkdownDialect DialectWithAllLoadedImages
    {
       get
       {
          var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
-         return CodeFiles is null ? dialect : dialect.WithIncludedCode;
+         if(CodeFiles is not null) dialect = dialect.WithIncludedCode;
+         return dialect.WithImages(ShownImages.None with { Loaded = RenderedView.SourcesOfLoadedImages });
       }
    }
 
@@ -319,7 +333,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       var hadFocus = IsKeyboardFocusWithin;
 
       if(source && _renderedEditor is not null) SourceView.TextSelection = _renderedEditor.Selection;
-      else _renderedEditor?.Select(SourceView.TextSelection);
+      else _renderedEditor?.GoOnFromTheSource(SourceView.TextSelection);
 
       SourceView.IsVisible = source;
       ScrollOfTheRenderedView.IsVisible = !source;

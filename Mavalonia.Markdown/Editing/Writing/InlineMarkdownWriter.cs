@@ -17,7 +17,7 @@ partial class InlineMarkdownWriter
 
    InlineMarkdownWriter(FormattedText text, string italicDelimiter)
    {
-      _chars = WithFormattingOnWhiteSpaceOnlyBetweenCharsThatHaveIt(text.Chars);
+      _chars = WithFormattingThatDoesNotShowOnlyBetweenCharsThatHaveIt(text.Chars);
       _italicDelimiter = italicDelimiter;
    }
 
@@ -29,16 +29,18 @@ partial class InlineMarkdownWriter
 
    static string Write(FormattedText text, string italicDelimiter) => new InlineMarkdownWriter(text, italicDelimiter).Write();
 
-   ///<summary>Markup must start and end at a char that isn't white space: <c>**bold **</c> isn't bold.</summary>
-   static IReadOnlyList<FormattedChar> WithFormattingOnWhiteSpaceOnlyBetweenCharsThatHaveIt(IReadOnlyList<FormattedChar> chars)
+   ///<summary>Markup must start and end at a char that isn't white space: <c>**bold **</c> isn't bold. Nor is that of <c>**![a](b)**c</c>, and it would format nothing that is seen.</summary>
+   static IReadOnlyList<FormattedChar> WithFormattingThatDoesNotShowOnlyBetweenCharsThatHaveIt(IReadOnlyList<FormattedChar> chars)
    {
-      return [..chars.Select((it, index) => it is { IsWhiteSpace: true, IsCode: false } ? FormattedAsTheCharsAroundIt(it, index) : it)];
+      return [..chars.Select((it, index) => ShowsItsFormats(it) || it.IsCode ? it : FormattedAsTheCharsAroundIt(it, index))];
 
-      FormattedChar FormattedAsTheCharsAroundIt(FormattedChar whiteSpace, int index) =>
-         FormatsWithDelimiters.Aggregate(whiteSpace, (it, format) => IsBetweenCharsWith(format, index) ? it.With(format) : it.Without(format));
+      static bool ShowsItsFormats(FormattedChar it) => !it.IsWhiteSpace && !it.IsAnImage;
+
+      FormattedChar FormattedAsTheCharsAroundIt(FormattedChar formattedChar, int index) =>
+         formattedChar with { Formatting = formattedChar.Formatting with { Formats = FormatsWithDelimiters.Aggregate(formattedChar.Formatting.Formats, (it, format) => IsBetweenCharsWith(format, index) ? it | format : it & ~format) } };
 
       bool IsBetweenCharsWith(TextFormats format, int index) =>
-         chars.Take(index).LastOrDefault(it => !it.IsWhiteSpace).Formatting.Has(format) && chars.Skip(index).FirstOrDefault(it => !it.IsWhiteSpace).Formatting.Has(format);
+         chars.Take(index).LastOrDefault(ShowsItsFormats).Formatting.Has(format) && chars.Skip(index).FirstOrDefault(ShowsItsFormats).Formatting.Has(format);
    }
 
    string Write()

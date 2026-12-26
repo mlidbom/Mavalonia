@@ -37,6 +37,7 @@ partial class RenderedMarkdownView
    [PublicAPI]
    public static readonly StyledProperty<bool> ColoursCodeProperty = AvaloniaProperty.Register<RenderedMarkdownView, bool>(nameof(ColoursCode), true);
    public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = AvaloniaProperty.Register<RenderedMarkdownView, ICodeFiles?>(nameof(CodeFiles));
+   public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
    static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
@@ -90,6 +91,15 @@ partial class RenderedMarkdownView
    ///</remarks>
    public ICodeFiles? CodeFiles { get => GetValue(CodeFilesProperty); set => SetValue(CodeFilesProperty, value); }
 
+   ///<summary>Loads the image that the markdown says is at a place, or returns null when there is none to show. Null, as it is unless it's set, to load none.</summary>
+   ///<remarks>
+   /// Until an image is loaded, and when there is none to show, a <see cref="MarkdownView"/> shows its description, and a <see cref="MarkdownEditor"/> its markup: see <see cref="MarkdownEditor.LoadImage"/>.<br/>
+   /// What an AI writes can hold an image whose address carries what it knows to somebody else, who gets it as soon as the image is loaded. So load only what can't do that, such as files, or images from places that are known.<br/>
+   /// An exception in it surfaces on the dispatcher.<br/>
+   /// The view never disposes an image it loads: each stays its loader's to dispose, once no view shows it any more.
+   /// </remarks>
+   public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
+
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
    ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
@@ -129,7 +139,7 @@ partial class RenderedMarkdownView
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
 
    ///<summary>Null when there is none to show, or not yet.</summary>
-   private protected virtual IImage? ImageOf(InlineImage image) => null;
+   IImage? ImageOf(InlineImage image) => _images?.Of(image);
 
    ///<summary>What to show below <paramref name="block"/> that isn't of the markdown, the uppermost last: see <see cref="Layouts.BlockLayout.Below"/>.</summary>
    private protected abstract IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block);

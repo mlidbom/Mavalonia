@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -6,15 +7,18 @@ namespace Mavalonia.Markdown.Editing.Writing;
 ///<summary>A char to write as markdown.</summary>
 ///<param name="Value">What is to be shown.</param>
 ///<param name="Formatting">How it is to look.</param>
-///<param name="Markdown">What it is written as, formatting apart. In code, every char is written as it is.</param>
-readonly record struct FormattedChar(char Value, TextFormatting Formatting, string Markdown)
+///<param name="Markdown">What it is written as, formatting apart. In code, every char is written as it is, and an image as its markup everywhere.</param>
+readonly partial record struct FormattedChar(char Value, TextFormatting Formatting, string Markdown)
 {
    const string SpecialCharacters = @"\`*_~[]<>&|";
 
    internal static FormattedChar Typed(char value, TextFormatting formatting) => new(value, formatting, value.ToString());
 
    internal static FormattedChar In(RenderedMarkdown rendered, RenderedChar renderedChar) =>
-      new(renderedChar.Value, renderedChar.Formatting, rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
+      new(renderedChar.Value, renderedChar.Formatting, renderedChar.IsAnImage ? renderedChar.Formatting.Image!.MarkupOnOneLine : rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
+
+   ///<summary>Whether it's an image, which nothing but its markup shows.</summary>
+   internal bool IsAnImage => Value == InlineImage.StandIn && Formatting.Image is not null;
 
    internal bool IsWhiteSpace => char.IsWhiteSpace(Value);
    internal bool IsLineBreak => Value == '\n';
@@ -29,13 +33,22 @@ readonly record struct FormattedChar(char Value, TextFormatting Formatting, stri
    internal FormattedChar Without(TextFormats format) => this with { Formatting = Formatting.Without(format), Markdown = IsCode && format == TextFormats.Code ? Value.ToString() : Markdown };
 
    ///<summary>The char, written as it is shown.</summary>
-   internal FormattedChar WrittenAsItIs => this with { Markdown = Value.ToString() };
+   internal FormattedChar WrittenAsItIs => IsAnImage ? this : this with { Markdown = Value.ToString() };
+
+   ///<summary>The char, formatted as <paramref name="formatting"/> says, as if a person had just typed it. An image stays the image that it is.</summary>
+   internal FormattedChar AsIfTyped(TextFormatting formatting) => IsAnImage ? this with { Formatting = formatting with { Image = Formatting.Image } } : Typed(Value, formatting);
 
    ///<summary>The char, escaped if it could be taken for markup inside a block.</summary>
-   internal FormattedChar WrittenEscaped => SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? this with { Markdown = @"\" + Value } : this;
+   internal FormattedChar WrittenEscaped => IsAnImage ? WithItsPipesEscaped : SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? this with { Markdown = @"\" + Value } : this;
 
    ///<summary>The char, escaped whatever it is, as far as markdown lets it be.</summary>
-   internal FormattedChar WrittenEscapedIfPunctuation => IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
+   internal FormattedChar WrittenEscapedIfPunctuation => IsAnImage ? WithItsPipesEscaped : IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
+
+   ///<summary>The image, with the pipes in its markup escaped, which would otherwise end the cell of a table that it's in.</summary>
+   FormattedChar WithItsPipesEscaped => this with { Markdown = PipeThatIsNotEscaped().Replace(Markdown, @"\|") };
+
+   [GeneratedRegex(@"(?<!\\)\|")]
+   private static partial Regex PipeThatIsNotEscaped();
 
    internal bool IsBackslashLineBreak => IsLineBreak && Markdown.StartsWith('\\', StringComparison.Ordinal);
 

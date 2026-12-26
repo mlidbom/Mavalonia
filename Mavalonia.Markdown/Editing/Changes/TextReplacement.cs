@@ -53,7 +53,7 @@ partial class TextReplacement
    internal SourceChange? ThatLooksRight() => ThatLooksRight(tryFirst: Plain());
 
    ///<summary>The least change that looks right: <paramref name="tryFirst"/>, if it does. Null when none does.</summary>
-   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsOfAPath(tryFirst) || PutsALineBreakAfterABackslash ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
+   internal SourceChange? ThatLooksRight(SourceChange tryFirst) => ThatLooksRightWithTheEscapesThatThereAre(tryFirst) ?? (IsOfAPath(tryFirst) || PutsALineBreakOrAnImageAfterABackslash ? AllEscapesWrittenAnew().FirstOrDefault(LooksRight) : null);
 
    ///<summary>As <see cref="ThatLooksRight(SourceChange)"/>, but null too when what is around the new text has to be escaped otherwise than it is, as beside a <see cref="PathOnWindows"/>.</summary>
    internal SourceChange? ThatLooksRightWithTheEscapesThatThereAre(SourceChange tryFirst)
@@ -130,8 +130,11 @@ partial class TextReplacement
    ///<summary>Where the tokens that the new text is in or beside are in the text of the block afterwards.</summary>
    SourceRange ChangedTokens => new(_textAfterwards.Value.TokenAt(NewText.Start).Start, _textAfterwards.Value.TokenAt(NewText.End).End);
 
-   ///<summary>A backslash right before a line break is a part of that, and isn't shown, unless it's escaped, or the line break is the last of the paragraph, until something is typed after it.</summary>
-   bool PutsALineBreakAfterABackslash => Enumerable.Range(NewText.Start - 1, _text.Length + 2).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it].IsLineBreak && _textAfterwards.Chars[it - 1].Value == '\\');
+   ///<summary>
+   /// A backslash right before a line break is a part of that, and isn't shown, unless it's escaped, or the line break is the last of the paragraph, until something is typed after it.<br/>
+   /// One right before an image escapes the <c>!</c> of its markup, which is then shown instead of the image, unless it's escaped itself.
+   ///</summary>
+   bool PutsALineBreakOrAnImageAfterABackslash => Enumerable.Range(NewText.Start - 1, _text.Length + 2).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it] is { IsLineBreak: true } or { IsAnImage: true } && _textAfterwards.Chars[it - 1].Value == '\\');
 
    bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
    bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);

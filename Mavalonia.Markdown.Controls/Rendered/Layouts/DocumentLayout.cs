@@ -53,9 +53,13 @@ class DocumentLayout
          foreach(var block in visible) block.DrawSelection(context, range);
 
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
+      if(selected is {} rangeOfImages)
+         foreach(var block in visible) block.DrawSelectionOverImages(context, rangeOfImages);
+
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }
 
+   //bug: A highlight over the description of an image can't be seen once the image is shown, which hides what is behind it. It's to be drawn over the image, as the selection is: see BlockLayout.DrawSelectionOverImages.
    ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them.</summary>
    static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(RenderedBlock block, PartsByBlock<IBrush> highlights) => block is DiagramBlock ? highlights.In(block).TakeLast(1) : highlights.In(block);
 
@@ -71,6 +75,9 @@ class DocumentLayout
    internal Point StartOfTheFirstLine => _blocks[0].StartOfFirstLine;
 
    internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.BoundsWithWhatIsBelow, point))!.PositionNearestTo(point);
+
+   ///<summary>The position right before the image that is shown at <paramref name="point"/>. Null when none is there.</summary>
+   internal RenderedPosition? PositionOfTheImageAt(Point point) => _blocks.FirstOrDefault(it => it.Bounds.Contains(point))?.PositionOfTheImageAt(point);
 
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);

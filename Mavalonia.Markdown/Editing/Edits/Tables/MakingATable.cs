@@ -36,14 +36,14 @@ partial class MakingATable
       var parts = line.Trimmed.SplitAt(it => it is { Value: '|', IsCode: false });
       var isARow = parts.Count > 2 && parts[0].Length == 0 && parts[^1].Length == 0;
 
-      return isARow ? [..parts.Skip(1).SkipLast(1).Select(it => it.Trimmed)] : [];
+      return isARow ? [..parts.Skip(1).SkipLast(1).Select(it => it.Trimmed.WithThePipesOfItsImagesEscaped)] : [];
    }
 
    internal SourceChange Change()
    {
       var rendered = _caret.Rendered;
       var lineBreaks = new LineBreaksInside(rendered, _caret.Block.Containers);
-      var lines = new MarkdownOfATable([.._rows, [FormattedText.Empty]]).Lines;
+      var lines = new MarkdownOfATable([.._rows, [FormattedText.Empty]], rendered.Dialect.OfAPart).Lines;
       var separatorFromNext = rendered.IsFollowedByABlockOnTheNextLine(_caret.Block) ? lineBreaks.BlankLine : "";
 
       return SourceChange.Replace(rendered, _caret.Block.Source, lineBreaks.Between(lines) + separatorFromNext)

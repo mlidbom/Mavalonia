@@ -10,6 +10,7 @@ class RenderedTextBuilder
    readonly BlockContainers _containers;
    readonly List<RenderedChar> _chars = [];
    readonly List<InlineMarkup> _markups = [];
+   readonly List<InlineImage> _images = [];
 
    internal RenderedTextBuilder(string markdown, BlockContainers containers)
    {
@@ -20,7 +21,7 @@ class RenderedTextBuilder
    internal bool IsEmpty => _chars.Count == 0;
 
    ///<summary>The text. There must be at least one char in it.</summary>
-   internal RenderedText Text => new(_chars, _markups, new SourceRange(Start, End));
+   internal RenderedText Text => new(_chars, _markups, new SourceRange(Start, End), _images);
 
    int Start => _markups.Where(it => it.FirstIndex == 0).Select(it => it.Source.Start).Append(_chars[0].Source.Start).Min();
 
@@ -28,6 +29,9 @@ class RenderedTextBuilder
    internal int End => _markups.Where(it => it.EndIndex == _chars.Count).Select(it => it.Source.End).Append(_chars[^1].Source.End).Max();
 
    internal void Add(char value, SourceRange source, TextFormatting formatting) => _chars.Add(new RenderedChar(value, source, formatting));
+
+   ///<summary>Tells that <paramref name="image"/> is written in the text. What is shown of it is added as chars.</summary>
+   internal void AddImage(InlineImage image) => _images.Add(image);
 
    ///<summary>Adds the line break that is at <paramref name="start"/>. What precedes the text on the next line belongs to it.</summary>
    internal void AddLineBreak(int start, TextFormatting formatting) => Add('\n', new SourceRange(start, _containers.StartOfTextOnTheLineAfter(_markdown, start)), formatting);

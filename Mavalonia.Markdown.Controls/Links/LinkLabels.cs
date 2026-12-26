@@ -90,6 +90,6 @@ sealed class LinkLabels
       var shownStart = _replaced.Displayed(start, atEnd: false);
       var markup = original.Markups.Select(it => it with { FirstIndex = _replaced.Displayed(start + it.FirstIndex, atEnd: false) - shownStart,
                                                            EndIndex = _replaced.Displayed(start + it.EndIndex, atEnd: true) - shownStart });
-      block.Text = new RenderedText(chars, [..markup], original.Source);
+      block.Text = new RenderedText(chars, [..markup], original.Source, original.Images);
    }
 }

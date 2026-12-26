@@ -11,16 +11,20 @@ class MarkdownOfATable
 {
    readonly IReadOnlyList<IReadOnlyList<FormattedText>> _rows;
    readonly int _columnCount;
+   readonly MarkdownDialect _dialect;
 
-   internal MarkdownOfATable(IReadOnlyList<IReadOnlyList<FormattedText>> rows)
+   ///<param name="rows">The cells of each row.</param>
+   ///<param name="dialect">What the table is read as: with the images that are in its cells.</param>
+   internal MarkdownOfATable(IReadOnlyList<IReadOnlyList<FormattedText>> rows, MarkdownDialect dialect)
    {
+      _dialect = dialect;
       _columnCount = rows.Max(it => it.Count);
       _rows = [..rows.Select(row => (IReadOnlyList<FormattedText>)[..row, ..Enumerable.Repeat(FormattedText.Empty, _columnCount - row.Count)])];
    }
 
    internal IReadOnlyList<string> Lines => WaysToWriteACell.Select(LinesWithCells).FirstOrDefault(LooksRight) ?? LinesWithCells(WithoutFormatting);
 
-   static IEnumerable<Func<FormattedText, string>> WaysToWriteACell => [MarkdownOfText.InACell, it => InlineMarkdownWriter.PreferredWayToWrite(it.WithPunctuationEscaped)];
+   IEnumerable<Func<FormattedText, string>> WaysToWriteACell => [it => MarkdownOfText.InACell(it, _dialect), it => InlineMarkdownWriter.PreferredWayToWrite(it.WithPunctuationEscaped)];
 
    static string WithoutFormatting(FormattedText cell) => cell.WithoutFormatting.WithPunctuationEscaped.MarkdownWithoutFormatting;
 
@@ -34,7 +38,7 @@ class MarkdownOfATable
    bool LooksRight(IReadOnlyList<string> lines)
    {
       IReadOnlyList<FormattedText> cells = [.._rows.SelectMany(it => it)];
-      var blocks = RenderedMarkdown.Of(string.Join('\n', lines)).Blocks;
+      var blocks = RenderedMarkdown.Of(string.Join('\n', lines), _dialect).Blocks;
       return blocks.Count == cells.Count && blocks.Zip(cells).All(it => it.First is TableCell && it.Second.LooksLike(it.First.Text));
    }
 }

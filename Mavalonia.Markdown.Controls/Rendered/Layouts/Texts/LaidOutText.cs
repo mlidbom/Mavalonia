@@ -41,6 +41,17 @@ class LaidOutText : IDisposable
    ///<summary>Where the characters from <paramref name="start"/> up to <paramref name="end"/> are: a rectangle for each line of them.</summary>
    internal IEnumerable<Rect> BoundsOf(int start, int end) => _layout.HitTestTextRange(start, end - start);
 
+   ///<summary>Where the image is that is drawn instead of the characters from <paramref name="start"/> up to <paramref name="end"/>: on the baseline of their line, whose height may be that of a higher one.</summary>
+   ///<param name="start">The index of the first character.</param>
+   ///<param name="end">The index after the last character.</param>
+   ///<param name="size">The size of the image where there's room for it.</param>
+   internal Rect BoundsOfTheImage(int start, int end, Size size)
+   {
+      var onItsLine = BoundsOf(start, end).First();
+      var height = onItsLine.Width * size.Height / Math.Max(1, size.Width);
+      return new Rect(onItsLine.Left, onItsLine.Top + Lines[NumberOfTheLineAt(start)].Baseline - height, onItsLine.Width, height);
+   }
+
    ///<summary>Where the character at <paramref name="index"/> is.</summary>
    internal Rect BoundsAt(int index) => _layout.HitTestTextPosition(index);
 

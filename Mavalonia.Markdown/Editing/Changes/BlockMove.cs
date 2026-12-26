@@ -2,6 +2,7 @@ using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
 
@@ -50,12 +51,17 @@ class BlockMove
    {
       var start = _block.Source.Start;
       var text = "";
-      foreach(var lineBreak in _block.Text.Chars.Where(it => it.IsLineBreak))
+      foreach(var lastOfALine in _block.Text.Chars.Where(GoesOnToTheNextLine))
       {
-         text += _rendered.Source[start.._rendered.Source.StartOfLineAfter(lineBreak.Source.Start)!.Value] + _containers.PrefixOfTheirLines;
-         start = lineBreak.Source.End;
+         text += lastOfALine.IsAnImage
+                    ? _rendered.Source[start..lastOfALine.Source.Start] + lastOfALine.Formatting.Image!.MarkupOnOneLine
+                    : _rendered.Source[start.._rendered.Source.StartOfLineAfter(lastOfALine.Source.Start)!.Value] + _containers.PrefixOfTheirLines;
+         start = lastOfALine.Source.End;
       }
 
       return text + _rendered.Source[start.._block.Text.Source.End];
+
+      // What code shows as a space may be a line break too, and there may be some in the markup of an image.
+      bool GoesOnToTheNextLine(RenderedChar it) => it.Source.End > _rendered.Source.EndOfLineAt(it.Source.Start);
    }
 }

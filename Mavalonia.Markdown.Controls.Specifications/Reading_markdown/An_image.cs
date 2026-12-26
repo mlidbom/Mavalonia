@@ -8,7 +8,7 @@ namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
 public class An_image : IDisposable
 {
-   ///<summary>The pictures that <see cref="PictureThatIs"/> has made, disposed as the specification ends: <see cref="MarkdownView.LoadImage"/> leaves the images it loads to whoever loads them.</summary>
+   ///<summary>The pictures that <see cref="PictureThatIs"/> has made, disposed as the specification ends: <see cref="Rendered.RenderedMarkdownView.LoadImage"/> leaves the images it loads to whoever loads them.</summary>
    readonly List<RenderTargetBitmap> _pictures = [];
 
    async Task<ViewInAWindow> Show(string markdown, double width = 120)

@@ -5,11 +5,12 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 ///<summary>The text that is shown of a block, each char knowing the markdown it stands for.</summary>
 public class RenderedText
 {
-   internal RenderedText(IReadOnlyList<RenderedChar> chars, IReadOnlyList<InlineMarkup> markups, SourceRange source)
+   internal RenderedText(IReadOnlyList<RenderedChar> chars, IReadOnlyList<InlineMarkup> markups, SourceRange source, IReadOnlyList<InlineImage>? images = null)
    {
       Chars = chars;
       Markups = markups;
       Source = source;
+      Images = images ?? [];
       Value = new string([..chars.Select(it => it.Value)]);
    }
 
@@ -21,6 +22,9 @@ public class RenderedText
    public IReadOnlyList<RenderedChar> Chars { get; }
 
    internal IReadOnlyList<InlineMarkup> Markups { get; }
+
+   ///<summary>The images that are written in the text, those too that are shown as their markup.</summary>
+   internal IReadOnlyList<InlineImage> Images { get; }
 
    ///<summary>The markdown that the text stands for. It starts before the first char's own markup, such as the <c>**</c> of a bold word, and ends after the last one's.</summary>
    public SourceRange Source { get; }

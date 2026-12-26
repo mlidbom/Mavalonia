@@ -66,7 +66,7 @@ class InsertingBlocks
    string TextAfterwards(TextSplit split)
    {
       var number = Rendered.NumberOf(Block);
-      return RenderedMarkdown.TextOf(Rendered.Blocks.Take(number)) + split.First.Value + RenderedMarkdown.Of(_markdown).Text + split.Second.Value + RenderedMarkdown.TextOf(Rendered.Blocks.Skip(number + 1));
+      return RenderedMarkdown.TextOf(Rendered.Blocks.Take(number)) + split.First.Value + RenderedMarkdown.Of(_markdown, Rendered.Dialect.OfAPart).Text + split.Second.Value + RenderedMarkdown.TextOf(Rendered.Blocks.Skip(number + 1));
    }
 
    string LinesOfTheBlocks => LineBreaks.Between(_markdown.Trim('\r', '\n').ReplaceLineEndings("\n").Split('\n'));

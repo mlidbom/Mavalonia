@@ -29,6 +29,7 @@
                                         Watermark="{Binding #Root.Watermark}"
                                         MaxLineLength="{Binding #Root.MaxLineLength}"
                                         CodeFiles="{Binding #Root.CodeFiles}"
+                                        LoadImage="{Binding #Root.LoadImage}"
                                         StartNewBlockGesture="{Binding #Root.StartNewBlockGesture}"
                                         BreakLineGesture="{Binding #Root.BreakLineGesture}"
                                         ToggleBoldGesture="{Binding #Root.ToggleBoldGesture}"

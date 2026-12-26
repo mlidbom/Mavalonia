@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Editing.Edits;
@@ -24,11 +25,16 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
 
+   ///<summary>Whether an edit is being made, of which several changes may be left to make.</summary>
+   bool _isEditing;
+
+   CaretPutBy _caretPutBy = CaretPutBy.Others;
+
    public RenderedEditor(TextDocument document, TextSelection selection) : this(document, selection, MarkdownDialect.ForEditing) {}
 
    ///<param name="document">The markdown.</param>
    ///<param name="selection">What is selected at first.</param>
-   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter.</param>
+   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded.</param>
    internal RenderedEditor(TextDocument document, TextSelection selection, MarkdownDialect dialect)
    {
       _document = new RenderedDocument(document, dialect);
@@ -48,9 +54,78 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>The formatting that text typed now gets.</summary>
    TextFormatting FormattingToType => _formattingToType ?? FormattingOfTheSelection;
 
-   TextFormatting FormattingOfTheSelection => Selection.IsEmpty ? Caret.Formatting : FirstSelectedChar?.Formatting ?? TextFormatting.None;
+   TextFormatting FormattingOfTheSelection => Selection.IsEmpty ? Caret.Formatting : (FirstSelectedChar?.Formatting ?? TextFormatting.None) with { Image = null }; // Text typed over an image is text.
 
    RenderedChar? FirstSelectedChar => Selected.Start is { IsAtTheEndOfItsBlock: false } start ? start.Block.Text.Chars[start.Index] : null;
+
+   ///<summary>Tells that <see cref="Rendered"/> is another though <see cref="Document"/> is as it was: an image is shown where its markup was, or the other way around.</summary>
+   internal event Action? ImagesShownOtherwise;
+
+   ///<summary>The images that are shown as their markup, though it's no longer being written, so that they are to be shown once they're loaded. One whose address may be half-written isn't among them.</summary>
+   internal IEnumerable<InlineImage> ImagesToLoad => Rendered.Images.Where(it => !_document.Images.Loaded.Contains(it.Source) && !IsBeingWritten(it));
+
+   ///<summary>Whether <paramref name="image"/> may have half an address, as the caret is in its markup, or where an edit has left it in the definition of its address.</summary>
+   bool IsBeingWritten(InlineImage image) => (MarkupIsWrittenAt is {} selected && image.IsWrittenAt(selected)) || (_caretPutBy == CaretPutBy.AnEdit && image.IsDefinedAt(Selection.Range));
+
+   ///<summary>What is selected, when that is where a person writes. Null when it only is where others have left it: the markup there isn't being written.</summary>
+   SourceRange? MarkupIsWrittenAt => _caretPutBy == CaretPutBy.Others ? null : Selection.Range;
+
+   ///<summary>Shows the images whose <see cref="InlineImage.Source"/> is one of <paramref name="loaded"/>, each once its markup isn't being written. The others are shown as their markup.</summary>
+   internal void ShowImages(ImmutableHashSet<string> loaded)
+   {
+      if(ShowAllButWhatIsBeingWritten(loaded)) Selection = WhereItIsShown(Selection);
+   }
+
+   ///<summary>Goes on after the source was edited, with <paramref name="selection"/> as what is selected. An image is shown also when that is in its markup, as soon as it's loaded: the markup was written there, and not here.</summary>
+   internal void GoOnFromTheSource(TextSelection selection)
+   {
+      StopTyping();
+      _caretPutBy = CaretPutBy.Others;
+      ShowAllButWhatIsBeingWritten(_document.Images.Loaded);
+      Selection = WhereItIsShown(selection);
+   }
+
+   private protected override void WhenTheSelectionHasMoved()
+   {
+      if(!_isEditing) ShowAllButWhatIsBeingWritten(_document.Images.Loaded);
+   }
+
+   ///<summary>Shows the images in <paramref name="loaded"/>, but for one that a person has the caret in the markup of, or an end of what is selected: that is shown as it's written until the caret leaves it.</summary>
+   ///<returns>Whether anything is shown otherwise than before.</returns>
+   bool ShowAllButWhatIsBeingWritten(ImmutableHashSet<string> loaded)
+   {
+      var isShownOtherwise = _document.Show(new ShownImages { Loaded = loaded, Selected = MarkupIsWrittenAt });
+      if(isShownOtherwise) ImagesShownOtherwise?.Invoke();
+      return isShownOtherwise;
+   }
+
+   ///<summary>
+   /// Makes <paramref name="edit"/>, which may be of several changes, and be a part of another edit.<br/>
+   /// Until all of it is made, no image is shown in place of its markup since the caret has left that, nor the other way around: an edit says where its changes go by the numbers of the chars that are shown.
+   ///</summary>
+   TResult AsOneEdit<TResult>(Func<TResult> edit)
+   {
+      if(_isEditing) return edit();
+
+      _caretPutBy = CaretPutBy.AnEdit;
+      _isEditing = true;
+      try
+      {
+         return edit();
+      }
+      finally
+      {
+         _isEditing = false;
+         if(ShowAllButWhatIsBeingWritten(_document.Images.Loaded)) TellOfAChange();
+      }
+   }
+
+   ///<inheritdoc cref="AsOneEdit{TResult}"/>
+   void AsOneEdit(Action edit) => AsOneEdit(() =>
+   {
+      edit();
+      return true;
+   });
 
    ///<summary>Tells that a person has just made a block of code by typing its fence. The fence doesn't say the language of the code yet: see <see cref="SayTheLanguage"/>.</summary>
    internal event Action<TypedCodeBlock>? CodeBlockTyped;
@@ -60,14 +135,14 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       var formatting = FormattingToType;
       var makesACodeBlock = false;
 
-      _undoSteps.AsPartOfTyping(() =>
+      AsOneEdit(() => _undoSteps.AsPartOfTyping(() =>
       {
          var (target, typed) = _escapesOfTypedText.JoinWithTheBackslashBeforeIt(PrepareToInsertText(), text);
          var typing = new Typing(target, formatting);
          makesACodeBlock = typing.MakesACodeBlock(typed);
          Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, typing.Of(typed)));
          _escapesOfTypedText.Find(target, typed, Caret);
-      });
+      }));
 
       _formattingToType = formatting != Caret.Formatting && IsShownAsTyped() ? formatting : null;
       if(makesACodeBlock && Caret.Block is CodeBlock made) CodeBlockTyped?.Invoke(new TypedCodeBlock(this, made));
@@ -159,25 +234,26 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    internal bool IsInAList(ListKind kind) => new TogglingAList(Selected, kind).TakesThemOutOfTheirLists;
 
    ///<summary>Makes <paramref name="changes"/> as one undo, and selects the same as before in what is rendered afterwards: from and to the same chars of the same blocks.</summary>
-   void MakeAllKeepingTheSelection(IEnumerable<Func<RenderedMarkdown, SourceChange?>> changes)
+   void MakeAllKeepingTheSelection(IEnumerable<Func<RenderedMarkdown, SourceChange?>> changes) => AsOneEdit(() =>
    {
       var selected = Selected.ByNumbers;
       AsOneUndo(() => MakeAll(changes));
 
       var selectedAfterwards = selected.In(Rendered);
       Selection = new TextSelection(selectedAfterwards.Start.Offset, selectedAfterwards.End.Offset);
-   }
+   });
 
    public void Undo() => Revert(Document.UndoStack.Undo);
    public void Redo() => Revert(Document.UndoStack.Redo);
 
-   void Revert(Action revert)
+   void Revert(Action revert) => AsOneEdit(() =>
    {
       StopTyping();
       var isTheCaretAfterAChange = false;
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
+      ShowAllButWhatIsBeingWritten(_document.Images.Loaded); // What is undone may be in the markup of an image that was shown since.
       if(WhereTypingContinuesAfter(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret);
 
       void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change)
@@ -187,7 +263,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
          Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
          isTheCaretAfterAChange = true;
       }
-   }
+   });
 
    ///<summary>What is inserted may end inside a line break, after its backslash, or in the fence that code starts with, such as after the language that it says. Nothing is shown of the fence, so what is typed goes in the code after it.</summary>
    int WhereTypingContinuesAfter(int offset) => Rendered.CodeWithItsOpeningFenceAt(offset)?.Text.Source.Start ?? Rendered.OffsetWhereTypingCanContinue(offset);
@@ -275,18 +351,22 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void AsOneUndo(Action action)
    {
       _formattingToType = null;
-      _undoSteps.AsOneStep(action);
+      AsOneEdit(() => _undoSteps.AsOneStep(action));
    }
 
    TResult AsOneUndo<TResult>(Func<TResult> action)
    {
       _formattingToType = null;
-      return _undoSteps.AsOneStep(action);
+      return AsOneEdit(() => _undoSteps.AsOneStep(action));
    }
 
    private protected override bool TextIsTypedAtTheCaret => true;
 
-   private protected override void WhenASelectionIsMade() => StopTyping();
+   private protected override void WhenASelectionIsMade()
+   {
+      StopTyping();
+      _caretPutBy = CaretPutBy.ASelection;
+   }
 
    void StopTyping()
    {
@@ -298,5 +378,18 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       _hardLineBreaks.Follow(change);
       Selection = new TextSelection(change.GetNewOffset(Selection.Anchor), change.GetNewOffset(Selection.Caret));
+   }
+
+   ///<summary>What has put the caret where it is, and with it the other end of what is selected.</summary>
+   enum CaretPutBy
+   {
+      ///<summary>Nothing that was done here: it's where the editor was started, or where it was left in the source.</summary>
+      Others,
+
+      ///<summary>A person, or the application, has selected something, if only a place.</summary>
+      ASelection,
+
+      ///<summary>It's where an edit has left it.</summary>
+      AnEdit
    }
 }

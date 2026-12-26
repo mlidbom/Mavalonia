@@ -22,24 +22,28 @@ static partial class MarkdownOfText
    [GeneratedRegex(@"(^\s*\n|\n\s*\n|\n\s*$)")]
    private static partial Regex BlankLines();
 
-   internal static string InAParagraph(FormattedText text) => FirstWayThatLooksRight(text, it => it, it => it is Paragraph);
+   internal static string InAParagraph(FormattedText text) => FirstWayThatLooksRight(text, it => it, it => it is Paragraph, MarkdownDialect.ForEditing);
 
-   internal static string InAHeading(int level, FormattedText text) => FirstWayThatLooksRight(text, it => new string('#', level) + " " + it, it => it is Heading heading && heading.Level == level);
+   internal static string InAHeading(int level, FormattedText text) => FirstWayThatLooksRight(text, it => new string('#', level) + " " + it, it => it is Heading heading && heading.Level == level, MarkdownDialect.ForEditing);
 
-   internal static string InACell(FormattedText text)
+   internal static string InACell(FormattedText text) => InACell(text, MarkdownDialect.ForEditing);
+
+   ///<param name="text">The text.</param>
+   ///<param name="dialect">What the cell is read as: with the images that are in <paramref name="text"/>.</param>
+   internal static string InACell(FormattedText text, MarkdownDialect dialect)
    {
       const string delimiterRow = "\n|---|";
-      return FirstWayThatLooksRight(text, it => $"| {it} |{delimiterRow}", it => it is TableCell)[2..^(2 + delimiterRow.Length)];
+      return FirstWayThatLooksRight(text, it => $"| {it} |{delimiterRow}", it => it is TableCell, dialect)[2..^(2 + delimiterRow.Length)];
    }
 
    ///<summary>Some formatting has no markdown that shows it, such as that of the quoted word of <c>a"b"c</c>. Then the text is written without any.</summary>
-   static string FirstWayThatLooksRight(FormattedText text, Func<string, string> inTheBlock, Func<RenderedBlock, bool> isTheBlock)
+   static string FirstWayThatLooksRight(FormattedText text, Func<string, string> inTheBlock, Func<RenderedBlock, bool> isTheBlock, MarkdownDialect dialect)
    {
       return WaysThatLookRight(text).FirstOrDefault() ?? WaysThatLookRight(text.WithoutFormatting).FirstOrDefault() ?? inTheBlock(text.WithoutFormatting.WithPunctuationEscaped.MarkdownWithoutFormatting);
 
       IEnumerable<string> WaysThatLookRight(FormattedText toWrite) => WaysToWrite(toWrite).Select(inTheBlock).Where(it => LooksRight(it, toWrite));
 
-      bool LooksRight(string markdown, FormattedText written) => RenderedMarkdown.Of(markdown).Blocks is [{ Containers.Count: 0 } block] && isTheBlock(block) && written.LooksLike(block.Text);
+      bool LooksRight(string markdown, FormattedText written) => RenderedMarkdown.Of(markdown, dialect).Blocks is [{ Containers.Count: 0 } block] && isTheBlock(block) && written.LooksLike(block.Text);
    }
 
    static IEnumerable<string> WaysToWrite(FormattedText text) => WaysToEscape(text).SelectMany(InlineMarkdownWriter.WaysToWrite);

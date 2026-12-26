@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
@@ -28,6 +29,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = RenderedMarkdownView.CodeFilesProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = RenderedMarkdownView.LoadImageProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
@@ -108,6 +111,19 @@ partial class MarkdownEditor
    public ICodeFiles? CodeFiles { get => GetValue(CodeFilesProperty); set => SetValue(CodeFilesProperty, value); }
 
    ///<summary>
+   /// Loads the image that the markdown says is at a place, for the rendered view to show it in place of its markup, or returns null when there is none to show.<br/>
+   /// Null, as it is unless it's set, to load none, so that all images are shown as their markup.
+   ///</summary>
+   ///<remarks>
+   /// An image that is shown is one character to the caret and to the keys that delete. Its description and its address are edited in the source view.<br/>
+   /// Until it's loaded, and when there is none to show, its markup is shown, so that a wrong address can be seen and corrected. So is the markup that the caret is in, until the caret leaves it: no image is asked for while its address is being written.<br/>
+   /// What an AI writes can hold an image whose address carries what it knows to somebody else, who gets it as soon as the image is loaded. So load only what can't do that, such as files, or images from places that are known.<br/>
+   /// An exception in it surfaces on the dispatcher.<br/>
+   /// The editor never disposes an image it loads: each stays its loader's to dispose, once no editor shows it any more.
+   ///</remarks>
+   public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
+
+   ///<summary>
    /// About how many characters long a line of text may be in the rendered view, however wide the editor is: see <see cref="RenderedMarkdownView.MaxLineLength"/>.<br/>
    /// Null, as it is unless it's set, for lines as long as the editor is wide. The lines of the source view are always that.
    ///</summary>
@@ -127,9 +143,9 @@ partial class MarkdownEditor
    public ObservableCollection<string> AddedCodeLanguages { get => GetValue(AddedCodeLanguagesProperty); set => SetValue(AddedCodeLanguagesProperty, value); }
 #pragma warning restore CA2227
 
-   ///<summary>A person has clicked a link. The editor itself opens nothing.</summary>
+   ///<summary>A person has clicked a link, or an image that is shown. The editor itself opens nothing.</summary>
    ///<remarks>
-   /// A click puts the caret in the link too, to edit it. So an application may want to open only what is clicked with Ctrl pressed: see <see cref="LinkClickedEventArgs.KeyModifiers"/>.<br/>
+   /// A click puts the caret in the link too, to edit it, or beside the image. So an application may want to open only what is clicked with Ctrl pressed: see <see cref="LinkClickedEventArgs.KeyModifiers"/>.<br/>
    /// Links are those that markdown has, those that the application shows in <see cref="Links"/>, and, in the source view, URLs too, wherever they are.
    /// </remarks>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }

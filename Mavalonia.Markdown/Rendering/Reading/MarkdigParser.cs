@@ -16,7 +16,7 @@ static class MarkdigParser
 
    static readonly ConcurrentDictionary<MarkdownDialect, MarkdownPipeline> Pipelines = [];
 
-   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => Pipelines.GetOrAdd(dialect, PipelineOf);
+   internal static MarkdownPipeline PipelineFor(MarkdownDialect dialect) => Pipelines.GetOrAdd(dialect.WithoutImages, PipelineOf); // The images change as they're loaded and as the caret moves, and Markdig parses them all the same.
 
    static MarkdownPipeline PipelineOf(MarkdownDialect dialect)
    {

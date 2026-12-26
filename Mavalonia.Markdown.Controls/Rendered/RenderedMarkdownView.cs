@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
@@ -33,6 +34,9 @@ public abstract partial class RenderedMarkdownView : Control
 
    ///<summary>Null when code isn't included from any files.</summary>
    LoadedCode? _loadedCode;
+
+   ///<summary>Null when none are loaded.</summary>
+   LoadedImages? _images;
 
    Rect _viewport = new(0, 0, double.MaxValue, double.MaxValue);
 
@@ -119,7 +123,31 @@ public abstract partial class RenderedMarkdownView : Control
       base.OnPropertyChanged(change);
       if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
       else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
+      else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
    }
+
+   void LoadAllImagesAnew()
+   {
+      _images = LoadImage is {} load ? new LoadedImages(load, whenLoaded: ShowOtherImages) : null;
+      ShowOtherImages();
+   }
+
+   ///<summary>To be done when there are other images to show than before.</summary>
+   private protected virtual void ShowOtherImages() => LayOutAnewWithTheSameTexts();
+
+   ///<summary>The <see cref="InlineImage.Source"/> of each image that is loaded.</summary>
+   internal ImmutableHashSet<string> SourcesOfLoadedImages => _images?.Sources ?? [];
+
+   ///<summary>Has <paramref name="images"/> loaded, those of them that weren't asked for before.</summary>
+   private protected void Load(IEnumerable<InlineImage> images)
+   {
+      if(_images is null) return;
+
+      foreach(var image in images) _images.LoadUnlessAskedForBefore(image);
+   }
+
+   ///<summary>Asks for the images that aren't among what is laid out, as they're shown otherwise until they're loaded. It's done each time that the view is drawn, so that none is loaded for a view that isn't seen.</summary>
+   private protected virtual void LoadWhatIsNotLaidOut() {}
 
    void IncludeCodeFrom(ICodeFiles? files)
    {
@@ -196,6 +224,7 @@ public abstract partial class RenderedMarkdownView : Control
       _drawn = _viewport.Inflate(new Thickness(0, HeightDrawnBeyondWhatIsSeen));
       if(Shown is not {} shown) return;
 
+      LoadWhatIsNotLaidOut();
       Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, _drawn);
       DrawOver(context);
       ShownCaption?.Draw(context);

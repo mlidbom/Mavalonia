@@ -21,8 +21,8 @@ class Pasting
    internal SourceChange Of(string markdown) => Block switch
    {
       CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
-      TableCell => OfTextWithOrBesideAPath(OnOneLine(markdown).Replace("|", @"\|", StringComparison.Ordinal)) ?? new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
-      _ when IsTextOfOneParagraph(markdown) => OfTextWithOrBesideAPath(markdown) ?? OfTextThatMayEndInALineBreak(markdown),
+      TableCell => OfTextThatMayBeReadOtherwiseThere(OnOneLine(markdown).Replace("|", @"\|", StringComparison.Ordinal)) ?? new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
+      _ when IsTextOfOneParagraph(markdown) => OfTextThatMayBeReadOtherwiseThere(markdown) ?? OfTextThatMayEndInALineBreak(markdown),
       _ => _target.InsertBlocks(markdown)
    };
 
@@ -34,13 +34,15 @@ class Pasting
       _ => Of(MarkdownOfText.OfLines(text))
    };
 
-   SourceChange OfTextInACell(string markdown) => OfTextWithOrBesideAPath(markdown) ?? _target.Insert(markdown);
+   SourceChange OfTextInACell(string markdown) => OfTextThatMayBeReadOtherwiseThere(markdown) ?? _target.Insert(markdown);
 
    ///<summary>
    /// What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word, and an escape that is pasted into a path is none there. So what it shows by itself is verified to be shown.<br/>
-   /// Null when there is no path in it or beside it, so that it's read as it is by itself.
+   /// Nor is a backslash at its end shown right before an image, which it escapes instead.<br/>
+   /// Null when there is none of that, so that it's read as it is by itself.
    ///</summary>
-   SourceChange? OfTextWithOrBesideAPath(string markdown) => _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any() ? OfWhatIsShownBy(markdown) : null;
+   SourceChange? OfTextThatMayBeReadOtherwiseThere(string markdown) =>
+      _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any() || (_target.IsBeforeAnImage && markdown.EndsWith('\\', StringComparison.Ordinal)) ? OfWhatIsShownBy(markdown) : null;
 
    ///<summary>After a line break that is pasted, there may be nothing left on the line that the caret is on, so that the line isn't shown. Then it's written so that it is.</summary>
    SourceChange OfTextThatMayEndInALineBreak(string markdown)
@@ -60,7 +62,7 @@ class Pasting
 
    ///<summary>Null when <paramref name="markdown"/> shows something else than text by itself.</summary>
    SourceChange? OfWhatIsShownBy(string markdown) =>
-      FormattedText.ShownBy(markdown.ReplaceLineEndings("\n"), inACell: Block is TableCell) is {} shown ? _target.InsertText(InTheLinesOfTheBlock(shown.Inside(_target.Formatting)), InTheLinesOfTheBlock(markdown)) : null;
+      FormattedText.ShownBy(markdown.ReplaceLineEndings("\n"), inACell: Block is TableCell, _target.Rendered.Dialect.OfAPart) is {} shown ? _target.InsertText(InTheLinesOfTheBlock(shown.Inside(_target.Formatting)), InTheLinesOfTheBlock(markdown)) : null;
 
    static bool IsTextOfOneParagraph(string markdown) => RenderedMarkdown.Of(markdown).Blocks is [Paragraph { Containers.Count: 0 }];
 

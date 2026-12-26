@@ -25,6 +25,7 @@ public class before_the_caret
    [XF] public void deletes_the_character_between_a_backslash_and_a_line_break_and_leaves_the_backslash_shown() => From("a\\x‸\nb").Must().Be("a\\\\‸\nb");
    [XF] public void deletes_a_line_break() => From("a\n‸b").Must().Be("a‸b");
    [XF] public void deletes_a_line_break_in_a_quote_with_the_quote_mark_after_it() => From("> a\n> ‸b").Must().Be("> a‸b");
+   [XF] public void at_the_start_of_a_quote_takes_the_text_out_of_it_with_code_that_goes_on_to_the_next_line() => From("> ‸`a\n> b` c").Must().Be("‸`a\nb` c");
    [XF] public void at_the_start_of_the_document_changes_nothing() => From("‸a").Must().Be("‸a");
 
    [XF] public void deletes_the_last_character_of_a_line_between_two_and_leaves_it_an_empty_line() => From("a\nx‸\nb").Must().Be("a\n‸\\\nb");

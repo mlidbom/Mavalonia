@@ -32,8 +32,6 @@ public class MarkdownView : RenderedMarkdownView
    public static readonly StyledProperty<IReadOnlyList<TextHighlight>> HighlightsProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextHighlight>>(nameof(Highlights), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<TextHighlight>>([]));
    [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<TextLink>> LinksProperty = AvaloniaProperty.Register<MarkdownView, IReadOnlyList<TextLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<TextLink>>([]));
-   [PublicAPI]
-   public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<MarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = AvaloniaProperty.Register<MarkdownView, KeyGesture?>(nameof(CopyAsMarkdownGesture), new KeyGesture(Key.C, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly DirectProperty<MarkdownView, bool> IsAnythingSelectedProperty = AvaloniaProperty.RegisterDirect<MarkdownView, bool>(nameof(IsAnythingSelected), it => it.IsAnythingSelected);
    public static readonly RoutedEvent<LinkClickedEventArgs> LinkClickedEvent = RoutedEvent.Register<MarkdownView, LinkClickedEventArgs>(nameof(LinkClicked), RoutingStrategies.Bubble);
@@ -46,9 +44,6 @@ public class MarkdownView : RenderedMarkdownView
    DisplayedMarkdown _displayed = DisplayedMarkdown.Of(RenderedMarkdown.Of(""));
    PartsByBlock<LinkOfTheApplication> _linksAsShown = PartsByBlock<LinkOfTheApplication>.None;
    PartsByBlock<IBrush> _highlightsAsShown = PartsByBlock<IBrush>.None;
-
-   ///<summary>Null when none are loaded.</summary>
-   LoadedImages? _images;
 
    ///<summary>Created when this view first lays out code.</summary>
    CodeBlockButtons? _codeBlockButtons;
@@ -98,14 +93,6 @@ public class MarkdownView : RenderedMarkdownView
          return CodeFiles is null ? dialect : dialect.WithIncludedCode;
       }
    }
-
-   ///<summary>Loads the image that the markdown says is at a place, or returns null when there is none to show. Null to load none, so that images are shown as their descriptions.</summary>
-   ///<remarks>
-   /// What an AI writes can hold an image whose address carries what it knows to somebody else, who gets it as soon as the image is loaded. So load only what can't do that, such as files, or images from places that are known.<br/>
-   /// An exception in it surfaces on the dispatcher.<br/>
-   /// The view never disposes an image it loads: each stays its loader's to dispose, once no view shows it any more.
-   /// </remarks>
-   public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
 
    ///<summary>A person has clicked a link, of the markdown or of <see cref="Links"/>, or an image. The view itself opens nothing.</summary>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
@@ -206,7 +193,6 @@ public class MarkdownView : RenderedMarkdownView
       }
       else if(change.Property == LinksProperty) ShowTheLinks();
       else if(change.Property == HighlightsProperty) ShowTheHighlights();
-      else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
    }
 
    ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, the diagrams and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
@@ -234,14 +220,6 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
    void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsToHighlight(it.Range))));
-
-   void LoadAllImagesAnew()
-   {
-      _images = LoadImage is {} load ? new LoadedImages(load, whenLoaded: LayOutAnewWithTheSameTexts) : null;
-      LayOutAnewWithTheSameTexts();
-   }
-
-   private protected override IImage? ImageOf(InlineImage image) => _images?.Of(image);
 
    private protected override double SpaceForCodeBlockButtons => _roomForCodeBlockButtons.Height;
 

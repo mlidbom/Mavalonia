@@ -29,7 +29,7 @@ partial class MarkdownBlock
 
    internal static MarkdownBlock Code(string code, string language) => new(MarkdownOfCode.Lines(code, language), isCode: true);
 
-   internal static MarkdownBlock Table(IReadOnlyList<IReadOnlyList<FormattedText>> rows) => new(new MarkdownOfATable(rows).Lines);
+   internal static MarkdownBlock Table(IReadOnlyList<IReadOnlyList<FormattedText>> rows) => new(new MarkdownOfATable(rows, MarkdownDialect.ForEditing).Lines);
 
    internal static MarkdownBlock Quote(IReadOnlyList<MarkdownBlock> blocks) => new([..LinesOf(blocks).Select(it => it.Length == 0 ? ">" : "> " + it)]);
 

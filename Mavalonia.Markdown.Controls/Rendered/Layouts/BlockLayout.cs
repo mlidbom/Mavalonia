@@ -16,6 +16,9 @@ class BlockLayout
 {
    const double ThicknessOfLines = 1;
 
+   ///<summary>How much the selection may hide of an image that it's drawn over, however little is seen through its brush: from 0 to 1.</summary>
+   const double MostThatTheSelectionHidesOfAnImage = 0.5;
+
    readonly LaidOutText _text;
    readonly Point _originOfText;
    readonly MarkdownAppearance _appearance;
@@ -144,6 +147,29 @@ class BlockLayout
       else if(Block.Text.IsEmpty)
          context.FillRectangle(_appearance.SelectionBrush, CaretAt(0).WithWidth(_appearance.Scaled(5)));
    }
+
+   ///<summary>Draws over the images that are between two offsets in the markdown that they're selected, which can't be seen behind them. They're seen through it, whatever brush the selection has.</summary>
+   internal void DrawSelectionOverImages(DrawingContext context, SourceRange selected)
+   {
+      var (start, end) = (Block.Text.IndexAt(selected.Start), Block.Text.IndexAt(selected.End));
+      foreach(var image in ImagesThatAreShown.Where(it => it.Stretch.Start >= start && it.Stretch.Start < end))
+         using(context.PushOpacity(Math.Min(1, MostThatTheSelectionHidesOfAnImage / OpacityOf(_appearance.SelectionBrush))))
+            context.FillRectangle(_appearance.SelectionBrush, _text.BoundsOfTheImage(image.Stretch.Start, image.Stretch.Start + image.Stretch.Length, image.Loaded.Size).Translate(_originOfText));
+   }
+
+   static double OpacityOf(IBrush brush) => Math.Max(0.01, brush.Opacity * (brush is ISolidColorBrush { Color.A: var alpha } ? alpha / 255.0 : 1));
+
+   ///<summary>The images that are drawn, each with the chars that it's drawn instead of.</summary>
+   IEnumerable<(StretchOfText Stretch, IImage Loaded)> ImagesThatAreShown =>
+      Block.Text.Images.Count == 0
+         ? []
+         : Block.Text.StretchesOfTheSameFormatting.Select(it => (Stretch: it, Loaded: it.Formatting.Image is {} image ? _appearance.ImageOf(image) : null)).Where(it => it.Loaded is not null).Select(it => (it.Stretch, it.Loaded!));
+
+   ///<summary>The position right before the image that is shown at <paramref name="point"/>. Null when none is there.</summary>
+   internal RenderedPosition? PositionOfTheImageAt(Point point) =>
+      ImagesThatAreShown.Where(it => Shows(new PartOfABlock(Block, it.Stretch.Start, it.Stretch.Start + it.Stretch.Length), point))
+                        .Select(it => (RenderedPosition?)new RenderedPosition(Block, it.Stretch.Start))
+                        .FirstOrDefault();
 
    ///<summary>Where a part of the block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => _text.BoundsOf(part.Start, part.End).Select(it => it.Translate(_originOfText));
