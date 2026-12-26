@@ -24,7 +24,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range));
 
    ///<summary>Null while no document is shown.</summary>
-   DiagramsBesideTheirCode? _diagrams;
+   DiagramsBelowTheirCode? _diagrams;
 
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
@@ -53,7 +53,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       {
          if(field is not null) field.Changed -= ShowTheChange;
          field = value;
-         _diagrams = value is null ? null : new DiagramsBesideTheirCode(value.Document);
+         _diagrams = value is null ? null : new DiagramsBelowTheirCode(value.Document);
          if(field is not null) field.Changed += ShowTheChange;
          InvalidateWhatIsShown();
       }

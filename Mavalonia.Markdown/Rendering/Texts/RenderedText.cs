@@ -15,6 +15,9 @@ public class RenderedText
 
    internal static RenderedText EmptyAt(int offset) => new([], [], SourceRange.EmptyAt(offset));
 
+   ///<summary><paramref name="text"/>, all of which stands for all of <paramref name="source"/>, so that it's selected and copied as a whole.</summary>
+   internal static RenderedText StandingFor(SourceRange source, string text, TextFormatting formatting) => new([..text.Select(it => new RenderedChar(it, source, formatting))], [], source);
+
    public IReadOnlyList<RenderedChar> Chars { get; }
 
    internal IReadOnlyList<InlineMarkup> Markups { get; }

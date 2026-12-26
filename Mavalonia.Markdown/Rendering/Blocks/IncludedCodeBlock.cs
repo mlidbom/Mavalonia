@@ -17,9 +17,5 @@ sealed class IncludedCodeBlock : CodeBlock
    static string LanguageOf(IncludedCode code) => code.IsMissing ? "" : code.Inclusion.Language;
 
    ///<summary>Why there's no code is drawn as faintly as the line is.</summary>
-   static RenderedText TextOf(IncludedCode code, SourceRange line)
-   {
-      var formatting = new TextFormatting(TextFormats.Code) { IsShownAsSource = code.IsMissing };
-      return new RenderedText([..code.Text.Select(it => new RenderedChar(it, line, formatting))], [], line);
-   }
+   static RenderedText TextOf(IncludedCode code, SourceRange line) => RenderedText.StandingFor(line, code.Text, new TextFormatting(TextFormats.Code) { IsShownAsSource = code.IsMissing });
 }

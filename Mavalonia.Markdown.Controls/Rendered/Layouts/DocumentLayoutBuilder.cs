@@ -71,7 +71,7 @@ class DocumentLayoutBuilder
       }
    }
 
-   ///<summary>Has the box of each <see cref="CodeBlock"/>, and of each diagram, end where the widest text does, or after its own code when that goes further to the right. To be done once all blocks are laid out, as the widest text may be after the code.</summary>
+   ///<summary>Has the box of each <see cref="CodeBlock"/>, also of each diagram, end where the widest text does, or after its own code when that goes further to the right, and that of each <see cref="DiagramErrorBlock"/> after its own text. To be done once all blocks are laid out, as the widest text may be after the code.</summary>
    void EndTheBoxesOfCode()
    {
       var rightOfTheWidestText = RightOfTheWidestText;

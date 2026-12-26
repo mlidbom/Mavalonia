@@ -15,13 +15,16 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
    [GeneratedRegex(@"(?<=^[ \t]*(graph|flowchart)[ \t]+\w+[ \t]*);(?=[ \t]*\r?$)", RegexOptions.Multiline)]
    static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
 
+   //bug: A flowchart of 13 boxes with an arrow from each to every other takes longer than the 5 s that Mermaider gives itself (ResourceLimits.RenderDeadline). It then throws an OperationCanceledException, which isn't caught here, so it surfaces where the view is laid out. One of 8 boxes holds up the UI thread for 1 s.
+   //bug: 500 subgraphs inside one another overflow the stack in Mermaider, which ends the application. Its ResourceLimits.MaxRecursionDepth doesn't limit those.
+   //bug: Of a description with a control character in it, such as that of an ANSI escape code, Mermaider makes an SVG with nothing in it, and of `classDiagram` or `sequenceDiagram` alone one of 1 by 1. A view then shows neither the code, nor a diagram, nor an error.
    public DrawnDiagram Draw(string description, DiagramLooks looks)
    {
       try
       {
          return DrawnDiagram.As(ImageOf(MermaidRenderer.RenderSvg(AsMermaiderReadsIt(description), OptionsFor(looks))));
       }
-      catch(MermaidParseException error) // All that it throws for what isn't a diagram, or is too large to be one: found by giving it 45,000 broken ones, of 22 types.
+      catch(MermaidParseException error) // All that it threw for 45,000 broken ones, of 22 types: for what isn't a diagram, or is too large to be one.
       {
          return DrawnDiagram.NotDrawnFor(Told(error));
       }

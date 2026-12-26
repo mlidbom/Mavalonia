@@ -33,14 +33,12 @@ sealed class DisplayedMarkdown
    ///<remarks>What is the same as in this is kept: text with other labels is read from the markdown anew, and all that is another <see cref="Rendered"/> is laid out anew.</remarks>
    internal DisplayedMarkdown FollowedBy(RenderedMarkdown original, IReadOnlyList<TextLink> links, Func<CodeBlock, bool> isShownAsADiagram, Func<CodeInclusion, IncludedCode?> codeOf)
    {
-      var labels = links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(original, [..links.Where(it => !IsOverADiagram(it))]) : null;
+      var labels = links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(original, links, isShownAsADiagram) : null;
       if(labels is not null && labels.AreTheSameAs(_labels)) labels = _labels;
 
       var labelled = labels?.Applied ?? original;
       var diagrams = _diagrams.IsOf(labelled) ? _diagrams : new DiagramsInPlace(labelled, isShownAsADiagram);
       return new DisplayedMarkdown(original, labels, diagrams, _includedCode.IsOf(diagrams.Applied, codeOf) ? _includedCode : new IncludedCodeInPlace(diagrams.Applied, codeOf));
-
-      bool IsOverADiagram(TextLink link) => original.PlainText.PartsOf(link.Range).Any(it => it.Block is CodeBlock code && isShownAsADiagram(code)); // A label there would be of the code, which isn't seen, and make it another diagram.
    }
 
    internal RenderedMarkdown Rendered => _includedCode.Applied;
@@ -53,7 +51,7 @@ sealed class DisplayedMarkdown
 
    ///<summary>Where a highlight over <paramref name="range"/> is shown: as <see cref="PartsToLink"/>, but also behind all of a diagram when it's over any of what describes that, so that a person who searches sees that something is found there.</summary>
    internal IEnumerable<PartOfABlock> PartsToHighlight(PlainTextRange range) =>
-      PartsOf(range).Where(it => it.Block is not IncludedCodeBlock).Select(it => it.Block is DiagramBlock diagram ? new PartOfABlock(diagram, 0, diagram.Text.Length) : it);
+      PartsOf(range).Where(it => it.Block is not IncludedCodeBlock).Select(it => it.Block is DiagramBlock diagram ? PartOfABlock.AllOf(diagram) : it);
 
    ///<summary><paramref name="block"/> as it is in the original, without labels. Included code has none: in the original, there's only the line that includes it.</summary>
    internal CodeBlock WithoutLabels(CodeBlock block) => block is IncludedCodeBlock || Rendered == _original ? block : (CodeBlock)_original.Blocks[Rendered.NumberOf(block)];

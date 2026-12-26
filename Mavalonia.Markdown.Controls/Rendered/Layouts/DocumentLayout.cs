@@ -45,6 +45,7 @@ class DocumentLayout
          foreach(var block in visible) block.DrawSelection(context, range);
 
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
+      foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }
 
    ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
@@ -71,7 +72,7 @@ class DocumentLayout
       _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
 
    ///<summary>The diagram at <paramref name="point"/>, when it's drawn smaller than it is. Null when none is there.</summary>
-   internal CodeBlock? DiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.IsADiagramMadeSmaller && it.Bounds.Contains(point)).Select(it => (CodeBlock)it.Block).FirstOrDefault();
+   internal DiagramBlock? DiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.Bounds.Contains(point) && it.IsADiagramMadeSmaller).Select(it => (DiagramBlock)it.Block).FirstOrDefault();
 
    ///<summary>
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.

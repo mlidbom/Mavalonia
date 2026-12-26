@@ -28,8 +28,10 @@ record MarkdownAppearance(
    Func<InlineImage, IImage?> ImageOf,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
 {
-   ///<summary>What diagrams are drawn with.</summary>
-   internal DiagramLooks LooksOfDiagrams => DiagramLooks.Of(this);
+   DiagramLooks LooksOfDiagrams => DiagramLooks.Of(this);
+
+   ///<summary>What is behind a diagram, or behind why there is none.</summary>
+   internal IBrush BackgroundOfDiagrams => new ImmutableSolidColorBrush(LooksOfDiagrams.Background);
 
    ///<summary>What comes of drawing the diagram that <paramref name="code"/> describes.</summary>
    internal DrawnDiagram DiagramOf(CodeBlock code) => DrawnDiagrams.OfTheApplication.Of(code.Text.Value, LooksOfDiagrams);

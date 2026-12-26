@@ -6,7 +6,7 @@ using Avalonia.Media.TextFormatting;
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 
 ///<summary>An image, no wider than it may be.</summary>
-class DrawnImage : DrawableTextRun
+sealed class DrawnImage : DrawableTextRun
 {
    readonly IImage _image;
 
@@ -21,7 +21,11 @@ class DrawnImage : DrawableTextRun
       Length = length;
       Properties = properties;
       Size = size * Math.Min(1, widthAvailable / Math.Max(1, size.Width));
+      IsMadeSmaller = size.Width - Size.Width > 1;
    }
+
+   ///<summary>Whether there's no room for all of its width, by more than what is lost in rounding.</summary>
+   internal bool IsMadeSmaller { get; }
 
    ///<summary>From 0, for not seen, to 1.</summary>
    internal double Opacity { get; init; } = 1;
@@ -34,9 +38,11 @@ class DrawnImage : DrawableTextRun
    public override void Draw(DrawingContext drawingContext, Point origin)
    {
       var bounds = new Rect(origin, Size);
-      if(Opacity.Equals(1.0)) drawingContext.DrawImage(_image, new Rect(_image.Size), bounds);
+      if(Opacity.Equals(1.0)) DrawAllOfIt();
       else
          using(drawingContext.PushOpacityMask(new ImmutableSolidColorBrush(Colors.Black, Opacity), bounds)) // PushOpacity does nothing to an image of an SVG, which is drawn by other than Avalonia.
-            drawingContext.DrawImage(_image, new Rect(_image.Size), bounds);
+            DrawAllOfIt();
+
+      void DrawAllOfIt() => drawingContext.DrawImage(_image, new Rect(_image.Size), bounds);
    }
 }

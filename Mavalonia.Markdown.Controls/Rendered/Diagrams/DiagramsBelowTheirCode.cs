@@ -8,14 +8,14 @@ namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 /// Most of what a person writes isn't a diagram until the end of the line, or of the block. The diagram that the code described before stays until then,<br/>
 /// as otherwise all that is below would jump up and down while they write. So this remembers what each block of code last described.
 ///</remarks>
-sealed class DiagramsBesideTheirCode
+sealed class DiagramsBelowTheirCode
 {
    readonly TextDocument _document;
 
    ///<summary>What the code that starts at an anchor described when a diagram could last be drawn of it. The anchors move with the code as the document is edited.</summary>
    readonly List<(TextAnchor Start, string Description)> _latest = [];
 
-   internal DiagramsBesideTheirCode(TextDocument document) => _document = document;
+   internal DiagramsBelowTheirCode(TextDocument document) => _document = document;
 
    ///<summary>What to show below <paramref name="code"/>, of which <paramref name="drawn"/> comes: the diagram, or why there is none, over the one that there was before if there was any.</summary>
    internal IReadOnlyList<RenderedBlock> Below(CodeBlock code, DrawnDiagram drawn)

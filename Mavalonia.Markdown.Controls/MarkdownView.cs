@@ -209,7 +209,7 @@ public class MarkdownView : RenderedMarkdownView
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
    }
 
-   ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
+   ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, the diagrams and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
       _displayed = _displayed.FollowedBy(_read.Original, Links, IsShownAsADiagram, CodeOf);
@@ -295,7 +295,7 @@ public class MarkdownView : RenderedMarkdownView
    }
 
    ///<summary>The diagram at <paramref name="point"/> that a click opens. Null when none is there.</summary>
-   CodeBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.DiagramMadeSmallerAt(point) : null;
+   DiagramBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.DiagramMadeSmallerAt(point) : null;
 
    void Open(CodeBlock block) => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block));
 

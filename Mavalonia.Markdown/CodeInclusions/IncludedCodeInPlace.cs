@@ -27,7 +27,7 @@ sealed class IncludedCodeInPlace
       {
          if(block is not CodeInclusionLine line || remaining.Dequeue() is not {} code) return block;
 
-         replaced.Add((original.PlainText.RangeOf(new PartOfABlock(line, 0, line.Text.Length)), code.Text.Length));
+         replaced.Add((original.PlainText.RangeOf(PartOfABlock.AllOf(line)), code.Text.Length));
          return new IncludedCodeBlock(line, code);
       }
    }

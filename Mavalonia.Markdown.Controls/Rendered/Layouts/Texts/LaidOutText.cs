@@ -32,6 +32,9 @@ class LaidOutText : IDisposable
    ///<summary>Whether a line ends where the text has no line break.</summary>
    internal bool IsWrapped => Lines.SkipLast(1).Any(it => it.NewLineLength == 0);
 
+   ///<summary>Whether any image in it is drawn smaller than it is, as there's no room for all of its width.</summary>
+   internal bool HasAnImageMadeSmaller => Lines.SelectMany(it => it.TextRuns).OfType<DrawnImage>().Any(it => it.IsMadeSmaller);
+
    ///<summary>The number of the line that a caret before the character at <paramref name="index"/> is on.</summary>
    internal int NumberOfTheLineAt(int index) => _layout.GetLineIndexFromCharacterIndex(index, trailingEdge: false);
 

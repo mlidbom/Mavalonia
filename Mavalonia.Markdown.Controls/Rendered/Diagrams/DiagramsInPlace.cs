@@ -13,9 +13,10 @@ sealed class DiagramsInPlace
    internal DiagramsInPlace(RenderedMarkdown original, Func<CodeBlock, bool> isShownAsADiagram)
    {
       _original = original;
-      Applied = original.Blocks.Any(IsShownAsADiagram) ? original.With([..original.Blocks.Select(it => IsShownAsADiagram(it) ? new DiagramBlock((CodeBlock)it) : it)]) : original;
+      List<RenderedBlock> blocks = [..original.Blocks.Select(DiagramInPlaceOf)];
+      Applied = blocks.OfType<DiagramBlock>().Any() ? original.With(blocks) : original;
 
-      bool IsShownAsADiagram(RenderedBlock block) => block is CodeBlock code && isShownAsADiagram(code);
+      RenderedBlock DiagramInPlaceOf(RenderedBlock block) => block is CodeBlock code && isShownAsADiagram(code) ? new DiagramBlock(code) : block;
    }
 
    ///<summary>The markdown with the diagrams, whose text is that of the code. The original itself when it has none.</summary>

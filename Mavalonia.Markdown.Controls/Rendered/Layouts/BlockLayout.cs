@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
@@ -55,7 +54,7 @@ class BlockLayout
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);
 
    ///<summary>Whether it's a diagram that is drawn smaller than it is, as there's no room for all of its width.</summary>
-   internal bool IsADiagramMadeSmaller => Block is DiagramBlock diagram && _appearance.SizeOf(diagram).Width > _text.WidthIncludingTrailingWhitespace + 1;
+   internal bool IsADiagramMadeSmaller => Block is DiagramBlock && _text.HasAnImageMadeSmaller;
 
    ///<summary>
    /// How far to the right its lines reach where they may go no further than <paramref name="limit"/>. That's <paramref name="limit"/> itself once any of them is wrapped,<br/>
@@ -70,13 +69,15 @@ class BlockLayout
       var pen = new Pen(_appearance.LineBrush, ThicknessOfLines);
       switch(Block)
       {
-         case DiagramBlock or DiagramErrorBlock: context.DrawRectangle(new ImmutableSolidColorBrush(_appearance.LooksOfDiagrams.Background), null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4)); break;
-         case CodeBlock: context.DrawRectangle(_appearance.CodeBackground, null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4)); break;
+         case DiagramBlock or DiagramErrorBlock: DrawABox(_appearance.BackgroundOfDiagrams); break;
+         case CodeBlock: DrawABox(_appearance.CodeBackground); break;
          case TableCell cell: context.DrawRectangle(cell.IsInTheHeader ? _appearance.CodeBackground : null, pen, Bounds); break;
          case ThematicBreak: context.DrawLine(pen, new Point(Bounds.Left, Bounds.Center.Y), new Point(Bounds.Right, Bounds.Center.Y)); break;
       }
 
       if(Block is not CodeBlock) DrawTheBackgroundOfTheCodeInTheText(context);
+
+      void DrawABox(IBrush background) => context.DrawRectangle(background, null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4));
    }
 
    ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>.</summary>
@@ -106,10 +107,13 @@ class BlockLayout
       foreach(var rectangle in BoundsOf(part)) context.DrawRectangle(background, null, rectangle, _appearance.Scaled(2), _appearance.Scaled(2));
    }
 
-   ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links, and of what is <see cref="Below"/>.</summary>
-   internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links)
-   {
+   ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links.</summary>
+   internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links) =>
       _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code and not DiagramBlock ? _appearance.ColoursOf(code) : null, links), viewport);
+
+   ///<summary>Draws what is in <paramref name="viewport"/> of what is <see cref="Below"/>, each with its background over the one before.</summary>
+   internal void DrawWhatIsBelow(DrawingContext context, Rect viewport)
+   {
       foreach(var below in Below)
       {
          below.DrawBackground(context);
@@ -178,7 +182,7 @@ class BlockLayout
    internal CodeInclusion? CodeInclusionAt(Point point) => Block switch
    {
       IncludedCodeBlock code when Bounds.Contains(point) => code.Code.Inclusion,
-      CodeInclusionLine line when Below.Any(it => it.Bounds.Contains(point)) || Shows(new PartOfABlock(line, 0, line.Text.Length), point) => line.Inclusion,
+      CodeInclusionLine line when Below.Any(it => it.Bounds.Contains(point)) || Shows(PartOfABlock.AllOf(line), point) => line.Inclusion,
       _ => null
    };
 
