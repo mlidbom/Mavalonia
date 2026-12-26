@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Avalonia.Media;
 using Avalonia.Svg.Skia;
 using Mermaider;
+using Mermaider.Models;
 using RenderOptions = Mermaider.Models.RenderOptions;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
@@ -15,20 +16,33 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
    [GeneratedRegex(@"(?<=^[ \t]*(graph|flowchart)[ \t]+\w+[ \t]*);(?=[ \t]*\r?$)", RegexOptions.Multiline)]
    static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
 
-   //bug: A flowchart of 13 boxes with an arrow from each to every other takes longer than the 5 s that Mermaider gives itself (ResourceLimits.RenderDeadline). It then throws an OperationCanceledException, which isn't caught here, so it surfaces where the view is laid out. One of 8 boxes holds up the UI thread for 1 s.
-   //bug: 500 subgraphs inside one another overflow the stack in Mermaider, which ends the application. Its ResourceLimits.MaxRecursionDepth doesn't limit those.
-   //bug: Of a description with a control character in it, such as that of an ANSI escape code, Mermaider makes an SVG with nothing in it, and of `classDiagram` or `sequenceDiagram` alone one of 1 by 1. A view then shows neither the code, nor a diagram, nor an error.
+   ///<summary>As many characters as Mermaid itself takes. It bounds how many parts can be inside one another, which Mermaider's own limits don't, and each takes some of the stack.</summary>
+   static readonly ResourceLimits Limits = ResourceLimits.Default with { MaxInputLength = 50_000, RenderDeadline = TimeSpan.FromSeconds(5) };
+
    public DrawnDiagram Draw(string description, DiagramLooks looks)
    {
       try
       {
-         return DrawnDiagram.As(ImageOf(MermaidRenderer.RenderSvg(AsMermaiderReadsIt(description), OptionsFor(looks))));
+         var svg = SvgSource.LoadFromSvg(MermaidRenderer.RenderSvg(AsMermaiderReadsIt(description), OptionsFor(looks)));
+         return HasNothingInIt(svg) ? DrawnDiagram.NotDrawnFor("There is nothing in it that can be drawn.") : DrawnDiagram.As(() => new SvgImage { Source = svg });
       }
-      catch(MermaidParseException error) // All that it threw for 45,000 broken ones, of 22 types: for what isn't a diagram, or is too large to be one.
+      // These are all that it threw for 45,000 broken descriptions, of 22 types of diagrams, and for the largest that it takes.
+      catch(MermaidResourceLimitException)
+      {
+         return DrawnDiagram.NotDrawnFor("It's too large to be drawn.");
+      }
+      catch(MermaidParseException error)
       {
          return DrawnDiagram.NotDrawnFor(Told(error));
       }
+      catch(OperationCanceledException) // Such as for 13 boxes with an arrow from each to every other.
+      {
+         return DrawnDiagram.NotDrawnFor($"It takes longer than {Limits.RenderDeadline!.Value.TotalSeconds} seconds to draw, as so much in it is connected.");
+      }
    }
+
+   ///<summary>Mermaider says nothing of what it finds no diagram in, such as <c>classDiagram</c> alone, nor of a control character that it can't write in an SVG.</summary>
+   static bool HasNothingInIt(SvgSource svg) => svg.Picture is not { CullRect: { Width: > 1, Height: > 1 } };
 
    ///<summary>Mermaider takes a semicolon at the end of any line but the first, where Mermaid does too: its introduction has <c>graph TD;</c>.</summary>
    static string AsMermaiderReadsIt(string description) => SemicolonAfterTheStartOfAFlowchart.Replace(description, "");
@@ -42,12 +56,11 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
       MonoFont = looks.MonospaceFont,
       ResolveColors = true, // Otherwise it has colours that only browsers work out, and boxes are black.
       Gradient = false,
-      Elevation = 0
+      Elevation = 0,
+      Limits = Limits
    };
 
    static string InHexadecimal(Color colour) => $"#{colour.R:X2}{colour.G:X2}{colour.B:X2}";
-
-   static SvgImage ImageOf(string svg) => new() { Source = SvgSource.LoadFromSvg(svg) };
 
    static string Told(MermaidParseException error)
    {

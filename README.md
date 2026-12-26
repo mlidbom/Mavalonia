@@ -5,6 +5,8 @@ Controls for Avalonia®, for writing and reading messages in markdown, such as i
 - **`MarkdownEditor`**, a WYSIWYG markdown editor that switches quickly between showing the markdown source and showing it rendered.
 - **`MarkdownView`**, which shows markdown to be read. What a person selects in it is copied as the text that is seen, with its markdown beside it, which our editor pastes, or as markdown.
 
+Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/intro/) in the markdown, such as class, sequence and ER diagrams.
+
 ![The desktop host: the MarkdownEditor on the left, and a MarkdownView on the right showing what is written in it](https://raw.githubusercontent.com/mlidbom/Mavalonia/main/images/desktop-host.png)
 
 They are on nuget.org as the package `Mavalonia`. To use them in an application, see [using the controls in an application](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/using-the-controls-in-an-application.md). Why `MarkdownView` is as it is: [MarkdownView](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/markdown-view.md). What each version changed: [CHANGELOG.md](https://github.com/mlidbom/Mavalonia/blob/main/CHANGELOG.md).
@@ -31,6 +33,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 - **Markup that isn't rendered is shown as source:** HTML, images, link definitions.
 - **Front matter is code where the application turns it on** (`ReadsFrontMatter`): YAML between two `---` lines at the very start, shown and edited as a block of YAML code. It's off by default, so that a message that starts with `---` keeps its line across the page.
 - **Code from a file is shown below the line that includes it,** where the application gives the files (`CodeFiles`): the line is docfx's, such as `[!code-csharp[](file.cs#region)]`. The code isn't in the document, so it's a part of the layout alone.
+- **A diagram is shown below the code that describes it,** in the language `mermaid`, and isn't in the document either. While what is written isn't a diagram, the one before stays, faded.
 - **Rich text is pasted as markdown** (`CopiedHtml`). What has no markdown that we render loses its looks and keeps its text, and text that looks like markup is escaped, as little as possible: what is written is verified by rendering it. Paste as text escapes the clipboard's text the same way (`MarkdownOfText.OfLines`). What is copied from an editor of code is pasted as its text, since it may be markdown. Only the clipboard of Windows is read for rich text; elsewhere its text is pasted.
 - **The application can add a quote** (`MarkdownEditor.Quote`), and a person can paste one. The caret goes after it, to write what there is to say about it.
 - **The application decides the keys** that start a new block and that break the line, and gets every key that the editor doesn't use, such as one that sends the message.

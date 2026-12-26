@@ -7,6 +7,21 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Diagrams, in both controls.** Code in the language `mermaid` is shown as the diagram that it describes: in place of the
+  code in a `MarkdownView`, and below it in a `MarkdownEditor`, where it follows what is written. There is nothing to turn on.
+  - Class, sequence, state and ER diagrams, flowcharts, C4 diagrams and most others that Mermaid has are drawn, in the
+    colours of the theme. Use case diagrams aren't yet.
+  - Code that isn't a diagram is shown as code, with the error and its line below it. So is one that takes more than 5
+    seconds to draw, or is longer than 50,000 characters. They're drawn off the UI thread, so none holds up the application.
+  - A diagram that is too wide is made smaller. In a `MarkdownView`, a click on it raises `OpenCodeBlockRequested`, as the
+    Open button of code does.
+  - It's selected as a whole, and copied as its code. It loads nothing, whatever the code says.
+  - The package now depends on Avalonia.Skia, Mermaider and Svg.Controls.Skia.Avalonia, which add about 5 MB to an
+    application.
+  - More about it: [Diagrams](dev_docs/using-the-controls-in-an-application.md#diagrams).
+
 ## [0.36.0] - 2026-12-25
 
 ### Added

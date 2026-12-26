@@ -10,10 +10,19 @@ public class In_an_editor
 {
    const string LastLine = "Order *-- OrderLine";
 
+   ///<summary>An editor that shows no diagram, or none yet.</summary>
    static EditorInAWindow EditorOf(string markdown)
    {
       var editor = new EditorInAWindow(markdown);
       editor.Window.RenderFrame();
+      return editor;
+   }
+
+   ///<summary>An editor of <paramref name="code"/> and the text <c>after</c>, once the diagram is drawn between them.</summary>
+   static EditorInAWindow EditorWithTheDiagramOf(string code)
+   {
+      var editor = EditorOf($"before\n\n{code}\n\nafter");
+      editor.Window.RenderFramesUntil(() => RoomBelowTheCode(editor) > 250);
       return editor;
    }
 
@@ -26,7 +35,7 @@ public class In_an_editor
 
    public class below_the_code_that_describes_it : In_an_editor
    {
-      readonly EditorInAWindow _editor = EditorOf($"before\n\n{ADiagram.Markdown[..^4]}‸\n```\n\nafter");
+      readonly EditorInAWindow _editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
 
       Point PointInTheDiagram => new(_editor.BoundsOf(LastLine)[0].Left + 60, _editor.BoundsOf(LastLine)[0].Bottom + 60);
 
@@ -57,7 +66,7 @@ public class In_an_editor
 
    public class while_the_code_is_edited : In_an_editor
    {
-      readonly EditorInAWindow _editor = EditorOf($"before\n\n{ADiagram.Markdown[..^4]}‸\n```\n\nafter");
+      readonly EditorInAWindow _editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
       readonly double _room;
       readonly RenderedFrame _frame;
 
@@ -72,7 +81,7 @@ public class In_an_editor
          public into_something_that_is_no_diagram() => _editor.Type(" *--"); // A second arrow, with nothing between the two.
 
          [XFOnUIThread] public void the_diagram_that_there_was_stays_so_that_the_text_after_it_does_not_move() => RoomBelowTheCode(_editor).Must().Be(_room);
-         [XFOnUIThread] public void it_is_drawn_otherwise_than_one_that_is_not_outdated() => _editor.Window.RenderFrame().PixelsThatDifferFrom(_frame, TheLowerHalfOfTheDiagram).Sum().Must().BeGreaterThan(100);
+         [XFOnUIThread] public void it_is_drawn_otherwise_than_one_that_is_not_outdated() => _editor.Window.RenderFramesUntil(() => _editor.Window.RenderFrame().PixelsThatDifferFrom(_frame, TheLowerHalfOfTheDiagram).Sum() > 100);
 
          PixelRect TheLowerHalfOfTheDiagram
          {
@@ -101,7 +110,7 @@ public class In_an_editor
       [XFOnUIThread] public void it_grows_as_more_of_it_is_described()
       {
          _editor.Press(PhysicalKey.Enter).Type("OrderLine --> Product");
-         RoomBelowTheCode(_editor).Must().BeGreaterThan(_room + 50);
+         _editor.Window.RenderFramesUntil(() => RoomBelowTheCode(_editor) > _room + 50);
       }
    }
 
@@ -117,16 +126,17 @@ public class In_an_editor
       {
          var empty = HeightOfTheBlock;
          _editor.Type("graph T");
-         var halfWritten = HeightOfTheBlock;
+         _editor.Window.RenderFramesUntil(() => HeightOfTheBlock > empty + 20);
+         HeightOfTheBlock.Must().BeLessThan(empty + 80);
          _editor.Type("D").Press(PhysicalKey.Enter).Type("a --> b");
-         var written = HeightOfTheBlock;
-         new { error = halfWritten - empty, diagram = written - empty }.Must().Satisfy(it => it.diagram > 100 && it.diagram > it.error);
+         _editor.Window.RenderFramesUntil(() => HeightOfTheBlock > empty + 150);
       }
    }
 
    [XFOnUIThread] public void each_of_two_keeps_the_diagram_that_it_was()
    {
       var editor = EditorOf($"{ADiagram.InMarkdown("graph TD\n    one")}\n\nbetween\n\n{ADiagram.InMarkdown("graph TD\n    two --> three --> four‸")}\n\nafter");
+      editor.Window.RenderFramesUntil(() => editor.BoundsOf("after")[0].Top > 350 && editor.BoundsOf("between")[0].Top > 100);
       var (between, after) = (editor.BoundsOf("between")[0].Top, editor.BoundsOf("after")[0].Top);
       editor.Type(" }{");
       editor.Click("one").Press(PhysicalKey.End).Type(" }{");
@@ -137,6 +147,6 @@ public class In_an_editor
    {
       var editor = EditorOf($"The text before it.‸\n\n- An item\n\n  {ADiagram.Markdown.ReplaceLineEndings("\n  ")}\n\nThe text after it.");
       editor.Editor.Background = Brushes.White;
-      editor.Window.RenderFrame().SaveForInspectionAs("A diagram in a list in an editor");
+      editor.Window.RenderFramesUntil(() => editor.BoundsOf("The text after it.")[0].Top > 350).SaveForInspectionAs("A diagram in a list in an editor");
    }
 }

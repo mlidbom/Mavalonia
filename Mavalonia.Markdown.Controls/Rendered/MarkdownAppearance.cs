@@ -26,6 +26,7 @@ record MarkdownAppearance(
    double SpaceForCodeBlockButtons,
    Func<CodeBlock, ColouredCode?> ColoursOf,
    Func<InlineImage, IImage?> ImageOf,
+   Func<string, DiagramLooks, DrawnDiagram?> Draw,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
 {
    DiagramLooks LooksOfDiagrams => DiagramLooks.Of(this);
@@ -33,14 +34,11 @@ record MarkdownAppearance(
    ///<summary>What is behind a diagram, or behind why there is none.</summary>
    internal IBrush BackgroundOfDiagrams => new ImmutableSolidColorBrush(LooksOfDiagrams.Background);
 
-   ///<summary>What comes of drawing the diagram that <paramref name="code"/> describes.</summary>
-   internal DrawnDiagram DiagramOf(CodeBlock code) => DrawnDiagrams.OfTheApplication.Of(code.Text.Value, LooksOfDiagrams);
+   ///<summary>What comes of drawing the diagram that <paramref name="code"/> describes. Null while it isn't drawn yet.</summary>
+   internal DrawnDiagram? DiagramOf(CodeBlock code) => Draw(code.Text.Value, LooksOfDiagrams);
 
-   ///<summary>The image of <paramref name="diagram"/>, which can be drawn whatever it's drawn with, since it was made a <see cref="DiagramBlock"/>.</summary>
-   internal IImage PictureOf(DiagramBlock diagram) => DiagramOf(diagram) is { IsDrawn: true } drawn ? drawn.Image : throw new InvalidOperationException($"The code of a {nameof(DiagramBlock)} is not a diagram: {diagram.Text.Value}");
-
-   ///<summary>How large <paramref name="diagram"/> is where there's room for it, for its text to be as large as that around it.</summary>
-   internal Size SizeOf(DiagramBlock diagram) => PictureOf(diagram).Size * Scaled(1);
+   ///<summary>The size that a diagram's <paramref name="image"/> has where there's room for it, for its text to be as large as that around it.</summary>
+   internal Size SizeOfADiagram(IImage image) => image.Size * Scaled(1);
 
    ///<summary>A length that is <paramref name="length"/> where text has a font size of 14, and in proportion where it has another.</summary>
    internal double Scaled(double length) => length * FontSize / 14;

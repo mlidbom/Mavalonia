@@ -17,17 +17,17 @@ sealed class DiagramsBelowTheirCode
 
    internal DiagramsBelowTheirCode(TextDocument document) => _document = document;
 
-   ///<summary>What to show below <paramref name="code"/>, of which <paramref name="drawn"/> comes: the diagram, or why there is none, over the one that there was before if there was any.</summary>
-   internal IReadOnlyList<RenderedBlock> Below(CodeBlock code, DrawnDiagram drawn)
+   ///<summary>What to show below <paramref name="code"/>, of which <paramref name="drawn"/> comes, null while it isn't drawn yet: the diagram, or else the one that there was before, if there was any, with why there is none now over it.</summary>
+   internal IReadOnlyList<RenderedBlock> Below(CodeBlock code, DrawnDiagram? drawn)
    {
-      if(drawn.IsDrawn)
+      if(drawn is { IsDrawn: true })
       {
          Remember(code);
          return [new DiagramBlock(code)];
       }
 
-      var error = new DiagramErrorBlock(code, drawn.Error);
-      return DescribedBefore(code) is {} before ? [DiagramBlock.Outdated(code, before), error] : [error];
+      IReadOnlyList<RenderedBlock> before = DescribedBefore(code) is {} description ? [DiagramBlock.Outdated(code, description)] : [];
+      return drawn?.Error is {} error ? [..before, new DiagramErrorBlock(code, error)] : before;
    }
 
    void Remember(CodeBlock code)

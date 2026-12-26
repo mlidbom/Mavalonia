@@ -16,9 +16,9 @@ partial class TextLayouts
 
       static char InOneChar(TextFormatting formatting) => (char)((int)formatting.Formats + (formatting.Link is null ? 0 : 16) + (formatting.IsShownAsSource ? 32 : 0) + (formatting.Image is null ? 0 : 64));
 
-      ///<summary>Which of the images in the block are there to be shown. A diagram is one of its own.</summary>
+      ///<summary>Which of the images in the block are there to be shown. A diagram is one of its own, once it's drawn.</summary>
       static string ImagesIn(RenderedBlock block, MarkdownAppearance appearance) =>
-         block is DiagramBlock ? "diagram" : string.Join(' ', block.Text.Chars.Select(it => it.Formatting.Image).OfType<InlineImage>().Distinct().Where(it => appearance.ImageOf(it) is not null).Select(it => it.Source));
+         block is DiagramBlock diagram ? appearance.DiagramOf(diagram) is null ? "" : "diagram" : string.Join(' ', block.Text.Chars.Select(it => it.Formatting.Image).OfType<InlineImage>().Distinct().Where(it => appearance.ImageOf(it) is not null).Select(it => it.Source));
 
       static string KindOf(RenderedBlock block) => block switch
       {

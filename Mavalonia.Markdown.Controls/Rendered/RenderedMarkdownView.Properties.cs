@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -121,6 +122,7 @@ partial class RenderedMarkdownView
           SpaceForCodeBlockButtons,
           ColoursOf,
           ImageOf,
+          (description, looks) => DrawnDiagrams.OfTheApplication.Of(description, looks, whenOthersAreDrawn: ShowOtherDiagrams),
           ShownBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -158,6 +159,21 @@ class HeadlessWindow
       using var frame = _window.CaptureRenderedFrame()!;
       return new RenderedFrame(frame);
    }
+
+   ///<summary>Renders frames until <paramref name="isSeen"/>: what is worked out off the UI thread, such as a diagram, is shown some frames later.</summary>
+   public RenderedFrame RenderFramesUntil(Func<bool> isSeen)
+   {
+      var watch = Stopwatch.StartNew();
+      while(true)
+      {
+         var frame = RenderFrame();
+         if(isSeen()) return frame;
+
+         if(watch.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("What was to be seen wasn't, in 20 seconds.");
+         Thread.Sleep(5);
+      }
+   }
+
    internal static void DoWhatIsPending()
    {
       Dispatcher.UIThread.RunJobs();

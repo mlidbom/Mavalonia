@@ -87,7 +87,7 @@ public abstract partial class RenderedMarkdownView : Control
       if(((ILogical)this).IsAttachedToLogicalTree && _latestLayout.LooksOtherwiseThan(Appearance)) LayOutAnew();
    }
 
-   ///<summary>To be done when there are other images, or other included code, to show than before.</summary>
+   ///<summary>To be done when there are other images or diagrams, or other included code, to show than before.</summary>
    private protected void LayOutAnewWithTheSameTexts()
    {
       _latestLayout.ForgetAllButTheTexts();
@@ -116,6 +116,9 @@ public abstract partial class RenderedMarkdownView : Control
       if(this.IsAttachedToVisualTree()) _loadedCode?.FollowTheFiles();
       ShowOtherIncludedCode();
    }
+
+   ///<summary>To be done when there may be other diagrams to show than before.</summary>
+   private protected virtual void ShowOtherDiagrams() => LayOutAnewWithTheSameTexts();
 
    ///<summary>To be done when there is other included code to show than before.</summary>
    private protected virtual void ShowOtherIncludedCode() => LayOutAnewWithTheSameTexts();

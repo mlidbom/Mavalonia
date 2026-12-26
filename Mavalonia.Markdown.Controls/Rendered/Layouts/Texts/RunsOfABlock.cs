@@ -50,22 +50,25 @@ class RunsOfABlock
    ///<summary>The text in <paramref name="colours"/>: code in its own, and the links that the application shows in theirs, or else in the colour of links, underlined.</summary>
    internal TextOfABlock TextIn(ColoursOfAText colours) => TextOf((colours.OfCode is {} code ? RunsIn(code) : Runs).SelectMany(it => WithTheLinksIn(it, colours.Links)));
 
+   ///<summary>What is drawn instead of all of the text. Null when nothing is, such as while a diagram isn't drawn yet in the colours that a theme has just got.</summary>
+   IImage? Diagram => _block is DiagramBlock diagram ? _appearance.DiagramOf(diagram)?.Image : null;
+
    TextOfABlock TextOf(IEnumerable<TextOfABlock.Run> runs)
    {
       var text = _block.Text.Value;
-      if(_block is DiagramBlock) return new TextOfABlock(text, [..runs]); // Drawn instead of all of it, so the line breaks in it end no lines.
+      if(Diagram is not null) return new TextOfABlock(text, [..runs]); // The line breaks in the text end no lines.
 
       if(text.Length > 0 && !text.EndsWith('\n', StringComparison.Ordinal)) return new TextOfABlock(text, [..runs]);
 
       return new TextOfABlock(text + ZeroWidthSpace, [..runs, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]);
    }
 
-   IEnumerable<TextOfABlock.Run> FormattedRuns() => _block is DiagramBlock diagram ? [RunOf(diagram)] : RunsOfTheSameFormatting();
+   IEnumerable<TextOfABlock.Run> FormattedRuns() => Diagram is {} diagram ? [RunOf(diagram)] : RunsOfTheSameFormatting();
 
-   TextOfABlock.Run RunOf(DiagramBlock diagram)
+   TextOfABlock.Run RunOf(IImage diagram)
    {
-      var drawn = new DrawnImage(_appearance.PictureOf(diagram), _appearance.SizeOf(diagram), diagram.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = diagram.IsOutdated ? OpacityOfWhatIsOutdated : 1 };
-      return new TextOfABlock.Run(0, diagram.Text.Length, PropertiesOfPlainText, drawn);
+      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), _block.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? OpacityOfWhatIsOutdated : 1 };
+      return new TextOfABlock.Run(0, _block.Text.Length, PropertiesOfPlainText, drawn);
    }
 
    IEnumerable<TextOfABlock.Run> RunsOfTheSameFormatting() =>

@@ -40,13 +40,16 @@ class DocumentLayout
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
       foreach(var block in visible)
-         foreach(var (background, part) in highlights.In(block.Block)) block.DrawHighlight(context, part, background);
+         foreach(var (background, part) in HighlightsBehind(block.Block, highlights)) block.DrawHighlight(context, part, background);
       if(selected is {} range)
          foreach(var block in visible) block.DrawSelection(context, range);
 
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }
+
+   ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them.</summary>
+   static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(RenderedBlock block, PartsByBlock<IBrush> highlights) => block is DiagramBlock ? highlights.In(block).TakeLast(1) : highlights.In(block);
 
    ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
    static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<LinkOfTheApplication> links) =>

@@ -14,6 +14,5 @@ static class ADiagram
    internal static string InMarkdown(string description, string language = "mermaid") => $"```{language}\n{description}\n```";
 
    internal static readonly string Markdown = InMarkdown(Description);
-   internal static readonly string MarkdownWithAnError = InMarkdown(DescriptionWithAnError);
    internal static readonly string MarkdownOfAWideOne = InMarkdown(DescriptionOfAWideOne);
 }

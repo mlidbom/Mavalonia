@@ -11,10 +11,7 @@ sealed class LinkLabels
    readonly List<TextLink> _labels = [];
    readonly ReplacedRanges _replaced;
 
-   ///<param name="original">The markdown, without the labels.</param>
-   ///<param name="links">The links, with labels or without.</param>
-   ///<param name="isShownAsADiagram">Whether a diagram is shown in place of a block of code.</param>
-   internal LinkLabels(RenderedMarkdown original, IReadOnlyList<TextLink> links, Func<CodeBlock, bool> isShownAsADiagram)
+   internal LinkLabels(RenderedMarkdown original, IReadOnlyList<TextLink> links)
    {
       _original = original;
       var labelled = links.Where(it => !string.IsNullOrEmpty(it.Label)).OrderBy(it => it.Range.Start);
@@ -31,7 +28,7 @@ sealed class LinkLabels
          CharsWithinOneBlock(range) is {} chars
       && chars.All(it => it.Formatting.Image is null)
       && (chars.All(it => it.Formatting.Link is null) || IsTheWholeTextOfALinkWrittenInTheMarkdown(range))
-      && !IsInADiagram(range);
+      && !IsOfADiagram(range);
 
       IReadOnlyList<RenderedChar>? CharsWithinOneBlock(PlainTextRange range) =>
          range.Length > 0 && original.PlainText.PartsOf(range).FirstOrDefault() is { Block: {} block } part && part.End - part.Start == range.Length
@@ -40,7 +37,7 @@ sealed class LinkLabels
 
       bool IsTheWholeTextOfALinkWrittenInTheMarkdown(PlainTextRange range) => original.PlainText.Links.Any(it => it.Range == range);
 
-      bool IsInADiagram(PlainTextRange range) => original.PlainText.PartsOf(range).Any(it => it.Block is CodeBlock code && isShownAsADiagram(code)); // A label there would be of the code, which isn't seen, and make it another diagram.
+      bool IsOfADiagram(PlainTextRange range) => original.PlainText.PartsOf(range).Any(it => it.Block is CodeBlock { DescribesADiagram: true }); // A label in what describes a diagram would make it another one.
 
       static bool Overlap(PlainTextRange first, PlainTextRange second) => first.Start < second.End && second.Start < first.End;
    }

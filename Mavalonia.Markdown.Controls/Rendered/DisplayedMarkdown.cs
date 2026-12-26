@@ -33,11 +33,11 @@ sealed class DisplayedMarkdown
    ///<remarks>What is the same as in this is kept: text with other labels is read from the markdown anew, and all that is another <see cref="Rendered"/> is laid out anew.</remarks>
    internal DisplayedMarkdown FollowedBy(RenderedMarkdown original, IReadOnlyList<TextLink> links, Func<CodeBlock, bool> isShownAsADiagram, Func<CodeInclusion, IncludedCode?> codeOf)
    {
-      var labels = links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(original, links, isShownAsADiagram) : null;
+      var labels = links.Any(it => !string.IsNullOrEmpty(it.Label)) ? new LinkLabels(original, links) : null;
       if(labels is not null && labels.AreTheSameAs(_labels)) labels = _labels;
 
       var labelled = labels?.Applied ?? original;
-      var diagrams = _diagrams.IsOf(labelled) ? _diagrams : new DiagramsInPlace(labelled, isShownAsADiagram);
+      var diagrams = _diagrams.IsOf(labelled, isShownAsADiagram) ? _diagrams : new DiagramsInPlace(labelled, isShownAsADiagram);
       return new DisplayedMarkdown(original, labels, diagrams, _includedCode.IsOf(diagrams.Applied, codeOf) ? _includedCode : new IncludedCodeInPlace(diagrams.Applied, codeOf));
    }
 

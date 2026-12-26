@@ -220,11 +220,17 @@ public class MarkdownView : RenderedMarkdownView
 
    private protected override void ShowOtherIncludedCode() => ShowTheLinks();
 
-   bool IsShownAsADiagram(CodeBlock code) => code.DescribesADiagram && Appearance.DiagramOf(code).IsDrawn;
+   private protected override void ShowOtherDiagrams()
+   {
+      ShowTheLinks();
+      base.ShowOtherDiagrams();
+   }
+
+   bool IsShownAsADiagram(CodeBlock code) => code.DescribesADiagram && Appearance.DiagramOf(code) is { IsDrawn: true };
 
    ///<summary>Why code that should describe a diagram is shown as code.</summary>
    private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) =>
-      block is CodeBlock { DescribesADiagram: true } code && Appearance.DiagramOf(code).Error is {} error ? [new DiagramErrorBlock(code, error)] : [];
+      block is CodeBlock { DescribesADiagram: true } code && Appearance.DiagramOf(code)?.Error is {} error ? [new DiagramErrorBlock(code, error)] : [];
 
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
    void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsToHighlight(it.Range))));

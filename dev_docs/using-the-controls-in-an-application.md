@@ -6,7 +6,8 @@ Written for the aigents that put them into Cloyt, and for any other application.
 
 - Reference the package `Mavalonia`, on nuget.org. It holds both `Mavalonia.Markdown.Controls` and `Mavalonia.Markdown`.
 - In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown` too where its types are used: the controls' reference to it is private, so that the package holds it.
-- They target `net11.0` and need at least: Avalonia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
+- They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Mermaider 0.20.2, Svg.Controls.Skia.Avalonia 12.0.0.13. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
+- Don't raise Svg.Controls.Skia.Avalonia above 12.0.0.13 as long as Avalonia is made for SkiaSharp 3: later versions bring SkiaSharp 4 in its place.
 - Any theme works. Where a brush isn't set, it's the one that the Fluent theme has, or else a fixed one.
 
 ## Showing messages: `MarkdownView`
@@ -45,7 +46,7 @@ editor.Quote(view.SelectedMarkdown);
 
 Something is selected in one `MarkdownView` of a window at a time. A selection doesn't reach across views yet.
 
-It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes, math and diagrams are shown as they're written. Code and wide tables wrap: there's no horizontal scrolling.
+It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes and math are shown as they're written. Diagrams are drawn: see [Diagrams](#diagrams). Code and wide tables wrap: there's no horizontal scrolling.
 
 Except for the empty lines that a `MarkdownEditor` writes between blocks, as blank lines: the view shows those too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first. After a paragraph, the first of an even number of them is the empty last line of that paragraph. So the view differs from GitHub only where there are two or more in a row. Each empty line is one of `PlainText` too.
 
@@ -92,6 +93,27 @@ editor.CodeFiles = _codeFiles;
 - **Ctrl and a click on the code, or on the line in an editor, raise `LinkClicked`,** with the path as the markdown has it and the lines as the target, such as `Shop.cs#L7-L12`, or `Shop.cs#L7-L7` for one line. It's only the path for all of a file, and when there's no such region. A click alone does nothing on the code, in a `MarkdownView` too.
 - **`PlainText` of a `MarkdownView` has the line, not the code,** as the application can find text in it without reading the files, and `DisplayedText` has the code. A link or highlight over a part of the line isn't drawn.
 - **The code in a `MarkdownView` is selected as a whole,** as it stands for one line. It's copied as text and as rich text as the code, and as markdown as the line. The Copy button copies the code.
+
+## Diagrams
+
+Code in the language `mermaid`, between fences, is shown as the diagram that it describes, in both controls. There is nothing to turn on:
+
+````markdown
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+```
+````
+
+- **`MarkdownView` shows the diagram in place of the code, and `MarkdownEditor` below it.** In an editor, it follows what is written. While that isn't a diagram, such as with half a line, the one before stays, faded, with the error over it, so that the text below doesn't move.
+- **What it draws:** class, sequence, state and ER diagrams, flowcharts, C4 diagrams, and most others that [Mermaid](https://mermaid.js.org/intro/) has, but no use case diagrams. [Mermaider](https://github.com/nullean/mermaider) draws them.
+- **It never holds up the application.** A diagram that isn't drawn in a moment is shown as code until it is, such as the first one that an application shows. One that takes more than 5 seconds, or is longer than 50,000 characters, isn't drawn.
+- **Code that isn't a diagram is shown as code,** with the error and its line below it. Some that Mermaid itself takes is refused too: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line.
+- **While a message is still being written,** the block is shown as code until the fence that ends it is there.
+- **It looks as what is around it:** in the colours of the theme, `Foreground`, `LinkForeground` and `CodeBackground`, in the fonts of text and of code, where they are installed, and larger with a larger `FontSize`.
+- **One that is too wide is made smaller.** In a `MarkdownView`, a click on it then raises `OpenCodeBlockRequested`, as the Open button does for any code: show the block in a `MarkdownView` in a window that scrolls sideways, and it's as large as it is.
+- **To the application it's code:** `PlainText`, `DisplayedText` and what is copied have the code. It's selected as a whole. A highlight over any of the code is drawn behind all of the diagram, so that a search shows that it found something there. A link over a part of the code is neither drawn nor clicked.
+- **It loads nothing,** neither from the network nor from files, whatever the code says.
 
 ## Menus
 
