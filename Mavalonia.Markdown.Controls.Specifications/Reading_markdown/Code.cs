@@ -20,6 +20,17 @@ public class Code
    [XFOnUIThread] public void has_no_copy_button_while_the_pointer_is_elsewhere() => (CopyButtonAt("text")?.Content as string).Must().BeNull();
    [XFOnUIThread] public void has_a_copy_button_that_says_its_language_while_the_pointer_is_over_it() => CopyButtonAt("one")!.Content.Must().Be("csharp · Copy");
    [XFOnUIThread] public void without_a_language_has_a_copy_button_while_the_pointer_is_over_it() => CopyButtonAt("two")!.Content.Must().Be("Copy");
+
+   [XFOnUIThread] public void in_a_language_with_underscores_has_a_copy_button_that_shows_them_all()
+   {
+      _view.View.Markdown = "```a_b_c\none\n```";
+      _view.Window.RenderFrame();
+      TextShownOn(CopyButtonAt("one")!).Must().Be("a_b_c · Copy");
+   }
+
+   ///<summary>The text that a person sees on <paramref name="button"/>, which isn't its content where that marks an access key.</summary>
+   static string TextShownOn(Button button) => string.Concat(button.GetVisualDescendants().OfType<TextBlock>().Single().TextLayout.TextLines.SelectMany(it => it.TextRuns).Select(it => it.Text.ToString()));
+
    [XFOnUIThread] public void the_buttons_fit_above_the_code_and_below_the_preceding_text_without_moving_either()
    {
       _view.View.OpenCodeBlockRequested += (_, _) => { };

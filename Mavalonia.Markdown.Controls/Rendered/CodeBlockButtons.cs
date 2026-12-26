@@ -93,8 +93,8 @@ sealed class CodeBlockButtons : StackPanel
       _copy.Content = LabelOfCopyFor(Block);
    }
 
-   //bug: The first underscore of a language isn't shown: Copy says "ab · Copy" for `a_b`. The theme's buttons take it for the mark of an access key, as AccessText does, unless it's doubled.
-   static string LabelOfCopyFor(CodeBlock? block) => block is { Language.Length: > 0 } ? $"{block.Language} · Copy" : "Copy";
+   ///<summary>What the button that copies <paramref name="block"/> says. The theme takes a single underscore for the mark of an access key, and shows a doubled one as one.</summary>
+   static string LabelOfCopyFor(CodeBlock? block) => block is { Language.Length: > 0 } ? $"{block.Language.Replace("_", "__", StringComparison.Ordinal)} · Copy" : "Copy";
 
    async Task CopyTheCode()
    {
