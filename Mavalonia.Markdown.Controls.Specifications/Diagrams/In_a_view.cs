@@ -1,0 +1,235 @@
+using System.Net;
+using System.Net.Sockets;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
+using Compze.Must;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Html;
+using Mavalonia.Markdown.Rendering.Texts;
+
+namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
+
+public class In_a_view
+{
+   static readonly DataFormat<byte[]> HtmlFormat = DataFormat.CreateBytesPlatformFormat("HTML Format");
+
+   static ViewInAWindow Show(string markdown, ThemeVariant? theme = null)
+   {
+      var view = new ViewInAWindow(markdown, theme);
+      view.Window.RenderFrame();
+      return view;
+   }
+
+   ///<summary>How far below the text <c>before</c> the text <c>after</c> is, with <paramref name="between"/> between them.</summary>
+   static double HeightWith(string between) => HeightIn(Show($"before\n\n{between}\n\nafter"));
+
+   static double HeightIn(ViewInAWindow view) => view.BoundsOf("after").Top - view.BoundsOf("before").Top;
+
+   static string FrameOf(string markdown) => Show(markdown).Window.RenderFrame().Fingerprint;
+
+   ///<summary>As code in a language that nothing is known of.</summary>
+   static string AsCode(string description) => ADiagram.InMarkdown(description, language: "x");
+
+   public class between_paragraphs : In_a_view
+   {
+      readonly ViewInAWindow _view = Show($"before\n\n{ADiagram.Markdown}\n\nafter");
+
+      Rect BoundsOfTheDiagram => _view.BoundsOf(ADiagram.Description);
+
+      [XFOnUIThread] public void it_is_one_thing_that_is_far_higher_than_a_line_of_code() => BoundsOfTheDiagram.Height.Must().BeGreaterThan(150);
+      [XFOnUIThread] public void any_part_of_the_code_is_where_all_of_the_diagram_is() => _view.BoundsOf("OrderLine").Must().Be(BoundsOfTheDiagram);
+      [XFOnUIThread] public void text_after_it_is_below_it() => _view.BoundsOf("after").Top.Must().BeGreaterThan(BoundsOfTheDiagram.Bottom);
+      [XFOnUIThread] public void the_plain_text_and_the_text_displayed_have_the_code() => new[] { _view.View.PlainText.Value, _view.View.DisplayedText }.Must().SequenceEqual([$"before\n{ADiagram.Description}\nafter", $"before\n{ADiagram.Description}\nafter"]);
+
+      [XFOnUIThread] public void a_double_click_on_it_selects_all_of_it()
+      {
+         var middle = _view.CenterOf(ADiagram.Description);
+         _view.Window.Click(middle);
+         _view.Window.Click(middle);
+         _view.View.SelectedMarkdown.Must().Be(ADiagram.Description);
+      }
+
+      [XFOnUIThread] public async Task selected_with_the_text_around_it_it_is_copied_as_its_code_in_markdown_in_text_and_in_rich_text()
+      {
+         _view.View.SelectAll();
+         await _view.View.Copy();
+         new
+         {
+            markdown = _view.View.SelectedMarkdown,
+            text = await _view.Window.Clipboard.TryGetTextAsync(),
+            richText = CopiedHtml.ParseHtmlFormatOfWindows((await _view.Window.Clipboard.TryGetValueAsync(HtmlFormat))!).Markdown
+         }.Must().Be(new { markdown = _view.View.Markdown, text = (string?)$"before\n\n{ADiagram.Description}\n\nafter", richText = _view.View.Markdown });
+      }
+
+      [XFOnUIThread] public async Task its_copy_button_copies_the_code()
+      {
+         _view.Window.MoveThePointerTo(_view.CenterOf(ADiagram.Description));
+         _view.Window.RenderFrame();
+         _view.Window.ClickTheCenterOf(_view.View.GetVisualDescendants().OfType<Button>().Single(it => it.IsEffectivelyVisible));
+         (await _view.Window.Clipboard.TryGetTextAsync()).Must().Be(ADiagram.Description);
+      }
+
+      [XFOnUIThread] public void a_link_of_the_application_after_it_is_clicked_where_it_is_seen()
+      {
+         _view.View.Links = [new TextLink(_view.RangeOf("after"), "x")];
+         _view.Click("after").ClickedLinks.Must().SequenceEqual(["x"]);
+      }
+
+      [XFOnUIThread] public void a_link_of_the_application_over_a_part_of_the_code_is_neither_drawn_nor_clicked()
+      {
+         var without = _view.Window.RenderFrame().Fingerprint;
+         _view.View.Links = [new TextLink(_view.RangeOf("Order"), "x")];
+         new { frame = _view.Window.RenderFrame().Fingerprint, clicked = _view.Click("Order").ClickedLinks.Count }.Must().Be(new { frame = without, clicked = 0 });
+      }
+
+      [XFOnUIThread] public void a_label_of_such_a_link_leaves_the_diagram_and_the_text_as_they_are()
+      {
+         var without = _view.Window.RenderFrame().Fingerprint;
+         _view.View.Links = [new TextLink(_view.RangeOf("Order"), "x") { Label = "a longer label" }];
+         new { frame = _view.Window.RenderFrame().Fingerprint, _view.View.DisplayedText }.Must().Be(new { frame = without, DisplayedText = _view.View.PlainText.Value });
+      }
+
+      [XFOnUIThread] public void a_label_of_a_link_before_it_leaves_it_a_diagram()
+      {
+         var height = HeightIn(_view);
+         _view.View.Links = [new TextLink(_view.RangeOf("before"), "x") { Label = "a longer label" }];
+         _view.Window.RenderFrame();
+         HeightIn(_view).Must().Be(height);
+      }
+
+      [XFOnUIThread] public void a_highlight_over_a_part_of_the_code_is_drawn_behind_all_of_it()
+      {
+         var without = _view.Window.RenderFrame();
+         _view.View.Highlights = [new TextHighlight(_view.RangeOf("OrderLine"), Brushes.Yellow)];
+         _view.Window.RenderFrame().PixelsThatDifferFrom(without, _view.PixelsOf(ADiagram.Description)).Skip(1).SkipLast(1).All(it => it > 0).Must().BeTrue();
+      }
+   }
+
+   public class in_a_theme : In_a_view
+   {
+      static readonly string Markdown = $"The text before it.\n\n{ADiagram.Markdown}\n\nThe text after it.";
+
+      [XFOnUIThread] public void that_is_switched_to_it_is_drawn_as_it_is_in_a_view_that_was_in_that_theme_from_the_start()
+      {
+         var theme = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light };
+         var window = InThe(theme);
+         var light = window.RenderFrame().Fingerprint;
+         theme.RequestedThemeVariant = ThemeVariant.Dark;
+         new { switched = window.RenderFrame().Fingerprint, differs = light != window.RenderFrame().Fingerprint }
+           .Must().Be(new { switched = InThe(new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Dark }).RenderFrame().Fingerprint, differs = true });
+
+         static HeadlessWindow InThe(ThemeVariantScope theme)
+         {
+            theme.Child = new MarkdownView { Markdown = Markdown };
+            return new HeadlessWindow(theme);
+         }
+      }
+
+      [XFOnUIThread] public void that_is_light_it_is_seen() => Show(Markdown, ThemeVariant.Light).Window.RenderFrame().SaveForInspectionAs("A diagram in a view in the light theme");
+      [XFOnUIThread] public void that_is_dark_it_is_seen() => Show(Markdown, ThemeVariant.Dark).Window.RenderFrame().SaveForInspectionAs("A diagram in a view in the dark theme");
+   }
+
+   public class of_another_size : In_a_view
+   {
+      [XFOnUIThread] public void with_larger_text_it_is_larger_in_proportion()
+      {
+         var view = Show(ADiagram.Markdown);
+         var width = view.BoundsOf(ADiagram.Description).Width;
+         view.View.FontSize *= 1.5;
+         view.Window.RenderFrame();
+         view.BoundsOf(ADiagram.Description).Width.Must().Satisfy(it => Math.Abs(it - width * 1.5) < 1);
+      }
+   }
+
+   public class that_is_wider_than_the_view : In_a_view
+   {
+      readonly ViewInAWindow _view = Show($"before\n\n{ADiagram.MarkdownOfAWideOne}\n\nafter");
+      readonly List<string> _opened = [];
+
+      void LetBlocksBeOpened()
+      {
+         _view.View.OpenCodeBlockRequested += (_, request) => _opened.Add(request.CodeBlock.Text.Value);
+         _view.Window.RenderFrame();
+      }
+
+      [XFOnUIThread] public void it_is_made_smaller_to_fit() => _view.BoundsOf(ADiagram.DescriptionOfAWideOne).Right.Must().Satisfy(it => it <= _view.View.Bounds.Width && it > _view.View.Bounds.Width - 30);
+
+      [XFOnUIThread] public void a_click_on_it_opens_its_block()
+      {
+         LetBlocksBeOpened();
+         _view.Click(ADiagram.DescriptionOfAWideOne);
+         _opened.Must().SequenceEqual([ADiagram.DescriptionOfAWideOne]);
+      }
+
+      [XFOnUIThread] public void a_click_on_the_text_beside_it_opens_nothing()
+      {
+         LetBlocksBeOpened();
+         _view.Click("after");
+         _opened.Must().BeEmpty();
+      }
+
+      [XFOnUIThread] public void selecting_from_it_to_the_text_after_it_opens_nothing()
+      {
+         LetBlocksBeOpened();
+         _view.Select(ADiagram.DescriptionOfAWideOne, "after");
+         _opened.Must().BeEmpty();
+      }
+
+      [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram that is wider than the view");
+   }
+
+   [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
+   {
+      var view = Show(ADiagram.Markdown);
+      var opened = 0;
+      view.View.OpenCodeBlockRequested += (_, _) => opened++;
+      view.Window.RenderFrame();
+      view.Click(ADiagram.Description);
+      opened.Must().Be(0);
+   }
+
+   public class where_the_block_says_it_otherwise : In_a_view
+   {
+      [XFOnUIThread] public void a_language_in_capitals_is_the_same() => HeightWith(ADiagram.InMarkdown(ADiagram.Description, "Mermaid")).Must().Be(HeightWith(ADiagram.Markdown));
+      [XFOnUIThread] public void a_block_in_another_language_is_code() => HeightWith(ADiagram.InMarkdown(ADiagram.Description, "text")).Must().Be(HeightWith(AsCode(ADiagram.Description)));
+      [XFOnUIThread] public void a_block_that_no_fence_ends_yet_is_code() => FrameOf(ADiagram.Markdown[..^3]).Must().Be(FrameOf(ADiagram.InMarkdown(ADiagram.Description + "\n", "mermaid.")));
+      [XFOnUIThread] public void an_empty_block_is_code_with_no_error() => HeightWith(ADiagram.InMarkdown("")).Must().Be(HeightWith(AsCode("")));
+   }
+
+   [XFOnUIThread] public void a_semicolon_after_the_first_line_of_a_flowchart_changes_nothing() => HeightWith(ADiagram.InMarkdown("graph TD;\n    a-->b;")).Must().Be(HeightWith(ADiagram.InMarkdown("graph TD\n    a-->b")));
+
+   public class with_an_error : In_a_view
+   {
+      readonly ViewInAWindow _view = Show($"before\n\n{ADiagram.MarkdownWithAnError}\n\nafter");
+
+      [XFOnUIThread] public void the_code_is_shown_as_any_other() => _view.BoundsOf("Total").Height.Must().BeLessThan(30);
+      [XFOnUIThread] public void the_error_is_shown_below_it_in_a_line_or_two() => (HeightIn(_view) - HeightWith(AsCode(ADiagram.DescriptionWithAnError))).Must().Satisfy(it => it is > 20 and < 70);
+      [XFOnUIThread] public void the_error_is_in_none_of_the_texts() => new[] { _view.View.PlainText.Value, _view.View.DisplayedText }.Must().SequenceEqual([$"before\n{ADiagram.DescriptionWithAnError}\nafter", $"before\n{ADiagram.DescriptionWithAnError}\nafter"]);
+      [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram with an error in a view");
+   }
+
+   [XFOnUIThread] public void nothing_is_loaded_from_the_network_whatever_the_diagram_says()
+   {
+      using var server = new TcpListener(IPAddress.Loopback, port: 0);
+      server.Start();
+      var address = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/x.png";
+      string[] descriptions =
+      [
+         $"flowchart TD\n    a[\"<img src='{address}'/>\"] --> b\n    style a fill:url({address})\n    classDef c fill:url({address})\n    class b c",
+         $"%%{{init: {{\"themeCSS\": \"@import url({address});\", \"themeVariables\": {{\"fontFamily\": \"url({address})\"}}}}}}%%\nflowchart TD\n    a --> b",
+         $"architecture-beta\n    group api(cloud)[API]\n    service x({address})[X] in api",
+         $"C4Context\n    Person(a, \"A\", \"d\", $sprite=\"{address}\", $link=\"{address}\")"
+      ];
+
+      foreach(var description in descriptions) HeightWith(ADiagram.InMarkdown(description)).Must().NotBe(HeightWith(AsCode(description)));
+
+      server.Pending().Must().BeFalse();
+   }
+
+   [XFOnUIThread] public void it_is_seen_in_a_list_and_in_a_quote() => Show($"- An item\n\n  {ADiagram.Markdown.ReplaceLineEndings("\n  ")}\n- Another\n\n> A quote\n>\n> {ADiagram.Markdown.ReplaceLineEndings("\n> ")}").Window.RenderFrame().SaveForInspectionAs("Diagrams in a list and in a quote");
+}

@@ -112,7 +112,8 @@ public class MarkdownView : RenderedMarkdownView
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
 
    ///<summary>Offers an Open button beside Copy while the pointer is over a code block and this event has a subscriber.
-   /// Clicking Open gives the application the original block, before any link labels.</summary>
+   /// Clicking Open gives the application the original block, before any link labels.<br/>
+   /// A click on a diagram that there's no room for, and that is drawn smaller than it is, does the same: a <see cref="MarkdownView"/> of the block in a wider place shows it larger.</summary>
    public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
    {
       add { _openCodeBlockRequested += value; InvalidateMeasure(); }
@@ -211,16 +212,22 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
-      _displayed = _displayed.FollowedBy(_read.Original, Links, CodeOf);
+      _displayed = _displayed.FollowedBy(_read.Original, Links, IsShownAsADiagram, CodeOf);
       _read.Display(_displayed.Rendered);
-      _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), _displayed.PartsSeenOf(it.Range))));
+      _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), _displayed.PartsToLink(it.Range))));
       ShowTheHighlights();
    }
 
    private protected override void ShowOtherIncludedCode() => ShowTheLinks();
 
+   bool IsShownAsADiagram(CodeBlock code) => code.DescribesADiagram && Appearance.DiagramOf(code).IsDrawn;
+
+   ///<summary>Why code that should describe a diagram is shown as code.</summary>
+   private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) =>
+      block is CodeBlock { DescribesADiagram: true } code && Appearance.DiagramOf(code).Error is {} error ? [new DiagramErrorBlock(code, error)] : [];
+
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
-   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsSeenOf(it.Range))));
+   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsToHighlight(it.Range))));
 
    void LoadAllImagesAnew()
    {
@@ -276,15 +283,25 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the buttons for a code block.</summary>
    void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
-      Cursor = TargetIn(layout, point, modifiers) is null ? Cursors.OfText : Cursors.OfALink;
+      Cursor = TargetIn(layout, point, modifiers) is null && DiagramToOpenAt(point, layout) is null ? Cursors.OfText : Cursors.OfALink;
 
       if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, CanOpenCode, IsDark);
       else _codeBlockButtons?.Hide();
    }
 
+   internal override void Click(Point point)
+   {
+      if(DiagramToOpenAt(point, Layout) is {} diagram) Open(_displayed.WithoutLabels(diagram));
+   }
+
+   ///<summary>The diagram at <paramref name="point"/> that a click opens. Null when none is there.</summary>
+   CodeBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.DiagramMadeSmallerAt(point) : null;
+
+   void Open(CodeBlock block) => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block));
+
    void CreateCodeBlockButtons()
    {
-      _codeBlockButtons = new CodeBlockButtons(block => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block)));
+      _codeBlockButtons = new CodeBlockButtons(Open);
       LogicalChildren.Add(_codeBlockButtons);
       VisualChildren.Add(_codeBlockButtons);
    }

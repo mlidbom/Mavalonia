@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
@@ -30,19 +31,19 @@ class BlockLayout
 
    internal RenderedBlock Block { get; }
 
-   ///<summary>Where it is, without the <see cref="CodeBelow"/>.</summary>
+   ///<summary>Where it is, without what is <see cref="Below"/>.</summary>
    internal Rect Bounds { get; }
 
-   ///<summary>The code that is shown below a <see cref="CodeInclusionLine"/>, where that is edited. Null when none is.</summary>
-   internal BlockLayout? CodeBelow { get; init; }
+   ///<summary>What is shown below the block and isn't of the markdown, the uppermost last: what the block, which is edited, stands for, such as a diagram, or why it stands for none.</summary>
+   internal IReadOnlyList<BlockLayout> Below { get; private init; } = [];
 
-   internal Rect BoundsWithTheCodeBelow => CodeBelow is null ? Bounds : Bounds.Union(CodeBelow.Bounds);
+   internal Rect BoundsWithWhatIsBelow => Below.Aggregate(Bounds, (all, it) => all.Union(it.Bounds));
 
    ///<summary>The same block in the same place, but for where its <see cref="Bounds"/> end.</summary>
-   internal BlockLayout EndingAt(double right) => new(Block, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)), _text, _originOfText, _appearance);
+   internal BlockLayout EndingAt(double right) => new(Block, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)), _text, _originOfText, _appearance) { Below = Below };
 
-   ///<summary>The same block in the same place, with <paramref name="code"/> as the <see cref="CodeBelow"/>.</summary>
-   internal BlockLayout WithCodeBelow(BlockLayout code) => new(Block, Bounds, _text, _originOfText, _appearance) { CodeBelow = code };
+   ///<summary>The same block in the same place, with <paramref name="below"/> as what is <see cref="Below"/>.</summary>
+   internal BlockLayout With(IReadOnlyList<BlockLayout> below) => new(Block, Bounds, _text, _originOfText, _appearance) { Below = below };
 
    ///<summary>
    /// Whether the buttons of the code, if there is any, are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
@@ -53,26 +54,29 @@ class BlockLayout
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);
 
+   ///<summary>Whether it's a diagram that is drawn smaller than it is, as there's no room for all of its width.</summary>
+   internal bool IsADiagramMadeSmaller => Block is DiagramBlock diagram && _appearance.SizeOf(diagram).Width > _text.WidthIncludingTrailingWhitespace + 1;
+
    ///<summary>
    /// How far to the right its lines reach where they may go no further than <paramref name="limit"/>. That's <paramref name="limit"/> itself once any of them is wrapped,<br/>
    /// though each ends a little before it: otherwise what is aligned to them would move by a few pixels as text is written.
    ///</summary>
    internal double RightOfItsLinesWithin(double limit) => _text.IsWrapped ? limit : Math.Min(limit, RightOfWhatItShows);
 
-   ///<summary>Draws what is behind the text of the block: the background of code, the borders of a cell of a table, the line of a thematic break.</summary>
+   ///<summary>Draws what is behind the text of the block: the background of code or a diagram, the borders of a cell of a table, the line of a thematic break.</summary>
    ///<remarks>It's drawn before highlights and the selection, which an opaque <see cref="MarkdownAppearance.CodeBackground"/> would otherwise hide.</remarks>
    internal void DrawBackground(DrawingContext context)
    {
       var pen = new Pen(_appearance.LineBrush, ThicknessOfLines);
       switch(Block)
       {
+         case DiagramBlock or DiagramErrorBlock: context.DrawRectangle(new ImmutableSolidColorBrush(_appearance.LooksOfDiagrams.Background), null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4)); break;
          case CodeBlock: context.DrawRectangle(_appearance.CodeBackground, null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4)); break;
          case TableCell cell: context.DrawRectangle(cell.IsInTheHeader ? _appearance.CodeBackground : null, pen, Bounds); break;
          case ThematicBreak: context.DrawLine(pen, new Point(Bounds.Left, Bounds.Center.Y), new Point(Bounds.Right, Bounds.Center.Y)); break;
       }
 
       if(Block is not CodeBlock) DrawTheBackgroundOfTheCodeInTheText(context);
-      CodeBelow?.DrawBackground(context);
    }
 
    ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>.</summary>
@@ -102,11 +106,15 @@ class BlockLayout
       foreach(var rectangle in BoundsOf(part)) context.DrawRectangle(background, null, rectangle, _appearance.Scaled(2), _appearance.Scaled(2));
    }
 
-   ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links.</summary>
+   ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links, and of what is <see cref="Below"/>.</summary>
    internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links)
    {
-      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code ? _appearance.ColoursOf(code) : null, links), viewport);
-      CodeBelow?.DrawText(context, viewport, LinkedStretches.Of([]));
+      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock and not DiagramBlock ? _appearance.ColoursOf((CodeBlock)Block) : null, links), viewport);
+      foreach(var below in Below)
+      {
+         below.DrawBackground(context);
+         below.DrawText(context, viewport, LinkedStretches.Of([]));
+      }
    }
 
    ///<summary>
@@ -170,7 +178,7 @@ class BlockLayout
    internal CodeInclusion? CodeInclusionAt(Point point) => Block switch
    {
       IncludedCodeBlock code when Bounds.Contains(point) => code.Code.Inclusion,
-      CodeInclusionLine line when CodeBelow?.Bounds.Contains(point) == true || Shows(new PartOfABlock(line, 0, line.Text.Length), point) => line.Inclusion,
+      CodeInclusionLine line when Below.Any(it => it.Bounds.Contains(point)) || Shows(new PartOfABlock(line, 0, line.Text.Length), point) => line.Inclusion,
       _ => null
    };
 

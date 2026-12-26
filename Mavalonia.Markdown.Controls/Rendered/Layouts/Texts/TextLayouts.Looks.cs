@@ -16,14 +16,17 @@ partial class TextLayouts
 
       static char InOneChar(TextFormatting formatting) => (char)((int)formatting.Formats + (formatting.Link is null ? 0 : 16) + (formatting.IsShownAsSource ? 32 : 0) + (formatting.Image is null ? 0 : 64));
 
-      ///<summary>Which of the images in the block are there to be shown.</summary>
+      ///<summary>Which of the images in the block are there to be shown. A diagram is one of its own.</summary>
       static string ImagesIn(RenderedBlock block, MarkdownAppearance appearance) =>
-         string.Join(' ', block.Text.Chars.Select(it => it.Formatting.Image).OfType<InlineImage>().Distinct().Where(it => appearance.ImageOf(it) is not null).Select(it => it.Source));
+         block is DiagramBlock ? "diagram" : string.Join(' ', block.Text.Chars.Select(it => it.Formatting.Image).OfType<InlineImage>().Distinct().Where(it => appearance.ImageOf(it) is not null).Select(it => it.Source));
 
       static string KindOf(RenderedBlock block) => block switch
       {
          Heading heading => $"heading {heading.Level}",
          TableCell { IsInTheHeader: true } => "header",
+         DiagramBlock { IsOutdated: true } => "outdated diagram",
+         DiagramBlock => "diagram",
+         DiagramErrorBlock => "diagram error",
          CodeBlock => "code",
          AlertTitle title => title.Text.Value,
          _ => "text"

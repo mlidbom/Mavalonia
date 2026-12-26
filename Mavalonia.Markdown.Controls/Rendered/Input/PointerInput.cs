@@ -105,20 +105,20 @@ class PointerInput
 
    internal void Release(PointerReleasedEventArgs e)
    {
-      var clicked = TargetClickedBy(e);
+      var point = e.GetPosition(_view);
+      var isAClick = IsAClick(e);
+      var pressedOnALink = _pressedOnALink;
 
       e.Pointer.Capture(null);
       EndSelecting();
-      if(clicked is not null) _view.RaiseEvent(new LinkClickedEventArgs(clicked, e.KeyModifiers));
+      if(!isAClick) return;
+
+      if(pressedOnALink is null) _view.Click(point);
+      else if(pressedOnALink.Value.IsClickedBy(point, _view.TargetAt(point, e.KeyModifiers))) _view.RaiseEvent(new LinkClickedEventArgs(pressedOnALink.Value.Target, e.KeyModifiers));
    }
 
-   ///<summary>A link, or an image, is clicked when the button is pressed and released on it, with nothing selected by that.</summary>
-   string? TargetClickedBy(PointerReleasedEventArgs e)
-   {
-      var isAClick = e.InitialPressMouseButton == MouseButton.Left && _pressedAt is not null && _view.Shown?.Selection.IsEmpty == true;
-      var point = e.GetPosition(_view);
-      return isAClick && _pressedOnALink is {} press && press.IsClickedBy(point, _view.TargetAt(point, e.KeyModifiers)) ? press.Target : null;
-   }
+   ///<summary>A press and a release in the same place, with nothing selected by that.</summary>
+   bool IsAClick(PointerReleasedEventArgs e) => e.InitialPressMouseButton == MouseButton.Left && _pressedAt is not null && _view.Shown?.Selection.IsEmpty == true;
 
    internal void EndSelecting()
    {

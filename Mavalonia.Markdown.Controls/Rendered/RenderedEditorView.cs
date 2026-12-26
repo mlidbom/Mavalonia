@@ -6,6 +6,7 @@ using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -21,6 +22,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly InputMethodClient _inputMethod;
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range));
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range));
+
+   ///<summary>Null while no document is shown.</summary>
+   DiagramsBesideTheirCode? _diagrams;
 
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
@@ -49,6 +53,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       {
          if(field is not null) field.Changed -= ShowTheChange;
          field = value;
+         _diagrams = value is null ? null : new DiagramsBesideTheirCode(value.Document);
          if(field is not null) field.Changed += ShowTheChange;
          InvalidateWhatIsShown();
       }
@@ -84,7 +89,13 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
 
-   private protected override IncludedCodeBlock? CodeBelow(CodeInclusionLine line) => CodeOf(line.Inclusion) is {} code ? new IncludedCodeBlock(line, code) : null;
+   ///<summary>What the block, which is shown as it's edited, stands for.</summary>
+   private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) => block switch
+   {
+      CodeInclusionLine line when CodeOf(line.Inclusion) is {} included => [new IncludedCodeBlock(line, included)],
+      CodeBlock { DescribesADiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
+      _ => []
+   };
 
    void ShowTheChange(object? sender, EventArgs e)
    {

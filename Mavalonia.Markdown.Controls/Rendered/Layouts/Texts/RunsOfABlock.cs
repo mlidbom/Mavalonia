@@ -15,6 +15,8 @@ class RunsOfABlock
 
    const double SizeOfMonospace = 0.93;
 
+   const double OpacityOfWhatIsOutdated = 0.4;
+
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
    readonly double _maxWidthOfImages;
@@ -51,14 +53,24 @@ class RunsOfABlock
    TextOfABlock TextOf(IEnumerable<TextOfABlock.Run> runs)
    {
       var text = _block.Text.Value;
+      if(_block is DiagramBlock) return new TextOfABlock(text, [..runs]); // Drawn instead of all of it, so the line breaks in it end no lines.
+
       if(text.Length > 0 && !text.EndsWith('\n', StringComparison.Ordinal)) return new TextOfABlock(text, [..runs]);
 
       return new TextOfABlock(text + ZeroWidthSpace, [..runs, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]);
    }
 
-   IEnumerable<TextOfABlock.Run> FormattedRuns() =>
+   IEnumerable<TextOfABlock.Run> FormattedRuns() => _block is DiagramBlock diagram ? [RunOf(diagram)] : RunsOfTheSameFormatting();
+
+   TextOfABlock.Run RunOf(DiagramBlock diagram)
+   {
+      var drawn = new DrawnImage(_appearance.PictureOf(diagram), _appearance.SizeOf(diagram), diagram.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = diagram.IsOutdated ? OpacityOfWhatIsOutdated : 1 };
+      return new TextOfABlock.Run(0, diagram.Text.Length, PropertiesOfPlainText, drawn);
+   }
+
+   IEnumerable<TextOfABlock.Run> RunsOfTheSameFormatting() =>
       _block.Text.StretchesOfTheSameFormatting.Select(it => it.Formatting.Image is {} image && _appearance.ImageOf(image) is {} loaded
-                                                               ? new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), new DrawnImage(loaded, it.Length, _maxWidthOfImages, PropertiesOf(it.Formatting)))
+                                                               ? new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), new DrawnImage(loaded, loaded.Size, it.Length, _maxWidthOfImages, PropertiesOf(it.Formatting)))
                                                                : new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting)));
 
    ///<summary>What is between the stretches that have a colour is drawn as code without any.</summary>
@@ -143,7 +155,12 @@ class RunsOfABlock
    {
       { Link: not null } or { Image: not null } => _appearance.LinkForeground,
       { IsShownAsSource: true } => _appearance.FaintForeground,
-      _ => _block is AlertTitle title ? _appearance.BrushOf(title.Alert) : _appearance.Foreground
+      _ => _block switch
+      {
+         AlertTitle title => _appearance.BrushOf(title.Alert),
+         DiagramErrorBlock => _appearance.BrushOfErrors,
+         _ => _appearance.Foreground
+      }
    };
 
    static TextDecorationCollection? DecorationsOf(TextFormatting formatting) => (formatting.Link ?? (object?)formatting.Image, formatting.Has(TextFormats.Strikethrough)) switch

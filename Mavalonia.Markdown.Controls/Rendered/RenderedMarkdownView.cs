@@ -247,6 +247,9 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>The pointer is at <paramref name="point"/>, and isn't selecting.</summary>
    internal virtual void PointAt(Point point, KeyModifiers modifiers) {}
 
+   ///<summary>A person has clicked at <paramref name="point"/>, where there's no link.</summary>
+   internal virtual void Click(Point point) {}
+
    ///<summary>A person has started to select in the view.</summary>
    internal virtual void SelectingStarts() {}
 }

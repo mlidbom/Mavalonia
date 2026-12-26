@@ -28,7 +28,7 @@ class FencedCodeReader
       var text = lines.Count == 0 ? RenderedText.EmptyAt(_markdown.EndOfLineAt(code.Span.Start)) : TextOfLines.Read(_markdown, lines, Formatting);
       var source = new SourceRange(code.Span.Start, Math.Clamp(code.Span.End + 1, text.Source.End, _markdown.Length)); // Markdig takes code that no fence ends to go on after the end of the document.
 
-      return new CodeBlock(_containers, text, source, code.Info ?? "", hasNoLine: lines.Count == 0);
+      return new CodeBlock(_containers, text, source, code.Info ?? "", hasNoLine: lines.Count == 0) { IsEndedByAFence = code.ClosingFencedCharCount > 0 };
    }
 
    IEnumerable<SourceRange> LinesOf(FencedCodeBlock code)

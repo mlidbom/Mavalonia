@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
@@ -10,21 +11,32 @@ class DrawnImage : DrawableTextRun
    readonly IImage _image;
 
    ///<param name="image">The image.</param>
+   ///<param name="size">How large it is where there's room for it.</param>
    ///<param name="length">How many chars its description has.</param>
    ///<param name="widthAvailable">How wide it may be.</param>
    ///<param name="properties">How its description would look.</param>
-   internal DrawnImage(IImage image, int length, double widthAvailable, TextRunProperties properties)
+   internal DrawnImage(IImage image, Size size, int length, double widthAvailable, TextRunProperties properties)
    {
       _image = image;
       Length = length;
       Properties = properties;
-      Size = image.Size * Math.Min(1, widthAvailable / Math.Max(1, image.Size.Width));
+      Size = size * Math.Min(1, widthAvailable / Math.Max(1, size.Width));
    }
+
+   ///<summary>From 0, for not seen, to 1.</summary>
+   internal double Opacity { get; init; } = 1;
 
    public override TextRunProperties Properties { get; }
    public override int Length { get; }
    public override Size Size { get; }
    public override double Baseline => Size.Height;
 
-   public override void Draw(DrawingContext drawingContext, Point origin) => drawingContext.DrawImage(_image, new Rect(_image.Size), new Rect(origin, Size));
+   public override void Draw(DrawingContext drawingContext, Point origin)
+   {
+      var bounds = new Rect(origin, Size);
+      if(Opacity.Equals(1.0)) drawingContext.DrawImage(_image, new Rect(_image.Size), bounds);
+      else
+         using(drawingContext.PushOpacityMask(new ImmutableSolidColorBrush(Colors.Black, Opacity), bounds)) // PushOpacity does nothing to an image of an SVG, which is drawn by other than Avalonia.
+            drawingContext.DrawImage(_image, new Rect(_image.Size), bounds);
+   }
 }

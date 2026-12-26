@@ -36,7 +36,7 @@ class DocumentLayout
    ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
    internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<LinkOfTheApplication> links, Rect viewport)
    {
-      var visible = _blocks.Where(it => it.BoundsWithTheCodeBelow.Intersects(viewport)).ToList();
+      var visible = _blocks.Where(it => it.BoundsWithWhatIsBelow.Intersects(viewport)).ToList();
 
       foreach(var decoration in _decorations.Where(it => it.Bounds.Intersects(viewport))) decoration.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
@@ -59,7 +59,7 @@ class DocumentLayout
 
    internal Point StartOfTheFirstLine => _blocks[0].StartOfFirstLine;
 
-   internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.BoundsWithTheCodeBelow, point))!.PositionNearestTo(point);
+   internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.BoundsWithWhatIsBelow, point))!.PositionNearestTo(point);
 
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
@@ -70,6 +70,9 @@ class DocumentLayout
    ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, and where the code itself is drawn.</summary>
    internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>
       _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds) : null;
+
+   ///<summary>The diagram at <paramref name="point"/>, when it's drawn smaller than it is. Null when none is there.</summary>
+   internal CodeBlock? DiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.IsADiagramMadeSmaller && it.Bounds.Contains(point)).Select(it => (CodeBlock)it.Block).FirstOrDefault();
 
    ///<summary>
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.

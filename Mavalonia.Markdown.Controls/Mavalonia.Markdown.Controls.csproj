@@ -17,7 +17,12 @@
    <ItemGroup>
       <PackageReference Include="Avalonia" />
       <PackageReference Include="Avalonia.AvaloniaEdit" />
+      <!-- What Svg.Controls.Skia.Avalonia draws with. Referenced here so that it's of the same version as Avalonia: that package alone would settle for an older one. -->
+      <PackageReference Include="Avalonia.Skia" />
       <PackageReference Include="TextMateSharp.Grammars" />
+      <!-- Diagrams: Mermaider makes an SVG of what describes one, and Svg.Controls.Skia.Avalonia an image of that. -->
+      <PackageReference Include="Mermaider" />
+      <PackageReference Include="Svg.Controls.Skia.Avalonia" />
       <!-- Mavalonia.Markdown's own packages: referenced here so that the package depends on them, as it holds Mavalonia.Markdown. -->
       <PackageReference Include="AngleSharp" />
       <PackageReference Include="Markdig" />

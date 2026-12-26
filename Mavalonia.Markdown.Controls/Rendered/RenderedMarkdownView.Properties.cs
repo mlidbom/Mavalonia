@@ -121,15 +121,15 @@ partial class RenderedMarkdownView
           SpaceForCodeBlockButtons,
           ColoursOf,
           ImageOf,
-          CodeBelow);
+          ShownBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
 
    ///<summary>Null when there is none to show, or not yet.</summary>
    private protected virtual IImage? ImageOf(InlineImage image) => null;
 
-   ///<summary>The code to show below <paramref name="line"/>, which includes it. Null when there's none to show, or not yet.</summary>
-   private protected virtual IncludedCodeBlock? CodeBelow(CodeInclusionLine line) => null;
+   ///<summary>What to show below <paramref name="block"/> that isn't of the markdown, the uppermost last: see <see cref="Layouts.BlockLayout.Below"/>.</summary>
+   private protected abstract IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block);
 
    private protected virtual double SpaceForCodeBlockButtons => 0;
 

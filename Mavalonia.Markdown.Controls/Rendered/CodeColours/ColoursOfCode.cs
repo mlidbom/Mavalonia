@@ -31,15 +31,12 @@ class ColoursOfCode
    {
       if(block.Language.Length == 0 || block.Text.Length > LongestToColour) return null;
 
-      var code = new CodeToColour(block.Text.Value, LanguageIn(block.Language), isDark);
+      var code = new CodeToColour(block.Text.Value, block.NameOfTheLanguage, isDark);
       if(_known.Of(code) is {} known) return known;
 
       WorkOut(code, whenKnown);
       return _known.OfCodeThatStartsAs(code); // While code is written, its colours would go away at each change otherwise, until they are worked out anew.
    }
-
-   ///<summary>The language that <paramref name="info"/> says, in capitals, as a block may say it in any case. What follows the language, as in <c>cs title="x"</c>, says something else.</summary>
-   static string LanguageIn(string info) => info.Split([' ', ',', '{'], 2)[0].ToUpperInvariant();
 
    void WorkOut(CodeToColour code, Action whenKnown)
    {

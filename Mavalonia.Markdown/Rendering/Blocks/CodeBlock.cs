@@ -19,6 +19,15 @@ public class CodeBlock : RenderedBlock
    ///<summary>The language that the opening fence says the code is in. Empty when it says none.</summary>
    public string Language { get; }
 
+   ///<summary>The language alone, in capitals, as a fence may say it in any case. What follows it, as in <c>cs title="x"</c>, says something else.</summary>
+   internal string NameOfTheLanguage => Language.Split([' ', ',', '{'], 2)[0].ToUpperInvariant();
+
+   ///<summary>Whether a fence ends it. Code that none ends goes on to the end of the markdown, such as while it's still being written.</summary>
+   internal bool IsEndedByAFence { get; init; }
+
+   ///<summary>Whether it's to be shown as a diagram, if what it describes can be drawn. Not while it's still being written, when each new line would be another diagram.</summary>
+   internal bool DescribesADiagram => NameOfTheLanguage == "MERMAID" && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);
+
    ///<summary>Whether its text is code, to be copied and opened as such.</summary>
    internal virtual bool HasCode => true;
 

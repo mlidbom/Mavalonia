@@ -39,7 +39,7 @@ class DocumentLayoutBuilder
       return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), builder.RightOfWhatIsShown + padding.Right);
    }
 
-   double RightOfWhatIsShown => _blocks.Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
+   double RightOfWhatIsShown => _blocks.SelectMany(it => it.Below.Prepend(it)).Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
 
    ///<summary>As browsers and GitHub leave between paragraphs, so that markdown looks the same here as where it's read elsewhere.</summary>
    double SpaceBetweenBlocks => _appearance.Ems(1);
@@ -52,7 +52,7 @@ class DocumentLayoutBuilder
    double SmallestIndentationInAListItem => _appearance.Scaled(24);
    double SpaceAfterAMarker => _appearance.Scaled(5);
    double PaddingOfCode => _appearance.Scaled(8);
-   double SpaceBetweenALineAndTheCodeBelowIt => _appearance.Scaled(4);
+   double SpaceAboveWhatIsBelowABlock => _appearance.Scaled(4);
    double NarrowestText => _appearance.Scaled(40);
 
    ///<summary>Where the lines of text end, unless what they're in leaves them no room before it. Code, images and tables go on to where the area ends.</summary>
@@ -71,17 +71,18 @@ class DocumentLayoutBuilder
       }
    }
 
-   ///<summary>Has the box of each <see cref="CodeBlock"/> end where the widest text does, or after its own code when that goes further to the right. To be done once all blocks are laid out, as the widest text may be after the code.</summary>
+   ///<summary>Has the box of each <see cref="CodeBlock"/>, and of each diagram, end where the widest text does, or after its own code when that goes further to the right. To be done once all blocks are laid out, as the widest text may be after the code.</summary>
    void EndTheBoxesOfCode()
    {
       var rightOfTheWidestText = RightOfTheWidestText;
-      foreach(var (index, block) in _blocks.Index().ToList())
-      {
-         if(block.Block is CodeBlock) _blocks[index] = WithItsBoxEnded(block);
-         else if(block.CodeBelow is {} code) _blocks[index] = block.WithCodeBelow(WithItsBoxEnded(code));
-      }
+      foreach(var (index, block) in _blocks.Index().ToList()) _blocks[index] = WithItsBoxEnded(block).With([..block.Below.Select(WithItsBoxEnded)]);
 
-      BlockLayout WithItsBoxEnded(BlockLayout code) => code.EndingAt(Math.Max(rightOfTheWidestText, code.RightOfItsLinesWithin(_area.Right)));
+      BlockLayout WithItsBoxEnded(BlockLayout block) => block.Block switch
+      {
+         CodeBlock => block.EndingAt(Math.Max(rightOfTheWidestText, block.RightOfItsLinesWithin(_area.Right))),
+         DiagramErrorBlock => block.EndingAt(block.RightOfItsLinesWithin(_area.Right)),
+         _ => block
+      };
    }
 
    void LayOut(RenderedBlock block)
@@ -90,28 +91,50 @@ class DocumentLayoutBuilder
       if(block is CodeBlock { HasCode: true }) _top += _appearance.SpaceForCodeBlockButtons;
 
       var layout = LayOutAtTheTop(block);
-      if(block is CodeInclusionLine line && _appearance.CodeBelow(line) is {} code) layout = layout.WithCodeBelow(LayOutBelowTheLine(code));
-
-      _blocks.Add(layout);
+      _blocks.Add(layout.With(LayOutBelow(_appearance.ShownBelow(block))));
       DecorateContainersOf(block, layout.StartOfFirstLine.Y, layout.BaselineOfTheFirstLine);
    }
 
-   BlockLayout LayOutBelowTheLine(IncludedCodeBlock code)
+   ///<summary>Lays out what is <see cref="BlockLayout.Below"/> a block, each under the one before, but for why the diagram before it is outdated: over that, so that nothing below moves when it comes and goes while a person writes.</summary>
+   IReadOnlyList<BlockLayout> LayOutBelow(IReadOnlyList<RenderedBlock> blocks)
    {
-      _top += SpaceBetweenALineAndTheCodeBelowIt;
-      return LayOutAtTheTop(code);
+      var below = new List<BlockLayout>();
+      foreach(var block in blocks) below.Add(below is [.., { Block: DiagramBlock } diagram] ? LayOutOver(diagram, block) : LayOutUnderWhatIsBefore(block));
+      return below;
+
+      BlockLayout LayOutUnderWhatIsBefore(RenderedBlock block)
+      {
+         _top += SpaceAboveWhatIsBelowABlock;
+         return LayOutAtTheTop(block);
+      }
+
+      BlockLayout LayOutOver(BlockLayout diagram, RenderedBlock block)
+      {
+         var over = LayOutAt(diagram.Bounds.TopLeft, block);
+         _top = Math.Max(_top, over.Bounds.Bottom);
+         return over;
+      }
    }
 
    ///<summary>Lays out <paramref name="block"/> where the next block starts, and has that start after it.</summary>
    BlockLayout LayOutAtTheTop(RenderedBlock block)
    {
-      var left = LeftOf(block);
-      var padding = block is CodeBlock ? PaddingOfCode : 0;
+      var layout = LayOutAt(new Point(LeftOf(block), _top), block);
+      _top = layout.Bounds.Bottom;
+      return layout;
+   }
+
+   ///<summary>A diagram has space around it of its own.</summary>
+   double PaddingOf(RenderedBlock block) => block is CodeBlock and not DiagramBlock or DiagramErrorBlock ? PaddingOfCode : 0;
+
+   BlockLayout LayOutAt(Point topLeft, RenderedBlock block)
+   {
+      var left = topLeft.X;
+      var padding = PaddingOf(block);
       var rightOfLines = block is CodeBlock ? _area.Right : RightOfText;
       var text = _texts.Of(block, new WidthLimits(OfLines: rightOfLines - left - 2 * padding, OfImages: _area.Right - left - 2 * padding).AtLeast(NarrowestText));
       var right = Math.Min(_area.Right, Math.Max(RightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
-      var bounds = new Rect(left, _top, Math.Max(0, right - left), text.Height + 2 * padding);
-      _top = bounds.Bottom;
+      var bounds = new Rect(topLeft, new Size(Math.Max(0, right - left), text.Height + 2 * padding));
 
       return new BlockLayout(block, bounds, text, originOfText: bounds.TopLeft + new Point(padding, padding), _appearance);
    }
