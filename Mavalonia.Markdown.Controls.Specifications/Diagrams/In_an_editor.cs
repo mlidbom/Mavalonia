@@ -114,6 +114,95 @@ public class In_an_editor
       }
    }
 
+   public class that_is_wider_than_the_editor : In_an_editor
+   {
+      ///<summary>Of another window, which takes the focus, so it's before that of <see cref="_editor"/>.</summary>
+      readonly double _roomWithoutTheDiagram = RoomBelowTheHeader(EditorOf($"‸before\n\n{AsCode(ADiagram.DescriptionOfAWideOne)}\n\nafter"));
+
+      readonly EditorInAWindow _editor = EditorOf($"‸before\n\n{ADiagram.MarkdownOfAWideOne}\n\nafter");
+      readonly List<string> _opened = [];
+      bool _isAskedByTheEditor;
+
+      public that_is_wider_than_the_editor() => WaitForTheDiagram();
+
+      static double RoomBelowTheHeader(EditorInAWindow editor) => editor.BoundsOf("after")[0].Top - editor.BoundsOf("flowchart LR")[0].Top;
+
+      void WaitForTheDiagram() => _editor.Window.RenderFramesUntil(() => RoomBelowTheHeader(_editor) > _roomWithoutTheDiagram + 10);
+
+      void Open(object? sender, OpenCodeBlockRequestedEventArgs request)
+      {
+         _isAskedByTheEditor = ReferenceEquals(sender, _editor.Editor);
+         _opened.Add(request.CodeBlock.Text.Value);
+      }
+
+      ///<summary>Just above the space between the diagram and the text after it.</summary>
+      void ClickTheDiagram() => _editor.Window.Click(new Point(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("after")[0].Top - 24));
+
+      bool IsTheCaretInTheCode => _editor.RangeOf(ADiagram.DescriptionOfAWideOne) is var code && _editor.Editor.Selection.Caret >= code.Start && _editor.Editor.Selection.Caret <= code.End;
+
+      [XFOnUIThread] public void a_click_on_it_has_the_application_open_its_block()
+      {
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         ClickTheDiagram();
+         new { asked = _isAskedByTheEditor, opened = string.Join('|', _opened) }.Must().Be(new { asked = true, opened = ADiagram.DescriptionOfAWideOne });
+      }
+
+      [XFOnUIThread] public void a_click_on_it_puts_the_caret_in_the_code_whether_or_not_the_application_opens_it()
+      {
+         ClickTheDiagram();
+         var without = IsTheCaretInTheCode;
+         _editor.Click("before");
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         ClickTheDiagram();
+         new { without, with = IsTheCaretInTheCode }.Must().Be(new { without = true, with = true });
+      }
+
+      [XFOnUIThread] public void a_click_on_the_code_opens_nothing()
+      {
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         _editor.Click("flowchart LR");
+         _opened.Must().BeEmpty();
+      }
+
+      [XFOnUIThread] public void a_click_opens_nothing_once_the_application_no_longer_listens()
+      {
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         _editor.Editor.OpenCodeBlockRequested -= Open;
+         ClickTheDiagram();
+         _opened.Must().BeEmpty();
+      }
+
+      [XFOnUIThread] public void a_click_opens_nothing_while_the_code_is_no_diagram_and_the_one_before_is_shown()
+      {
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         var end = _editor.RangeOf(ADiagram.DescriptionOfAWideOne).End;
+         _editor.Editor.Selection = new(end, end);
+         _editor.Type(" }{");
+         WaitForTheDiagram();
+         ClickTheDiagram();
+         _opened.Must().BeEmpty();
+      }
+
+      [XFOnUIThread] public void the_pointer_shows_that_it_can_be_clicked_only_while_the_application_opens_it()
+      {
+         var over = new Point(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("after")[0].Top - 24);
+         _editor.Window.MoveThePointerTo(over);
+         var without = _editor.RenderedView.Cursor?.ToString();
+         _editor.Editor.OpenCodeBlockRequested += Open;
+         _editor.Window.MoveThePointerTo(over + new Point(1, 0));
+         new { without, with = _editor.RenderedView.Cursor?.ToString() }.Must().Be(new { without = (string?)nameof(StandardCursorType.Ibeam), with = (string?)nameof(StandardCursorType.Hand) });
+      }
+   }
+
+   [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
+   {
+      var editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
+      var opened = 0;
+      editor.Editor.OpenCodeBlockRequested += (_, _) => opened++;
+      editor.Window.Click(new Point(editor.BoundsOf(LastLine)[0].Left + 60, editor.BoundsOf(LastLine)[0].Bottom + 60));
+      opened.Must().Be(0);
+   }
+
    public class typed_from_the_start : In_an_editor
    {
       readonly EditorInAWindow _editor = EditorOf("```mermaid\n‸\n```\n\nafter");

@@ -53,8 +53,11 @@ class BlockLayout
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);
 
-   ///<summary>Whether it's a diagram that is drawn smaller than it is, as there's no room for all of its width.</summary>
-   internal bool IsADiagramMadeSmaller => Block is DiagramBlock && _text.HasAnImageMadeSmaller;
+   ///<summary>Whether a diagram is at <paramref name="point"/>, in place of the code that describes it or below that, which is drawn smaller than it is, as there's no room for all of its width.</summary>
+   internal bool ShowsADiagramMadeSmallerAt(Point point) => Below.Prepend(this).Any(it => it.IsADiagramMadeSmaller && it.Bounds.Contains(point));
+
+   ///<summary>Not when it's outdated: the code describes another now, or none.</summary>
+   bool IsADiagramMadeSmaller => Block is DiagramBlock { IsOutdated: false } && _text.HasAnImageMadeSmaller;
 
    ///<summary>
    /// How far to the right its lines reach where they may go no further than <paramref name="limit"/>. That's <paramref name="limit"/> itself once any of them is wrapped,<br/>

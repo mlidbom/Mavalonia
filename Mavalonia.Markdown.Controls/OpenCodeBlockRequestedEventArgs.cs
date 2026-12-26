@@ -2,7 +2,7 @@ using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls;
 
-///<summary>Tells that a person has clicked Open on a code block of a <see cref="MarkdownView"/>.</summary>
+///<summary>Tells that a person has clicked Open on a code block of a <see cref="MarkdownView"/>, or a diagram that is drawn smaller than it is, in that or in a <see cref="MarkdownEditor"/>.</summary>
 public class OpenCodeBlockRequestedEventArgs : EventArgs
 {
    internal OpenCodeBlockRequestedEventArgs(CodeBlock codeBlock) => CodeBlock = codeBlock;

@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-26
+
+### Added
+
+- **`MarkdownEditor.OpenCodeBlockRequested`,** so that a diagram can be opened larger from an editor too. It's raised by a
+  click on a diagram that there's no room for, and that is therefore drawn smaller than it is.
+  - It's the counterpart of `MarkdownView.OpenCodeBlockRequested`, with the same arguments, so one method can handle both. An
+    editor has no Open button on its code, as the view does.
+  - The click puts the caret in the code too, as it did. Without a subscriber, that's all it does.
+  - An outdated diagram, which is shown while its code can't be drawn, isn't opened.
+
 ## [0.37.0] - 2026-12-26
 
 ### Added

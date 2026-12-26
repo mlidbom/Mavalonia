@@ -120,7 +120,7 @@ public class MarkdownView : RenderedMarkdownView
       remove { _openCodeBlockRequested -= value; InvalidateMeasure(); }
    }
 
-   bool CanOpenCode => _openCodeBlockRequested is not null;
+   private protected override bool CanOpenCode => _openCodeBlockRequested is not null;
 
    ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to a section of it, such as <see cref="MenuOpeningEventArgs.Clipboard"/>, or anywhere in <see cref="MenuOpeningEventArgs.Items"/>.</summary>
    ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
@@ -295,13 +295,7 @@ public class MarkdownView : RenderedMarkdownView
       else _codeBlockButtons?.Hide();
    }
 
-   internal override void Click(Point point)
-   {
-      if(DiagramToOpenAt(point, Layout) is {} diagram) Open(_displayed.WithoutLabels(diagram));
-   }
-
-   ///<summary>The diagram at <paramref name="point"/> that a click opens. Null when none is there.</summary>
-   DiagramBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.DiagramMadeSmallerAt(point) : null;
+   private protected override void RequestToOpen(CodeBlock shown) => Open(_displayed.WithoutLabels(shown));
 
    void Open(CodeBlock block) => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block));
 

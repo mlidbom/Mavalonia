@@ -87,6 +87,13 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       }
    } = [];
 
+   ///<summary>Asks the application to open a block of code: see <see cref="MarkdownEditor.OpenCodeBlockRequested"/>. Null when it opens none.</summary>
+   internal Action<CodeBlock>? OpenCodeBlock { get; set; }
+
+   private protected override bool CanOpenCode => OpenCodeBlock is not null;
+
+   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown);
+
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
 
    ///<summary>What the block, which is shown as it's edited, stands for.</summary>
@@ -132,8 +139,12 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
-   ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor.</summary>
-   internal override void PointAt(Point point, KeyModifiers modifiers) => Cursor = this.FollowsLinksWith(modifiers) && TargetAt(point, modifiers) is not null ? Cursors.OfALink : Cursors.OfText;
+   ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text.</summary>
+   internal override void PointAt(Point point, KeyModifiers modifiers)
+   {
+      var followsALink = this.FollowsLinksWith(modifiers) && TargetAt(point, modifiers) is not null;
+      Cursor = followsALink || DiagramToOpenAt(point, Layout) is not null ? Cursors.OfALink : Cursors.OfText;
+   }
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);
    protected override void OnKeyDown(KeyEventArgs e) => _keyboard.Press(e);

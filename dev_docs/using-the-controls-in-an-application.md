@@ -111,7 +111,7 @@ erDiagram
 - **Code that isn't a diagram is shown as code,** with the error and its line below it. Some that Mermaid itself takes is refused too: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line.
 - **While a message is still being written,** the block is shown as code until the fence that ends it is there.
 - **It looks as what is around it:** in the colours of the theme, `Foreground`, `LinkForeground` and `CodeBackground`, in the fonts of text and of code, where they are installed, and larger with a larger `FontSize`.
-- **One that is too wide is made smaller.** In a `MarkdownView`, a click on it then raises `OpenCodeBlockRequested`, as the Open button does for any code: show the block in a `MarkdownView` in a window that scrolls sideways, and it's as large as it is.
+- **One that is too wide is made smaller.** A click on it then raises `OpenCodeBlockRequested`, of the `MarkdownView` or the `MarkdownEditor` that it's in. In a view, the Open button raises it for any code too. Show the block in a `MarkdownView` in a window that scrolls sideways, and the diagram is as large as it is. While nothing handles the event, the diagram doesn't look as if it can be clicked.
 - **To the application it's code:** `PlainText`, `DisplayedText` and what is copied have the code. It's selected as a whole. A highlight over any of the code is drawn behind all of the diagram, so that a search shows that it found something there. A link over a part of the code is neither drawn nor clicked.
 - **It loads nothing,** neither from the network nor from files, whatever the code says.
 

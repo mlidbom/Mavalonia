@@ -113,6 +113,23 @@ partial class MarkdownEditor
    /// </remarks>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
 
+   ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is, below the code that describes it.<br/>
+   /// The editor itself opens nothing: a <see cref="MarkdownView"/> of the block in a wider place shows the diagram larger.</summary>
+   ///<remarks>
+   /// It's the counterpart of <see cref="MarkdownView.OpenCodeBlockRequested"/>, but without an Open button, as the code is there to be edited.<br/>
+   /// Without a subscriber, a click on a diagram only puts the caret in the code, as it does with one too.
+   ///</remarks>
+   public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
+   {
+      add { _openCodeBlockRequested += value; ShowWhetherCodeCanBeOpened(); }
+      remove { _openCodeBlockRequested -= value; ShowWhetherCodeCanBeOpened(); }
+   }
+
+   EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
+
+   ///<summary>The rendered view shows that a diagram can be clicked only while the application opens it.</summary>
+   void ShowWhetherCodeCanBeOpened() => RenderedView.OpenCodeBlock = _openCodeBlockRequested is {} request ? block => request(this, new OpenCodeBlockRequestedEventArgs(block)) : null;
+
    ///<summary>A person has pasted, in either view, by a key, the menu, or <see cref="Paste"/>, <see cref="PasteText"/> or <see cref="PasteAsQuote"/>. Not when nothing was pasted.</summary>
    ///<remarks>Such as for an application that sends what was pasted apart from what was typed.</remarks>
    public event EventHandler<PastedEventArgs>? Pasted { add => AddHandler(PastedEvent, value); remove => RemoveHandler(PastedEvent, value); }

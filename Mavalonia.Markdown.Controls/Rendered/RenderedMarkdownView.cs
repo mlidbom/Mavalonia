@@ -12,6 +12,7 @@ using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
@@ -251,7 +252,19 @@ public abstract partial class RenderedMarkdownView : Control
    internal virtual void PointAt(Point point, KeyModifiers modifiers) {}
 
    ///<summary>A person has clicked at <paramref name="point"/>, where there's no link.</summary>
-   internal virtual void Click(Point point) {}
+   internal void Click(Point point)
+   {
+      if(DiagramToOpenAt(point, Layout) is {} code) RequestToOpen(code);
+   }
+
+   ///<summary>The code of the diagram at <paramref name="point"/> that a click opens. Null when none is there.</summary>
+   private protected CodeBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.CodeOfTheDiagramMadeSmallerAt(point) : null;
+
+   ///<summary>Whether the application opens blocks of code, such as in windows of their own.</summary>
+   private protected abstract bool CanOpenCode { get; }
+
+   ///<summary>Asks the application to open <paramref name="shown"/>, one of the blocks that are rendered, as the markdown has it.</summary>
+   private protected abstract void RequestToOpen(CodeBlock shown);
 
    ///<summary>A person has started to select in the view.</summary>
    internal virtual void SelectingStarts() {}
