@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using Mavalonia.Markdown.Rendering.Blocks;
 
@@ -17,11 +16,9 @@ sealed class CodeBlockButtons : StackPanel
    const string Open = "Open";
    const string Copied = "Copied";
 
-   static readonly IBrush DarkBackground = new ImmutableSolidColorBrush(Color.FromRgb(50, 50, 50));
-   static readonly IBrush LightBackground = new ImmutableSolidColorBrush(Color.FromRgb(237, 237, 237));
-
    readonly DispatcherTimer _untilItSaysCopyAgain = new() { Interval = TimeSpan.FromSeconds(1.5) };
    Rect _boundsOfTheBlock;
+   double _start;
 
    readonly Button _copy = ButtonFor(LabelOfCopyFor(null), "Copy the code");
    readonly Button _open = ButtonFor(Open, "Open the code block");
@@ -58,12 +55,17 @@ sealed class CodeBlockButtons : StackPanel
    ///<summary>The block the buttons act on, while shown.</summary>
    CodeBlock? Block { get; set; }
 
-   internal void ShowFor(CodeBlock block, Rect bounds, bool canOpen, bool isDark)
+   ///<param name="block">The block.</param>
+   ///<param name="bounds">Where its code is drawn.</param>
+   ///<param name="start">How far to the left the buttons can start.</param>
+   ///<param name="canOpen">Whether the application opens blocks.</param>
+   ///<param name="background">What is behind the buttons.</param>
+   internal void ShowFor(CodeBlock block, Rect bounds, double start, bool canOpen, IBrush background)
    {
       var isAnother = (block.Language, block.Text.Value) != (Block?.Language, Block?.Text.Value);
-      (Block, _boundsOfTheBlock, IsVisible) = (block, bounds, true);
+      (Block, _boundsOfTheBlock, _start, IsVisible) = (block, bounds, start, true);
       _behindOpen.IsVisible = canOpen;
-      _behindOpen.Background = _behindCopy.Background = isDark ? DarkBackground : LightBackground;
+      _behindOpen.Background = _behindCopy.Background = background;
       if(isAnother) SayCopy();
    }
 
@@ -83,7 +85,7 @@ sealed class CodeBlockButtons : StackPanel
    internal void ArrangeAtItsBlock()
    {
       if(!IsVisible) return;
-      var left = Math.Max(_boundsOfTheBlock.Left, _boundsOfTheBlock.Right - DesiredSize.Width - DistanceFromTheEdge);
+      var left = Math.Max(_start, _boundsOfTheBlock.Right - DesiredSize.Width - DistanceFromTheEdge);
       Arrange(new Rect(new Point(left, _boundsOfTheBlock.Top - DistanceFromTheEdge - DesiredSize.Height), DesiredSize));
    }
 

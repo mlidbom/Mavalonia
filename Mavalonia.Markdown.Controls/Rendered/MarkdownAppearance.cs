@@ -29,6 +29,12 @@ record MarkdownAppearance(
    Func<string, DiagramLooks, DrawnDiagram?> Draw,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
 {
+   static readonly IBrush DarkBackgroundOfButtons = new ImmutableSolidColorBrush(Color.FromRgb(50, 50, 50));
+   static readonly IBrush LightBackgroundOfButtons = new ImmutableSolidColorBrush(Color.FromRgb(237, 237, 237));
+
+   ///<summary>What is behind the buttons of code and the caption of a diagram, which may be over something else. Nothing is seen through it.</summary>
+   internal IBrush BackgroundOfButtons => IsDark ? DarkBackgroundOfButtons : LightBackgroundOfButtons;
+
    DiagramLooks LooksOfDiagrams => DiagramLooks.Of(this);
 
    ///<summary>What is behind a diagram, or behind why there is none.</summary>

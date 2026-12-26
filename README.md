@@ -5,7 +5,7 @@ Controls for Avalonia®, for writing and reading messages in markdown, such as i
 - **`MarkdownEditor`**, a WYSIWYG markdown editor that switches quickly between showing the markdown source and showing it rendered.
 - **`MarkdownView`**, which shows markdown to be read. What a person selects in it is copied as the text that is seen, with its markdown beside it, which our editor pastes, or as markdown.
 
-Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/intro/) in the markdown, such as class, sequence and ER diagrams.
+Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/intro/) in the markdown, such as class, sequence and ER diagrams, and link each to pages on how to read and write its type.
 
 ![The desktop host: the MarkdownEditor on the left, and a MarkdownView on the right showing what is written in it](https://raw.githubusercontent.com/mlidbom/Mavalonia/main/images/desktop-host.png)
 

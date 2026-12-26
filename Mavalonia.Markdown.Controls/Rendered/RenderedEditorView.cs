@@ -8,6 +8,7 @@ using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Input;
+using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -140,10 +141,12 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
    ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text.</summary>
-   internal override void PointAt(Point point, KeyModifiers modifiers)
+   private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
-      var followsALink = this.FollowsLinksWith(modifiers) && TargetAt(point, modifiers) is not null;
-      Cursor = followsALink || DiagramToOpenAt(point, Layout) is not null ? Cursors.OfALink : Cursors.OfText;
+      base.ShowWhatIsAt(point, modifiers, layout);
+
+      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : DiagramToOpenAt(point, layout) is not null;
+      Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);

@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
@@ -11,6 +12,7 @@ partial class TextLayouts : IDisposable
    Dictionary<Looks, LayoutsOfAText> _used = [];
    Dictionary<Looks, LayoutsOfAText> _usedBefore = [];
    readonly Dictionary<string, TextLayout> _listMarkers = [];
+   readonly Dictionary<DiagramType, DiagramCaption> _captions = [];
    readonly Lazy<double> _maxLineWidth;
 
    internal TextLayouts(MarkdownAppearance appearance)
@@ -56,9 +58,16 @@ partial class TextLayouts : IDisposable
       return layout;
    }
 
+   internal DiagramCaption OfCaption(DiagramType type)
+   {
+      if(!_captions.TryGetValue(type, out var caption)) _captions[type] = caption = new DiagramCaption(type, _appearance);
+      return caption;
+   }
+
    public void Dispose()
    {
       foreach(var text in _used.Values) text.Dispose();
       foreach(var layout in _listMarkers.Values) layout.Dispose();
+      foreach(var caption in _captions.Values) caption.Dispose();
    }
 }

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
@@ -28,6 +29,14 @@ class BlockLayout
       _appearance = appearance;
    }
 
+   ///<summary>The same as <paramref name="block"/>, but with <paramref name="bounds"/>.</summary>
+   BlockLayout(BlockLayout block, Rect bounds) : this(block.Block, bounds, block._text, block._originOfText, block._appearance)
+   {
+      Below = block.Below;
+      Caption = block.Caption;
+      SpaceAbove = block.SpaceAbove;
+   }
+
    internal RenderedBlock Block { get; }
 
    ///<summary>Where it is, without what is <see cref="Below"/>.</summary>
@@ -38,17 +47,34 @@ class BlockLayout
 
    internal Rect BoundsWithWhatIsBelow => Below.Aggregate(Bounds, (all, it) => all.Union(it.Bounds));
 
+   DiagramCaption? Caption { get; init; }
+
+   ///<summary>What is told of the diagram that the block describes, while the pointer is at it. Null when it describes none, or one of a type that isn't known.</summary>
+   internal CaptionOfABlock? CaptionOfItsDiagram => Caption is null ? null : new CaptionOfABlock(this, Caption);
+
+   ///<summary>The room above it for what is shown while the pointer is at it: its buttons, and the caption of its diagram. 0 in an editor.</summary>
+   internal double SpaceAbove { get; private init; }
+
    ///<summary>The same block in the same place, but for where its <see cref="Bounds"/> end.</summary>
-   internal BlockLayout EndingAt(double right) => new(Block, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)), _text, _originOfText, _appearance) { Below = Below };
+   internal BlockLayout EndingAt(double right) => new(this, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)));
 
    ///<summary>The same block in the same place, with <paramref name="below"/> as what is <see cref="Below"/>.</summary>
-   internal BlockLayout With(IReadOnlyList<BlockLayout> below) => new(Block, Bounds, _text, _originOfText, _appearance) { Below = below };
+   internal BlockLayout WithBelow(IReadOnlyList<BlockLayout> below) => new(this, Bounds) { Below = below };
+
+   ///<summary>The same block in the same place, with what is shown around it.</summary>
+   internal BlockLayout With(IReadOnlyList<BlockLayout> below, DiagramCaption? caption, double spaceAbove) => new(this, Bounds) { Below = below, Caption = caption, SpaceAbove = spaceAbove };
 
    ///<summary>
-   /// Whether the buttons of the code, if there is any, are shown while the pointer is at <paramref name="point"/>: on the code, or in the space above it where they are.<br/>
+   /// Whether the buttons of the code, if there is any, are shown while the pointer is at <paramref name="point"/>: on the code or what is <see cref="Below"/> it, or in the space above it where they are.<br/>
    /// Also to the right of those, as the buttons go on past code that is narrower than they are.
    ///</summary>
-   internal bool ShowsItsButtonsAt(Point point) => Block is CodeBlock { HasCode: true } && point.X >= Bounds.Left && point.Y >= Bounds.Top - _appearance.SpaceForCodeBlockButtons && point.Y <= Bounds.Bottom;
+   internal bool ShowsItsButtonsAt(Point point) => Block is CodeBlock { HasCode: true } && IsBesideOrAbove(BoundsWithWhatIsBelow, point);
+
+   ///<summary>Whether <paramref name="point"/> is on <paramref name="bounds"/>, which are of the block or of what is <see cref="Below"/> it, in the <see cref="SpaceAbove"/> them, or to the right of either.</summary>
+   internal bool IsBesideOrAbove(Rect bounds, Point point) => point.X >= bounds.Left && point.Y >= bounds.Top - SpaceAbove && point.Y <= bounds.Bottom;
+
+   ///<summary>The diagram that the block is shown as, or that is <see cref="Below"/> it. Null when none is drawn of the code as it is now.</summary>
+   internal BlockLayout? Diagram => Below.Prepend(this).FirstOrDefault(it => it.Block is DiagramBlock { IsOutdated: false });
 
    ///<summary>How far to the right what the block shows reaches: the borders of a cell of a table, or else its widest line, with as much space after it as code has before it.</summary>
    internal double RightOfWhatItShows => Block is TableCell ? Bounds.Right : _originOfText.X + _text.WidthIncludingTrailingWhitespace + (_originOfText.X - Bounds.Left);

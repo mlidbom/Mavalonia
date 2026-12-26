@@ -7,6 +7,30 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-26
+
+### Added
+
+- **The type of a diagram, with links to a page on how to read it and to Mermaid's page on how to write it,** in both
+  controls, while the pointer is at the diagram. There is nothing to turn on.
+  - In a `MarkdownView` they're above the diagram, beside the Open and Copy buttons. In a `MarkdownEditor` they're over the
+    corner of the diagram. Nothing moves when they come and go.
+  - They're there for code with an error too, and for use case diagrams, which can't be drawn.
+  - A click on one raises `LinkClicked`, as on any link, with the address of the page as the `Target`. In an editor, a click
+    with Ctrl has `Control` in the event's `KeyModifiers`, as on any link there.
+  - `MarkdownView.TargetOfTheLinkAt` tells of them too, and the menu's Copy link copies their address.
+
+### Changed
+
+- **A `MarkdownView` that is as wide as what it shows,** such as in the bubble of a message, is at least as wide as the type,
+  the links and the buttons are together, where it has a diagram and is offered the room.
+- **The buttons of code with an error in its diagram** are shown while the pointer is at the error too.
+
+### Fixed
+
+- **The buttons of code go away when a `MarkdownView` is taken out of its window and put back at once.** They stayed until the
+  pointer was over the view again.
+
 ## [0.39.1] - 2026-12-26
 
 ### Fixed

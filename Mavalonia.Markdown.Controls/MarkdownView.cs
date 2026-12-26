@@ -56,9 +56,6 @@ public class MarkdownView : RenderedMarkdownView
 
    EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
 
-   ///<summary>Where the pointer is, and the modifier keys that were pressed as it came there. Null when it isn't over the view.</summary>
-   (Point Point, KeyModifiers Modifiers)? _pointedAt;
-
    static MarkdownView()
    {
       IsTabStopProperty.OverrideDefaultValue<MarkdownView>(false);
@@ -151,21 +148,25 @@ public class MarkdownView : RenderedMarkdownView
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => _linksAsShown;
 
-   ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line, or than the buttons of its code.</summary>
+   ///<summary>No more than what it shows needs, as a <see cref="Avalonia.Controls.TextBlock"/> asks for: aligned to a side rather than stretched, such as in the bubble of a message, it's no wider than its widest line, or than the buttons of its code, with the caption of a diagram beside them.</summary>
    ///<remarks>
    /// Laid out again at that width, its lines end where they did, since each of them fits in it and the next word didn't fit in the width that it was offered.<br/>
    /// It has room for the buttons while they're hidden too, so that it stays as wide as it is when the pointer comes and goes.
    ///</remarks>
    private protected override double WidthToAskFor(DocumentLayout layout, double offered) =>
-      layout.CodeBlocks.Select(it => Math.Min(offered, it.Bounds.Left + _codeBlockButtons!.WidthNeededFor(it.Block, CanOpenCode) + Padding.Right))
+      layout.CodeBlocks.Select(it => Math.Min(offered, it.StartOfItsButtons + WidthOfTheButtonsOf(it.Block) + Padding.Right))
             .Append(layout.WidthOfWhatItShows)
             .Max();
+
+   ///<summary>0 before this view first lays out code, when it has no buttons yet.</summary>
+   private protected override double WidthOfTheButtonsOf(CodeBlock block) => _codeBlockButtons?.WidthNeededFor(block, CanOpenCode) ?? 0;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
    public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._displayed.PartsOf(range).SelectMany(Layout.BoundsOf)];
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
-   public string? TargetOfTheLinkAt(Point point) => Layout.TargetAt(point, LinksOfTheApplication);
+   ///<remarks>While the pointer is at a diagram, the links to pages about its type are some too.</remarks>
+   public string? TargetOfTheLinkAt(Point point) => TargetOfTheLinkIn(Layout, point);
 
    ///<summary>Tells when it changes, such as for a command that needs something to be selected.</summary>
    public bool IsAnythingSelected { get; private set => SetAndRaise(IsAnythingSelectedProperty, ref field, value); }
@@ -251,12 +252,6 @@ public class MarkdownView : RenderedMarkdownView
       if(IsAnythingSelected) SelectionOfAWindow.IsNowIn(this);
    }
 
-   protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-   {
-      base.OnDetachedFromVisualTree(e);
-      _pointedAt = null;
-   }
-
    protected override Size MeasureOverride(Size availableSize)
    {
       if(_codeBlockButtons is null && _read.Rendered.Blocks.Any(it => it is CodeBlock { HasCode: true })) CreateCodeBlockButtons();
@@ -272,27 +267,30 @@ public class MarkdownView : RenderedMarkdownView
 
    protected override Size ArrangeOverride(Size finalSize)
    {
-      if(_pointedAt is {} at) ShowWhatIsAt(at.Point, at.Modifiers, LayOutAt(finalSize.Width));
+      var size = base.ArrangeOverride(finalSize);
       _codeBlockButtons?.ArrangeAtItsBlock();
-      return base.ArrangeOverride(finalSize);
+      return size;
    }
 
    protected override void OnKeyDown(KeyEventArgs e) => _keys.Press(e);
 
    internal override void PointAt(Point point, KeyModifiers modifiers)
    {
-      _pointedAt = (point, modifiers);
-      ShowWhatIsAt(point, modifiers, Layout);
+      base.PointAt(point, modifiers);
       if(_codeBlockButtons is { IsVisible: true }) InvalidateArrange();
    }
 
-   ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, and the buttons for a code block.</summary>
-   void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
+   ///<summary>Shows what can be done with what is at <paramref name="point"/>: that a link can be clicked, the caption of a diagram, and the buttons for a code block.</summary>
+   private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
+      base.ShowWhatIsAt(point, modifiers, layout);
+
       Cursor = TargetIn(layout, point, modifiers) is null && DiagramToOpenAt(point, layout) is null ? Cursors.OfText : Cursors.OfALink;
 
-      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, CanOpenCode, IsDark);
+      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, StartOfTheButtons(code.Bounds), CanOpenCode, Appearance.BackgroundOfButtons);
       else _codeBlockButtons?.Hide();
+
+      double StartOfTheButtons(Rect block) => ShownCaption is { Bounds: var caption } && caption.Bottom <= block.Top ? caption.Right + CaptionOfABlock.SpaceAround : block.Left;
    }
 
    private protected override void RequestToOpen(CodeBlock shown) => Open(_displayed.WithoutLabels(shown));
@@ -306,10 +304,9 @@ public class MarkdownView : RenderedMarkdownView
       VisualChildren.Add(_codeBlockButtons);
    }
 
-   protected override void OnPointerExited(PointerEventArgs e)
+   private protected override void PointAtNothing()
    {
-      base.OnPointerExited(e);
-      _pointedAt = null;
+      base.PointAtNothing();
       _codeBlockButtons?.Hide();
    }
 

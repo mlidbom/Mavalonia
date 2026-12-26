@@ -8,7 +8,7 @@ sealed class DiagramBlock : CodeBlock
    ///<summary>The diagram that <paramref name="code"/> describes.</summary>
    internal DiagramBlock(CodeBlock code) : this(code, code.Text.Value) {}
 
-   DiagramBlock(CodeBlock code, string description) : base(code.Containers, RenderedText.StandingFor(code.Text.Source, description, new TextFormatting(TextFormats.Code)), code.Source, code.Language, hasNoLine: false) {}
+   DiagramBlock(CodeBlock code, string description) : base(code.Containers, RenderedText.StandingFor(code.Text.Source, description, new TextFormatting(TextFormats.Code)), code.Source, code.Language, hasNoLine: false) => IsEndedByAFence = code.IsEndedByAFence;
 
    ///<summary>The diagram of <paramref name="descriptionBefore"/>, which <paramref name="code"/> was before it became code that no diagram can be drawn of.</summary>
    internal static DiagramBlock Outdated(CodeBlock code, string descriptionBefore) => new(code, descriptionBefore) { IsOutdated = true };

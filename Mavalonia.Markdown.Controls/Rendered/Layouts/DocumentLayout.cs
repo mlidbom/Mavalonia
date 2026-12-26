@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -67,8 +68,15 @@ class DocumentLayout
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);
 
-   ///<summary>Each block that has code, and so buttons for it, and where the code itself is drawn.</summary>
-   internal IEnumerable<(CodeBlock Block, Rect Bounds)> CodeBlocks => _blocks.Where(it => it.Block is CodeBlock { HasCode: true }).Select(it => ((CodeBlock)it.Block, it.Bounds));
+   ///<summary>Each block that has code, and so buttons for it, and how far to the left those can start, after the caption of a diagram.</summary>
+   internal IEnumerable<(CodeBlock Block, double StartOfItsButtons)> CodeBlocks => _blocks.Where(it => it.Block is CodeBlock { HasCode: true }).Select(it => ((CodeBlock)it.Block, it.Bounds.Left + (it.CaptionOfItsDiagram?.WidthBesideTheButtons ?? 0)));
+
+   ///<summary>The caption of the diagram at <paramref name="point"/>, where it's shown: see <see cref="CaptionOfABlock.Place"/>. Null when none is there.</summary>
+   ///<param name="point">Where the pointer is.</param>
+   ///<param name="right">How far to the right there's room.</param>
+   ///<param name="widthOfTheButtonsOf">The room that the buttons of a block need.</param>
+   internal PlacedCaption? CaptionAt(Point point, double right, Func<CodeBlock, double> widthOfTheButtonsOf) =>
+      _blocks.FirstOrDefault(it => it.CaptionOfItsDiagram?.IsShownAt(point) == true) is { CaptionOfItsDiagram: {} caption, Block: CodeBlock code } ? caption.Place(right, widthOfTheButtonsOf(code)) : null;
 
    ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, and where the code itself is drawn.</summary>
    internal (CodeBlock Block, Rect Bounds)? CodeAt(Point point) =>

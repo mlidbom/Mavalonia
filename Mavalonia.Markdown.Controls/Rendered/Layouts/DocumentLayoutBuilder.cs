@@ -1,4 +1,5 @@
 using Avalonia;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -75,7 +76,7 @@ class DocumentLayoutBuilder
    void EndTheBoxesOfCode()
    {
       var rightOfTheWidestText = RightOfTheWidestText;
-      foreach(var (index, block) in _blocks.Index().ToList()) _blocks[index] = WithItsBoxEnded(block).With([..block.Below.Select(WithItsBoxEnded)]);
+      foreach(var (index, block) in _blocks.Index().ToList()) _blocks[index] = WithItsBoxEnded(block).WithBelow([..block.Below.Select(WithItsBoxEnded)]);
 
       BlockLayout WithItsBoxEnded(BlockLayout block) => block.Block switch
       {
@@ -88,11 +89,24 @@ class DocumentLayoutBuilder
    void LayOut(RenderedBlock block)
    {
       LeaveSpaceBefore(block);
-      if(block is CodeBlock { HasCode: true }) _top += _appearance.SpaceForCodeBlockButtons;
 
+      var caption = CaptionOf(block);
+      var spaceAbove = SpaceAbove(block, caption);
+      _top += spaceAbove;
       var layout = LayOutAtTheTop(block);
-      _blocks.Add(layout.With(LayOutBelow(_appearance.ShownBelow(block))));
+      _blocks.Add(layout.With(LayOutBelow(_appearance.ShownBelow(block)), caption, spaceAbove));
       DecorateContainersOf(block, layout.StartOfFirstLine.Y, layout.BaselineOfTheFirstLine);
+   }
+
+   ///<summary>Null when <paramref name="block"/> describes no diagram, or one of a type that isn't known.</summary>
+   DiagramCaption? CaptionOf(RenderedBlock block) => block is CodeBlock { DescribesADiagram: true } code && MermaidDiagramTypes.Of(code.Text.Value) is {} type ? _texts.OfCaption(type) : null;
+
+   ///<summary>The room for the buttons of code, and for <paramref name="caption"/> beside them. None in an editor, which has no such buttons.</summary>
+   double SpaceAbove(RenderedBlock block, DiagramCaption? caption)
+   {
+      if(block is not CodeBlock { HasCode: true } || _appearance.SpaceForCodeBlockButtons == 0) return 0;
+
+      return caption is null ? _appearance.SpaceForCodeBlockButtons : Math.Max(_appearance.SpaceForCodeBlockButtons, CaptionOfABlock.SpaceAboveFor(caption));
    }
 
    ///<summary>Lays out what is <see cref="BlockLayout.Below"/> a block, each under the one before, but for why the diagram before it is outdated: over that, so that nothing below moves when it comes and goes while a person writes.</summary>

@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
@@ -39,6 +40,9 @@ public abstract partial class RenderedMarkdownView : Control
    Rect _drawn;
 
    bool _isGettingTheFocus;
+
+   ///<summary>Where the pointer is, and the modifier keys that were pressed as it came there. Null when it isn't over the view.</summary>
+   (Point Point, KeyModifiers Modifiers)? _pointedAt;
 
    static RenderedMarkdownView()
    {
@@ -77,9 +81,16 @@ public abstract partial class RenderedMarkdownView : Control
 
    private protected void LayOutAnew()
    {
-      _latestLayout.ForgetAll();
+      ForgetTheLayout();
       InvalidateMeasure();
       InvalidateVisual();
+   }
+
+   ///<summary>To be done when the appearance or the padding changes. The caption is gone until the view is laid out again, since what it's drawn with is disposed with the layout.</summary>
+   void ForgetTheLayout()
+   {
+      _latestLayout.ForgetAll();
+      ShownCaption = null;
    }
 
    ///<summary>Resources change for many reasons, most of which change nothing about the view. While it isn't in a window, it has none, and keeps the looks that it had.</summary>
@@ -106,7 +117,7 @@ public abstract partial class RenderedMarkdownView : Control
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) _latestLayout.ForgetAll();
+      if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
       else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
    }
 
@@ -140,6 +151,7 @@ public abstract partial class RenderedMarkdownView : Control
    {
       base.OnDetachedFromVisualTree(e);
       _loadedCode?.StopFollowingTheFiles();
+      PointAtNothing();
    }
 
    protected override Size MeasureOverride(Size availableSize)
@@ -154,7 +166,8 @@ public abstract partial class RenderedMarkdownView : Control
 
    protected override Size ArrangeOverride(Size finalSize)
    {
-      LayOutAt(finalSize.Width);
+      var layout = LayOutAt(finalSize.Width);
+      if(_pointedAt is {} at) ShowWhatIsAt(at.Point, at.Modifiers, layout);
       return finalSize;
    }
 
@@ -173,7 +186,25 @@ public abstract partial class RenderedMarkdownView : Control
 
       Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, _drawn);
       DrawOver(context);
+      ShownCaption?.Draw(context);
    }
+
+   ///<summary>The caption of the diagram that the pointer is at. Null when it's at none.</summary>
+   ///<remarks>It's found as the pointer moves and as the view is laid out, not as it's drawn: the buttons that it may be beside may have to be measured for it, and Avalonia throws when anything is measured anew while it draws.</remarks>
+   private protected PlacedCaption? ShownCaption
+   {
+      get;
+      private set
+      {
+         if(field == value) return;
+
+         field = value;
+         InvalidateVisual();
+      }
+   }
+
+   ///<summary>The room that the buttons of <paramref name="block"/> need. 0 in a view that has none.</summary>
+   private protected virtual double WidthOfTheButtonsOf(CodeBlock block) => 0;
 
    ///<summary>What is drawn behind what is highlighted, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<IBrush> HighlightsToDraw => PartsByBlock<IBrush>.None;
@@ -181,13 +212,16 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => PartsByBlock<LinkOfTheApplication>.None;
 
-   ///<summary>Where what a click with <paramref name="modifiers"/> at <paramref name="point"/> follows leads: a link, or else an image, or, with the keys that links are followed with in an editor, first of all included code. Null when none is there.</summary>
+   ///<summary>Where what a click with <paramref name="modifiers"/> at <paramref name="point"/> follows leads: a link, also in the caption of a diagram, or else an image, or, with the keys that links are followed with in an editor, first of all included code. Null when none is there.</summary>
    ///<remarks>Code needs those keys in a view too, as a click in it is otherwise the start of selecting, as in other text.</remarks>
    internal string? TargetAt(Point point, KeyModifiers modifiers) => TargetIn(Layout, point, modifiers);
 
    ///<inheritdoc cref="TargetAt"/>
    private protected string? TargetIn(DocumentLayout layout, Point point, KeyModifiers modifiers) =>
-      this.FollowsLinksWith(modifiers) && layout.CodeInclusionAt(point) is {} inclusion ? TargetOf(inclusion) : layout.TargetAt(point, LinksOfTheApplication);
+      this.FollowsLinksWith(modifiers) && layout.CodeInclusionAt(point) is {} inclusion ? TargetOf(inclusion) : TargetOfTheLinkIn(layout, point);
+
+   ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
+   private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => ShownCaption?.TargetAt(point) ?? layout.TargetAt(point, LinksOfTheApplication);
 
    ///<summary>Draws what is to be over the text.</summary>
    private protected virtual void DrawOver(DrawingContext context) {}
@@ -252,7 +286,27 @@ public abstract partial class RenderedMarkdownView : Control
    }
 
    ///<summary>The pointer is at <paramref name="point"/>, and isn't selecting.</summary>
-   internal virtual void PointAt(Point point, KeyModifiers modifiers) {}
+   internal virtual void PointAt(Point point, KeyModifiers modifiers)
+   {
+      _pointedAt = (point, modifiers);
+      ShowWhatIsAt(point, modifiers, Layout);
+   }
+
+   protected override void OnPointerExited(PointerEventArgs e)
+   {
+      base.OnPointerExited(e);
+      PointAtNothing();
+   }
+
+   ///<summary>The pointer isn't over the view, or the view is no longer in a window: Avalonia doesn't tell that the pointer has left a view that is taken out of one and put back at once.</summary>
+   private protected virtual void PointAtNothing()
+   {
+      _pointedAt = null;
+      ShownCaption = null;
+   }
+
+   ///<summary>Shows what can be done with what is at <paramref name="point"/>, such as that a link can be clicked, and the caption of a diagram. Done anew when the view is laid out while the pointer is over it.</summary>
+   private protected virtual void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout) => ShownCaption = layout.CaptionAt(point, layout.Size.Width - Padding.Right, WidthOfTheButtonsOf);
 
    ///<summary>A person has clicked at <paramref name="point"/>, where there's no link.</summary>
    internal void Click(Point point)
