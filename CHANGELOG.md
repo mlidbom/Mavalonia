@@ -7,6 +7,13 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.7] - 2026-12-27
+
+### Fixed
+
+- **A diagram with very many arrows no longer keeps others from being drawn for more than 5 seconds,** in both controls. Drawing is
+  given up after that, and said so below the code. With 30 boxes and an arrow from each to every other, it went on for a minute.
+
 ## [0.41.6] - 2026-12-27
 
 ### Fixed
@@ -29,7 +36,7 @@ here: see [releasing](dev_docs/releasing.md).
     five other types. The error is now told below the code, with its line.
   - Two subgraphs, composite states or namespaces of the same id threw one too. They're now drawn as one box, as Mermaid does.
   - An arrow to a subgraph with a node of the subgraph's own id in it was never finished, and no other diagram was drawn until the
-    application was restarted. It now leads to that node.
+    application was restarted. Such a diagram is drawn now.
 - **Japanese in a class or an ER diagram is no longer drawn over what is beside it,** nor is other full-width text.
 
 ## [0.41.4] - 2026-12-27

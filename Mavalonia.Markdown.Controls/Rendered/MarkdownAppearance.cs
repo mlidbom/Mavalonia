@@ -41,6 +41,7 @@ record MarkdownAppearance(
    ///<summary>What is behind a diagram, or behind why there is none.</summary>
    internal IBrush BackgroundOfDiagrams => new ImmutableSolidColorBrush(LooksOfDiagrams.Background);
 
+   //performance: A diagram is drawn twice when a view is given its markdown before it's in a window: first with the font and the colour of links that the view has then, and again with those of the window's theme. That doubles the 5 to 20 ms of most, and the 5 s after which one is given up.
    ///<summary>What comes of drawing the diagram that <paramref name="code"/> describes. Null while it isn't drawn yet.</summary>
    internal DrawnDiagram? DiagramOf(CodeBlock code) => Draw(code.Text.Value, LooksOfDiagrams);
 

@@ -18,7 +18,6 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
    static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
 
    ///<summary>As many characters as Mermaid itself takes. It bounds how many parts can be inside one another, which Mermaider's own limits don't, and each takes some of the stack.</summary>
-   //bug: Mermaider goes on beyond the deadline while it lays out many boxes with many arrows, such as 50 with 300, which still weren't drawn after 12 s. No other diagram is drawn meanwhile. The fork's next version, 0.20.3-compze.6, is to stop in time.
    static readonly ResourceLimits Limits = ResourceLimits.Default with { MaxInputLength = 50_000, RenderDeadline = TimeSpan.FromSeconds(5) };
 
    public DrawnDiagram Draw(string description, DiagramLooks looks)
