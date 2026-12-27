@@ -71,8 +71,13 @@ public abstract class SelectableMarkdown
       Selection = WhereItIsShown(selection);
    }
 
-   ///<summary>The selection in terms of what is shown. In the source, it may start or end where there is nothing to see, such as inside an entity.</summary>
-   private protected TextSelection WhereItIsShown(TextSelection selection) => new(Rendered.OffsetWhereTextCanBeTyped(selection.Anchor), Rendered.OffsetWhereTextCanBeTyped(selection.Caret));
+   ///<summary>The selection in terms of what is shown. In the source, it may start or end where there is nothing to see, such as inside an entity, or at the start of the line of a list item.</summary>
+   private protected TextSelection WhereItIsShown(TextSelection selection)
+   {
+      var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(selection.Start);
+      var end = selection.IsEmpty ? start : Math.Max(start, Rendered.OffsetWhereTextCanBeTyped(selection.End));
+      return selection.Caret == selection.End ? new TextSelection(start, end) : new TextSelection(end, start);
+   }
 
    ///<summary>Moves the caret by <paramref name="movement"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>
    ///<remarks>Where text is typed at the caret, a caret moved a character at a time stops on both sides of the backticks where inline code starts or ends: see <see cref="Rendering.Texts.RenderedText.CaretStopsAt"/>. A selection that is extended passes them, as nothing is shown between them.</remarks>

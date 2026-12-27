@@ -18,6 +18,9 @@ class Caret
       Position = rendered.PositionAt(offset);
    }
 
+   ///<summary>The caret before the text of <paramref name="block"/>, one of the blocks of <paramref name="rendered"/>.</summary>
+   internal static Caret AtTheStartOf(RenderedBlock block, RenderedMarkdown rendered) => new(rendered, RenderedPosition.AtTheStartOf(block).Offset);
+
    internal RenderedMarkdown Rendered { get; }
 
    ///<summary>The offset in the markdown at which text typed goes.</summary>

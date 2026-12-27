@@ -4,7 +4,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Formatting;
 
-///<summary>Which format, or which kind of list, a key that is pressed toggles: by the keys set now on <see cref="IHasFormattingKeys"/>, such as <see cref="IHasFormattingKeys.ToggleBoldGesture"/>.</summary>
+///<summary>Whether a key that is pressed toggles a format, a kind of list, tasks or the box of a task, and which: by the keys set now on <see cref="IHasFormattingKeys"/>, such as <see cref="IHasFormattingKeys.ToggleBoldGesture"/>.</summary>
 class FormattingKeys
 {
    readonly IHasFormattingKeys _keys;
@@ -28,4 +28,10 @@ class FormattingKeys
       if(_keys.ToggleNumberedListGesture?.Matches(press) == true) return ListKind.Numbered;
       return null;
    }
+
+   ///<summary>Whether <paramref name="press"/> makes tasks, or ordinary paragraphs of them.</summary>
+   internal bool IsATaskListToggledBy(KeyEventArgs press) => _keys.ToggleTaskListGesture?.Matches(press) == true;
+
+   ///<summary>Whether <paramref name="press"/> ticks the task that the caret is in, or takes the tick away.</summary>
+   internal bool IsATaskToggledBy(KeyEventArgs press) => _keys.ToggleTaskGesture?.Matches(press) == true;
 }

@@ -29,7 +29,7 @@ public abstract class Using_the_menu
    static readonly string[] TheItemsWithTheKeysThatDoTheSame =
    [
       "Cut (Ctrl+X)", "Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Paste (Ctrl+V)", "Paste as text (Ctrl+Shift+V)", "Paste as quote (Ctrl+Shift+Q)", "Select all (Ctrl+A)",
-      "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)"
+      "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)", "Task list (Ctrl+Shift+9)"
    ];
 
    ///<summary>Where what is seen is the markdown, so that Copy copies that.</summary>
@@ -131,11 +131,12 @@ public abstract class Using_the_menu
          OpenMenuOf(editor).Shown.Must().Satisfy(it => it.Contains("Paste as text") && it.Contains("Paste as quote (F2)"));
       }
 
-      [XFOnUIThread] public void can_all_be_chosen_when_something_is_selected() => OpenMenuOf(Editor("⟦one⟧")).Choices.Must().HaveCount(13);
-      [XFOnUIThread] public void can_not_cut_or_copy_when_nothing_is_selected() => OpenMenuOf(Editor("one‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Copy as markdown") && it.Count == 10);
-      [XFOnUIThread] public void can_not_cut_copy_or_select_all_when_the_document_is_empty() => OpenMenuOf(Editor("‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Select all") && it.Count == 9);
+      [XFOnUIThread] public void can_all_be_chosen_when_something_is_selected() => OpenMenuOf(Editor("⟦one⟧")).Choices.Must().HaveCount(14);
+      [XFOnUIThread] public void can_not_cut_or_copy_when_nothing_is_selected() => OpenMenuOf(Editor("one‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Copy as markdown") && it.Count == 11);
+      [XFOnUIThread] public void can_not_cut_copy_or_select_all_when_the_document_is_empty() => OpenMenuOf(Editor("‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Select all") && it.Count == 10);
       [XFOnUIThread] public void can_not_format_in_the_source_view_when_nothing_is_selected() => OpenMenuOf(Editor("one‸", inTheSource: true)).Choices.Must().Satisfy(it => !it.Contains("Bold") && !it.Contains("Code") && it.Contains("Bulleted list"));
-      [XFOnUIThread] public void can_not_make_a_list_of_a_code_block() => OpenMenuOf(Editor("```\none‸\n```")).Choices.Must().Satisfy(it => !it.Contains("Bulleted list") && !it.Contains("Numbered list"));
+      [XFOnUIThread] public void can_not_make_a_list_of_a_code_block() => OpenMenuOf(Editor("```\none‸\n```")).Choices.Must().Satisfy(it => !it.Contains("Bulleted list") && !it.Contains("Numbered list") && !it.Contains("Task list"));
+      [XFOnUIThread] public void can_make_a_list_but_no_task_of_a_heading() => OpenMenuOf(Editor("# one‸")).Choices.Must().Satisfy(it => it.Contains("Bulleted list") && !it.Contains("Task list"));
    }
 
    public class Items_that_the_application_adds : Using_the_menu
@@ -190,14 +191,14 @@ public abstract class Using_the_menu
       const string Clipboard = "Cut, Copy, Copy as markdown, Paste, Paste as text, Paste as quote";
       const string Selecting = "Select all";
       const string Formats = "Bold, Italic, Code, Strikethrough";
-      const string Lists = "Bulleted list, Numbered list";
+      const string Lists = "Bulleted list, Numbered list, Task list";
 
       readonly EditorInAWindow _editor = Editor("⟦one⟧");
 
       [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard() => SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual([$"{Clipboard}, Quote", Selecting, Formats, Lists]);
       [XFOnUIThread] public void are_shown_at_the_end_of_selecting() => SectionsWhenTheApplication(it => it.Selecting.Add(Item("Select the paragraph"))).Must().SequenceEqual([Clipboard, $"{Selecting}, Select the paragraph", Formats, Lists]);
       [XFOnUIThread] public void are_shown_at_the_end_of_the_formats() => SectionsWhenTheApplication(it => it.Formats!.Add(Item("Highlight"))).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight", Lists]);
-      [XFOnUIThread] public void are_shown_at_the_end_of_the_lists() => SectionsWhenTheApplication(it => it.Lists!.Add(Item("Task list"))).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Task list"]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_lists() => SectionsWhenTheApplication(it => it.Lists!.Add(Item("Definition list"))).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list"]);
 
       [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard_in_the_source_view()
       {
@@ -223,8 +224,8 @@ public abstract class Using_the_menu
       {
          it.Items.Add(new Separator());
          it.Items.Add(Item("Edit in a window"));
-         it.Lists!.Add(Item("Task list"));
-      }).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Task list", "Edit in a window"]);
+         it.Lists!.Add(Item("Definition list"));
+      }).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list", "Edit in a window"]);
 
       ///<summary>The section ends just after its last item: what <see cref="MenuOpeningEventArgs.Items"/> puts after that is after the section, also when it's before the separator.</summary>
       [XFOnUIThread] public void are_shown_before_what_the_application_inserts_with_Items_between_the_section_and_its_separator() => SectionsWhenTheApplication(it =>
@@ -259,6 +260,9 @@ public abstract class Using_the_menu
       [XFOnUIThread] public void are_beside_the_kind_of_list_that_the_caret_is_in() => CheckedIn("1. one‸").Must().SequenceEqual(["Numbered list"]);
       [XFOnUIThread] public void are_beside_the_kind_of_list_that_all_that_is_selected_is_in() => CheckedIn("- ⟦one\n- two⟧").Must().SequenceEqual(["Bulleted list"]);
       [XFOnUIThread] public void are_beside_no_kind_of_list_that_only_some_of_what_is_selected_is_in() => CheckedIn("⟦one\n\n- two⟧").Must().BeEmpty();
+      [XFOnUIThread] public void are_beside_the_task_list_and_the_kind_of_list_when_all_that_is_selected_are_tasks() => CheckedIn("1. [ ] ⟦one\n2. [x] two⟧").Must().SequenceEqual(["Numbered list", "Task list"]);
+      [XFOnUIThread] public void are_beside_the_task_list_when_the_caret_is_in_a_task_in_the_source_view() => CheckedIn("- [ ] one‸", inTheSource: true).Must().SequenceEqual(["Bulleted list", "Task list"]);
+      [XFOnUIThread] public void are_not_beside_the_task_list_when_only_some_of_what_is_selected_are_tasks() => CheckedIn("- ⟦one\n- [ ] two⟧").Must().SequenceEqual(["Bulleted list"]);
    }
 
    public class In_the_rendered_view : Using_the_menu
@@ -274,6 +278,7 @@ public abstract class Using_the_menu
       [XFOnUIThread] public async Task Code_makes_what_is_typed_next_code() => (await ChooseAndType("Code", "a ‸", "b")).Must().Be("a `b‸`");
       [XFOnUIThread] public async Task Bulleted_list_makes_the_paragraph_an_item_of_a_bulleted_list() => (await Choose("Bulleted list", "a‸", inTheSource: false)).Markdown.Must().Be("- a‸");
       [XFOnUIThread] public async Task Numbered_list_takes_the_item_out_of_its_numbered_list() => (await Choose("Numbered list", "1. a‸", inTheSource: false)).Markdown.Must().Be("a‸");
+      [XFOnUIThread] public async Task Task_list_makes_the_item_of_a_numbered_list_a_task() => (await Choose("Task list", "1. a‸", inTheSource: false)).Markdown.Must().Be("1. [ ] a‸");
 
       static async Task<string> ChooseAndType(string item, string into, string text)
       {
@@ -293,5 +298,6 @@ public abstract class Using_the_menu
       [XFOnUIThread] public async Task Select_all_selects_all() => (await Choose("Select all", "a‸\n\nb", inTheSource: true)).Markdown.Must().Be("⟦a\n\nb⟧");
       [XFOnUIThread] public async Task Italic_makes_what_is_selected_italic() => (await Choose("Italic", "a ⟦b⟧ c", inTheSource: true)).Markdown.Must().Be("a ⟦*b⟧* c");
       [XFOnUIThread] public async Task Numbered_list_makes_the_paragraph_an_item_of_a_numbered_list() => (await Choose("Numbered list", "a‸", inTheSource: true)).Markdown.Must().Be("1. a‸");
+      [XFOnUIThread] public async Task Task_list_makes_the_paragraph_a_task() => (await Choose("Task list", "a‸", inTheSource: true)).Markdown.Must().Be("- [ ] a‸");
    }
 }

@@ -28,7 +28,8 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       lists:
       [
          ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture),
-         ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture)
+         ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture),
+         new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
       ]);
 
    IEnumerable<Control> ItemsOfTheClipboard()

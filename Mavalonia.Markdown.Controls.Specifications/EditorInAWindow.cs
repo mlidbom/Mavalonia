@@ -53,6 +53,15 @@ class EditorInAWindow
       }
    }
 
+   ///<summary>Shows the source view, with the keyboard focus, and with what is selected in <paramref name="markdown"/>, the text of the document, selected there: also where the rendered view shows nothing, such as in the box of a task.</summary>
+   internal EditorInAWindow ShowTheSourceOf(string markdown)
+   {
+      Editor.ShowsSource = true;
+      Editor.Selection = MarkdownWithSelection.Parse(markdown).Selection;
+      Editor.FocusTheView();
+      return this;
+   }
+
    internal string Markdown => new MarkdownWithSelection(Editor.Document.Text, Editor.Selection).ToString();
 
    ///<summary>The text that the rendered view shows, without the markup.</summary>

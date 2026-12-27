@@ -31,7 +31,7 @@ public class MenuOpeningEventArgs : RoutedEventArgs
    ///Null in that of a <see cref="MarkdownView"/>, which has none.</summary>
    public MenuSection? Formats { get; }
 
-   ///<summary>The kinds of list, such as Bulleted list, after <see cref="Formats"/> in the menu of a <see cref="MarkdownEditor"/>.<br/>
+   ///<summary>The kinds of list, such as Bulleted list and Task list, after <see cref="Formats"/> in the menu of a <see cref="MarkdownEditor"/>.<br/>
    ///Null in that of a <see cref="MarkdownView"/>, which has none.</summary>
    public MenuSection? Lists { get; }
 

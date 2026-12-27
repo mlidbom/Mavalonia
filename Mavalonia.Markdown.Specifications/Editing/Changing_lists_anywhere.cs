@@ -20,7 +20,10 @@ public class Changing_lists_anywhere
       "- a\n  - b\n    - c\n    - \n    - \n  - d\n  - ",
       "- a\n  1. b\n  2. \n- c\n  * d\n  * ",
       "a\n\n- b\n  - c\n  - \n\nd\n\n\n\ne",
-      "- a\n\n  b\n\n  - c\n  - \n\n  d"
+      "- a\n\n  b\n\n  - c\n  - \n\n  d",
+      "- [ ] a\n  - [x] b\n  - [ ] ",
+      "- [ ] a\n- [ ] \n  1. [x] b\n  2. [ ] \n- c\n  - [ ] d\n  - ",
+      "a\n\n- [ ] b\n\n  c\n\n  - [ ] \n\n\n\nd"
    ];
 
    static IEnumerable<string> DocumentsInEveryForm => Documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)) });
@@ -62,6 +65,13 @@ public class Changing_lists_anywhere
    {
       it.ToggleList(ListKind.Bulleted);
       it.ToggleList(ListKind.Bulleted);
+   }).Must().BeEmpty();
+
+   [XF] public void by_toggling_a_task_list_changes_no_text() => Exceptions(it => it.ToggleTaskList()).Must().BeEmpty();
+   [XF] public void by_toggling_a_task_list_twice_changes_no_text() => Exceptions(it =>
+   {
+      it.ToggleTaskList();
+      it.ToggleTaskList();
    }).Must().BeEmpty();
 
    [XF] public void by_outdenting_changes_no_text() => Exceptions(it =>

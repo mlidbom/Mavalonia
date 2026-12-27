@@ -71,6 +71,14 @@ public class RenderedMarkdown
       return position.IsAtTheEndOfItsBlock ? offset : Math.Min(offset, text.Chars[position.Index].Source.Start);
    }
 
+   ///<summary>As <see cref="OffsetWhereTextCanBeTyped"/>, but where nothing is shown before <paramref name="offset"/> on its line, it's the start of the text after it there, if any: such as from the marker of a list item, or the box of a task, to the text of that item, and not to the text above it.</summary>
+   internal int OffsetWhereTextOnItsLineCanBeTyped(int offset)
+   {
+      var isAnythingShownBeforeItOnItsLine = Blocks.Any(it => it.Text.Source.Start <= offset && it.Text.Source.End >= Source.StartOfLineAt(offset));
+      var textAfterIt = isAnythingShownBeforeItOnItsLine ? null : Blocks.FirstOrDefault(it => it.Text.Source.Start > offset)?.Text.Source;
+      return textAfterIt is {} text && text.Start <= Source.EndOfLineAt(offset) ? text.Start : OffsetWhereTextCanBeTyped(offset);
+   }
+
    ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
    internal bool IsOnALineThatIsShown(int offset)
    {
@@ -142,6 +150,10 @@ public class RenderedMarkdown
 
    ///<summary>Whether <paramref name="block"/> is the first block of the innermost list item that it's in: the one on the line with the item's marker.</summary>
    internal bool StartsAListItem(RenderedBlock block) => block.Containers.Innermost is ListItem item && IsTheFirstBlockInside(item, block);
+
+   ///<summary>The first block of the innermost list item that <paramref name="block"/> is in, when that item is a task. Null when it isn't, and when <paramref name="block"/> is in none.</summary>
+   internal TaskParagraph? TaskAround(RenderedBlock block) =>
+      block.Containers.OutermostFirst.OfType<ListItem>().LastOrDefault() is {} item && Blocks.First(it => it.IsInside(item)) is TaskParagraph task && task.Containers.Innermost == item ? task : null;
 
    ///<summary>The item before the one that <paramref name="block"/> starts, in the same list. Null when that is the first of its list.</summary>
    internal ListItem? ItemBeforeTheOneStartedBy(RenderedBlock block)

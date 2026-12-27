@@ -35,12 +35,14 @@ class KeyboardInput
 
    ///<summary>
    /// Null where the key would change nothing, so that it goes on to the application: with nothing selected, there is no text to format,<br/>
-   /// and where the caret is in code, there is no paragraph or heading to make an item of a list.
+   /// where the caret is in code, there is no paragraph or heading to make an item of a list, and where it's in no task, there is none to tick.
    ///</summary>
    Action? FormattingOf(KeyEventArgs e)
    {
       if(_formattingKeys.FormatToggledBy(e) is {} format) return _editor.CanToggleAFormat ? () => _editor.ToggleFormat(format) : null;
       if(_formattingKeys.ListToggledBy(e) is {} kind) return _editor.CanToggleAList ? () => _editor.ToggleList(kind) : null;
+      if(_formattingKeys.IsATaskListToggledBy(e)) return _editor.CanToggleATaskList ? _editor.ToggleTaskList : null;
+      if(_formattingKeys.IsATaskToggledBy(e)) return _editor.IsTheCaretInATask ? _editor.ToggleTheTaskAtTheCaret : null;
       return null;
    }
 

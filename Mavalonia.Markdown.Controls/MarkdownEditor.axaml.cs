@@ -171,6 +171,33 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>Whether each paragraph and heading that is selected, or that the caret is in, is an item of a list of <paramref name="kind"/>: <see cref="ToggleList"/> then takes them out of their lists.</summary>
    internal bool IsInAList(ListKind kind) => ReadInEitherView(it => it.IsInAList(kind));
 
+   ///<summary>
+   /// Makes each paragraph that is selected, or that the caret is in, a task that isn't done: an item of a list gets a box and keeps its bullet or number, and any other becomes an item of a bulleted list with one.<br/>
+   /// Those that are tasks already stay as they are, ticked or not. When all of them are, it takes them out of their lists instead, as <see cref="ToggleList"/> does.
+   ///</summary>
+   ///<remarks>A heading stays as it is, as markdown has no box before one.</remarks>
+   public void ToggleTaskList()
+   {
+      if(RenderedEditorShown is {} rendered) rendered.ToggleTaskList();
+      else EditInEitherView(it => it.ToggleTaskList());
+   }
+
+   ///<summary>Whether a paragraph is selected, or the caret is in one, for <see cref="ToggleTaskList"/> to make a task.</summary>
+   internal bool CanToggleATaskList => ReadInEitherView(it => it.CanToggleATaskList);
+
+   ///<summary>Whether each paragraph that is selected, or that the caret is in, is a task: <see cref="ToggleTaskList"/> then takes them out of their lists.</summary>
+   internal bool IsInATaskList => ReadInEitherView(it => it.IsInATaskList);
+
+   internal bool IsTheCaretInATask => ReadInEitherView(it => it.TaskAtTheCaret is not null);
+
+   ///<summary>Ticks the task that the caret is in, or takes the tick away. What is selected stays selected, also inside the box in the source view.</summary>
+   internal void ToggleTheTaskAtTheCaret()
+   {
+      var selection = Selection; // A box is as long with a tick as without.
+      EditInEitherView(it => it.ToggleTask(it.TaskAtTheCaret!));
+      Selection = selection;
+   }
+
    ///<summary>What <paramref name="read"/> reads of the editor of the rendered view, or, while the source is shown or the control isn't, of another of the same selection.</summary>
    TResult ReadInEitherView<TResult>(Func<RenderedEditor, TResult> read)
    {

@@ -50,6 +50,8 @@ class KeyboardInput
       if(Is(Hotkeys.Redo, e)) return editor.Redo;
       if(_formattingKeys.FormatToggledBy(e) is {} format) return () => editor.Toggle(format);
       if(_formattingKeys.ListToggledBy(e) is {} kind) return () => editor.ToggleList(kind);
+      if(_formattingKeys.IsATaskListToggledBy(e)) return editor.ToggleTaskList;
+      if(_formattingKeys.IsATaskToggledBy(e) && editor.TaskAtTheCaret is {} task) return () => editor.ToggleTask(task);
 
       var isForWords = e.KeyModifiers == Hotkeys.WholeWordTextActionModifiers;
       return (e.Key, e.KeyModifiers) switch

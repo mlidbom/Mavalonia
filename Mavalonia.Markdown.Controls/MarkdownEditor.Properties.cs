@@ -44,6 +44,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<KeyGesture?> ToggleStrikethroughGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleStrikethroughGesture), new KeyGesture(Key.X, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleBulletedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleBulletedListGesture), new KeyGesture(Key.D8, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleNumberedListGesture), new KeyGesture(Key.D7, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> ToggleTaskListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleTaskListGesture), new KeyGesture(Key.D9, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<KeyGesture?> ToggleTaskGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleTaskGesture));
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownView.CopyAsMarkdownGestureProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteTextGesture), new KeyGesture(Key.V, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteAsQuoteGesture), new KeyGesture(Key.Q, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
@@ -203,6 +205,14 @@ partial class MarkdownEditor
    ///<summary>The keys that make the paragraphs and headings that are selected, or that the caret is in, items of a numbered list, or no longer so, in either view. Null for none.</summary>
    ///<remarks>The key is the one that types 7 without Shift, whatever Shift+7 types.</remarks>
    public KeyGesture? ToggleNumberedListGesture { get => GetValue(ToggleNumberedListGestureProperty); set => SetValue(ToggleNumberedListGestureProperty, value); }
+
+   ///<summary>The keys that make the paragraphs that are selected, or that the caret is in, tasks, or ordinary paragraphs again, in either view: see <see cref="ToggleTaskList"/>. Null for none.</summary>
+   ///<remarks>The key is the one that types 9 without Shift, whatever Shift+9 types.</remarks>
+   public KeyGesture? ToggleTaskListGesture { get => GetValue(ToggleTaskListGestureProperty); set => SetValue(ToggleTaskListGestureProperty, value); }
+
+   ///<summary>The keys that tick the task that the caret is in, or take the tick away, in either view, as a click on its box does in the rendered one. The caret stays where it is. Null, as it is unless it's set, for none.</summary>
+   ///<remarks>Where the caret is in no task, the keys go on to the application. So with Ctrl+Enter here, an application that sends what is written with that gets it everywhere but in a task.</remarks>
+   public KeyGesture? ToggleTaskGesture { get => GetValue(ToggleTaskGestureProperty); set => SetValue(ToggleTaskGestureProperty, value); }
 
    ///<summary>The keys that copy what is selected with its markdown as the text, in either view: see <see cref="CopyAsMarkdown"/>. Null for none.</summary>
    public KeyGesture? CopyAsMarkdownGesture { get => GetValue(CopyAsMarkdownGestureProperty); set => SetValue(CopyAsMarkdownGestureProperty, value); }

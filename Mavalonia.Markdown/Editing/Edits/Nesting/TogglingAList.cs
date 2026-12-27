@@ -11,8 +11,7 @@ namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 ///</summary>
 ///<remarks>
 /// An item of a list of the other kind turns its whole list into one of the kind: the items of a list in markdown are all of one kind.<br/>
-/// A paragraph or heading that follows an item of a list of the kind becomes the next item of that list.<br/>
-/// One inside a list item, after the first block of the item, is no item of its own, as no marker is written before it: it becomes the first item of a list inside that item.
+/// <see cref="MakingAListItem"/> says which list each becomes an item of.
 ///</remarks>
 class TogglingAList
 {
@@ -36,22 +35,18 @@ class TogglingAList
    ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it. The blocks keep their numbers.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange?>> Changes() =>
       TakesThemOutOfTheirLists
-         ? _blocks.Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => TakeOutOfItsList(rendered.Blocks[number], rendered))
-         : BlocksToMakeItems().Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => MakeAnItem(rendered.Blocks[number], rendered));
+         ? _blocks.Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => LeavingAContainer.Of(rendered.Blocks[number], rendered).Change())
+         : BlocksToMakeItems().Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => new MakingAListItem(rendered, rendered.Blocks[number], _kind).Change());
 
-   bool IsAnItemOfTheKind(RenderedBlock block) => ItemStartedBy(block, _rendered)?.Kind == _kind;
+   bool IsAnItemOfTheKind(RenderedBlock block) => ItemStartedBy(block)?.Kind == _kind;
 
    ///<summary>The list item whose marker is written before <paramref name="block"/>: the one that it's the first block of. Null when there is none.</summary>
-   static ListItem? ItemStartedBy(RenderedBlock block, RenderedMarkdown rendered) =>
-      block.Containers.Innermost is ListItem item && rendered.IsTheFirstBlockInside(item, block) ? item : null;
-
-   static SourceChange TakeOutOfItsList(RenderedBlock block, RenderedMarkdown rendered) =>
-      new LeavingAContainer(new Caret(rendered, RenderedPosition.AtTheStartOf(block).Offset)).Change();
+   ListItem? ItemStartedBy(RenderedBlock block) => _rendered.StartsAListItem(block) ? (ListItem)block.Containers.Innermost! : null;
 
    ///<summary>Those that aren't items of a list of the kind, with, for each item of a list of the other kind, the first blocks of all the items of its list. In the order of the markdown.</summary>
    IEnumerable<RenderedBlock> BlocksToMakeItems() =>
       _blocks.Where(it => !IsAnItemOfTheKind(it))
-             .SelectMany(it => ItemStartedBy(it, _rendered) is {} item ? FirstBlocksOfTheItemsOfTheListOf(item, it) : [it])
+             .SelectMany(it => ItemStartedBy(it) is {} item ? FirstBlocksOfTheItemsOfTheListOf(item, it) : [it])
              .Distinct()
              .OrderBy(_rendered.NumberOf);
 
@@ -66,26 +61,11 @@ class TogglingAList
 
       //bug: an item whose first block is inside another container, such as the quote of "- > a", is left as it is, so the list is split there.
       //   ChangingTheMarkerOfAListItem would need to find the item's marker on the line of a block that isn't directly in the item.
-      return _rendered.Blocks.Take(last + 1).Skip(first).Where(it => it.Containers.Count == containersOfTheList.Count + 1 && ItemStartedBy(it, _rendered) is not null);
+      return _rendered.Blocks.Take(last + 1).Skip(first).Where(it => it.Containers.Count == containersOfTheList.Count + 1 && _rendered.StartsAListItem(it));
 
       bool IsInAnItemOfTheList(RenderedBlock other) =>
          other.Containers.SharedWith(containersOfTheList).Count == containersOfTheList.Count
       && other.Containers.OutermostFirst.ElementAtOrDefault(containersOfTheList.Count) is ListItem itemOfTheOther
       && itemOfTheOther.LooksLike(item);
    }
-
-   ///<summary>Makes <paramref name="block"/> the first block of an item of a list of the kind: in place of the item it starts, if any, or else inside the containers it is in.</summary>
-   SourceChange MakeAnItem(RenderedBlock block, RenderedMarkdown rendered) =>
-      ItemStartedBy(block, rendered) is null
-         ? new BlockMove(rendered, block, block.Containers.Inside(NewItem(block, block.Containers, rendered))).Change()
-         : new ChangingTheMarkerOfAListItem(rendered, block, NewItem(block, block.Containers.WithoutTheInnermost, rendered)).Change();
-
-   ///<summary>The next item of the list of the kind that the block before <paramref name="block"/> is in, inside <paramref name="containersOfTheList"/>. The first item of a new one, when there is no such list.</summary>
-   ListItem NewItem(RenderedBlock block, BlockContainers containersOfTheList, RenderedMarkdown rendered) =>
-      rendered.BlockBefore(block) is {} before
-   && before.Containers.SharedWith(containersOfTheList).Count == containersOfTheList.Count
-   && before.Containers.OutermostFirst.ElementAtOrDefault(containersOfTheList.Count) is ListItem { Kind: var kind } itemBefore
-   && kind == _kind
-         ? itemBefore.NewItemAfter()
-         : ListItem.FirstOf(_kind);
 }

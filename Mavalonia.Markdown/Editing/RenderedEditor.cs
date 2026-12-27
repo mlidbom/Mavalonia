@@ -216,6 +216,19 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Whether each paragraph and heading that is selected, or that the caret is in, is an item of a list of <paramref name="kind"/>: <see cref="ToggleList"/> then takes them out of their lists.</summary>
    internal bool IsInAList(ListKind kind) => new TogglingAList(Selected, kind).TakesThemOutOfTheirLists;
 
+   ///<summary>
+   /// Makes each paragraph that is selected, or that the caret is in, a task that isn't done: an item of a list gets a box and keeps its bullet or number, and any other becomes an item of a bulleted list with one.<br/>
+   /// Those that are tasks already stay as they are, ticked or not. When all of them are, it takes them out of their lists instead, as <see cref="ToggleList"/> does.
+   ///</summary>
+   ///<remarks>A heading stays as it is, as markdown has no box before one.</remarks>
+   public void ToggleTaskList() => MakeAllKeepingTheSelection(new TogglingATaskList(Selected).Changes());
+
+   ///<summary>Whether a paragraph is selected, or the caret is in one, for <see cref="ToggleTaskList"/> to make a task.</summary>
+   internal bool CanToggleATaskList => new TogglingATaskList(Selected).IsPossible;
+
+   ///<summary>Whether each paragraph that is selected, or that the caret is in, is a task: <see cref="ToggleTaskList"/> then takes them out of their lists.</summary>
+   internal bool IsInATaskList => new TogglingATaskList(Selected).TakesThemOutOfTheirLists;
+
    ///<summary>Makes <paramref name="changes"/> as one undo, and selects the same as before in what is rendered afterwards: from and to the same chars of the same blocks.</summary>
    void MakeAllKeepingTheSelection(IEnumerable<Func<RenderedMarkdown, SourceChange?>> changes) => AsOneEdit(() =>
    {
@@ -225,6 +238,9 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       var selectedAfterwards = selected.In(Rendered);
       Selection = new TextSelection(selectedAfterwards.Start.Offset, selectedAfterwards.End.Offset);
    });
+
+   ///<summary>The task that the caret is in, also in a later paragraph of it. Null when it's in none.</summary>
+   internal TaskParagraph? TaskAtTheCaret => Rendered.TaskAround(Caret.Block);
 
    ///<summary>Ticks the box of <paramref name="task"/>, or takes the tick away. What is selected stays selected.</summary>
    ///<exception cref="ArgumentException"><paramref name="task"/> isn't one of the blocks that are <see cref="Rendered"/> now.</exception>

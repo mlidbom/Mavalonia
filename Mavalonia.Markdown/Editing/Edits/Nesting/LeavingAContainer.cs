@@ -13,6 +13,9 @@ class LeavingAContainer
 
    internal LeavingAContainer(Caret caret) => _caret = caret;
 
+   ///<summary>As when the caret is at the start of <paramref name="block"/>.</summary>
+   internal static LeavingAContainer Of(RenderedBlock block, RenderedMarkdown rendered) => new(Caret.AtTheStartOf(block, rendered));
+
    RenderedMarkdown Rendered => _caret.Rendered;
    RenderedBlock Block => _caret.Block;
    BlockContainers ContainersAround => Block.Containers.WithoutTheInnermost;

@@ -24,6 +24,13 @@ public class in_which_a_new_block_is_started
    [XF] public void after_its_second_paragraph_gets_a_third() => From("- [ ] a\n\n  b‸").Must().Be("- [ ] a\n\n  b\n\n  ‸");
    [XF] public void that_is_written_as_a_row_of_a_table_is_followed_by_another() => From("- [ ] | a | b |‸").Must().Be("- [ ] | a | b |\n- [ ] ‸");
 
+   [XF] public void at_its_end_with_a_list_of_tasks_in_it_gets_a_first_task_in_that_list() => From("- [ ] a‸\n  - [ ] b").Must().Be("- [ ] a\n  - [ ] ‸\n  - [ ] b");
+   [XF] public void at_its_end_with_a_list_of_tasks_in_it_gets_a_first_one_that_is_not_ticked() => From("- [x] a‸\n  - [x] b").Must().Be("- [x] a\n  - [ ] ‸\n  - [x] b");
+   [XF] public void at_its_end_with_a_numbered_list_of_tasks_in_it_gets_a_first_one_with_the_number_that_list_starts_with() => From("- [ ] a‸\n\n  3. [ ] b").Must().Be("- [ ] a\n\n  3. [ ] ‸\n  3. [ ] b");
+   [XF] public void at_its_end_with_a_list_of_other_items_in_it_gets_a_first_item_without_a_box() => From("- [ ] a‸\n  - b").Must().Be("- [ ] a\n\n  - ‸\n  - b");
+   [XF] public void at_its_end_with_a_list_in_it_whose_first_item_starts_with_a_list_of_tasks_gets_a_first_item_without_a_box() => From("- [ ] a‸\n  - - [ ] b").Must().Be("- [ ] a\n\n  - ‸\n  - - [ ] b");
+   [XF] public void after_an_item_that_is_no_task_with_a_list_of_tasks_in_it_is_a_first_task_in_that_list() => From("- a‸\n  - [ ] b").Must().Be("- a\n  - [ ] ‸\n  - [ ] b");
+
    [XF] public void and_that_is_empty_ends_the_list() => From("- [ ] a\n- [ ] ‸").Must().Be("- [ ] a\n\n‸");
    [XF] public void and_that_is_empty_and_ticked_ends_the_list() => From("- [ ] a\n- [x] ‸").Must().Be("- [ ] a\n\n‸");
    [XF] public void and_that_is_empty_in_the_middle_ends_one_list_and_starts_another() => From("- [ ] a\n- [ ] ‸\n- [ ] b").Must().Be("- [ ] a\n\n‸\n\n- [ ] b");

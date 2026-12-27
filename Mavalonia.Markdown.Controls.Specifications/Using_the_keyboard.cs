@@ -36,8 +36,20 @@ public class Using_the_keyboard
 
    [XFOnUIThread] public void makes_a_bulleted_list_with_Ctrl_Shift_and_8() => Press(PhysicalKey.Digit8, "a‸", Ctrl | Shift).Must().Be("- a‸");
    [XFOnUIThread] public void makes_a_numbered_list_with_Ctrl_Shift_and_7() => Press(PhysicalKey.Digit7, "a‸", Ctrl | Shift).Must().Be("1. a‸");
+   [XFOnUIThread] public void makes_a_task_with_Ctrl_Shift_and_9() => Press(PhysicalKey.Digit9, "a‸", Ctrl | Shift).Must().Be("- [ ] a‸");
    [XFOnUIThread] public void makes_a_bulleted_list_with_the_keys_that_the_application_chooses() => MarkdownOfASelectedTextAfterF2(it => it.ToggleBulletedListGesture = new KeyGesture(Key.F2)).Must().Be("- ⟦a⟧");
    [XFOnUIThread] public void makes_a_numbered_list_with_the_keys_that_the_application_chooses() => MarkdownOfASelectedTextAfterF2(it => it.ToggleNumberedListGesture = new KeyGesture(Key.F2)).Must().Be("1. ⟦a⟧");
+
+   [XFOnUIThread] public void makes_a_task_with_the_keys_that_the_application_chooses() => MarkdownOfASelectedTextAfterF2(it => it.ToggleTaskListGesture = new KeyGesture(Key.F2)).Must().Be("- [ ] ⟦a⟧");
+
+   [XFOnUIThread] public void leaves_the_keys_for_tasks_to_the_application_when_it_wants_them()
+   {
+      var editor = new EditorInAWindow("a‸") { Editor = { ToggleTaskListGesture = null } };
+      var received = new List<Key>();
+      editor.Editor.KeyDown += (_, key) => received.Add(key.Key);
+      editor.Press(PhysicalKey.Digit9, Ctrl | Shift);
+      new { received, editor.Markdown }.Must().Satisfy(it => it.received.Contains(Key.D9) && it.Markdown == "a‸");
+   }
 
    [XFOnUIThread] public void leaves_the_keys_for_formatting_to_the_application_when_it_wants_them()
    {
@@ -48,12 +60,7 @@ public class Using_the_keyboard
       new { received, editor.Markdown }.Must().Satisfy(it => it.received.SequenceEqual(new[] { Key.B, Key.I, Key.E, Key.X }) && it.Markdown == "⟦a⟧");
    }
 
-   static EditorInAWindow InTheSourceView(string markdown)
-   {
-      var editor = new EditorInAWindow(markdown) { Editor = { ShowsSource = true } };
-      editor.Editor.FocusTheView();
-      return editor;
-   }
+   static EditorInAWindow InTheSourceView(string markdown) => new EditorInAWindow(markdown).ShowTheSourceOf(markdown);
 
    static string PressInTheSourceView(PhysicalKey key, string markdown, RawInputModifiers modifiers = None) => InTheSourceView(markdown).Press(key, modifiers).Markdown;
 
@@ -75,6 +82,14 @@ public class Using_the_keyboard
    [XFOnUIThread] public void makes_a_bulleted_list_with_Ctrl_Shift_and_8_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit8, "a‸", Ctrl | Shift).Must().Be("- a‸");
    [XFOnUIThread] public void makes_a_numbered_list_with_Ctrl_Shift_and_7_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit7, "a‸", Ctrl | Shift).Must().Be("1. a‸");
 
+   [XFOnUIThread] public void makes_a_numbered_list_of_whole_lines_of_a_list_with_Ctrl_Shift_and_7_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit7, "a\n\n⟦- b\n- c⟧", Ctrl | Shift).Must().Be("a\n\n1. ⟦b\n2. c⟧");
+   [XFOnUIThread] public void makes_a_numbered_list_of_the_line_that_the_caret_is_at_the_start_of_with_Ctrl_Shift_and_7_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit7, "a\n\n‸- b", Ctrl | Shift).Must().Be("a\n\n1. ‸b");
+   [XFOnUIThread] public void makes_tasks_with_Ctrl_Shift_and_9_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit9, "⟦a\n\nb⟧", Ctrl | Shift).Must().Be("- [ ] ⟦a\n- [ ] b⟧");
+   [XFOnUIThread] public void makes_a_paragraph_of_a_task_with_Ctrl_Shift_and_9_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit9, "- [ ] a‸", Ctrl | Shift).Must().Be("a‸");
+   [XFOnUIThread] public void makes_tasks_of_whole_lines_of_a_list_with_Ctrl_Shift_and_9_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit9, "a\n\n⟦- b\n- c⟧", Ctrl | Shift).Must().Be("a\n\n- [ ] ⟦b\n- [ ] c⟧");
+
+   [XFOnUIThread] public void makes_no_task_of_the_line_that_the_selection_ends_at_the_start_of_with_Ctrl_Shift_and_9_in_the_source_view() => PressInTheSourceView(PhysicalKey.Digit9, "⟦- a\n⟧- b", Ctrl | Shift).Must().Be("- [ ] ⟦a⟧\n- b");
+
    [XFOnUIThread] public void makes_text_bold_with_the_keys_that_the_application_chooses_in_the_source_view()
    {
       var editor = InTheSourceView("a ⟦b⟧ c");
@@ -90,6 +105,9 @@ public class Using_the_keyboard
 
    [XFOnUIThread] public void leaves_the_keys_for_lists_to_the_application_in_the_source_view_when_the_caret_is_in_a_code_block() =>
       WhatReachesTheApplicationFromTheSourceView(PhysicalKey.Digit8, "```\na‸\n```", Ctrl | Shift).Must().Satisfy(it => it.Received.SequenceEqual(new[] { Key.D8 }) && it.Markdown == "```\na‸\n```");
+
+   [XFOnUIThread] public void leaves_the_keys_for_tasks_to_the_application_in_the_source_view_when_the_caret_is_in_a_heading() =>
+      WhatReachesTheApplicationFromTheSourceView(PhysicalKey.Digit9, "# a‸", Ctrl | Shift).Must().Satisfy(it => it.Received.SequenceEqual(new[] { Key.D9 }) && it.Markdown == "# a‸");
 
    [XFOnUIThread] public void leaves_keys_to_the_application_that_it_does_not_use()
    {
