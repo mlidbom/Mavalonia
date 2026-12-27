@@ -3,6 +3,7 @@ using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Containers;
 using static Mavalonia.Markdown.Specifications.Editing.Editing;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
@@ -124,6 +125,9 @@ public class A_line_break_that_a_person_made
       [XF] public void keeps_its_own_after_a_backslash() => Of("a‸\\\nb", Type("\\")).Must().Be("a\\\\‸\\\nb");
       [XF] public void keeps_its_own_after_a_backslash_and_more_text() => Of("a‸\\\nb", Type("\\c")).Must().Be("a\\\\c‸\\\nb");
 
+      [XF] public void escapes_what_is_typed_after_a_backslash_when_that_is_punctuation() => Of("a‸\\\nb", Type("\\"), Type("*")).Must().Be("a\\*‸\\\nb");
+      [XF] public void escapes_what_is_typed_after_a_backslash_when_a_list_was_made_meanwhile() => Of("a‸\\\nb", Type("\\"), it => it.ToggleList(ListKind.Numbered), Type("*")).Must().Be("1. a\\*‸\\\n   b");
+
       ///<summary>Until the code is ended, the backslash is text, which is written escaped there. In code, nothing is.</summary>
       public class that_is_code_with_a_backslash
       {
@@ -134,6 +138,7 @@ public class A_line_break_that_a_person_made
          [XF] public void leaves_both_of_two_backslashes() => Typing("`c\\\\`").Must().Be("a `c\\\\`‸\\\nb");
          [XF] public void leaves_an_escape_as_it_was_typed() => Typing("`\\*`").Must().Be("a `\\*`‸\\\nb");
          [XF] public void leaves_it_as_it_was_typed_when_a_char_was_deleted_meanwhile() => Of("a ‸\\\nb", Type("`c\\x"), it => it.DeleteCharacterBefore(), Type("`")).Must().Be("a `c\\`‸\\\nb");
+         [XF] public void leaves_it_as_it_was_typed_when_a_list_was_made_meanwhile() => Of("a ‸\\\nb", Type("`c\\"), it => it.ToggleList(ListKind.Numbered), Type("`")).Must().Be("1. a `c\\`‸\\\n   b");
          [XF] public void leaves_it_as_it_was_typed_before_an_escape() => Of("a ‸\\*b", Type("`c\\`")).Must().Be("a `c\\`‸*b");
          [XF] public void leaves_the_backslash_of_text_that_is_no_code_escaped() => Of("a ‸\\\nb", Type("c\\ `d`")).Must().Be("a c\\\\ `d`‸\\\nb");
          [XF] public void leaves_a_pipe_in_a_cell_escaped() => Of("| ‸ |\n|---|", Type("`a|b`")).Must().Be("| `a\\|b`‸ |\n|---|");

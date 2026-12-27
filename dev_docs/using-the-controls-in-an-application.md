@@ -154,7 +154,7 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 <controls:MarkdownEditor x:Name="Editor" Watermark="Write something" />
 ```
 
-- **`Document`** is an AvaloniaEdit `TextDocument`. Its text is the markdown, and all that is edited, so drafts are swapped by setting it, and stretches of it tracked with `TextSegment`s.
+- **`Document`** is an AvaloniaEdit `TextDocument`. Its text is the markdown, and all that is edited, so drafts are swapped by setting it, and stretches of it tracked with `TextSegment`s, which stay on their text when that is moved, such as into a list.
 - **Two editors can edit one `Document`,** such as a draft both where it's written and in a window of its own. What is typed in one is shown in the other, also when the other is hidden or out of its window meanwhile. Each has its own caret, which moves along with the text it's in, its own selection and its own scrolling. Undoing is the document's, so it undoes what was done in either.
 - **`CaretRectangle`** is where the caret of the view that is shown is, from the corner of the editor, such as to show a list of commands beside it. It's outside the editor's bounds while the caret is scrolled out of sight.
 - **`ShowsSource`** switches between the source and what it's rendered as. Bind it to whatever is to switch it: the editor takes no key for that.

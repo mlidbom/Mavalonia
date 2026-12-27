@@ -7,6 +7,21 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-27
+
+### Fixed
+
+- **What an application has attached to text stays on it when a list is made of that text,** in both views of `MarkdownEditor`. A
+  `TextSegment` over a mention or a pasted image went off its text when its line was made a bulleted or numbered list or a
+  task, so that the application lost it. The same goes for a `TextAnchor`, and for what is in `Highlights` and `Links`.
+  - That goes for taking lines out of a list, indenting and outdenting too, for each line of a paragraph, for the lists inside
+    an item, and for undo and redo. So it does where Backspace takes a marker away, as at the start of an item or a quote.
+  - Each edit is still one change of the `Document`, with the same markdown and the same `Changed` event. Its
+    `OffsetChangeMap` now says which text in it stays, and `TextSegmentCollection` and `GetNewOffset` go by that.
+  - Text that is made bold and the like is still written anew, and so is formatted text that is split or joined.
+- **Punctuation typed right after a backslash is escaped by it also when a list was made of the line in between,** as it is
+  without that. So is code ended after that shown with the backslashes that were typed.
+
 ## [0.42.0] - 2026-12-27
 
 ### Added
