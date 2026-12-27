@@ -21,6 +21,10 @@ static class ADiagram
                                                                              Cloyt-->>Aigent: Its text, and a list of the skills inside it
                                                                          """.ReplaceLineEndings("\n");
 
+   ///<summary>Of one message between two participants, with <paramref name="notes"/> before it, one after another.</summary>
+   internal static string DescriptionOfASequenceWithNotes(params string[] notes) =>
+      string.Join("\n    ", ["sequenceDiagram", "participant Cloyt", "participant Aigent", ..notes.Select(it => $"Note over Cloyt,Aigent: {it}"), "Cloyt->>Aigent: Start"]);
+
    internal static string InMarkdown(string description, string language = "mermaid") => $"```{language}\n{description}\n```";
 
    internal static readonly string Markdown = InMarkdown(Description);

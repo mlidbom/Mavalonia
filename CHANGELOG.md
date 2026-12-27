@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.3] - 2026-12-27
+
+### Fixed
+
+- **Notes in a sequence diagram hide nothing any more,** in both controls:
+  - A note before the first message no longer hides that message.
+  - Of several notes in a row, all are seen, one below the other. Only the last was.
+  - Frames such as `loop` and `alt` go around the notes in them, which stuck out.
+
 ## [0.41.2] - 2026-12-27
 
 ### Fixed

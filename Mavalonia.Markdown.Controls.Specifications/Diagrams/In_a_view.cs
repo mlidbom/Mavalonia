@@ -248,6 +248,17 @@ public class In_a_view
       [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with a long message");
    }
 
+   public class of_a_sequence_with_notes_before_its_first_message : In_a_view
+   {
+      static readonly string DescriptionWithoutNotes = ADiagram.DescriptionOfASequenceWithNotes();
+      static readonly string DescriptionWithOneNote = ADiagram.DescriptionOfASequenceWithNotes("An aigent starts");
+      static readonly string DescriptionWithTwoNotes = ADiagram.DescriptionOfASequenceWithNotes("An aigent starts", "It has no context yet");
+
+      [XFOnUIThread] public void it_is_higher_than_without_a_note_so_that_the_note_does_not_hide_the_message() => HeightWithTheDiagramOf(DescriptionWithOneNote).Must().BeGreaterThan(HeightWithTheDiagramOf(DescriptionWithoutNotes) + 20);
+      [XFOnUIThread] public void it_is_higher_with_a_second_note_so_that_neither_hides_the_other() => HeightWithTheDiagramOf(DescriptionWithTwoNotes).Must().BeGreaterThan(HeightWithTheDiagramOf(DescriptionWithOneNote) + 20);
+      [XFOnUIThread] public void it_is_seen() => ShowDrawn(ADiagram.InMarkdown(DescriptionWithTwoNotes), DescriptionWithTwoNotes).Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with notes before its first message");
+   }
+
    public class where_the_block_says_it_otherwise : In_a_view
    {
       [XFOnUIThread] public void a_language_in_capitals_is_the_same() => HeightWithTheDiagramOf(ADiagram.Description, "Mermaid").Must().Be(HeightWithTheDiagramOf(ADiagram.Description));
