@@ -23,8 +23,10 @@ here: see [releasing](dev_docs/releasing.md).
 - **Each line of what is made a list, or taken out of one or of a quote, is written in line with it,** and stays a line. What is shown
   is the same.
   - A link with its address on the next line has that line indented: `- [a](b)` with a line break before `b` has two spaces there now.
-  - Inline code and the markup of an image that go on to other lines still do. The list commands wrote such code on one line where it
-    started and ended with a line break, and all of these commands wrote such images so.
+  - The markup of an image keeps its lines, such as one with a line break in its description. It was written on one line.
+  - So does inline code that starts and ends with a line break, which the list commands wrote on one line.
+  - The list commands add no backslash to a line that can stay as far in as it was when they take its item out of a list, such as
+    the `- b` above. They wrote `\- b`.
 
 ## [0.42.1] - 2026-12-27
 
