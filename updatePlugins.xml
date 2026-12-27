@@ -1,5 +1,5 @@
 <plugins>
-  <plugin id="mavalonia.editorplugins.rider" url="https://github.com/mlidbom/Mavalonia/releases/download/v0.41.5/Mavalonia.EditorPlugins.Rider-0.41.5.zip" version="0.41.5">
+  <plugin id="mavalonia.editorplugins.rider" url="https://github.com/mlidbom/Mavalonia/releases/download/v0.41.6/Mavalonia.EditorPlugins.Rider-0.41.6.zip" version="0.41.6">
     <idea-version since-build="263"/>
     <name>Mavalonia Markdown Editor</name>
     <vendor>Magnus Lidbom</vendor>
