@@ -59,6 +59,7 @@ class Screenshot
       await Dispatcher.UIThread.InvokeAsync(() => {}, DispatcherPriority.Render);
 
       var size = _window.ClientSize;
+      //bug: Of several diagrams in a control, only the first is drawn right. At a dpi other than 96, a RenderTargetBitmap draws all SVGs after the first at the wrong scale and place. A window draws them right.
       using var bitmap = new RenderTargetBitmap(new PixelSize((int)(size.Width * Scale), (int)(size.Height * Scale)), new Vector(96 * Scale, 96 * Scale));
       bitmap.Render(_window);
       Directory.CreateDirectory(Path.GetDirectoryName(_pngFile)!);

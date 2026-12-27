@@ -362,6 +362,20 @@ public class In_a_view
       }
    }
 
+   public class that_takes_too_long_to_draw : In_a_view
+   {
+      ///<summary>Of 30 boxes with an arrow from each to every other, which would take a minute.</summary>
+      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 30) from end in Enumerable.Range(1, 30) where start != end select $"    box{start} --> box{end}")}";
+
+      [XFOnUIThread] public void it_is_given_up_so_that_the_diagram_after_it_is_drawn()
+      {
+         var view = Show("");
+         view.View.Markdown = $"{ADiagram.InMarkdown(Description)}\n\n{ADiagram.Markdown}";
+         view.Window.RenderFramesUntil(() => IsDrawn(view, ADiagram.Description));
+         IsDrawn(view, Description).Must().BeFalse();
+      }
+   }
+
    public class with_an_error : In_a_view
    {
       readonly ViewInAWindow _view = ShowWithTheErrorIn(ADiagram.DescriptionWithAnError);
