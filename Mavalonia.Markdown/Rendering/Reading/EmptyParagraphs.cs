@@ -65,6 +65,9 @@ class EmptyParagraphs
       return paragraph.With(new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = end }, text.Images));
    }
 
+   //bug: On a line with spaces on it before a list, it's put inside the item that only starts after it, as in "a\n\n  \n\n- b": the spaces are as wide as the item's marker. The item's bullet is then shown before the empty paragraph,
+   //   and b isn't the first block of its item, so that the commands of lists and tasks don't find the item there. On a line without spaces between two blocks of an item, it's put outside the item, as in "- a\n\n\n\n  b":
+   //   RenderedMarkdown.IsTheFirstBlockInside then takes b for the first block of an item, and those commands take it for one.
    ///<summary>An empty paragraph on the line that starts at <paramref name="startOfLine"/>. It is inside those containers of the blocks around it whose prefixes are on the line.</summary>
    Paragraph EmptyAt(int startOfLine, params IReadOnlyList<BlockContainers> containersOfTheBlocksAroundIt) =>
       Paragraph.EmptyAt(_markdown.EndOfLineAt(startOfLine), containersOfTheBlocksAroundIt.Select(it => it.OfTheLineAt(_markdown, startOfLine)).MaxBy(it => it.Count)!);

@@ -17,5 +17,6 @@ public class Toggling_a_numbered_list
    [XF] public void turns_the_whole_bulleted_list_of_the_item_at_the_caret_into_a_numbered_one() => Numbered("- a\n- b‸\n- c").Must().Be("1. a\n2. b‸\n3. c");
    [XF] public void turns_a_bulleted_list_into_a_numbered_one_that_keeps_the_list_inside_its_item() => Numbered("- a‸\n  - b").Must().Be("1. a‸\n   - b");
    [XF] public void turns_a_bulleted_list_into_a_numbered_one_that_keeps_the_paragraphs_of_its_items() => Numbered("- a‸\n\n  b\n- c").Must().Be("1. a‸\n\n   b\n2. c");
+   [XF] public void leaves_an_item_with_only_the_definition_of_a_link_as_it_is() => Numbered("- ⟦[a]: b⟧").Must().Be("- ⟦[a]: b⟧");
    [XF] public void makes_a_paragraph_after_a_bulleted_list_the_first_item_of_another_list() => Numbered("- a\n\nb‸").Must().Be("- a\n\n1. b‸");
 }

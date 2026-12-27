@@ -32,10 +32,10 @@ here: see [releasing](dev_docs/releasing.md).
 
 ### Fixed
 
-- **The commands for lists in `MarkdownEditor` leave all text as it is,** also in documents where they threw an exception, or
-  joined two paragraphs, such as with empty paragraphs before a line that is far in. A line that would start a list inside the
-  new item, such as `- b` far in on the second line of a paragraph, stays text. Where neither can be done, the paragraph stays
-  as it is.
+- **The commands for lists in `MarkdownEditor` leave text as it is** in documents where they threw an exception, joined two
+  paragraphs, or deleted something, such as with empty paragraphs before a line that is far in. A line that would start a
+  list inside the new item, such as `- b` far in on the second line of a paragraph, stays text. Where neither can be done, the
+  paragraph stays as it is.
 - **In the source view of `MarkdownEditor`, the commands for lists change only the lines that are selected.** With whole lines of a
   list selected, or the caret at the start of one, they changed the paragraph above it too, or instead.
 - **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown

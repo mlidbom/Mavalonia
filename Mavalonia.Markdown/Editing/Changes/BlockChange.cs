@@ -33,6 +33,7 @@ class BlockChange
 
    SourceChange? EscapeTheStartsOfItsLines() => new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), FormattedText.Of(_rendered, _block).WithTheStartOfItsLinesEscaped).ThatLooksRight();
 
+   //bug: The document may be changed once more after this, by HardLineBreaks. Making a bulleted list of the one paragraph "-\\\n  - " gives "- -\n  - ", without the backslash that the check was made with, and so with a list in the item.
    bool KeepsAllText(SourceChange change) =>
       change.After.Blocks.Count == _rendered.Blocks.Count
    && _rendered.Blocks.Zip(change.After.Blocks).All(it => HaveTheSameText(it.First, it.Second) || (it.First == _block && BecomesATaskByItsText(it.Second)));

@@ -24,12 +24,12 @@ class MakingAListItem
       _kind = kind;
    }
 
-   ///<summary>The ways to do it, the best first. An empty item is shown right under text only after a blank line, so one may have to separate them.</summary>
+   ///<summary>The ways to do it, the best first. An empty item is shown right under text only after a blank line, so one may have to separate them, unless what is before the block is in the item itself, as the definition of a link is.</summary>
    internal IEnumerable<SourceChange> Ways()
    {
       var change = Change();
       yield return change;
-      if(_rendered.BlockBefore(_block) is {} previous) yield return change.FollowedBy(SourceChange.Insert(change.After, previous.Source.End, BlankLineAfter(previous)));
+      if(_rendered.BlockBefore(_block) is {} previous && previous.Source.End <= change.Replaced.Start) yield return change.FollowedBy(SourceChange.Insert(change.After, previous.Source.End, BlankLineAfter(previous)));
    }
 
    string BlankLineAfter(RenderedBlock previous) => new LineBreaksInside(_rendered, _block.Containers.SharedWith(previous.Containers)).BlankLine;
