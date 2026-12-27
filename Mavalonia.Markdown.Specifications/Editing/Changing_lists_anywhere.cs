@@ -88,7 +88,7 @@ public class Changing_lists_anywhere
    ];
 
    ///<summary>Where a <see cref="TextSegment"/> over a word isn't on it after <paramref name="change"/>, or after that is undone, or redone, with each range of blocks selected.</summary>
-   static IReadOnlyList<string> WordsThatLoseTheirSegment(Action<RenderedEditor> change)
+   static IReadOnlyList<string> FindLostWords(Action<RenderedEditor> change)
    {
       return ExceptionsInEachRangeOfBlocks([..Documents, ..DocumentsWithTextThatIsReadOtherwiseElsewhere, ..DocumentsWithParagraphsOfSeveralLines], ExceptionIn);
 
@@ -96,23 +96,23 @@ public class Changing_lists_anywhere
       {
          using var editor = new RenderedEditor(new TextDocument(document), selected);
          editor.Document.UndoStack.ClearAll();
-         var words = new SegmentsOverWords(editor.Document);
+         var segments = new SegmentsOverWords(editor.Document);
 
          return ExceptionAfter("the change", change) ?? ExceptionAfter("undo", it => it.Undo()) ?? ExceptionAfter("redo", it => it.Redo());
 
          string? ExceptionAfter(string description, Action<RenderedEditor> edit)
          {
             edit(editor);
-            return words.ThatAreLost is { Count: > 0 } lost ? $"{editor.Document.Text}, after {description} without a segment over {string.Join(", ", lost)}" : null;
+            return segments.LostWords is { Count: > 0 } lost ? $"{editor.Document.Text}, after {description} without a segment over {string.Join(", ", lost)}" : null;
          }
       }
    }
 
-   [XF] public void by_toggling_a_bulleted_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleList(ListKind.Bulleted)).Must().BeEmpty();
-   [XF] public void by_toggling_a_numbered_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleList(ListKind.Numbered)).Must().BeEmpty();
-   [XF] public void by_toggling_a_task_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleTaskList()).Must().BeEmpty();
-   [XF] public void by_outdenting_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(OutdentIfPossible).Must().BeEmpty();
-   [XF] public void by_indenting_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(IndentIfPossible).Must().BeEmpty();
+   [XF] public void by_toggling_a_bulleted_list_leaves_segments_on_their_words() => FindLostWords(it => it.ToggleList(ListKind.Bulleted)).Must().BeEmpty();
+   [XF] public void by_toggling_a_numbered_list_leaves_segments_on_their_words() => FindLostWords(it => it.ToggleList(ListKind.Numbered)).Must().BeEmpty();
+   [XF] public void by_toggling_a_task_list_leaves_segments_on_their_words() => FindLostWords(it => it.ToggleTaskList()).Must().BeEmpty();
+   [XF] public void by_outdenting_leaves_segments_on_their_words() => FindLostWords(OutdentIfPossible).Must().BeEmpty();
+   [XF] public void by_indenting_leaves_segments_on_their_words() => FindLostWords(IndentIfPossible).Must().BeEmpty();
 
    static void OutdentIfPossible(RenderedEditor editor)
    {

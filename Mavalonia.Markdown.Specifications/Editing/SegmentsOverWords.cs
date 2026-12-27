@@ -20,7 +20,7 @@ partial class SegmentsOverWords
    }
 
    ///<summary>The words whose segment is over something else now.</summary>
-   internal IReadOnlyList<string> ThatAreLost => [.._words.Where(it => _document.GetText(it.Segment) != it.Word).Select(it => it.Word)];
+   internal IReadOnlyList<string> LostWords => [.._words.Where(it => _document.GetText(it.Segment) != it.Word).Select(it => it.Word)];
 
    ///<summary>Not the <c>x</c> of a ticked box, which goes away when the task is made a paragraph.</summary>
    [GeneratedRegex(@"(?<!\[)[a-z]+")]

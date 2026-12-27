@@ -30,5 +30,5 @@ readonly record struct MarkdownPart
    internal MarkdownPart MovedBy(SourceChange change) => Retained is {} retained ? new SourceRange(change.Move(retained.Start), change.Move(retained.End)) : this;
 
    ///<summary>The part as text, where <paramref name="source"/> is what is changed.</summary>
-   internal string TextIn(string source) => _newText ?? source[_retained.Start.._retained.End];
+   internal string GetText(string source) => _newText ?? _retained.In(source);
 }

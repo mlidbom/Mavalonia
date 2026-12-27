@@ -50,7 +50,10 @@ sealed class ShownOverTheText
    {
       var (highlights, links) = (_editor.Highlights, _editor.Links);
       foreach(var replacement in change.Replacements)
-         (highlights, links) = ([..highlights.Select(it => it.MovedBy(replacement)).OfType<SourceHighlight>()], [..links.Select(it => it.MovedBy(replacement)).OfType<SourceLink>()]);
+      {
+         highlights = [..highlights.Select(it => it.MovedBy(replacement)).OfType<SourceHighlight>()];
+         links = [..links.Select(it => it.MovedBy(replacement)).OfType<SourceLink>()];
+      }
 
       Show(highlights, links);
    }

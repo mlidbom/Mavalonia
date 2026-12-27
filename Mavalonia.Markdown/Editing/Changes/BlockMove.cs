@@ -6,7 +6,10 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
 
-///<summary>Moves a block into other containers, without changing which blocks it is between. The text of the block is retained, so that what an application has attached to it goes along.</summary>
+///<summary>
+/// Moves a block into other containers, without changing which blocks it is between.<br/>
+/// The text of the block is retained, so that what an application has attached to it goes along. Only an image whose markup is on several lines is written anew, on one.
+///</summary>
 class BlockMove
 {
    readonly RenderedMarkdown _rendered;
@@ -26,6 +29,8 @@ class BlockMove
    ///<summary>Whether the block has a marker of a list item before it, as it had. It has none as a paragraph after another block in an item.</summary>
    bool StaysAListItem => _block.Containers.Innermost is ListItem && _containers.Innermost is ListItem item && IsEntered(item);
 
+   //bug: Throws an ArgumentOutOfRangeException when the block before ends after the end of this one, as a table may that a line with a backslash at its end is read from, too.
+   //   Making a list of all of "a | b\n-|-\nc\\\nd | e" does. The block should be left as it is then, as when no way keeps all text.
    internal SourceChange Change()
    {
       var (start, textBefore) = Previous is null ? (_rendered.Source.StartOfLineAt(_block.Source.Start), "") : (Previous.Source.End, SeparatorFrom(Previous));

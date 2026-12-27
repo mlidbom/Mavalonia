@@ -11,28 +11,29 @@ class RetainedText
    readonly int _lengthBefore;
    readonly int _lengthAfterwards;
 
-   RetainedText(IReadOnlyList<Stretch> stretches, int lengthBefore, int lengthAfterwards)
+   RetainedText(IEnumerable<Stretch> stretches, int lengthBefore, int lengthAfterwards)
    {
-      _stretches = stretches;
+      _stretches = [..stretches.Where(it => it.Length > 0)];
       _lengthBefore = lengthBefore;
       _lengthAfterwards = lengthAfterwards;
    }
 
    ///<summary>Of a text of <paramref name="length"/> that isn't changed.</summary>
-   internal static RetainedText AllOf(int length) => InPlaceOf(length, [new SourceRange(0, length)]);
+   internal static RetainedText AllOf(int length) => new([new Stretch(0, 0, length)], length, length);
 
-   ///<summary>Of a text of <paramref name="lengthBefore"/> that is replaced by <paramref name="parts"/>.</summary>
-   ///<exception cref="ArgumentException">The parts retain text in another order than it was in.</exception>
-   internal static RetainedText InPlaceOf(int lengthBefore, IReadOnlyList<MarkdownPart> parts)
+   ///<summary>Of a text of <paramref name="lengthBefore"/>, in which <paramref name="parts"/> take the place of <paramref name="replaced"/>.</summary>
+   ///<remarks>
+   /// Each text is retained once. A part that is a stretch from outside of <paramref name="replaced"/>, or from before the end of the one before it, is a copy of text that is retained already, so it's new.<br/>
+   /// A <see cref="BlockMove"/> has such a part where the block before ends after the start of the block, as a table that is read from <c>a |</c>, <c>-|</c>, <c>c\</c> and <c>|</c> does, each on a line.
+   ///</remarks>
+   internal static RetainedText FromParts(int lengthBefore, SourceRange replaced, IEnumerable<MarkdownPart> parts)
    {
-      var stretches = new List<Stretch>();
-      var (endBefore, endAfterwards) = (0, 0);
+      var stretches = new List<Stretch> { new(0, 0, replaced.Start) };
+      var (endBefore, endAfterwards) = (replaced.Start, replaced.Start);
       foreach(var part in parts)
       {
-         if(part.Retained is { Length: > 0 } retained)
+         if(part.Retained is {} retained && retained.Start >= endBefore && retained.End <= replaced.End)
          {
-            if(retained.Start < endBefore) throw new ArgumentException("Text can't be retained in another order than it was in.", nameof(parts));
-
             stretches.Add(new Stretch(retained.Start, endAfterwards, retained.Length));
             endBefore = retained.End;
          }
@@ -40,15 +41,16 @@ class RetainedText
          endAfterwards += part.Length;
       }
 
-      return new RetainedText(stretches, lengthBefore, endAfterwards);
+      stretches.Add(new Stretch(replaced.End, endAfterwards, lengthBefore - replaced.End));
+      return new RetainedText(stretches, lengthBefore, endAfterwards + lengthBefore - replaced.End);
    }
 
    ///<summary>What is retained of the text by this change and <paramref name="next"/>, one after the other.</summary>
    internal RetainedText FollowedBy(RetainedText next) =>
-      new([.._stretches.SelectMany(_ => next._stretches, (first, second) => first.FollowedBy(second)).OfType<Stretch>()], _lengthBefore, next._lengthAfterwards);
+      new(_stretches.SelectMany(_ => next._stretches, (first, second) => first.FollowedBy(second)).OfType<Stretch>(), _lengthBefore, next._lengthAfterwards);
 
    ///<summary>What the change replaces: all that is between the stretches. Each replacement is in the text as it is after those before it.</summary>
-   internal IEnumerable<OffsetChangeMapEntry> Replacements()
+   internal IEnumerable<OffsetChangeMapEntry> GetReplacements()
    {
       var (endBefore, endAfterwards) = (0, 0);
       foreach(var stretch in _stretches.Append(new Stretch(_lengthBefore, _lengthAfterwards, Length: 0)))

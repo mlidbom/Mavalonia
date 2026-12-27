@@ -23,9 +23,10 @@ class SourceChange
    ///<summary>Puts <paramref name="replacement"/> in place of <paramref name="replaced"/>. What it retains of that is the same text afterwards, and the rest of it is new.</summary>
    internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, IReadOnlyList<MarkdownPart> replacement)
    {
-      var (source, text) = (rendered.Source, string.Concat(replacement.Select(it => it.TextIn(rendered.Source))));
+      var source = rendered.Source;
+      var text = string.Concat(replacement.Select(it => it.GetText(source)));
       var after = RenderedMarkdown.Of(source[..replaced.Start] + text + source[replaced.End..], rendered.Dialect.AfterReplacing(replaced, text.Length));
-      var retained = RetainedText.InPlaceOf(source.Length, [new SourceRange(0, replaced.Start), ..replacement, new SourceRange(replaced.End, source.Length)]);
+      var retained = RetainedText.FromParts(source.Length, replaced, replacement);
       var written = WrittenOver(source.AsSpan(replaced.Start, replaced.Length), replaced.Start, text);
       return new SourceChange(replaced, text, retained, written.IncludingWholeLineBreaksIn(after.Source), after, caret: replaced.Start + text.Length);
    }
@@ -44,14 +45,19 @@ class SourceChange
    internal SourceRange Replaced { get; }
    internal string Replacement { get; }
 
-   ///<summary>Which stretches of what is <see cref="Replaced"/> are the same text in <see cref="Replacement"/>, for <see cref="TextDocument"/> to leave what is attached to them where it is. Null when none is.</summary>
+   ///<summary>
+   /// Which stretches of what is <see cref="Replaced"/> are the same text in <see cref="Replacement"/>, for <see cref="TextDocument"/> to leave what is attached to them where it is.<br/>
+   /// Null when none is.
+   ///</summary>
    internal OffsetChangeMap? OffsetChangeMap
    {
       get
       {
          var map = new OffsetChangeMap();
-         foreach(var replacement in _retained.Replacements()) map.Add(replacement);
-         return map is [var all] && all.RemovalLength == Replaced.Length && all.InsertionLength == Replacement.Length ? null : map;
+         foreach(var replacement in _retained.GetReplacements()) map.Add(replacement);
+         return ReplacesAll() ? null : map;
+
+         bool ReplacesAll() => map is [var all] && all.RemovalLength == Replaced.Length && all.InsertionLength == Replacement.Length;
       }
    }
 

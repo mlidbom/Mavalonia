@@ -32,7 +32,7 @@ class BlockChange
    IEnumerable<SourceChange> WaysWithTheStartsOfItsLinesEscaped() =>
       EscapeTheStartsOfItsLines() is {} escaping ? _ways(escaping.After, escaping.After.Blocks[_rendered.NumberOf(_block)]).Select(escaping.FollowedBy) : [];
 
-   ///<summary>Null when that doesn't look right. All text is retained when nothing but backslashes is new.</summary>
+   ///<summary>Null when that doesn't look right. All text is retained when nothing is new but a backslash before each char that is escaped.</summary>
    SourceChange? EscapeTheStartsOfItsLines()
    {
       var text = FormattedText.Of(_rendered, _block);
@@ -40,12 +40,12 @@ class BlockChange
       if(new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), escaped).ThatLooksRight() is not {} change) return null;
 
       var charsToEscape = _block.Text.Chars.Where((_, index) => escaped.Chars[index] != text.Chars[index]);
-      var insertion = SourceChange.Replace(_rendered, change.Replaced, [..WithABackslashBefore(charsToEscape, change.Replaced)]);
+      var insertion = SourceChange.Replace(_rendered, change.Replaced, [..InsertBackslashesBefore(charsToEscape, change.Replaced)]);
       return insertion.Replacement == change.Replacement ? insertion : change;
    }
 
    ///<summary>What is in <paramref name="range"/>, with a new backslash before each of <paramref name="chars"/>.</summary>
-   static IEnumerable<MarkdownPart> WithABackslashBefore(IEnumerable<RenderedChar> chars, SourceRange range)
+   static IEnumerable<MarkdownPart> InsertBackslashesBefore(IEnumerable<RenderedChar> chars, SourceRange range)
    {
       var start = range.Start;
       foreach(var toEscape in chars)
