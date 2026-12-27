@@ -72,14 +72,24 @@ partial class TextReplacement
    /// The replacement, with the <see cref="BlockMarker"/> escaped that is all there is before it on its line. Null when there is none.<br/>
    /// With <c>5</c> deleted, the dash of <c>-5 the</c> is before a space, which would make a list item of the line. So would a line break after <c>1.</c>. Only a space that is typed is to do that.
    ///</summary>
-   internal TextReplacement? WithTheBlockMarkerBeforeItEscaped
+   internal TextReplacement? WithTheBlockMarkerBeforeItEscaped => IsRightAfterABlockMarker ? WithTheStartOfItsLineEscaped : null;
+
+   ///<summary>
+   /// As <see cref="WithTheBlockMarkerBeforeItEscaped"/>, and also where the replacement would make a task of a list item. Null when it's neither.<br/>
+   /// With <c>5</c> deleted, <c>[x]</c> of <c>[x5] the</c> is before a space, which would make it the box of a task. Only what is typed is to do that.
+   ///</summary>
+   internal TextReplacement? WithTheMarkerOrTheBoxBeforeItEscaped => IsRightAfterABlockMarker || MakesATask ? WithTheStartOfItsLineEscaped : null;
+
+   bool IsRightAfterABlockMarker => BlockMarker.IsAllOf(_start.TextBeforeItOnItsLine);
+
+   bool MakesATask => _start.Block is not TaskParagraph && Plain() is var plain && plain.After.PositionAt(plain.Caret).Block is TaskParagraph;
+
+   TextReplacement WithTheStartOfItsLineEscaped
    {
       get
       {
-         if(!BlockMarker.IsAllOf(_start.TextBeforeItOnItsLine)) return null;
-
-         var marker = new RenderedRange(_rendered, _start.StartOfItsLine, _start);
-         return new TextReplacement(marker with { End = _end }, FormattedText.In(marker).WithTheStartOfItsLinesEscaped.Followed(by: _text), _endOfSpacesAfterTheRange);
+         var startOfTheLine = new RenderedRange(_rendered, _start.StartOfItsLine, _start);
+         return new TextReplacement(startOfTheLine with { End = _end }, FormattedText.In(startOfTheLine).WithTheStartOfItsLinesEscaped.Followed(by: _text), _endOfSpacesAfterTheRange);
       }
    }
 

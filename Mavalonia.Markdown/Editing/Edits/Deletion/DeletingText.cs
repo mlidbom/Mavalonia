@@ -21,7 +21,7 @@ class DeletingText
       var replacement = new TextReplacement(_deleted, FormattedText.Empty);
       var plain = replacement.Plain();
 
-      var change = replacement.ThatLooksRight(tryFirst: plain) ?? replacement.WithTheBlockMarkerBeforeItEscaped?.ThatLooksRight() ?? plain;
+      var change = replacement.ThatLooksRight(tryFirst: plain) ?? replacement.WithTheMarkerOrTheBoxBeforeItEscaped?.ThatLooksRight() ?? plain;
       return change.WithTheCaretAt(change.After.OffsetWhereTypingCanContinue(change.After.SkipWhiteSpaceToTheStartOfALine(change.Caret)));
    }
 }

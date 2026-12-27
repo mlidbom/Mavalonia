@@ -7,7 +7,7 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.NewBlocks;
 
-///<summary>Makes two blocks of one. The second is a paragraph, or, when the block is the first in a list item, the next item of that list.<br/>
+///<summary>Makes two blocks of one. The second is a paragraph, or, when the block is the first in a list item, the next item of that list: a new task after a task.<br/>
 /// An empty line inside a paragraph becomes an empty paragraph between the two.</summary>
 class SplittingABlock
 {
@@ -27,10 +27,12 @@ class SplittingABlock
    ///<summary>The least change that looks right, or, when none does, the least there is.</summary>
    internal SourceChange Change()
    {
-      var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, [BlockLooks.Of(_block, _split.First), ..EmptyParagraphBetweenThem, BlockLooks.OfAParagraph(ContainersOfTheSecond, _split.Second)]);
+      var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, [BlockLooks.Of(_block, _split.First), ..EmptyParagraphBetweenThem, LooksOfTheSecond]);
 
       return WithTheCaretAfterTheFirst(Changes().FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? Changes().First());
    }
+
+   BlockLooks LooksOfTheSecond => _block is TaskParagraph ? BlockLooks.OfANewTask(ContainersOfTheSecond, _split.Second) : BlockLooks.OfAParagraph(ContainersOfTheSecond, _split.Second);
 
    IEnumerable<SourceChange> Changes() => [..Splits(), ..SplitsAfterABlankLine()];
 
@@ -47,7 +49,9 @@ class SplittingABlock
    bool LeavesAnEmptyParagraphBetweenThem => _isAtAnEmptyLineInside && ItemToFollow is null;
    IReadOnlyList<BlockLooks> EmptyParagraphBetweenThem => LeavesAnEmptyParagraphBetweenThem ? [BlockLooks.OfAParagraph(_block.Containers, FormattedText.Empty)] : [];
 
-   string Separator => LeavesAnEmptyParagraphBetweenThem ? LineBreaks.BetweenParagraphs + LineBreaks.BetweenParagraphs : ItemToFollow is null ? LineBreaks.BetweenParagraphs : _rendered.Source.LineBreak + ContainersOfTheSecond.PrefixOfTheFirstLineOfTheInnermost;
+   string Separator => LeavesAnEmptyParagraphBetweenThem ? LineBreaks.BetweenParagraphs + LineBreaks.BetweenParagraphs : ItemToFollow is null ? LineBreaks.BetweenParagraphs : _rendered.Source.LineBreak + StartOfTheNextItem;
+
+   string StartOfTheNextItem => ContainersOfTheSecond.PrefixOfTheFirstLineOfTheInnermost + (_block is TaskParagraph ? TaskParagraph.MarksOfANewOne : "");
 
    BlockContainers ContainersOfTheSecond => ItemToFollow is {} item ? _block.Containers.WithoutTheInnermost.Inside(item.NewItemAfter()) : _block.Containers;
 

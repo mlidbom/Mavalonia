@@ -20,6 +20,7 @@ static class RenderedMarkdownDescriptionEX
 
       string Kind => @this switch
       {
+         TaskParagraph task => task.IsTicked ? "ticked task" : "task",
          Paragraph => "paragraph",
          Heading heading => $"heading {heading.Level}",
          CodeBlock code => $"code {code.Language}".TrimEnd(),

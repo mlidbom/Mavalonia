@@ -150,13 +150,14 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
-   ///<summary>A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text.</summary>
+   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text.</summary>
    private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
       base.ShowWhatIsAt(point, modifiers, layout);
 
       var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : DiagramToOpenAt(point, layout) is not null;
-      Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
+      if(layout.TaskWhoseBoxIsAt(point) is not null) Cursor = Cursors.OfAButton;
+      else Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);

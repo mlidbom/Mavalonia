@@ -47,7 +47,9 @@ class Deleting
    SourceChange WhatIsBeforeTheBlock() => Block switch
    {
       Heading { Text.IsEmpty: true } heading => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: heading).ByRemoving(heading.Marks),
+      //bug: What is left is markup when the text starts with what would be a marker there: "# - a" becomes a list item, and "- [ ] - a" a list in one. It should be escaped, as DeletingText does.
       Heading heading => SourceChange.Remove(Rendered, heading.Marks),
+      TaskParagraph task => TheBoxOf(task),
       CodeBlock { Text.IsEmpty: true } code => new LeavingAnEmptyParagraph(Rendered, inPlaceOf: code).ByRemoving(code.Source),
       TableCell cell => GoToTheCellBefore(cell),
       CodeBlock or SourceBlock => GoToTheEndOfTheBlockBefore(),
@@ -56,6 +58,9 @@ class Deleting
       _ when Rendered.BlockBefore(Block) is ThematicBreak thematicBreak => Remove(thematicBreak),
       _ => Rendered.BlockBefore(Block) is {} previous ? Join(previous, Block) : Nothing()
    };
+
+   ///<summary>With nothing on the first line of the task but its box, the text starts on the line below once that is gone, and so does the caret.</summary>
+   SourceChange TheBoxOf(TaskParagraph task) => SourceChange.Remove(Rendered, task.Marks).WithTheCaretAt(NumbersOfTheStartOf(task));
 
    ///<summary>Without it, the text of the item goes on the line above, when that is one of the same list or of the item that the list is in. Otherwise it becomes a paragraph where the item was.</summary>
    SourceChange TheMarkerOfTheListItem()

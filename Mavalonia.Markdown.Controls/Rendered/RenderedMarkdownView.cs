@@ -261,6 +261,9 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
    private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => ShownCaption?.TargetAt(point) ?? layout.TargetAt(point, LinksOfTheApplication);
 
+   ///<summary>The task whose box is at <paramref name="point"/>, where a person edits. Null when none is.</summary>
+   internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => Layout.TaskWhoseBoxIsAt(point);
+
    ///<summary>Draws what is to be over the text.</summary>
    private protected virtual void DrawOver(DrawingContext context) {}
 

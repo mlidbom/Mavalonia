@@ -16,6 +16,7 @@ class DocumentLayoutBuilder
    readonly Rect _area;
    readonly List<BlockLayout> _blocks = [];
    readonly List<ContainerDecoration> _decorations = [];
+   readonly List<BoxLayout> _boxes = [];
 
    ///<summary>Where the next block starts.</summary>
    double _top;
@@ -37,7 +38,7 @@ class DocumentLayoutBuilder
       var builder = new DocumentLayoutBuilder(rendered, appearance, texts, width, padding);
       builder.LayOutBlocks();
       builder.EndTheBoxesOfCode();
-      return new DocumentLayout(rendered, builder._blocks, builder._decorations, new Size(width, builder._top + padding.Bottom), widthOfTheBlocks: builder.RightOfTheBlocks + padding.Right, widthForTheButtons: builder.RightOfTheButtons + padding.Right);
+      return new DocumentLayout(rendered, builder._blocks, builder._decorations, builder._boxes, new Size(width, builder._top + padding.Bottom), widthOfTheBlocks: builder.RightOfTheBlocks + padding.Right, widthForTheButtons: builder.RightOfTheButtons + padding.Right);
    }
 
    double RightOfTheBlocks => _blocks.SelectMany(it => it.Below.Prepend(it)).Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
@@ -102,7 +103,16 @@ class DocumentLayoutBuilder
       var layout = withoutSpaceBelow.WithSpaceBelow(SpaceBelow(withoutSpaceBelow));
       _blocks.Add(layout);
       _top += layout.SpaceBelow;
+      if(block is TaskParagraph task) LayOutTheBoxOf(task, layout);
       DecorateContainersOf(block, layout.StartOfFirstLine.Y, layout.BaselineOfTheFirstLine);
+   }
+
+   ///<summary>Lays out the box of <paramref name="task"/> before <paramref name="text"/>, the first line of its text.</summary>
+   void LayOutTheBoxOf(TaskParagraph task, BlockLayout text)
+   {
+      var width = _texts.WidthUpToTheTextOf(task);
+      var bounds = new Rect(text.Bounds.Left - width, text.Bounds.Top, width, text.HeightOfTheFirstLine);
+      _boxes.Add(new BoxLayout(task, _texts.BoxOf(task), bounds, text.BaselineOfTheFirstLine));
    }
 
    ///<summary>Null when <paramref name="block"/> describes no diagram, or one of a type that isn't known.</summary>
@@ -187,7 +197,8 @@ class DocumentLayoutBuilder
       if(_previous is not null) _top += block.IsTheNextItemOfAListAfter(_previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
    }
 
-   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst);
+   ///<summary>Where the text of <paramref name="block"/>, or the box that code is in, starts: that of a task after its box.</summary>
+   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst) + (block is TaskParagraph task ? _texts.WidthUpToTheTextOf(task) : 0);
 
    double LeftInside(IEnumerable<BlockContainer> containers) => _area.Left + containers.Sum(IndentationIn);
 

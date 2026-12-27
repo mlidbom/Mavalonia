@@ -231,6 +231,7 @@ class BlockLayout
    const double WidthOfACaret = 1.5;
    const double WidthOfACaretInCode = 2.25;
 
+   internal double HeightOfTheFirstLine => _text.Lines[0].Height;
    internal double BaselineOfTheFirstLine => _originOfText.Y + _text.Baseline;
 
    ///<summary>Where text as a whole starts on its first line.</summary>

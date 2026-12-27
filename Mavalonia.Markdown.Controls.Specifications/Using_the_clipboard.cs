@@ -129,6 +129,11 @@ public abstract class Using_the_clipboard
       [XFOnUIThread] public async Task pastes_a_path_on_Windows_and_another_line_right_after_a_word_as_they_are() => (await ShownAfterPasting("C:\\Dev\\_a\n*b*", into: "> a‸")).Must().Be("aC:\\Dev\\_a\n*b*");
       [XFOnUIThread] public async Task pastes_a_path_on_Windows_right_after_a_word_in_a_cell_as_it_is() => (await ShownAfterPasting(@"C:\Dev\_a|b", into: "| a‸ |\n|---|")).Must().Be(@"aC:\Dev\_a|b");
       [XFOnUIThread] public async Task pastes_lines_that_look_like_blocks_as_they_are() => (await ShownAfterPasting("- b\n1. c\n# d", into: "a\n\n‸")).Must().Be("a\n- b\n1. c\n# d");
+      [XFOnUIThread] public async Task pastes_text_that_looks_like_a_task_as_it_is_in_a_list() => (await ShownAfterPasting("[ ] b", into: "- ‸")).Must().Be("[ ] b");
+      [XFOnUIThread] public async Task pastes_paragraphs_that_look_like_tasks_as_they_are_in_a_list() => (await ShownAfterPasting("[x] b\n\n[ ] c", into: "- ‸a")).Must().Be("[x] b\n[ ] c\na");
+      [XFOnUIThread] public async Task pastes_text_that_looks_like_a_task_into_one_without_escapes() => (await Press(PhysicalKey.V, CtrlShift, "- [ ] ‸", "[x] b")).Must().Be("- [ ] [x] b‸");
+      [XFOnUIThread] public async Task pastes_text_that_looks_like_a_task_with_the_caret_after_it() => (await Press(PhysicalKey.V, CtrlShift, "- ‸", "[ ] b")).Must().Be(@"- \[ ] b‸");
+      [XFOnUIThread] public async Task pastes_text_that_looks_like_a_task_without_escapes_outside_a_list() => (await Press(PhysicalKey.V, CtrlShift, "‸", "[ ] b")).Must().Be("[ ] b‸");
       [XFOnUIThread] public async Task pastes_lines_between_blank_lines_as_paragraphs() => (await Press(PhysicalKey.V, CtrlShift, "a‸", "b\n\nc")).Must().Be("a\n\nb\n\nc‸");
       [XFOnUIThread] public async Task pastes_text_into_code_as_it_is() => (await Press(PhysicalKey.V, CtrlShift, "```\n‸\n```", "a*b*")).Must().Be("```\na*b*‸\n```");
       [XFOnUIThread] public async Task pastes_text_into_a_cell_of_a_table_as_it_is() => (await ShownAfterPasting("b*c*", into: "| a‸ |\n|---|")).Must().Be("ab*c*");

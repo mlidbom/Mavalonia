@@ -226,6 +226,20 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       Selection = new TextSelection(selectedAfterwards.Start.Offset, selectedAfterwards.End.Offset);
    });
 
+   ///<summary>Ticks the box of <paramref name="task"/>, or takes the tick away. What is selected stays selected.</summary>
+   ///<exception cref="ArgumentException"><paramref name="task"/> isn't one of the blocks that are <see cref="Rendered"/> now.</exception>
+   public void ToggleTask(TaskParagraph task)
+   {
+      if(!Rendered.Blocks.Contains(task)) throw new ArgumentException("It isn't one of the blocks that are rendered now.", nameof(task));
+
+      AsOneUndo(() =>
+      {
+         var selection = Selection; // A box is as long with a tick as without.
+         Make(new TogglingATask(task).Change(Rendered));
+         Selection = selection;
+      });
+   }
+
    public void Undo() => Revert(Document.UndoStack.Undo);
    public void Redo() => Revert(Document.UndoStack.Redo);
 
@@ -243,7 +257,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       {
          if(isTheCaretAfterAChange && HardLineBreaks.IsRewriting(change, Document)) return; // It was made with the change that the caret is after, and the caret has moved with the text.
 
-         Selection = TextSelection.CaretAt(change.Offset + change.InsertionLength);
+         PutTheCaretAt(change.Offset + change.InsertionLength);
          isTheCaretAfterAChange = true;
       }
    });
@@ -325,11 +339,13 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _blankLinesBeforeEmptyItems.Find(change);
       foreach(var rewriting in rewritingsOfLineBreaks) _document.Make(rewriting);
 
-      Selection = TextSelection.CaretAt(OffsetAfterwards(change.Caret));
+      PutTheCaretAt(OffsetAfterwards(change.Caret));
       return new SourceRange(OffsetAfterwards(change.Written.Start), OffsetAfterwards(change.Written.End));
 
       int OffsetAfterwards(int offset) => rewritingsOfLineBreaks.Aggregate(offset, (it, rewriting) => rewriting.Move(it));
    }
+
+   void PutTheCaretAt(int offset) => Selection = TextSelection.CaretAt(Rendered.SkipTheBoxOfATask(offset));
 
    void AsOneUndo(Action action)
    {
