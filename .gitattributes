@@ -12,8 +12,5 @@
 # CRLF breaks these under bash: pinned whatever the line above says.
 *.sh text eol=lf
 
-# Checked out before .claude-shared is attached, Git for Windows would make these file symlinks.
-.claude/skills/shared-* symlink=dir
-
 # The index of the memory its aigents share: each line stands alone (Cloyt's dev_docs/raigents.md, in C:\Dev\Cloyt).
 /.aigents/memory/MEMORY.md merge=union
