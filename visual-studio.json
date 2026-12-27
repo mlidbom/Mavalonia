@@ -1,5 +1,5 @@
 {
-  "version": "0.41.2",
-  "address": "https://github.com/mlidbom/Mavalonia/releases/download/v0.41.2/Mavalonia.EditorPlugins.VisualStudio-0.41.2.vsix",
-  "sha256": "967a0217349103bf08370d2b1a7b718decbd74332ba70df30f3bb7f4eeea40f8"
+  "version": "0.41.3",
+  "address": "https://github.com/mlidbom/Mavalonia/releases/download/v0.41.3/Mavalonia.EditorPlugins.VisualStudio-0.41.3.vsix",
+  "sha256": "78d7fc6d3bff82bd56736dfcd6392ed3df89328d66e2ce744d108f4a3ddfa0da"
 }
