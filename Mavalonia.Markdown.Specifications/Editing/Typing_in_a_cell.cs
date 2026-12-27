@@ -51,6 +51,23 @@ public class Typing_in_a_cell
    [XF] public void a_space_and_moving_the_caret_away_and_back_leaves_the_space_unseen_after_the_caret() =>
       InTheCell(" 1‸ ", Type(" "), it => it.Move(CaretMovement.ToTheBlockAfter), it => it.Move(CaretMovement.ToTheBlockBefore), Type("a")).Must().Be("| 1a‸  | 2 |");
 
+   ///<summary>Unlike the spaces around the text of the cell, those inside the brackets of a link are shown.</summary>
+   public class with_a_link_that_has_a_space_at_an_edge_of_its_label : Typing_in_a_cell
+   {
+      [XF] public void after_the_link_and_other_text_leaves_the_link_as_it_is() => InTheCell(" a [ ](u)‸ ", Type("b c")).Must().Be("| a [ ](u)b c‸ | 2 |");
+      [XF] public void after_the_link_that_is_all_of_the_cell_leaves_the_link_as_it_is() => InTheCell(" [ ](u)‸ ", Type("b c")).Must().Be("| [ ](u)b c‸ | 2 |");
+      [XF] public void after_a_label_that_ends_with_a_space_keeps_the_space() => InTheCell(" a [b ](u)‸ ", Type("c")).Must().Be("| a [b ](u)c‸ | 2 |");
+      [XF] public void after_bold_text_with_the_link_in_it_leaves_the_link_as_it_is() => InTheCell(" a **b [ ](u)**‸ ", Type("c")).Must().Be("| a **b** [ ](u)c‸ | 2 |");
+      [XF] public void a_space_and_a_word_after_the_link_keeps_the_space() => InTheCell(" a [ ](u)‸ ", Type(" b")).Must().Be("| a [ ](u) b‸ | 2 |");
+      [XF] public void a_pipe_after_the_link_escapes_it() => InTheCell(" a [ ](u)‸ ", Type("|")).Must().Be("| a [ ](u)\\|‸ | 2 |");
+      [XF] public void before_the_link_that_starts_the_cell_leaves_the_link_as_it_is() => InTheCell(" ‸[ ](u) a ", Type("b c")).Must().Be("| b c‸[ ](u) a | 2 |");
+      [XF] public void before_a_label_that_starts_with_a_space_keeps_the_space() => InTheCell(" ‸[ b](u) a ", Type("c")).Must().Be("| c‸[ b](u) a | 2 |");
+      [XF] public void after_the_space_in_the_label_continues_the_label() => InTheCell(" a [ ‸](u) ", Type("b c")).Must().Be("| a [ b c‸](u) | 2 |");
+      [XF] public void where_the_link_leads_leaves_the_link_as_it_is() => InTheCell(" a [ ](‸) ", Type("b")).Must().Be("| a [ ]()b‸ | 2 |");
+      [XF] public void in_a_header_that_ends_with_the_link_leaves_the_link_as_it_is() => Of("| a [ ](u)‸ |\n|---|", Type("b")).Must().Be("| a [ ](u)b‸ |\n|---|");
+      [XF] public void and_deleting_backwards_after_the_link_deletes_the_link() => InTheCell(" a [ ](u)‸ ", Backspace).Must().Be("| a ‸ | 2 |");
+   }
+
    public class and_deleting_backwards : Typing_in_a_cell
    {
       [XF] public void after_a_space_deletes_the_space() => InTheCell(" 1‸ ", Type(" "), Backspace).Must().Be("| 1‸ | 2 |");

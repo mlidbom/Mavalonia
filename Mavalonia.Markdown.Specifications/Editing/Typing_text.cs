@@ -24,6 +24,7 @@ public class Typing_text
    [XF] public void at_the_end_of_bold_text_continues_it_over_a_space() => Of("**bold‸** b", Type(" and more")).Must().Be("**bold and more‸** b");
    [XF] public void that_is_a_space_at_the_end_of_bold_text_keeps_the_text_bold() => Of("**bold‸**", Type(" ")).Must().Be("**bold** ‸");
    [XF] public void that_is_a_space_at_the_start_of_italic_text_keeps_the_text_italic() => Of("a *‸b*", Type(" ")).Must().Be("a  ‸*b*");
+   [XF] public void before_a_link_without_a_label_that_is_defined_elsewhere_leaves_the_link_as_it_is() => Of("‸[][a] b\n\n[a]: c", Type("d")).Must().Be("d‸[][a] b\n\n[a]: c");
    [XF] public void inside_a_link_changes_its_label() => Of("[la‸bel](https://example.org)", Type("X")).Must().Be("[laX‸bel](https://example.org)");
    [XF] public void inside_code_is_not_taken_for_markup() => Of("`a‸b`", Type("**")).Must().Be("`a**‸b`");
 

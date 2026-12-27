@@ -23,8 +23,9 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    internal bool IsWhiteSpace => char.IsWhiteSpace(Value);
    internal bool IsLineBreak => Value == '\n';
 
-   ///<summary>Whether it's a space or a tab that is not code, and is written as it is, not as an entity such as <c>&amp;#32;</c>. Markdown doesn't show one everywhere.</summary>
-   internal bool IsPlainSpace => Markdown is " " or "\t" && !IsCode;
+   ///<summary>Whether it's a space or a tab that is not code, and is written as it is, not as an entity such as <c>&amp;#32;</c>. Markdown doesn't show one everywhere.<br/>
+   /// It does show one in the label of a link, even when that is the first or the last that is shown of a line or a cell: what is at the edge there is the link's markup.</summary>
+   internal bool IsPlainSpace => Markdown is " " or "\t" && !IsCode && Formatting.Link is null;
 
    internal bool IsCode => Formatting.Has(TextFormats.Code);
 

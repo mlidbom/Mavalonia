@@ -19,6 +19,13 @@ public class Editing_at_random
 
    static readonly string[] DocumentsWithListsInLists = ["- a\n  - b\n    - c\n  - d", "1. a\n2. \n   - b\n     - c", "- a\n    - b\n    - c\n\ne", "> - a\n>   - b\n>     - c", "- a\r\n  - b\r\n    - c\r\n- d", "a\n- b\n  - c\n\n    d"];
 
+   ///<summary>White space alone inside markup, or at the edge of it, where a cell starts or ends.</summary>
+   static readonly string[] DocumentsWithWhiteSpaceInMarkupInCells =
+   [
+      "| a [ ](x) |\n|---|", "| [ ](x) a |\n|---|", "| [ ](x) | b |\n|---|---|\n| c | [  ](x) |", "| a [b ](x) | [ c](x) d |\n|---|---|", "|a [**b** ](x)|\n|---|\n|**[ ](x)**|", "> | a ~~b [ ](x)~~ |\r\n> |---|\r\n> | *c* [\t](x) |",
+      "| a ` ` | ` ` b |\n|---|---|\n| [ ` ` ](x) | [&nbsp;](x) |", "[x]: z\n\n| a [ ][x] | ![ ](y) |\n|---|---|\n| [][x] b | c [![ ](y) ](x) |"
+   ];
+
    static readonly string[] Typed = ["a", "| a | b |", "|---|---|", " ", "b", "*", "**", "`", "```", "#", "-", "---", ">", "1.", "|", "~~", "[", "](x)", "<", "&", "\\", "_", "!", "👩‍👩‍👧", "é", "\t", "C:\\", "\\_", "\\\\"];
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
@@ -36,14 +43,19 @@ public class Editing_at_random
 
    //bug: With other documents or seeds than these, the caret is also left on a line that isn't shown by typing ``` right before HTML, as in "a\n\n‸<div>", which makes a fence of the line of the <div>;
    //   by Enter after a tab after the definition of a link, "[a]: b\t‸"; and by Enter on the second line of a quote whose first is empty, "> \\\n> ‸a", in a list item.
+   //   So it is by pasting "  \n\n" over a selection from one row of a table to another that is inside the brackets of a link afterwards, "| a [⟦b | c |\n|---|---|\n| d | e⟧](x) |", which leaves no table.
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(it => AfterEditingAtRandom(it, Documents))]);
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInListsInLists = new(() => [..Enumerable.Range(0, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithListsInLists))]);
+   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInCellsWithWhiteSpaceInMarkup = new(() => [..Enumerable.Range(0, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithWhiteSpaceInMarkupInCells))]);
 
    [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrong.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrong.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
 
    [XF] public void of_lists_in_lists_never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrongInListsInLists.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void of_lists_in_lists_never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrongInListsInLists.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
+
+   [XF] public void of_cells_with_white_space_in_markup_never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrongInCellsWithWhiteSpaceInMarkup.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
+   [XF] public void of_cells_with_white_space_in_markup_never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrongInCellsWithWhiteSpaceInMarkup.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
 
    [XF] public void never_shows_the_backslash_that_a_hard_line_break_is_written_with() => Enumerable.Range(0, 600).SelectMany(ShownBackslashesAfterEditingAtRandom).Must().BeEmpty();
 

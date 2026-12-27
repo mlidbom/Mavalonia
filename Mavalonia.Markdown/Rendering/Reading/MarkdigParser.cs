@@ -38,11 +38,17 @@ static class MarkdigParser
       {
          cell.TakeTheBackslashOutOfEscapedPipesInCode();
          cell.TakeTheBackslashOutOfEscapedPipesAfterPaths();
+         cell.PutBackTheWhiteSpaceInsideLinks(markdown);
       }
 
       if(leaves.Any(IsTooDeep)) return null;
 
-      foreach(var link in document.Descendants<LinkInline>()) link.ReadAPathOnWindowsAsWritten(markdown);
+      foreach(var link in document.Descendants<LinkInline>().ToList())
+      {
+         link.TakeAnEmptyLabelAway();
+         link.ReadAPathOnWindowsAsWritten(markdown);
+      }
+
       return document;
    }
 

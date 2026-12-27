@@ -16,6 +16,8 @@ class DeletingText
 
    SourceChange DeleteCodeIn(CodeBlock block) => new CodeReplacement(_deleted.Rendered, block, new SourceRange(_deleted.Start.Offset, _deleted.End.Offset), code: "").Change();
 
+   //bug: Deleting all the text of the first cell of a row that is written without a pipe at its start takes the cell away: with the c of "a | b\n---|---\nc | d" deleted,
+   //   " | d" is left, whose pipe is then the one at the start of the row, so d is shown in the first column, with the caret before it. A pipe has to be written before the empty cell.
    SourceChange DeleteFormattedText()
    {
       var replacement = new TextReplacement(_deleted, FormattedText.Empty);
