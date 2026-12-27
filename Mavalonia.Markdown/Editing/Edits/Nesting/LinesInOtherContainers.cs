@@ -1,9 +1,10 @@
+using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 
-///<summary>Writes lines of blocks that go from some containers into others, such as those of a list inside an item that leaves its own list, so that they are as far in as their new containers put them.</summary>
+///<summary>Writes lines of blocks that go from some containers into others, such as those of a list inside an item that leaves its own list, so that they are as far in as their new containers put them. The text on them is retained.</summary>
 class LinesInOtherContainers
 {
    readonly string _source;
@@ -23,13 +24,13 @@ class LinesInOtherContainers
    }
 
    ///<summary>The lines of <paramref name="range"/>, which starts at the start of a line, with the line breaks between them. They are as far in from their containers as they were.</summary>
-   internal string In(SourceRange range) => In(range, IndentationOf(range));
+   internal IReadOnlyList<MarkdownPart> In(SourceRange range) => In(range, IndentationOf(range));
 
    ///<summary>As <see cref="In(SourceRange)"/>, but with the line that is the least far in from its containers <paramref name="indentation"/> spaces from them, and the others as much further in than that as they were.</summary>
-   internal string In(SourceRange range, int indentation)
+   internal IReadOnlyList<MarkdownPart> In(SourceRange range, int indentation)
    {
       var indentationBefore = IndentationOf(range);
-      return string.Join(_source.LineBreak, StartsOfLinesIn(range).Select(it => LineAt(it, range.End, indentationBefore, indentation)));
+      return [..StartsOfLinesIn(range).SelectMany((it, number) => (IEnumerable<MarkdownPart>)[number == 0 ? "" : _source.LineBreak, ..LineAt(it, range.End, indentationBefore, indentation)])];
    }
 
    ///<summary>With that of the empty line that the range ends on, if it does.</summary>
@@ -45,12 +46,12 @@ class LinesInOtherContainers
    bool IsInTheContainers(int startOfLine) => _before.OfTheLineAt(_source, startOfLine).Count == _before.Count;
 
    ///<summary>The line up to <paramref name="end"/>, if it goes on after that. One without the prefixes of all the containers it's inside, such as a blank line, or one that continues a paragraph without being indented, stays as it is.</summary>
-   string LineAt(int startOfLine, int end, int indentationBefore, int indentation)
+   IReadOnlyList<MarkdownPart> LineAt(int startOfLine, int end, int indentationBefore, int indentation)
    {
       var endOfLine = Math.Min(end, _source.EndOfLineAt(startOfLine));
-      if(!IsInTheContainers(startOfLine)) return _source[startOfLine..endOfLine];
+      if(!IsInTheContainers(startOfLine)) return [new SourceRange(startOfLine, endOfLine)];
 
       var startOfTheText = Math.Min(endOfLine, _before.EndOfTheirPrefixes(_source, startOfLine) + indentationBefore);
-      return _source[startOfLine.._shared.EndOfTheirPrefixes(_source, startOfLine)] + _prefixOfTheNew + new string(' ', indentation) + _source[startOfTheText..endOfLine];
+      return [new SourceRange(startOfLine, _shared.EndOfTheirPrefixes(_source, startOfLine)), _prefixOfTheNew + new string(' ', indentation), new SourceRange(startOfTheText, endOfLine)];
    }
 }

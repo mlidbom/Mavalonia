@@ -21,16 +21,16 @@ public readonly record struct SourceRange(int Start, int End)
    ///<summary>Whether the range starts before the end of <paramref name="other"/>, and ends after its start. Two that only touch don't overlap.</summary>
    internal bool Overlaps(SourceRange other) => Start < other.End && End > other.Start;
 
-   ///<summary>Whether <paramref name="change"/> changes the text of the range: inserts something inside it, or removes any of it. What is inserted at either end of it doesn't.</summary>
-   internal bool IsChangedBy(DocumentChangeEventArgs change) => change.Offset < End && change.Offset + change.RemovalLength > Start;
+   ///<summary>Whether <paramref name="replacement"/> changes the text of the range: inserts something inside it, or removes any of it. What is inserted at either end of it doesn't.</summary>
+   internal bool IsChangedBy(OffsetChangeMapEntry replacement) => replacement.Offset < End && replacement.Offset + replacement.RemovalLength > Start;
 
    ///<summary>
-   /// Where the text of the range is after <paramref name="change"/>: what is inserted inside it is part of it, and what is inserted at either end of it isn't.<br/>
+   /// Where the text of the range is after <paramref name="replacement"/>: what is inserted inside it is part of it, and what is inserted at either end of it isn't.<br/>
    /// Empty when all of its text is removed.
    ///</summary>
-   internal SourceRange MovedBy(DocumentChangeEventArgs change)
+   internal SourceRange MovedBy(OffsetChangeMapEntry replacement)
    {
-      var (changed, inserted, removed) = (change.Offset, change.InsertionLength, change.RemovalLength);
+      var (changed, inserted, removed) = (replacement.Offset, replacement.InsertionLength, replacement.RemovalLength);
       var start = Start < changed ? Start : Start >= changed + removed ? Start + inserted - removed : changed + inserted;
       var end = End <= changed ? End : End >= changed + removed ? End + inserted - removed : changed;
       return new SourceRange(start, Math.Max(start, end));

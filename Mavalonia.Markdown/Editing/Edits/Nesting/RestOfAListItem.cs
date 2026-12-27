@@ -42,11 +42,12 @@ class RestOfAListItem
       var (asFarInAsItWas, inLineWithTheItem) = (LinesIn(containers).In(_lines), LinesIn(containers).In(_lines, _indentationOfTheItem));
       var goesIntoAnotherItem = containers.Count == _containers.Count;
 
-      string[] theBestFirst = goesIntoAnotherItem ? [asFarInAsItWas, inLineWithTheItem] : [inLineWithTheItem, asFarInAsItWas];
+      IReadOnlyList<MarkdownPart>[] theBestFirst = goesIntoAnotherItem ? [asFarInAsItWas, inLineWithTheItem] : [inLineWithTheItem, asFarInAsItWas];
       return theBestFirst.Select(it => change.FollowedBy(Replace(change, it)));
    }
 
    LinesInOtherContainers LinesIn(BlockContainers containers) => new(_rendered.Source, before: _containers, afterwards: containers);
 
-   SourceChange Replace(SourceChange change, string lines) => SourceChange.Replace(change.After, new SourceRange(change.Move(_lines.Start), change.Move(_lines.End)), lines);
+   SourceChange Replace(SourceChange change, IReadOnlyList<MarkdownPart> lines) =>
+      SourceChange.Replace(change.After, new SourceRange(change.Move(_lines.Start), change.Move(_lines.End)), [..lines.Select(it => it.MovedBy(change))]);
 }

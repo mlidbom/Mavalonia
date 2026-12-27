@@ -20,6 +20,6 @@ public readonly record struct SourceLink(SourceRange Range, string Target)
    ///</remarks>
    public IBrush? Foreground { get; init; }
 
-   ///<summary>Where it is after <paramref name="change"/>, over the same text. Null when that text is changed, as <see cref="Target"/> was found for the text that it was.</summary>
-   internal SourceLink? MovedBy(DocumentChangeEventArgs change) => Range.IsChangedBy(change) ? null : this with { Range = Range.MovedBy(change) };
+   ///<summary>Where it is after <paramref name="replacement"/>, over the same text. Null when that text is changed, as <see cref="Target"/> was found for the text that it was.</summary>
+   internal SourceLink? MovedBy(OffsetChangeMapEntry replacement) => Range.IsChangedBy(replacement) ? null : this with { Range = Range.MovedBy(replacement) };
 }

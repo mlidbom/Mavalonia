@@ -1,3 +1,4 @@
+using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Editing.Changes;
@@ -5,20 +6,28 @@ namespace Mavalonia.Markdown.Editing.Changes;
 ///<summary>A change to a markdown text, and where the caret is after it.</summary>
 class SourceChange
 {
-   SourceChange(SourceRange replaced, string replacement, SourceRange written, RenderedMarkdown after, int caret)
+   readonly RetainedText _retained;
+
+   SourceChange(SourceRange replaced, string replacement, RetainedText retained, SourceRange written, RenderedMarkdown after, int caret)
    {
       Replaced = replaced;
       Replacement = replacement;
+      _retained = retained;
       Written = written;
       After = after;
       Caret = caret;
    }
 
-   internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, string replacement)
+   internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, string replacement) => Replace(rendered, replaced, [replacement]);
+
+   ///<summary>Puts <paramref name="replacement"/> in place of <paramref name="replaced"/>. What it retains of that is the same text afterwards, and the rest of it is new.</summary>
+   internal static SourceChange Replace(RenderedMarkdown rendered, SourceRange replaced, IReadOnlyList<MarkdownPart> replacement)
    {
-      var after = RenderedMarkdown.Of(rendered.Source[..replaced.Start] + replacement + rendered.Source[replaced.End..], rendered.Dialect.AfterReplacing(replaced, replacement.Length));
-      var written = WrittenOver(rendered.Source.AsSpan(replaced.Start, replaced.Length), replaced.Start, replacement);
-      return new SourceChange(replaced, replacement, written.IncludingWholeLineBreaksIn(after.Source), after, caret: replaced.Start + replacement.Length);
+      var (source, text) = (rendered.Source, string.Concat(replacement.Select(it => it.TextIn(rendered.Source))));
+      var after = RenderedMarkdown.Of(source[..replaced.Start] + text + source[replaced.End..], rendered.Dialect.AfterReplacing(replaced, text.Length));
+      var retained = RetainedText.InPlaceOf(source.Length, [new SourceRange(0, replaced.Start), ..replacement, new SourceRange(replaced.End, source.Length)]);
+      var written = WrittenOver(source.AsSpan(replaced.Start, replaced.Length), replaced.Start, text);
+      return new SourceChange(replaced, text, retained, written.IncludingWholeLineBreaksIn(after.Source), after, caret: replaced.Start + text.Length);
    }
 
    internal static SourceChange Insert(RenderedMarkdown rendered, int offset, string text) => Replace(rendered, SourceRange.EmptyAt(offset), text);
@@ -29,10 +38,22 @@ class SourceChange
    internal static SourceChange Nothing(Caret caret) => OnlyMoveTheCaretTo(caret.Rendered, caret.Position).WithTheCaretAt(caret.Offset);
 
    ///<summary>Changes nothing but where the caret is.</summary>
-   internal static SourceChange OnlyMoveTheCaretTo(RenderedMarkdown rendered, RenderedPosition position) => new(SourceRange.EmptyAt(position.Offset), "", SourceRange.EmptyAt(position.Offset), rendered, position.Offset);
+   internal static SourceChange OnlyMoveTheCaretTo(RenderedMarkdown rendered, RenderedPosition position) =>
+      new(SourceRange.EmptyAt(position.Offset), "", RetainedText.AllOf(rendered.Source.Length), SourceRange.EmptyAt(position.Offset), rendered, position.Offset);
 
    internal SourceRange Replaced { get; }
    internal string Replacement { get; }
+
+   ///<summary>Which stretches of what is <see cref="Replaced"/> are the same text in <see cref="Replacement"/>, for <see cref="TextDocument"/> to leave what is attached to them where it is. Null when none is.</summary>
+   internal OffsetChangeMap? OffsetChangeMap
+   {
+      get
+      {
+         var map = new OffsetChangeMap();
+         foreach(var replacement in _retained.Replacements()) map.Add(replacement);
+         return map is [var all] && all.RemovalLength == Replaced.Length && all.InsertionLength == Replacement.Length ? null : map;
+      }
+   }
 
    ///<summary>
    /// The part of <see cref="Replacement"/> that differs from what was <see cref="Replaced"/>, and all of the text that is inserted, also what of it is the same as before.<br/>
@@ -50,13 +71,13 @@ class SourceChange
    internal bool PutsTheCaretOnALineThatIsShown => After.IsOnALineThatIsShown(Caret);
    internal bool ChangesNothing => Replaced.Length == 0 && Replacement.Length == 0;
 
-   internal SourceChange WithTheCaretAt(int offset) => new(Replaced, Replacement, Written, After, offset);
+   internal SourceChange WithTheCaretAt(int offset) => new(Replaced, Replacement, _retained, Written, After, offset);
 
    ///<summary>Says that the text in <paramref name="inserted"/>, a range of the markdown afterwards, is what the change inserts, and puts the caret after it.</summary>
    internal SourceChange WithInserted(SourceRange inserted)
    {
       var written = new SourceRange(Math.Min(Written.Start, inserted.Start), Math.Max(Written.End, inserted.End));
-      return new SourceChange(Replaced, Replacement, written.IncludingWholeLineBreaksIn(After.Source), After, inserted.End);
+      return new SourceChange(Replaced, Replacement, _retained, written.IncludingWholeLineBreaksIn(After.Source), After, inserted.End);
    }
 
    ///<summary>This change and <paramref name="next"/>, a change to what is rendered <see cref="After"/> it, as one.</summary>
@@ -68,7 +89,7 @@ class SourceChange
       var lengthUnchangedAfterBoth = After.Source.Length - Math.Max(Replaced.Start + Replacement.Length, next.Replaced.End);
       var lengthBeforeBoth = After.Source.Length - Replacement.Length + Replaced.Length;
 
-      return new SourceChange(new SourceRange(start, lengthBeforeBoth - lengthUnchangedAfterBoth), next.After.Source[start..^lengthUnchangedAfterBoth], next.Written, next.After, next.Caret);
+      return new SourceChange(new SourceRange(start, lengthBeforeBoth - lengthUnchangedAfterBoth), next.After.Source[start..^lengthUnchangedAfterBoth], _retained.FollowedBy(next._retained), next.Written, next.After, next.Caret);
    }
 
    ///<summary>This change, with <paramref name="removed"/>, a range of the markdown after it, removed as well. What is <see cref="Written"/> is what it was, and the caret is where it was in that.</summary>
@@ -76,7 +97,7 @@ class SourceChange
    {
       var removal = Remove(After, removed);
       var both = FollowedBy(removal);
-      return new SourceChange(both.Replaced, both.Replacement, new SourceRange(removal.Move(Written.Start), removal.Move(Written.End)), both.After, removal.Move(Caret));
+      return new SourceChange(both.Replaced, both.Replacement, both._retained, new SourceRange(removal.Move(Written.Start), removal.Move(Written.End)), both.After, removal.Move(Caret));
    }
 
    ///<summary>Where <paramref name="offset"/>, which isn't inside what is <see cref="Replaced"/>, is after the change. One where text is inserted is before that.</summary>

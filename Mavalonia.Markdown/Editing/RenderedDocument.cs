@@ -61,7 +61,7 @@ sealed class RenderedDocument : IDisposable
       _dialect = change.After.Dialect;
 
       _isMakingAChange = true;
-      if(!change.ChangesNothing) Document.Replace(change.Replaced.Start, change.Replaced.Length, change.Replacement);
+      if(!change.ChangesNothing) Document.Replace(change.Replaced.Start, change.Replaced.Length, change.Replacement, change.OffsetChangeMap);
       _isMakingAChange = false;
    }
 

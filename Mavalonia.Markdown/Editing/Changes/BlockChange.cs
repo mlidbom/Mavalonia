@@ -1,6 +1,7 @@
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
 
@@ -31,7 +32,19 @@ class BlockChange
    IEnumerable<SourceChange> WaysWithTheStartsOfItsLinesEscaped() =>
       EscapeTheStartsOfItsLines() is {} escaping ? _ways(escaping.After, escaping.After.Blocks[_rendered.NumberOf(_block)]).Select(escaping.FollowedBy) : [];
 
-   SourceChange? EscapeTheStartsOfItsLines() => new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), FormattedText.Of(_rendered, _block).WithTheStartOfItsLinesEscaped).ThatLooksRight();
+   SourceChange? EscapeTheStartsOfItsLines()
+   {
+      var escaped = FormattedText.Of(_rendered, _block).WithTheStartOfItsLinesEscaped;
+      var replacement = new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), escaped);
+      return replacement.ThatLooksRight(tryFirst: SourceChange.Replace(_rendered, replacement.Plain().Replaced, [.._block.Text.Chars.Zip(escaped.Chars, PartsOfAnEscapedChar).SelectMany(it => it)]));
+   }
+
+   ///<summary>The char as it's written once it may be escaped: retained, also after a backslash that is new.</summary>
+   IReadOnlyList<MarkdownPart> PartsOfAnEscapedChar(RenderedChar unescaped, FormattedChar escaped)
+   {
+      var markdown = _rendered.Source[unescaped.Source.Start..unescaped.Source.End];
+      return escaped.Markdown == markdown ? [unescaped.Source] : escaped.Markdown == @"\" + markdown ? [@"\", unescaped.Source] : [escaped.Markdown];
+   }
 
    //bug: The document may be changed once more after this, by HardLineBreaks. Making a bulleted list of the one paragraph "-\\\n  - " gives "- -\n  - ", without the backslash that the check was made with, and so with a list in the item.
    bool KeepsAllText(SourceChange change) =>

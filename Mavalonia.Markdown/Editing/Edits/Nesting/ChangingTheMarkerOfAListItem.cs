@@ -31,11 +31,13 @@ class ChangingTheMarkerOfAListItem
    int StartOfTheMarker => ContainersOfTheList.EndOfTheirPrefixes(Source, Source.StartOfLineAt(_firstBlock.Source.Start));
 
    internal SourceChange Change() =>
-      SourceChange.Replace(_rendered, new SourceRange(StartOfTheMarker, LastBlock.Source.End), _newItem.PrefixOfItsFirstLine + Source[_firstBlock.Source.Start..Math.Min(LastBlock.Source.End, Source.EndOfLineAt(_firstBlock.Source.Start))] + OtherLines());
+      SourceChange.Replace(_rendered, new SourceRange(StartOfTheMarker, LastBlock.Source.End), [_newItem.PrefixOfItsFirstLine, RestOfTheFirstLine, ..OtherLines()]);
+
+   SourceRange RestOfTheFirstLine => new(_firstBlock.Source.Start, Math.Min(LastBlock.Source.End, Source.EndOfLineAt(_firstBlock.Source.Start)));
 
    ///<summary>The lines after the one with the marker, with the line break before them. Empty when there are none.</summary>
-   string OtherLines() =>
+   IReadOnlyList<MarkdownPart> OtherLines() =>
       Source.StartOfLineAfter(_firstBlock.Source.Start) is {} start && start < LastBlock.Source.End
-         ? Source.LineBreak + new LinesInOtherContainers(Source, before: _firstBlock.Containers, afterwards: ContainersOfTheList.Inside(_newItem)).In(new SourceRange(start, LastBlock.Source.End))
-         : "";
+         ? [Source.LineBreak, ..new LinesInOtherContainers(Source, before: _firstBlock.Containers, afterwards: ContainersOfTheList.Inside(_newItem)).In(new SourceRange(start, LastBlock.Source.End))]
+         : [];
 }

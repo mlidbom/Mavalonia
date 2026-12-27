@@ -2,6 +2,7 @@ using Avalonia.Input;
 using AvaloniaEdit.Document;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Specifications;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Links_in_the_editor;
@@ -24,6 +25,15 @@ public class A_link_over_text_that_is_edited
    [XFOnUIThread] public void stays_as_the_text_that_touches_it_is_deleted() => Selecting("⟦one ⟧two three").Press(PhysicalKey.Delete).Linked.Must().SequenceEqual(["two"]);
    [XFOnUIThread] public void stays_as_a_paragraph_is_ended_before_it() => Selecting("one ‸two three").Press(PhysicalKey.Enter).Linked.Must().SequenceEqual(["two"]);
    [XFOnUIThread] public void stays_as_text_beside_it_is_made_bold() => Selecting("⟦one⟧ two three").Press(PhysicalKey.B, RawInputModifiers.Control).Linked.Must().SequenceEqual(["two"]);
+
+   [XFOnUIThread] public void stays_as_its_paragraph_is_made_an_item_of_a_bulleted_list() => Toggling(it => it.ToggleList(ListKind.Bulleted), "one two‸ three").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_its_paragraph_is_made_an_item_of_a_numbered_list() => Toggling(it => it.ToggleList(ListKind.Numbered), "one two‸ three").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_its_paragraph_is_made_a_task() => Toggling(it => it.ToggleTaskList(), "one two‸ three").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_its_paragraph_is_taken_out_of_a_list() => Toggling(it => it.ToggleList(ListKind.Bulleted), "- one\n- two‸ three").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_on_a_later_line_of_a_paragraph_that_is_made_an_item_of_a_list() => Toggling(it => it.ToggleList(ListKind.Bulleted), "one‸\ntwo\nthree").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_making_a_list_of_its_paragraph_is_undone_and_redone() => Toggling(it => it.ToggleList(ListKind.Bulleted), "one‸\ntwo").Press(PhysicalKey.Z, RawInputModifiers.Control).Press(PhysicalKey.Y, RawInputModifiers.Control).Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_its_item_is_indented() => new A_link_over_text_that_is_edited("- one\n- two‸")._editor.Press(PhysicalKey.Tab).Linked.Must().SequenceEqual(["two"]);
+
    [XFOnUIThread] public void goes_away_as_text_is_typed_inside_it() => Typed("x", at: "one t‸wo three").Linked.Must().BeEmpty();
    [XFOnUIThread] public void goes_away_as_some_of_it_is_deleted() => _editor.Press(PhysicalKey.Backspace).Linked.Must().BeEmpty();
    [XFOnUIThread] public void goes_away_as_its_last_char_is_deleted() => Selecting("one two‸ three").Press(PhysicalKey.Backspace).Linked.Must().BeEmpty();
@@ -38,6 +48,12 @@ public class A_link_over_text_that_is_edited
    [XFOnUIThread] public void stays_in_code_that_is_typed_in() => new A_link_over_text_that_is_edited("```\none two‸\n```").Typed("x", at: "```\no‸ne two\n```").Linked.Must().SequenceEqual(["two"]);
 
    [XFOnUIThread] public void stays_as_text_is_typed_before_it_in_the_source_view() => InTheSourceView().Typed("x", at: "‸one two three").Linked.Must().SequenceEqual(["two"]);
+   [XFOnUIThread] public void stays_as_its_paragraph_is_made_a_task_in_the_source_view() =>
+      Toggling(it =>
+      {
+         it.ShowsSource = true;
+         it.ToggleTaskList();
+      }, "one two‸ three").Linked.Must().SequenceEqual(["two"]);
    [XFOnUIThread] public void goes_away_as_text_is_typed_inside_it_in_the_source_view() => InTheSourceView().Typed("x", at: "one t‸wo three").Linked.Must().BeEmpty();
 
    [XFOnUIThread] public void goes_away_as_text_is_typed_inside_it_in_another_editor_of_the_document()
@@ -65,6 +81,13 @@ public class A_link_over_text_that_is_edited
    [XFOnUIThread] public void is_drawn_where_it_is_after_text_is_typed_before_it_in_the_source_view() => InTheSourceView().DrawnAsOneSetAnewAfterTyping("xx", at: "‸one two three", "two").Must().BeTrue();
    [XFOnUIThread] public void is_drawn_no_more_after_text_is_typed_inside_it() => DrawnAsOneSetAnewAfterTyping("xx", at: "one t‸wo three").Must().BeTrue();
    [XFOnUIThread] public void is_drawn_no_more_after_text_is_typed_inside_it_in_the_source_view() => InTheSourceView().DrawnAsOneSetAnewAfterTyping("xx", at: "one t‸wo three").Must().BeTrue();
+
+   ///<summary>The document can be told where offsets go in text that is another then. The target was found for the text that it was all the same.</summary>
+   [XFOnUIThread] public void goes_away_as_each_of_its_chars_is_replaced_by_another()
+   {
+      _editor.Editor.Document.Replace(4, 3, "six", OffsetChangeMappingType.CharacterReplace);
+      _editor.Linked.Must().BeEmpty();
+   }
 
    ///<summary>Its text on the other line isn't touched by the edit, but it's no longer a link either.</summary>
    [XFOnUIThread] public void across_two_lines_is_drawn_on_neither_after_text_is_typed_on_one_in_the_source_view()
@@ -94,6 +117,13 @@ public class A_link_over_text_that_is_edited
       _ = Frame;
       _editor.Link(linked);
       return moved == Frame;
+   }
+
+   static EditorInAWindow Toggling(Action<MarkdownEditor> toggle, string markdown)
+   {
+      var editor = new A_link_over_text_that_is_edited(markdown)._editor;
+      toggle(editor.Editor);
+      return editor;
    }
 
    EditorInAWindow Typed(string text, string at) => Selecting(at).Type(text);

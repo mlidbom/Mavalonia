@@ -7,7 +7,10 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
 
-///<summary>Changes the lists of documents at every block, and at every range of blocks, and requires that each block keeps its text: also the empty ones, which markdown may take for a part of the text above them.</summary>
+///<summary>
+/// Changes the lists of documents at every block, and at every range of blocks, and requires that each block keeps its text: also the empty ones, which markdown may take for a part of the text above them.<br/>
+/// A <see cref="TextSegment"/> over a word stays on it, also as the change is undone and redone.
+///</summary>
 public class Changing_lists_anywhere
 {
    static readonly IReadOnlyList<string> Documents =
@@ -35,6 +38,16 @@ public class Changing_lists_anywhere
       "- [ ] 1. a\n- [x] # b\n  - [ ] - c"
    ];
 
+   ///<summary>With paragraphs of several lines, each of which gets another prefix, and with formatted text.</summary>
+   static readonly IReadOnlyList<string> DocumentsWithParagraphsOfSeveralLines =
+   [
+      "one\\\ntwo\nthree three\n\nfour\n   five",
+      "- one\n  two\n\n  three\nfour\n- # five\n  1. six\n     seven",
+      "- [ ] **one\n  two** three\n- [x] `four\n  five`\n\n  six\\\n  seven\n",
+      "1. one\n   > two\n   > three\n2. four\n   ```\n   five\n\n     six\n   ```\n3. seven",
+      "one\n     - two\n\n- [ ] 1. three\n        four"
+   ];
+
    static IEnumerable<string> InEveryForm(IEnumerable<string> documents) => documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)) });
 
    static IReadOnlyList<string> TextsOf(RenderedMarkdown rendered) => [..rendered.Blocks.Select(it => it.Text.Value)];
@@ -42,14 +55,7 @@ public class Changing_lists_anywhere
    ///<summary>Where <paramref name="change"/> fails, or changes the text of a block, with each range of blocks selected.</summary>
    static IReadOnlyList<string> Exceptions(Action<RenderedEditor> change, params IEnumerable<string> alsoIn)
    {
-      return [..from document in InEveryForm([..Documents, ..alsoIn])
-                let blocks = RenderedMarkdown.Of(document).Blocks
-                from first in Enumerable.Range(0, blocks.Count)
-                from last in Enumerable.Range(first, blocks.Count - first)
-                let selected = new TextSelection(RenderedPosition.AtTheStartOf(blocks[first]).Offset, RenderedPosition.AtTheEndOf(blocks[last]).Offset)
-                let exception = ExceptionIn(document, selected)
-                where exception is not null
-                select $"{new MarkdownWithSelection(document, selected)} => {exception}"];
+      return ExceptionsInEachRangeOfBlocks([..Documents, ..alsoIn], ExceptionIn);
 
       string? ExceptionIn(string document, TextSelection selected)
       {
@@ -68,6 +74,56 @@ public class Changing_lists_anywhere
       }
    }
 
+   ///<summary>Where <paramref name="exceptionIn"/> tells of any, in <paramref name="documents"/> with each range of blocks selected.</summary>
+   static IReadOnlyList<string> ExceptionsInEachRangeOfBlocks(IEnumerable<string> documents, Func<string, TextSelection, string?> exceptionIn) =>
+   [
+      ..from document in InEveryForm(documents)
+        let blocks = RenderedMarkdown.Of(document).Blocks
+        from first in Enumerable.Range(0, blocks.Count)
+        from last in Enumerable.Range(first, blocks.Count - first)
+        let selected = new TextSelection(RenderedPosition.AtTheStartOf(blocks[first]).Offset, RenderedPosition.AtTheEndOf(blocks[last]).Offset)
+        let exception = exceptionIn(document, selected)
+        where exception is not null
+        select $"{new MarkdownWithSelection(document, selected)} => {exception}"
+   ];
+
+   ///<summary>Where a <see cref="TextSegment"/> over a word isn't on it after <paramref name="change"/>, or after that is undone, or redone, with each range of blocks selected.</summary>
+   static IReadOnlyList<string> WordsThatLoseTheirSegment(Action<RenderedEditor> change)
+   {
+      return ExceptionsInEachRangeOfBlocks([..Documents, ..DocumentsWithTextThatIsReadOtherwiseElsewhere, ..DocumentsWithParagraphsOfSeveralLines], ExceptionIn);
+
+      string? ExceptionIn(string document, TextSelection selected)
+      {
+         using var editor = new RenderedEditor(new TextDocument(document), selected);
+         editor.Document.UndoStack.ClearAll();
+         var words = new SegmentsOverWords(editor.Document);
+
+         return ExceptionAfter("the change", change) ?? ExceptionAfter("undo", it => it.Undo()) ?? ExceptionAfter("redo", it => it.Redo());
+
+         string? ExceptionAfter(string description, Action<RenderedEditor> edit)
+         {
+            edit(editor);
+            return words.ThatAreLost is { Count: > 0 } lost ? $"{editor.Document.Text}, after {description} without a segment over {string.Join(", ", lost)}" : null;
+         }
+      }
+   }
+
+   [XF] public void by_toggling_a_bulleted_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleList(ListKind.Bulleted)).Must().BeEmpty();
+   [XF] public void by_toggling_a_numbered_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleList(ListKind.Numbered)).Must().BeEmpty();
+   [XF] public void by_toggling_a_task_list_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(it => it.ToggleTaskList()).Must().BeEmpty();
+   [XF] public void by_outdenting_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(OutdentIfPossible).Must().BeEmpty();
+   [XF] public void by_indenting_leaves_segments_on_their_words() => WordsThatLoseTheirSegment(IndentIfPossible).Must().BeEmpty();
+
+   static void OutdentIfPossible(RenderedEditor editor)
+   {
+      if(editor.CanOutdent) editor.Outdent();
+   }
+
+   static void IndentIfPossible(RenderedEditor editor)
+   {
+      if(editor.CanIndent) editor.Indent();
+   }
+
    [XF] public void by_toggling_a_bulleted_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Bulleted), alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
    [XF] public void by_toggling_a_numbered_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Numbered), alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
    [XF] public void by_toggling_a_bulleted_list_twice_changes_no_text() => Exceptions(it =>
@@ -83,13 +139,6 @@ public class Changing_lists_anywhere
       it.ToggleTaskList();
    }, alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
 
-   [XF] public void by_outdenting_changes_no_text() => Exceptions(it =>
-   {
-      if(it.CanOutdent) it.Outdent();
-   }).Must().BeEmpty();
-
-   [XF] public void by_indenting_changes_no_text() => Exceptions(it =>
-   {
-      if(it.CanIndent) it.Indent();
-   }).Must().BeEmpty();
+   [XF] public void by_outdenting_changes_no_text() => Exceptions(OutdentIfPossible).Must().BeEmpty();
+   [XF] public void by_indenting_changes_no_text() => Exceptions(IndentIfPossible).Must().BeEmpty();
 }

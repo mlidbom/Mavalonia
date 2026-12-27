@@ -40,8 +40,8 @@ class BlankLinesBeside
    {
       var start = previous?.Source.End ?? range.Start;
       var blankLineBefore = previous is null ? "" : new LineBreaksInside(_rendered, _first.Containers.SharedWith(previous.Containers)).BlankLine;
-      var upToTheCaret = blankLineBefore + _rendered.Source[start..range.Start] + markdown;
 
-      return SourceChange.Replace(_rendered, range with { Start = start }, upToTheCaret + blankLineAfter).WithTheCaretAt(start + upToTheCaret.Length);
+      var change = SourceChange.Replace(_rendered, range with { Start = start }, [blankLineBefore, new SourceRange(start, range.Start), markdown, blankLineAfter]);
+      return change.WithTheCaretAt(change.Caret - blankLineAfter.Length);
    }
 }

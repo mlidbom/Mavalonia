@@ -59,10 +59,11 @@ class IndentingAListItem
       change.After.Blocks.Count == Rendered.Blocks.Count && change.After.Blocks[Rendered.NumberOf(Block)].Containers.Count == Block.Containers.Count + 1;
 
    SourceChange WithTheLineBreakBefore(string lineBreak) =>
-      SourceChange.Replace(Rendered, new SourceRange(BlockBefore.Source.End, LastBlock.Source.End), lineBreak + FirstLine() + OtherLines())
+      SourceChange.Replace(Rendered, new SourceRange(BlockBefore.Source.End, LastBlock.Source.End), [lineBreak, ..FirstLine(), ..OtherLines()])
                   .WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
 
-   string FirstLine() => ContainersOfTheList.PrefixOfTheirLines + _itemBefore.PrefixOfItsOtherLines + NewItem().PrefixOfItsFirstLine + Rendered.Source[FirstBlock.Source.Start..EndOfLineAt(FirstBlock.Source.Start)];
+   IReadOnlyList<MarkdownPart> FirstLine() =>
+      [ContainersOfTheList.PrefixOfTheirLines + _itemBefore.PrefixOfItsOtherLines + NewItem().PrefixOfItsFirstLine, new SourceRange(FirstBlock.Source.Start, EndOfLineAt(FirstBlock.Source.Start))];
 
    ///<summary>The next item of the list that is inside the item before already, or the first item of a new one.</summary>
    ListItem NewItem()
@@ -72,19 +73,20 @@ class IndentingAListItem
    }
 
    ///<summary>The lines after the one with the item's marker, each with the line break before it, and as far in as the text of the item before.</summary>
-   string OtherLines()
+   IEnumerable<MarkdownPart> OtherLines()
    {
-      var lines = "";
-      for(var startOfLine = StartOfLineAfter(FirstBlock.Source.Start); startOfLine < LastBlock.Source.End; startOfLine = StartOfLineAfter(startOfLine)) lines += Rendered.Source.LineBreak + IndentedLineAt(startOfLine);
-
-      return lines;
+      for(var startOfLine = StartOfLineAfter(FirstBlock.Source.Start); startOfLine < LastBlock.Source.End; startOfLine = StartOfLineAfter(startOfLine))
+      {
+         yield return Rendered.Source.LineBreak;
+         foreach(var part in IndentedLineAt(startOfLine)) yield return part;
+      }
    }
 
-   string IndentedLineAt(int startOfLine)
+   IReadOnlyList<MarkdownPart> IndentedLineAt(int startOfLine)
    {
       var endOfPrefix = ContainersOfTheList.EndOfTheirPrefixes(Rendered.Source, startOfLine);
-      var line = Rendered.Source[endOfPrefix..EndOfLineAt(startOfLine)];
-      return Rendered.Source[startOfLine..endOfPrefix] + (line.Length == 0 ? "" : _itemBefore.PrefixOfItsOtherLines + line);
+      var line = new SourceRange(endOfPrefix, EndOfLineAt(startOfLine));
+      return [new SourceRange(startOfLine, endOfPrefix), line.Length == 0 ? "" : _itemBefore.PrefixOfItsOtherLines, line];
    }
 
    int StartOfLineAfter(int offset) => Rendered.Source.StartOfLineAfter(offset) ?? LastBlock.Source.End;

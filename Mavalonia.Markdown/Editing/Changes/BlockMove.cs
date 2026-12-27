@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
 
-///<summary>Moves a block into other containers, without changing which blocks it is between.</summary>
+///<summary>Moves a block into other containers, without changing which blocks it is between. The text of the block is retained, so that what an application has attached to it goes along.</summary>
 class BlockMove
 {
    readonly RenderedMarkdown _rendered;
@@ -31,7 +31,7 @@ class BlockMove
       var (start, textBefore) = Previous is null ? (_rendered.Source.StartOfLineAt(_block.Source.Start), "") : (Previous.Source.End, SeparatorFrom(Previous));
       var (end, textAfter) = Next is null || StaysAListItem ? (_block.Text.Source.End, "") : (_rendered.Source.StartOfLineAt(Next.Source.Start), SeparatorFrom(Next));
 
-      return SourceChange.Replace(_rendered, new SourceRange(start, end), textBefore + _containers.PrefixOfALine(isTheFirstOf: IsEntered) + TextOfTheBlock() + textAfter);
+      return SourceChange.Replace(_rendered, new SourceRange(start, end), [textBefore + _containers.PrefixOfALine(isTheFirstOf: IsEntered), ..TextOfTheBlock(), textAfter]);
    }
 
    bool IsEntered(BlockContainer container) => Previous?.IsInside(container) != true;
@@ -50,19 +50,26 @@ class BlockMove
    ///<summary>Outside a list there are no tasks, so what is left of one there is its text.</summary>
    int StartOfWhatIsMoved => _block is TaskParagraph && _containers.Innermost is not ListItem ? _block.Text.Source.Start : _block.Source.Start;
 
-   string TextOfTheBlock()
+   IEnumerable<MarkdownPart> TextOfTheBlock()
    {
       var start = StartOfWhatIsMoved;
-      var text = "";
       foreach(var lastOfALine in _block.Text.Chars.Where(GoesOnToTheNextLine))
       {
-         text += lastOfALine.ShownImage is {} image
-                    ? _rendered.Source[start..lastOfALine.Source.Start] + image.MarkupOnOneLine
-                    : _rendered.Source[start.._rendered.Source.StartOfLineAfter(lastOfALine.Source.Start)!.Value] + _containers.PrefixOfTheirLines;
+         if(lastOfALine.ShownImage is {} image)
+         {
+            yield return new SourceRange(start, lastOfALine.Source.Start);
+            yield return image.MarkupOnOneLine;
+         }
+         else
+         {
+            yield return new SourceRange(start, _rendered.Source.StartOfLineAfter(lastOfALine.Source.Start)!.Value);
+            yield return _containers.PrefixOfTheirLines;
+         }
+
          start = lastOfALine.Source.End;
       }
 
-      return text + _rendered.Source[start.._block.Text.Source.End];
+      yield return new SourceRange(start, _block.Text.Source.End);
 
       // What code shows as a space may be a line break too, and there may be some in the markup of an image.
       bool GoesOnToTheNextLine(RenderedChar it) => it.Source.End > _rendered.Source.EndOfLineAt(it.Source.Start);

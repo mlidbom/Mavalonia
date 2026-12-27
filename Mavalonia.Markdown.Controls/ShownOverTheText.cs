@@ -46,8 +46,14 @@ sealed class ShownOverTheText
       Show([], []);
    }
 
-   void MoveWithTheText(object? sender, DocumentChangeEventArgs change) =>
-      Show([.._editor.Highlights.Select(it => it.MovedBy(change)).OfType<SourceHighlight>()], [.._editor.Links.Select(it => it.MovedBy(change)).OfType<SourceLink>()]);
+   void MoveWithTheText(object? sender, DocumentChangeEventArgs change)
+   {
+      var (highlights, links) = (_editor.Highlights, _editor.Links);
+      foreach(var replacement in change.Replacements)
+         (highlights, links) = ([..highlights.Select(it => it.MovedBy(replacement)).OfType<SourceHighlight>()], [..links.Select(it => it.MovedBy(replacement)).OfType<SourceLink>()]);
+
+      Show(highlights, links);
+   }
 
    ///<summary>Sets what is shown in place of what was, where there was any.</summary>
    void Show(IReadOnlyList<SourceHighlight> highlights, IReadOnlyList<SourceLink> links)

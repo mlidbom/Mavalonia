@@ -3,6 +3,7 @@ using Avalonia.Media;
 using AvaloniaEdit.Document;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Specifications;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
@@ -119,6 +120,12 @@ public class Highlighting_in_the_editor
       [XFOnUIThread] public void stays_over_it_without_text_typed_at_its_end() => Typed("x", at: "one two‸ three").Highlighted.Must().SequenceEqual(["two"]);
       [XFOnUIThread] public void is_over_text_typed_inside_it() => Typed("x", at: "one t‸wo three").Highlighted.Must().SequenceEqual(["txwo"]);
       [XFOnUIThread] public void is_over_what_is_left_of_it_as_some_of_it_is_deleted() => _editor.Press(PhysicalKey.Backspace).Highlighted.Must().SequenceEqual(["wo"]);
+      [XFOnUIThread] public void stays_over_it_as_its_paragraph_is_made_an_item_of_a_list()
+      {
+         _editor.Editor.ToggleList(ListKind.Bulleted);
+         _editor.Highlighted.Must().SequenceEqual(["two"]);
+      }
+
       [XFOnUIThread] public void goes_away_as_all_of_it_is_deleted() => Selecting("one ⟦two⟧ three").Press(PhysicalKey.Delete).Highlighted.Must().BeEmpty();
       [XFOnUIThread] public void goes_away_as_all_of_it_is_typed_over() => Selecting("one ⟦two⟧ three").Type("x").Highlighted.Must().BeEmpty();
       ///<summary>Making text bold, in either view, writes it anew inside its markup: what was there is removed, and the highlight's text with it.</summary>

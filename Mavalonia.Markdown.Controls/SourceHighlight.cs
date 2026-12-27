@@ -9,6 +9,6 @@ namespace Mavalonia.Markdown.Controls;
 ///<param name="Background">What is drawn behind it, in either view.</param>
 public readonly record struct SourceHighlight(SourceRange Range, IBrush Background)
 {
-   ///<summary>Where it is after <paramref name="change"/>, over the same text: see <see cref="SourceRange.MovedBy"/>. Null when all of its text is removed.</summary>
-   internal SourceHighlight? MovedBy(DocumentChangeEventArgs change) => Range.MovedBy(change) is { Length: > 0 } moved ? this with { Range = moved } : null;
+   ///<summary>Where it is after <paramref name="replacement"/>, over the same text: see <see cref="SourceRange.MovedBy"/>. Null when all of its text is removed.</summary>
+   internal SourceHighlight? MovedBy(OffsetChangeMapEntry replacement) => Range.MovedBy(replacement) is { Length: > 0 } moved ? this with { Range = moved } : null;
 }
