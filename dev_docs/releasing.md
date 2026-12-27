@@ -24,9 +24,9 @@ creates the release, with the package attached. The nuget.org job obtains a shor
 package. Nothing waits for it, so a release goes ahead when it fails, and the failed job is rerun later with
 `gh run rerun <run> --failed`.
 
-The shared feed deletes old versions daily, and keeps at least each package's newest 3: see
-[nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job uses the feed's key, which can
-write to the feed's storage at Cloudflare and nothing else, from Mavalonia's Actions secret `NUGET_FEED_KEY`.
+The shared feed keeps every version: see [nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job
+uses the feed's key, which can write to the feed's storage at Cloudflare and nothing else, from Mavalonia's Actions
+secret `NUGET_FEED_KEY`.
 
 ## The plugins for Rider and Visual Studio
 

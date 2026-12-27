@@ -35,6 +35,8 @@ class EscapesOfTypedText
       _anchors.AddRange(caret.Block.Text.Chars.Take(caret.Index).TakeLast(typed.Length).Where(it => FormattedChar.In(caret.Rendered, it).IsEscaped).Select(it => _document.CreateAnchor(it.Source.Start + 1)));
    }
 
+   //bug: Throws an ArgumentOutOfRangeException when the caret is at the start of a cell that such an escape came to be before. Type | in the last cell of "| a |\n|---|\n| ‸b |", which is written \|,
+   //   and a backslash before it: "\\|b" is then read as a cell that shows a backslash, and another cell with b. Typing punctuation before the b throws, as there is no char before it in its cell.
    ///<summary>
    /// What to type, and where, for <paramref name="text"/> to be typed at <paramref name="target"/>: with the backslash that was typed right before it, when that is escaped and could be an escape of <paramref name="text"/>.<br/>
    /// So <c>\*</c> is an escape wherever it's typed, though the backslash alone had to be escaped, such as at the end of a line.

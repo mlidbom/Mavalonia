@@ -29,6 +29,31 @@ here: see [releasing](dev_docs/releasing.md).
 - **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown
   as a box without its link, and the `[x]` of `- a [x] b` as a box too.
 
+## [0.41.6] - 2026-12-27
+
+### Fixed
+
+- **Typing beside a link with only a space inside it, such as `[ ](x)`, no longer throws an `ArgumentOutOfRangeException`,** in a
+  table in the rendered view of a `MarkdownEditor`. It did after such a link at the end of a cell, and before one at the start of
+  a cell, when there was other text in the cell. Reported by Raphael Nunes with
+  [pull request 2](https://github.com/mlidbom/Mavalonia/pull/2).
+- **Typing before a link without a label that is defined elsewhere, such as `[][x]`, no longer throws one either.** Such a link is
+  now shown as its markup, as `[](x)` is, in both controls. Nothing was shown of it.
+- **A space at the start or the end of a link's label is shown in a cell too,** in both controls, as it is in other text. Typing
+  after `[b ](x)` at the end of a cell deleted the space.
+
+## [0.41.5] - 2026-12-27
+
+### Fixed
+
+- **Some diagrams ended the application, or kept all later diagrams from being drawn,** in both controls:
+  - A number with a digit that isn't ASCII, such as the full-width `４`, threw a `MermaidRenderException`, in a pie, a treemap, and
+    five other types. The error is now told below the code, with its line.
+  - Two subgraphs, composite states or namespaces of the same id threw one too. They're now drawn as one box, as Mermaid does.
+  - An arrow to a subgraph with a node of the subgraph's own id in it was never finished, and no other diagram was drawn until the
+    application was restarted. It now leads to that node.
+- **Japanese in a class or an ER diagram is no longer drawn over what is beside it,** nor is other full-width text.
+
 ## [0.41.4] - 2026-12-27
 
 ### Fixed
