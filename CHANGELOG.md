@@ -18,7 +18,7 @@ here: see [releasing](dev_docs/releasing.md).
     an item, and for undo and redo. So it does where Backspace takes a marker away, as at the start of an item or a quote.
   - Each edit is still one change of the `Document`, with the same markdown and the same `Changed` event. Its
     `OffsetChangeMap` now says which text in it stays, and `TextSegmentCollection` and `GetNewOffset` go by that.
-  - Text that is made bold and the like is still written anew, and so is formatted text that is split or joined.
+  - Text that is made bold and the like is still written anew, and so is formatted text that Enter splits or Backspace joins.
 - **Punctuation typed right after a backslash is escaped by it also when a list was made of the line in between,** as it is
   without that. So is code ended after that shown with the backslashes that were typed.
 

@@ -30,7 +30,8 @@ class LinesInOtherContainers
    internal IReadOnlyList<MarkdownPart> In(SourceRange range, int indentation)
    {
       var indentationBefore = IndentationOf(range);
-      return [..StartsOfLinesIn(range).SelectMany((it, number) => (IEnumerable<MarkdownPart>)[number == 0 ? "" : _source.LineBreak, ..LineAt(it, range.End, indentationBefore, indentation)])];
+      var lines = StartsOfLinesIn(range).Select(it => LineAt(it, range.End, indentationBefore, indentation));
+      return [..lines.SelectMany((line, number) => number == 0 ? line : [_source.LineBreak, ..line])];
    }
 
    ///<summary>With that of the empty line that the range ends on, if it does.</summary>

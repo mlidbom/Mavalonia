@@ -45,12 +45,14 @@ change](cloyt:topic?id=9151ea0dbd044a8d9320a3cba38ad68d).
 
 - **What is built:** the edits that move text, such as those of lists, retain it: `Changes.SourceChange` knows which
   `Changes.MarkdownPart`s are text that was there, and says so in the `OffsetChangeMap` of its one `Document.Replace`.
-- **What is left:** where `Writing.InlineMarkdownWriter` writes text with its markup, as for bold, and for Enter or Backspace in
-  formatted text, all of it is new to the document. So is text that becomes code or a table. Making `two` bold replaces `two` with `**two**`, so to the document the text `two` was removed.
+- **What is left:** where `Writing.InlineMarkdownWriter` writes text with its markup, as for bold, and for Enter or Backspace
+  in formatted text, all of it is new to the document. So is text that becomes code or a table. Making `two` bold replaces
+  `two` with `**two**`, so to the document the text `two` was removed.
 - **What that costs:** a `MarkdownEditor.Highlights` entry over `two` goes away until the application searches anew
   (`Highlighting_in_the_editor.that_is_over_a_word.goes_away_as_all_of_it_is_made_bold` pins it). A
   `MarkdownEditor.Links` entry goes away in the same way (`A_link_over_text_that_is_edited.goes_away_as_it_is_made_bold`),
   until the application finds links anew. So do `TextSegment`s that an application tracks, and the caret of another
   editor of the document jumps out of the text.
-- **The idea:** have the writer say which text it retains, as `Changes.MarkdownPart`s: `**`, then `two` as it was, and `**`. A
-  `Writing.FormattedChar` would have to know which char of the source it was read from. How undo groups the edits stays as it is.
+- **The idea:** have the writer say which text it retains, as `Changes.MarkdownPart`s: `**`, then `two` as it was, and
+  `**`. A `Writing.FormattedChar` would have to know which char of the source it was read from. How undo groups the edits
+  stays as it is.
