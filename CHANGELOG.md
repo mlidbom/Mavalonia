@@ -7,6 +7,25 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-27
+
+### Fixed
+
+- **Taking inline code out of a list or a quote leaves all of its text,** in the rendered view of `MarkdownEditor`. With the text of the
+  code on lines of its own, a line break after the first backtick and one before the last, outdenting it deleted its first letter.
+- **Backspace that takes a paragraph out of a quote leaves no `>` in it.** One stayed where a line break isn't seen, such as in a link
+  with its address on the next line, which was no link any more then.
+- **Outdenting, or taking out of a quote, leaves a line that is far in as text** when it would start something else at the edge, such as
+  `- b` on the second line of a paragraph, which became a list. The line stays as far in as it was.
+
+### Changed
+
+- **Each line of what is made a list, or taken out of one or of a quote, is written in line with it,** and stays a line. What is shown
+  is the same.
+  - A link with its address on the next line has that line indented: `- [a](b)` with a line break before `b` has two spaces there now.
+  - Inline code and the markup of an image that go on to other lines still do. The list commands wrote such code on one line where it
+    started and ended with a line break, and all of these commands wrote such images so.
+
 ## [0.42.1] - 2026-12-27
 
 ### Fixed

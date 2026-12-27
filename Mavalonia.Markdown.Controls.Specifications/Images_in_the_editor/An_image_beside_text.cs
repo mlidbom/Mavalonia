@@ -40,8 +40,9 @@ public class An_image_beside_text
    [XFOnUIThread] public void ends_a_block_when_one_is_started_after_it() => After("![b c](i.png)‸a", it => it.StartNewBlock()).Must().Be("![b c](i.png)\n\n‸a");
    [XFOnUIThread] public void becomes_an_item_of_a_list() => After("![b c](i.png)‸", it => it.ToggleList(ListKind.Bulleted)).Must().Be("- ![b c](i.png)‸");
 
-   [XFOnUIThread] public void whose_description_goes_on_to_the_next_line_of_a_quote_leaves_the_quote_with_all_of_it() => After("> ‸![b\n> c](i.png) d", it => it.DeleteCharacterBefore()).Must().Be("‸![b c](i.png) d");
-   [XFOnUIThread] public void whose_description_goes_on_to_the_next_line_of_a_quote_joins_the_text_before_the_quote_with_all_of_it() => After("a\n\n> ‸![b\n> c](i.png) d", it => it.DeleteCharacterBefore(), it => it.DeleteCharacterBefore()).Must().Be("a‸![b c](i.png) d");
+   [XFOnUIThread] public void whose_description_goes_on_to_the_next_line_of_a_quote_leaves_the_quote_with_all_of_it() => After("> ‸![b\n> c](i.png) d", it => it.DeleteCharacterBefore()).Must().Be("‸![b\nc](i.png) d");
+   [XFOnUIThread] public void whose_description_goes_on_to_the_next_line_of_a_quote_joins_the_text_before_the_quote_with_all_of_it() => After("a\n\n> ‸![b\n> c](i.png) d", it => it.DeleteCharacterBefore(), it => it.DeleteCharacterBefore()).Must().Be("a‸![b\nc](i.png) d");
+   [XFOnUIThread] public void whose_description_goes_on_to_the_next_line_becomes_an_item_of_a_list_with_all_of_it() => After("![b\nc](i.png)‸", it => it.ToggleList(ListKind.Bulleted)).Must().Be("- ![b\n  c](i.png)‸");
 
    public class that_is_selected_with_it : An_image_beside_text
    {

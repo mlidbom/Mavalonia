@@ -2,14 +2,10 @@ using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
-using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Changes;
 
-///<summary>
-/// Moves a block into other containers, without changing which blocks it is between.<br/>
-/// The text of the block is retained, so that what an application has attached to it goes along. Only an image whose markup is on several lines is written anew, on one.
-///</summary>
+///<summary>Moves a block into other containers, without changing which blocks it is between. The text of the block is retained, so that what an application has attached to it goes along.</summary>
 class BlockMove
 {
    readonly RenderedMarkdown _rendered;
@@ -23,6 +19,7 @@ class BlockMove
       _containers = containers;
    }
 
+   string Source => _rendered.Source;
    RenderedBlock? Previous => _rendered.BlockBefore(_block);
    RenderedBlock? Next => _rendered.BlockAfter(_block);
 
@@ -31,19 +28,29 @@ class BlockMove
 
    //bug: Throws an ArgumentOutOfRangeException when the block before ends after the end of this one, as a table may that a line with a backslash at its end is read from, too.
    //   Making a list of all of "a | b\n-|-\nc\\\nd | e" does. The block should be left as it is then, as when no way keeps all text.
-   internal SourceChange Change()
-   {
-      var (start, textBefore) = Previous is null ? (_rendered.Source.StartOfLineAt(_block.Source.Start), "") : (Previous.Source.End, SeparatorFrom(Previous));
-      var (end, textAfter) = Next is null || StaysAListItem ? (_block.Text.Source.End, "") : (_rendered.Source.StartOfLineAt(Next.Source.Start), SeparatorFrom(Next));
+   internal SourceChange Change() => Change(isAsFarInAsItWas: false);
 
-      return SourceChange.Replace(_rendered, new SourceRange(start, end), [textBefore + _containers.PrefixOfALine(isTheFirstOf: IsEntered), ..TextOfTheBlock(), textAfter]);
+   ///<summary>The ways to do it, the best first: with the lines of the block in line with one another, or else as far in as they were.</summary>
+   ///<remarks>A line that is far enough in is a part of the text above it, though it would be the start of another block in line with that, such as <c>- b</c> or <c>1) b</c>.</remarks>
+   internal IEnumerable<SourceChange> Ways()
+   {
+      yield return Change();
+      yield return Change(isAsFarInAsItWas: true);
+   }
+
+   SourceChange Change(bool isAsFarInAsItWas)
+   {
+      var (start, textBefore) = Previous is null ? (Source.StartOfLineAt(_block.Source.Start), "") : (Previous.Source.End, SeparatorFrom(Previous));
+      var (end, textAfter) = Next is null || StaysAListItem ? (_block.Text.Source.End, "") : (Source.StartOfLineAt(Next.Source.Start), SeparatorFrom(Next));
+
+      return SourceChange.Replace(_rendered, new SourceRange(start, end), [textBefore + _containers.PrefixOfALine(isTheFirstOf: IsEntered), ..TextOfTheBlock(isAsFarInAsItWas), textAfter]);
    }
 
    bool IsEntered(BlockContainer container) => Previous?.IsInside(container) != true;
 
    ///<summary>Without a blank line between them, blocks could become one. Not so the items of a list, which their markers keep apart.</summary>
    string SeparatorFrom(RenderedBlock other) =>
-      StaysAListItem || GoesIntoTheListOf(other) ? _rendered.Source.LineBreak : new LineBreaksInside(_rendered, _containers.SharedWith(other.Containers)).BlankLine + _rendered.Source.LineBreak;
+      StaysAListItem || GoesIntoTheListOf(other) ? Source.LineBreak : new LineBreaksInside(_rendered, _containers.SharedWith(other.Containers)).BlankLine + Source.LineBreak;
 
    ///<summary>Whether the block goes into a list item of the list that <paramref name="other"/> is in.</summary>
    bool GoesIntoTheListOf(RenderedBlock other) =>
@@ -55,28 +62,23 @@ class BlockMove
    ///<summary>Outside a list there are no tasks, so what is left of one there is its text.</summary>
    int StartOfWhatIsMoved => _block is TaskParagraph && _containers.Innermost is not ListItem ? _block.Text.Source.Start : _block.Source.Start;
 
-   IEnumerable<MarkdownPart> TextOfTheBlock()
+   ///<summary>Its lines, each after the first with the new prefix, whatever the line break before it is shown as: it may be shown as nothing, such as one in the target of a link, or as a space in code.</summary>
+   IEnumerable<MarkdownPart> TextOfTheBlock(bool isAsFarInAsItWas)
    {
       var start = StartOfWhatIsMoved;
-      foreach(var lastOfALine in _block.Text.Chars.Where(GoesOnToTheNextLine))
+      for(var endOfLine = Source.EndOfLineAt(start); endOfLine < _block.Text.Source.End; endOfLine = Source.EndOfLineAt(start))
       {
-         if(lastOfALine.ShownImage is {} image)
-         {
-            yield return new SourceRange(start, lastOfALine.Source.Start);
-            yield return image.MarkupOnOneLine;
-         }
-         else
-         {
-            yield return new SourceRange(start, _rendered.Source.StartOfLineAfter(lastOfALine.Source.Start)!.Value);
-            yield return _containers.PrefixOfTheirLines;
-         }
-
-         start = lastOfALine.Source.End;
+         var startOfTheNextLine = Source.StartOfLineAfter(endOfLine)!.Value;
+         yield return new SourceRange(start, startOfTheNextLine);
+         yield return _containers.PrefixOfTheirLines;
+         start = IsInTheEmptyLastLine(startOfTheNextLine) ? _block.Text.Source.End
+                 : isAsFarInAsItWas ? _block.Containers.EndOfTheirPrefixes(Source, startOfTheNextLine)
+                 : _block.Containers.StartOfTextOnTheLineAfter(Source, endOfLine);
       }
 
       yield return new SourceRange(start, _block.Text.Source.End);
-
-      // What code shows as a space may be a line break too, and there may be some in the markup of an image.
-      bool GoesOnToTheNextLine(RenderedChar it) => it.Source.End > _rendered.Source.EndOfLineAt(it.Source.Start);
    }
+
+   ///<summary>There is no text on such a line, though there may be something that isn't shown, such as the mark of a quote.</summary>
+   bool IsInTheEmptyLastLine(int offset) => _block.Text.Chars is [.., { IsLineBreak: true } lineBreak] && lineBreak.Source.Touches(offset);
 }

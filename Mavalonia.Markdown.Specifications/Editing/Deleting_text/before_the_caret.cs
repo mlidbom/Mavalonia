@@ -74,6 +74,11 @@ public class before_the_caret
    [XF] public void takes_a_paragraph_of_several_lines_out_of_a_list() => From("- ‸a\n  b").Must().Be("‸a\nb");
    [XF] public void joins_a_second_paragraph_of_a_list_item_with_the_first() => From("- a\n\n  ‸b").Must().Be("- a‸b");
    [XF] public void takes_a_paragraph_out_of_a_quote() => From("> ‸a").Must().Be("‸a");
+   [XF] public void takes_a_link_with_its_target_on_the_next_line_out_of_a_quote() => From("> ‸[a](\n> b)").Must().Be("‸[a](\nb)");
+   [XF] public void takes_a_link_with_its_target_on_a_line_without_a_quote_mark_out_of_a_quote() => From("> ‸[a](\nb)").Must().Be("‸[a](\nb)");
+   [XF] public void takes_code_that_starts_and_ends_with_a_line_break_out_of_a_quote() => From("> ‸`\n> a\n> `").Must().Be("‸`\na\n`");
+   [XF] public void takes_a_link_with_its_target_after_a_line_break_of_Windows_out_of_a_quote() => From("> ‸[a](\r\n> b)").Must().Be("‸[a](\r\nb)");
+   [XF] public void takes_a_paragraph_out_of_a_quote_with_a_line_far_in_that_would_start_a_list_otherwise() => From("> ‸a\n>      - b").Must().Be("‸a\n     - b");
    [XF] public void takes_a_paragraph_of_several_lines_out_of_a_quote() => From("> ‸a\n> b").Must().Be("‸a\nb");
    [XF] public void takes_the_first_paragraph_out_of_a_quote() => From("> ‸a\n>\n> b").Must().Be("‸a\n\n> b");
    [XF] public void takes_a_paragraph_out_of_a_quote_after_another_paragraph() => From("x\n\n> ‸a").Must().Be("x\n\n‸a");

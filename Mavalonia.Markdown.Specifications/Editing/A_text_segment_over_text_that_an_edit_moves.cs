@@ -46,6 +46,8 @@ public class A_text_segment_over_text_that_an_edit_moves
    [XF] public void stays_on_it_on_a_line_after_a_soft_line_break() => Over("@c", "a\\\nb\n@c‸", ToggleBullets).Must().Be("- a\\\n  b\n  ⟦@c⟧");
    [XF] public void stays_on_it_on_each_line_with_the_line_breaks_of_Windows() => Over("@b", "a\r\n@b\r\nc‸", ToggleTasks).Must().Be("- [ ] a\r\n  ⟦@b⟧\r\n  c");
    [XF] public void stays_on_it_across_two_lines_and_what_is_written_between_them() => Over("b\nc", "a b\nc d‸", ToggleBullets).Must().Be("- a ⟦b\n  c⟧ d");
+   [XF] public void stays_on_it_in_code_that_starts_and_ends_with_a_line_break() => Over("@a", "`\n@a\n`‸", ToggleBullets).Must().Be("- `\n  ⟦@a⟧\n  `");
+   [XF] public void stays_on_it_in_the_target_of_a_link_on_the_next_line() => Over("@b", "[a](\n@b)‸", ToggleBullets).Must().Be("- [a](\n  ⟦@b⟧)");
    [XF] public void stays_on_it_as_a_line_after_it_is_escaped() => Over("@b", "a @b‸\n     - c", ToggleBullets).Must().Be("- a ⟦@b⟧\n  \\- c");
    [XF] public void stays_on_it_in_formatted_text_with_a_line_that_is_escaped() => Over("@b", "a **@b**‸\n     - c", ToggleBullets).Must().Be("- a **⟦@b⟧**\n  \\- c");
    [XF] public void stays_on_it_after_what_is_escaped() => Over("@b", "a‸\n     - @b", ToggleBullets).Must().Be("- a\n  \\- ⟦@b⟧");

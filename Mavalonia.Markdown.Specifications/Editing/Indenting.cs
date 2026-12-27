@@ -34,6 +34,13 @@ public class Indenting
    [XF] public void less_twice_leaves_a_list_inside_the_item_a_list() => Of("- a\n  - b‸\n    - c", it => it.Outdent(), it => it.Outdent()).Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void less_takes_the_other_paragraphs_and_code_of_an_item_along() => Outdent("- a\n  - b‸\n\n    c\n\n    ```\n      d\n    ```").Must().Be("- a\n- b‸\n\n  c\n\n  ```\n    d\n  ```");
    [XF] public void less_takes_the_list_inside_an_item_in_a_quote_along() => Outdent("> 1. a\n>    - b‸\n>      - c").Must().Be("> 1. a\n> 2. b‸\n>    - c");
+   [XF] public void less_leaves_code_that_starts_and_ends_with_a_line_break_as_it_is() => Outdent("- ‸`\na\n`").Must().Be("‸`\na\n`");
+   [XF] public void less_takes_the_lines_of_code_along_with_the_line_breaks_of_Windows() => Outdent("- ‸`\r\n  a\r\n  `").Must().Be("‸`\r\na\r\n`");
+   [XF] public void less_takes_the_target_of_a_link_on_the_next_line_along() => Outdent("- ‸[a](\n  b)").Must().Be("‸[a](\nb)");
+   [XF] public void less_leaves_the_target_of_a_link_on_a_line_that_is_not_indented_as_it_is() => Outdent("- ‸[a](\nb)").Must().Be("‸[a](\nb)");
+   [XF] public void less_leaves_a_line_far_in_that_would_start_a_list_otherwise() => Outdent("- a‸\n      - b").Must().Be("a‸\n    - b");
+   [XF] public void less_leaves_a_line_of_code_far_in_that_would_start_a_quote_otherwise() => Outdent("- ‸`a\n      > b\n  `").Must().Be("‸`a\n    > b\n`");
+   [XF] public void less_takes_away_the_quote_mark_on_the_empty_line_that_the_item_ends_with() => Outdent("- a‸\n> \n> \n> ").Must().Be("a‸\n\n\n> ");
    [XF] public void less_leaves_an_empty_item_after_it_in_a_list_inside_it() => Outdent("- a\n  - b‸\n  - ").Must().Be("- a\n- b‸\n\n  - ");
    [XF] public void less_leaves_an_empty_item_after_it_in_a_quote_in_a_list_inside_it() => Outdent("> - a\n>   - b‸\n>   - ").Must().Be("> - a\n> - b‸\n>\n>   - ");
    [XF] public void less_leaves_an_empty_item_after_it_in_the_list_when_it_leaves_all_lists() => Outdent("- a‸\n- ").Must().Be("a‸\n\n- ");

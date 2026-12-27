@@ -30,10 +30,16 @@ class LeavingAContainer
    //   The commands that toggle lists and tasks don't, as BlockChange escapes the text first, or leaves the block as it is. Outdenting could go by that too.
    SourceChange MoveInto(BlockContainers containers)
    {
-      var move = new BlockMove(Rendered, Block, containers).Change();
-      var ways = RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move) ?? [move];
+      var move = new BlockMove(Rendered, Block, containers);
+      var change = move.Ways().SelectMany(it => WaysToFinish(it, containers)).FirstOrDefault(KeepsAllBlocks) ?? move.Ways().FirstOrDefault(KeepsAllBlocksButForEmptyLines) ?? move.Change();
+      return change.WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
+   }
 
-      return (ways.SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, move, containers) }).FirstOrDefault(KeepsAllBlocks) ?? move).WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
+   ///<summary>The ways to go on after <paramref name="move"/>, the best first: with the rest of the list item that the block starts, if any.</summary>
+   IEnumerable<SourceChange> WaysToFinish(SourceChange move, BlockContainers containers)
+   {
+      var ways = RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move) ?? [move];
+      return ways.SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, move, containers) });
    }
 
    ///<summary>An empty list item that comes right under the text is shown only after a blank line.</summary>
@@ -41,6 +47,7 @@ class LeavingAContainer
       change.FollowedBy(SourceChange.Insert(change.After, move.Caret, new LineBreaksInside(Rendered, containers).BlankLine));
 
    bool KeepsAllBlocks(SourceChange change) => change.After.Blocks.Select(it => it.Text.Value).SequenceEqual(Rendered.Blocks.Select(it => it.Text.Value));
+   bool KeepsAllBlocksButForEmptyLines(SourceChange change) => change.After.Blocks.Select(it => it.Text.Value.TrimEnd('\n')).SequenceEqual(Rendered.Blocks.Select(it => it.Text.Value.TrimEnd('\n')));
 
    ///<summary>The first block takes the item out of its list. Any other leaves the item behind, and becomes the next item of the list.</summary>
    BlockContainers ContainersAfterLeaving(ListItem item) => Rendered.IsTheFirstBlockInside(item, Block) ? ContainersAfterLeavingTheList : ContainersAround.Inside(item.NewItemAfter());
