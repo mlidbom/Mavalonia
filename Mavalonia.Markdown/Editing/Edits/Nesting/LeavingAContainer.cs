@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
@@ -25,10 +26,16 @@ class LeavingAContainer
    SourceChange MoveInto(BlockContainers containers)
    {
       var move = new BlockMove(Rendered, Block, containers).Change();
-      var withTheRest = RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move).FirstOrDefault(it => it.After.Text == Rendered.Text);
+      var ways = RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move) ?? [move];
 
-      return (withTheRest ?? move).WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
+      return (ways.SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, move, containers) }).FirstOrDefault(KeepsAllBlocks) ?? move).WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
    }
+
+   ///<summary>An empty list item that comes right under the text is shown only after a blank line.</summary>
+   SourceChange WithABlankLineAfterTheText(SourceChange change, SourceChange move, BlockContainers containers) =>
+      change.FollowedBy(SourceChange.Insert(change.After, move.Caret, new LineBreaksInside(Rendered, containers).BlankLine));
+
+   bool KeepsAllBlocks(SourceChange change) => change.After.Blocks.Select(it => it.Text.Value).SequenceEqual(Rendered.Blocks.Select(it => it.Text.Value));
 
    ///<summary>The first block takes the item out of its list. Any other leaves the item behind, and becomes the next item of the list.</summary>
    BlockContainers ContainersAfterLeaving(ListItem item) => Rendered.IsTheFirstBlockInside(item, Block) ? ContainersAfterLeavingTheList : ContainersAround.Inside(item.NewItemAfter());

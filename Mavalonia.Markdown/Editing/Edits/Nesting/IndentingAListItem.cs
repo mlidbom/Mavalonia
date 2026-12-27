@@ -45,14 +45,14 @@ class IndentingAListItem
    RenderedBlock BlockBefore => Rendered.BlockBefore(FirstBlock)!;
    BlockContainers ContainersOfTheList => Block.Containers.WithoutTheInnermost;
 
-   ///<summary>Without a blank line between them, the item may become a part of the text before it.</summary>
+   ///<summary>Without a blank line between them, the item may become a part of the text before it. Where it does with one too, nothing is changed: Markdig ends an item without text at a blank line in it, so an empty item can't go under text there.</summary>
    internal SourceChange Change()
    {
       var onTheNextLine = WithTheLineBreakBefore(Rendered.Source.LineBreak);
       if(IsInsideTheItemBefore(onTheNextLine)) return onTheNextLine;
 
       var afterABlankLine = WithTheLineBreakBefore(new LineBreaksInside(Rendered, ContainersOfTheList).BlankLine + Rendered.Source.LineBreak);
-      return IsInsideTheItemBefore(afterABlankLine) ? afterABlankLine : onTheNextLine;
+      return IsInsideTheItemBefore(afterABlankLine) ? afterABlankLine : SourceChange.Nothing(_caret);
    }
 
    bool IsInsideTheItemBefore(SourceChange change) =>

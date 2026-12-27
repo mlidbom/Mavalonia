@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-27
+
+### Fixed
+
+- **An item that leaves a list inside another item leaves the empty item below it an item,** in the rendered view of a
+  `MarkdownEditor`. The empty one became a part of its text.
+  - So Shift+Tab, and Backspace at the start of an item, no longer make text of the marker below it.
+  - And taking several items out of their list at once, such as with Ctrl+Shift+8, neither throws an
+    `ArgumentOutOfRangeException` nor moves another item than those that are selected.
+- **Tab in an empty item changes nothing where the item would become text,** as it would in a list inside an item without text.
+
 ## [0.41.0] - 2026-12-27
 
 ### Added

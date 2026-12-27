@@ -34,5 +34,9 @@ public class Indenting
    [XF] public void less_twice_leaves_a_list_inside_the_item_a_list() => Of("- a\n  - b‸\n    - c", it => it.Outdent(), it => it.Outdent()).Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void less_takes_the_other_paragraphs_and_code_of_an_item_along() => Outdent("- a\n  - b‸\n\n    c\n\n    ```\n      d\n    ```").Must().Be("- a\n- b‸\n\n  c\n\n  ```\n    d\n  ```");
    [XF] public void less_takes_the_list_inside_an_item_in_a_quote_along() => Outdent("> 1. a\n>    - b‸\n>      - c").Must().Be("> 1. a\n> 2. b‸\n>    - c");
+   [XF] public void less_leaves_an_empty_item_after_it_in_a_list_inside_it() => Outdent("- a\n  - b‸\n  - ").Must().Be("- a\n- b‸\n\n  - ");
+   [XF] public void less_leaves_an_empty_item_after_it_in_a_quote_in_a_list_inside_it() => Outdent("> - a\n>   - b‸\n>   - ").Must().Be("> - a\n> - b‸\n>\n>   - ");
+   [XF] public void less_leaves_an_empty_item_after_it_in_the_list_when_it_leaves_all_lists() => Outdent("- a‸\n- ").Must().Be("a‸\n\n- ");
+   [XF] public void an_empty_item_changes_nothing_where_it_would_become_text() => Of("- \n  - a\n  - ‸", it => it.Indent()).Must().Be("- \n  - a\n  - ‸");
    [XF] public void less_leaves_the_items_after_it_in_a_list_inside_it() => Outdent("- a\n  - b‸\n  - c").Must().Be("- a\n- b‸\n  - c");
 }

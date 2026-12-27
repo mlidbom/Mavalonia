@@ -41,6 +41,7 @@ public class An_empty_list_item_right_under_text
    [XF] public void has_a_blank_line_until_text_is_typed_in_it_when_its_last_letter_is_deleted() => Of("- a\n  - b‸", DeleteBackwards).Must().Be("- a\n\n  - ‸");
    [XF] public void has_the_same_markdown_as_before_when_its_last_letter_is_deleted_and_typed_again() => Of("- a\n  - b‸", DeleteBackwards, Type("b")).Must().Be("- a\n  - b‸");
    [XF] public void has_a_blank_line_until_text_is_typed_in_it_when_it_is_indented() => Of("- a\n- ‸", it => it.Indent(), Type("b")).Must().Be("- a\n  - b‸");
+   [XF] public void has_a_blank_line_until_text_is_typed_in_it_when_the_item_before_it_leaves_its_list() => Of("- a\n  - b‸\n  - ", it => it.Outdent(), it => it.Move(CaretMovement.ToTheBlockAfter), Type("c")).Must().Be("- a\n- b\n  - c‸");
    [XF] public void has_a_blank_line_until_text_is_typed_in_it_when_it_is_started_before_the_first() => Of("- a\n  - ‸b", StartNewBlock, it => it.Move(CaretMovement.ToTheBlockBefore), Type("c")).Must().Be("- a\n  - c‸\n  - b");
    [XF] public void keeps_a_blank_line_that_was_there_already_when_text_is_typed_in_it() => Of("- a‸\n\n  - b", StartNewBlock, Type("c")).Must().Be("- a\n\n  - c‸\n  - b");
    [XF] public void keeps_a_blank_line_that_was_there_already_when_its_last_letter_is_deleted_and_typed_again() => Of("- a\n\n  - b‸", DeleteBackwards, Type("b")).Must().Be("- a\n\n  - b‸");

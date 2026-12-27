@@ -21,6 +21,8 @@ public class Toggling_a_bulleted_list
    [XF] public void takes_an_item_in_the_middle_of_a_list_out_of_it() => Bulleted("- a\n- b‸\n- c").Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void takes_an_item_of_a_list_inside_another_item_into_the_list_of_that_item() => Bulleted("- a\n  - b‸").Must().Be("- a\n- b‸");
    [XF] public void takes_each_selected_item_out_of_its_list() => Bulleted("- ⟦a\n- b⟧").Must().Be("⟦a\n\nb⟧");
+   [XF] public void takes_an_empty_item_out_of_a_list_inside_another_item_after_one_with_text() => Bulleted("- a\n  - ⟦b\n  - ⟧").Must().Be("- a\n- ⟦b\n- ⟧");
+   [XF] public void takes_an_empty_item_out_of_a_list_inside_another_item_and_leaves_the_item_after_it() => Bulleted("- a\n  - ⟦b\n  - ⟧\n  - c").Must().Be("- a\n- ⟦b\n- ⟧\n  - c");
    [XF] public void turns_a_numbered_list_into_a_bulleted_one() => Bulleted("1. a‸\n2. b").Must().Be("- a‸\n- b");
    [XF] public void leaves_code_blocks_alone() => Bulleted("```\na‸\n```").Must().Be("```\na‸\n```");
    [XF] public void is_undone_as_one() => Of("⟦a\n\nb⟧", it => it.ToggleList(ListKind.Bulleted), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "a\n\nb");
