@@ -248,6 +248,60 @@ public class In_a_view
       [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with a long message");
    }
 
+   public class with_long_text : In_a_view
+   {
+      const string Text = "Some memories were summarised when memory was low";
+
+      ///<summary>With one that <see cref="NarrowFont"/> lacks. All of the text is then drawn in the font that has it, whose letters are far wider.</summary>
+      const string TextWithASymbol = "Some memories were summarised ✓ when memory was low";
+
+      static readonly FontFamily WideFont = new("Segoe UI");
+      static readonly FontFamily NarrowFont = new("Times New Roman");
+
+      ///<summary>
+      /// Avalonia's Inter, which is in an assembly of the application's. Diagrams are drawn in another,<br/>
+      /// as what draws them finds only the fonts of the system.
+      ///</summary>
+      static readonly FontFamily FontInTheApplication = new("fonts:Inter#Inter");
+
+      static string InASequence(string text) => $"sequenceDiagram\n    Cloyt->>Aigent: {text}";
+      static string InAFlowchart(string text) => $"flowchart TD\n    a -->|{text}| b";
+
+      static ViewInAWindow ShowDrawnIn(FontFamily font, string description)
+      {
+         var view = new ViewInAWindow(ADiagram.InMarkdown(description)) { View = { FontFamily = font } };
+         view.Window.RenderFramesUntil(() => IsDrawn(view, description));
+         return view;
+      }
+
+      ///<summary>
+      /// How much wider the diagram is than its longest text is drawn, in pixels. The label is as much wider than any text whose width is known,<br/>
+      /// and the diagram than the label, but for a few pixels.
+      ///</summary>
+      static int RoomBesideTheTextOf(string description, FontFamily font)
+      {
+         var diagram = PixelsOfADiagram.In(ShowDrawnIn(font, description), description);
+         return diagram.Width - diagram.WidthOfTheLongestText;
+      }
+
+      static void MustBeAlike(int room, int otherRoom) => new { room, otherRoom }.Must().Satisfy(it => Math.Abs(it.room - it.otherRoom) <= 5);
+
+      [XFOnUIThread] public void a_sequence_has_the_same_room_for_it_in_a_wide_font_as_in_a_narrow_one() =>
+         MustBeAlike(RoomBesideTheTextOf(InASequence(Text), WideFont), RoomBesideTheTextOf(InASequence(Text), NarrowFont));
+
+      [XFOnUIThread] public void a_flowchart_has_the_same_room_for_it_in_a_wide_font_as_in_a_narrow_one() =>
+         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(Text), WideFont), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
+
+      [XFOnUIThread] public void there_is_the_same_room_for_it_in_a_font_that_only_the_application_has() =>
+         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(Text), FontInTheApplication), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
+
+      [XFOnUIThread] public void there_is_the_same_room_for_it_with_a_symbol_that_its_font_lacks() =>
+         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(TextWithASymbol), NarrowFont), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
+
+      [XFOnUIThread] public void in_a_sequence_it_is_seen() => ShowDrawnIn(WideFont, InASequence(Text)).Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with long text");
+      [XFOnUIThread] public void in_a_flowchart_it_is_seen() => ShowDrawnIn(WideFont, InAFlowchart(Text)).Window.RenderFrame().SaveForInspectionAs("A diagram of a flowchart with long text");
+   }
+
    public class of_a_sequence_with_notes_before_its_first_message : In_a_view
    {
       static readonly string DescriptionWithoutNotes = ADiagram.DescriptionOfASequenceWithNotes();

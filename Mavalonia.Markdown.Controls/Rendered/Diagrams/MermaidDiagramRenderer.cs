@@ -9,7 +9,8 @@ namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 
 ///<summary>Draws the diagrams that are described in Mermaid, with our fork of Mermaider, https://github.com/mlidbom/mermaider.</summary>
 //todo: Mermaider 0.20.2, and so our fork of it, refuses some valid Mermaid, which is then shown as code with an error: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line, and all use case diagrams.
-// It shows some wrong: `List~int~` rather than `List<int>`, and an attribute that is both PK and FK as FK only. See what a later version does with these, or fix them in the fork.
+// It shows some wrong: `List~int~` rather than `List<int>`, and an attribute that is both PK and FK as FK only.
+// See what a later version does with these, or fix them in the fork.
 sealed partial class MermaidDiagramRenderer : IDiagramRenderer
 {
    ///<summary>The semicolon that may end the first line of a flowchart.</summary>
@@ -27,6 +28,7 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
          return HasNothingInIt(svg) ? DrawnDiagram.NotDrawnFor("There is nothing in it that can be drawn.") : DrawnDiagram.As(() => new SvgImage { Source = svg });
       }
       // These are all that it threw for 45,000 broken descriptions, of 22 types of diagrams, and for the largest that it takes.
+      //bug: Mermaider throws a MermaidRenderException for a number in a pie or a treemap with a digit that isn't ASCII, such as the full-width `４` that is typed in Japanese. That surfaces, and ends an application that doesn't handle it. Fix it in the fork, whose patterns take any digit for one that it can parse.
       catch(MermaidResourceLimitException)
       {
          return DrawnDiagram.NotDrawnFor("It's too large to be drawn.");
@@ -53,7 +55,9 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
       Fg = InHexadecimal(looks.Foreground),
       Accent = InHexadecimal(looks.Accent),
       Font = looks.Font,
+      //bug: Japanese in the monospace font, such as the type of a member of a class, is drawn over what is beside it, as Mermaider estimates the width of all text in that font. See what a later version does with it, or fix it in the fork.
       MonoFont = looks.MonospaceFont,
+      MeasureText = new SvgTextMeasurer(looks.Font).GetWidth, // Otherwise it estimates how wide text is, knowing nothing of the font, and long text sticks out of its label.
       ResolveColors = true, // Otherwise it has colours that only browsers work out, and boxes are black.
       Gradient = false,
       Elevation = 0,

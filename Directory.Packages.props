@@ -16,7 +16,7 @@
       <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
       <PackageVersion Include="Markdig" Version="1.6.0" />
       <!-- Our fork, https://github.com/mlidbom/mermaider, from the shared feed: nuget.config. -->
-      <PackageVersion Include="Mermaider" Version="0.20.3-compze.2" />
+      <PackageVersion Include="Mermaider" Version="0.20.3-compze.3" />
       <!-- As Mermaider asks for, whose own dependencies aren't those of the package Mavalonia, which holds it. -->
       <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="11.0.1" />
       <PackageVersion Include="MinVer" Version="8.0.0" />

@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.4] - 2026-12-27
+
+### Fixed
+
+- **Text in a diagram fits its label or box,** in both controls. Long text touched the ends, or stuck out, as Mavalonia only
+  estimated how wide it is. It's now measured in the font that it's drawn in.
+  - Most diagrams get a little wider or narrower, as there is now as much room beside short text as beside long text.
+  - Code in a diagram, such as the members of a class, is still estimated, and is drawn as before.
+
 ## [0.41.3] - 2026-12-27
 
 ### Fixed
