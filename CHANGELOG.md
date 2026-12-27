@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-27
+
 ### Added
 
 - **`MarkdownEditor.LoadImage`, to show images in the rendered view,** as `MarkdownView.LoadImage` does. Unless it's set, nothing
