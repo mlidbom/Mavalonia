@@ -3,11 +3,17 @@ using Markdig.Syntax.Inlines;
 
 namespace Mavalonia.Markdown.Rendering.Reading;
 
-///<summary>Where the links and images that Markdig parses lead.</summary>
+///<summary>What the links and images that Markdig parses have as their label, and where they lead.</summary>
 static partial class LinkInlineEX
 {
    extension(LinkInline @this)
    {
+      ///<summary>Markdig gives a link without a label that is defined elsewhere, such as <c>[][a]</c>, a text without chars as its label, but none to <c>[](a)</c>. Without it, both are read alike.</summary>
+      internal void TakeAnEmptyLabelAway()
+      {
+         if(@this.FirstChild is LiteralInline { Content.IsEmpty: true, NextSibling: null } label) label.Remove();
+      }
+
       ///<summary>
       /// Restores <see cref="LinkInline.Url"/> from the markdown when a link or image leads to a path on Windows.<br/>
       /// Markdig treats a backslash before punctuation as a CommonMark escape, so a path such as

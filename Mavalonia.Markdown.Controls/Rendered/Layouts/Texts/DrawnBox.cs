@@ -18,10 +18,13 @@ class DrawnBox : DrawableTextRun
    internal DrawnBox(char box, TextRunProperties properties)
    {
       _isTicked = box == BoxOfATask.Ticked;
-      _side = properties.FontRenderingEmSize * 0.9;
+      _side = SideAt(properties.FontRenderingEmSize);
       Properties = properties;
       Text = box.ToString(CultureInfo.InvariantCulture).AsMemory();
    }
+
+   ///<summary>How wide and high it is beside text of <paramref name="fontSize"/>.</summary>
+   internal static double SideAt(double fontSize) => fontSize * 0.9;
 
    public override TextRunProperties Properties { get; }
    public override ReadOnlyMemory<char> Text { get; }

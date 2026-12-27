@@ -14,6 +14,8 @@ public class Paragraph : RenderedBlock
 
    internal override bool EndsWithItsLastLine => false;
 
+   internal override bool IsATaskThatIsOnlyRead => Text.StartsWithTheBoxOfATask;
+
    ///<summary>The paragraph, with <paramref name="text"/> as its text.</summary>
    internal virtual Paragraph With(RenderedText text) => new(Containers, text);
 

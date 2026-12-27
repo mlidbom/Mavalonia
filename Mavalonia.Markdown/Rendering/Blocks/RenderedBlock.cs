@@ -32,6 +32,9 @@ public abstract class RenderedBlock
    ///<summary>Whether a paragraph typed on the line right after the block would be a block of its own.</summary>
    internal virtual bool EndsWithItsLastLine => true;
 
+   ///<summary>Whether the block is a task in a text that is only read, whose <see cref="Text"/> starts with its box. Where a person edits, a task is a <see cref="TaskParagraph"/>.</summary>
+   internal virtual bool IsATaskThatIsOnlyRead => false;
+
    internal bool LooksLike(RenderedBlock other) => IsTheSameKindAs(other) && Containers.LookLike(other.Containers) && Text.LooksLike(other.Text);
 
    ///<summary>Whether <paramref name="other"/> is the same kind of block, so that the same text in either looks the same.</summary>

@@ -18,6 +18,7 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
    static partial Regex SemicolonAfterTheStartOfAFlowchart { get; }
 
    ///<summary>As many characters as Mermaid itself takes. It bounds how many parts can be inside one another, which Mermaider's own limits don't, and each takes some of the stack.</summary>
+   //bug: Mermaider goes on beyond the deadline while it lays out many boxes with many arrows, such as 50 with 300, which still weren't drawn after 12 s. No other diagram is drawn meanwhile. The fork's next version, 0.20.3-compze.6, is to stop in time.
    static readonly ResourceLimits Limits = ResourceLimits.Default with { MaxInputLength = 50_000, RenderDeadline = TimeSpan.FromSeconds(5) };
 
    public DrawnDiagram Draw(string description, DiagramLooks looks)
@@ -28,7 +29,6 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
          return HasNothingInIt(svg) ? DrawnDiagram.NotDrawnFor("There is nothing in it that can be drawn.") : DrawnDiagram.As(() => new SvgImage { Source = svg });
       }
       // These are all that it threw for 45,000 broken descriptions, of 22 types of diagrams, and for the largest that it takes.
-      //bug: Mermaider throws a MermaidRenderException for a number in a pie or a treemap with a digit that isn't ASCII, such as the full-width `４` that is typed in Japanese. That surfaces, and ends an application that doesn't handle it. Fix it in the fork, whose patterns take any digit for one that it can parse.
       catch(MermaidResourceLimitException)
       {
          return DrawnDiagram.NotDrawnFor("It's too large to be drawn.");
@@ -55,7 +55,6 @@ sealed partial class MermaidDiagramRenderer : IDiagramRenderer
       Fg = InHexadecimal(looks.Foreground),
       Accent = InHexadecimal(looks.Accent),
       Font = looks.Font,
-      //bug: Japanese in the monospace font, such as the type of a member of a class, is drawn over what is beside it, as Mermaider estimates the width of all text in that font. See what a later version does with it, or fix it in the fork.
       MonoFont = looks.MonospaceFont,
       MeasureText = new SvgTextMeasurer(looks.Font).GetWidth, // Otherwise it estimates how wide text is, knowing nothing of the font, and long text sticks out of its label.
       ResolveColors = true, // Otherwise it has colours that only browsers work out, and boxes are black.

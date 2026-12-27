@@ -4,7 +4,7 @@ Written for the aigents that put them into Cloyt, and for any other application.
 
 ## Getting them
 
-- Reference the package `Mavalonia`, on nuget.org. It holds `Mavalonia.Markdown.Controls`, `Mavalonia.Markdown`, and what draws the diagrams, `Mermaider` and `Sugiyama`.
+- Reference the package `Mavalonia`. It's on the NuGet feed `https://nuget.compze.net/index.json`: add that as a package source beside nuget.org, which has only the versions up to 0.14.3 for now. With package source mapping, map `Mavalonia` to both. It holds `Mavalonia.Markdown.Controls`, `Mavalonia.Markdown`, and what draws the diagrams, `Mermaider` and `Sugiyama`.
 - In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown` too where its types are used: the controls' reference to it is private, so that the package holds it.
 - They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Microsoft.Extensions.ObjectPool 11.0.1, Svg.Controls.Skia.Avalonia 12.0.0.13. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
 - Don't raise Svg.Controls.Skia.Avalonia above 12.0.0.13 as long as Avalonia is made for SkiaSharp 3: later versions bring SkiaSharp 4 in its place.

@@ -313,6 +313,32 @@ public class In_a_view
       [XFOnUIThread] public void it_is_seen() => ShowDrawn(ADiagram.InMarkdown(DescriptionWithTwoNotes), DescriptionWithTwoNotes).Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with notes before its first message");
    }
 
+   public class of_a_flowchart_that_uses_an_id_twice : In_a_view
+   {
+      [XFOnUIThread] public void it_is_drawn_when_two_subgraphs_have_it() => MustBeDrawn("flowchart TD\n    subgraph one\n        a\n    end\n    subgraph one\n        b\n    end");
+
+      [XFOnUIThread] public void it_is_drawn_when_a_subgraph_and_a_node_in_it_have_it_and_an_arrow_leads_there() => MustBeDrawn("flowchart LR\n    subgraph one\n        one\n    end\n    x --> one");
+
+      static void MustBeDrawn(string description) => IsDrawn(ShowDrawn(ADiagram.InMarkdown(description), description), description).Must().BeTrue();
+   }
+
+   public class of_a_class_with_a_member_in_Japanese : In_a_view
+   {
+      static readonly string Description = DescriptionWith(type: "日本語の名前", member: "注文の合計金額を計算する");
+
+      static string DescriptionWith(string type, string member) => $"classDiagram\n    class Order {{\n        +{type} {member}\n    }}";
+
+      [XFOnUIThread] public void it_is_wider_than_with_as_many_Latin_letters_as_those_are_narrower()
+      {
+         var descriptionInLatin = DescriptionWith(type: "string", member: "CalculateSum");
+         WidthOf(Description).Must().BeGreaterThan(WidthOf(descriptionInLatin) + 50);
+
+         static double WidthOf(string description) => ShowDrawn(ADiagram.InMarkdown(description), description).BoundsOf(description).Width;
+      }
+
+      [XFOnUIThread] public void it_is_seen() => ShowDrawn(ADiagram.InMarkdown(Description), Description).Window.RenderFrame().SaveForInspectionAs("A diagram of a class with a member in Japanese");
+   }
+
    public class where_the_block_says_it_otherwise : In_a_view
    {
       [XFOnUIThread] public void a_language_in_capitals_is_the_same() => HeightWithTheDiagramOf(ADiagram.Description, "Mermaid").Must().Be(HeightWithTheDiagramOf(ADiagram.Description));
@@ -349,6 +375,7 @@ public class In_a_view
    public class that_nothing_can_be_drawn_of : In_a_view
    {
       [XFOnUIThread] public void as_there_is_nothing_in_it_says_so_below_the_code() => ShowWithTheErrorIn("classDiagram");
+      [XFOnUIThread] public void as_a_number_in_it_has_a_full_width_digit_says_so_below_the_code() => ShowWithTheErrorIn("pie\n    \"Dogs\" : ４86\n    \"Cats\" : 85");
       [XFOnUIThread] public void as_it_has_a_control_character_says_so_below_the_code() => ShowWithTheErrorIn("flowchart TD\n    a[\"x\u001b[31m\"] --> b");
       [XFOnUIThread] public void as_it_is_longer_than_Mermaid_takes_says_so_below_the_code() => ShowWithTheErrorIn($"flowchart TD\n    {string.Join(" --> ", Enumerable.Repeat("a", 12_500))}");
    }

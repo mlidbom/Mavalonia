@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media.TextFormatting;
+using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts;
@@ -33,6 +34,8 @@ class LineLayout
    ///<summary>The position on the line that is nearest to <paramref name="x"/>.</summary>
    internal RenderedPosition PositionNearestTo(double x)
    {
+      if(x < Bounds.Left && _line.TextRuns is [HangingBox box, ..]) return PositionBefore(box.IndexNearestTo(x - Bounds.Left));
+
       var hit = _line.GetCharacterHitFromDistance(x - Bounds.Left);
       return PositionBefore(Math.Min(hit.FirstCharacterIndex + hit.TrailingLength, End.Index));
    }

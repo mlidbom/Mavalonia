@@ -16,9 +16,10 @@ metadata:
   `cfprojs/Mavalonia.EditorPlugins/Directory.Packages.props`. diagram-support tried 0.23.0 and 0.18.1-beta on this machine:
   no specification had to change. It didn't try `VisualStudio.Specifications`. Until then, an assertion with Compze.Must
   0.9.2-alpha that fails on a value that holds a control takes gigabytes and hides the failure in an
-  `OutOfMemoryException`, so keep controls out of what is asserted on. Don't map them to the shared feed in
-  `nuget.config`: that deletes old versions, which would break the build of old commits. Only our fork of Mermaider,
-  `Mermaider` and `Sugiyama`, is taken from there, since it's nowhere else.
+  `OutOfMemoryException`, so keep controls out of what is asserted on. They needn't wait for nuget.org any more: the
+  shared feed has kept every version since 2026-12-27
+  ([Our package feed deletes old versions: should it stop?](cloyt:topic?id=cc1a17a5c7ba48baac7264c55200cbb1)), so
+  `nuget.config` could take them from there, as it does our fork of Mermaider, `Mermaider` and `Sugiyama`.
 - **Not yet reviewed by Magnus:** the CA rules suppressed with a `//review:` comment, 10 as of 2026-12-25
   (`grep -rn "pragma warning disable CA[0-9]* //review" --include=*.cs .`), and the rename
   `RenderedMarkdownView.LayOut` to `RenderedMarkdownView.LayOutAt`. He closed

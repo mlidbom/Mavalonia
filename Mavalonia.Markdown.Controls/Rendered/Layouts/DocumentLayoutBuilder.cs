@@ -110,7 +110,7 @@ class DocumentLayoutBuilder
    ///<summary>Lays out the box of <paramref name="task"/> before <paramref name="text"/>, the first line of its text.</summary>
    void LayOutTheBoxOf(TaskParagraph task, BlockLayout text)
    {
-      var width = _texts.WidthUpToTheTextOf(task);
+      var width = _texts.WidthOfTheBoxBeforeTheTextOf(task);
       var bounds = new Rect(text.Bounds.Left - width, text.Bounds.Top, width, text.HeightOfTheFirstLine);
       _boxes.Add(new BoxLayout(task, _texts.BoxOf(task), bounds, text.BaselineOfTheFirstLine));
    }
@@ -198,7 +198,7 @@ class DocumentLayoutBuilder
    }
 
    ///<summary>Where the text of <paramref name="block"/>, or the box that code is in, starts: that of a task after its box.</summary>
-   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst) + (block is TaskParagraph task ? _texts.WidthUpToTheTextOf(task) : 0);
+   double LeftOf(RenderedBlock block) => LeftInside(block.Containers.OutermostFirst) + _texts.WidthOfTheBoxBeforeTheTextOf(block);
 
    double LeftInside(IEnumerable<BlockContainer> containers) => _area.Left + containers.Sum(IndentationIn);
 

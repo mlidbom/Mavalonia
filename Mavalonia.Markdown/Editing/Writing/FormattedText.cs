@@ -90,14 +90,13 @@ partial class FormattedText
    internal FormattedText WithoutPlainSpacesAtItsStart => new([..Chars.SkipWhile(it => it.IsPlainSpace)]);
    FormattedText WithoutPlainSpacesAtItsEnd => new([..Chars.Reverse().SkipWhile(it => it.IsPlainSpace).Reverse()]);
 
-   ///<summary>The label of a link isn't at the start of the line, even when it's the first that is shown there: its opening is.</summary>
    FormattedText WithoutPlainSpacesAtTheStartOfItsLines
    {
       get
       {
          var shown = new List<FormattedChar>();
          foreach(var formattedChar in Chars)
-            if(!formattedChar.IsPlainSpace || formattedChar.Formatting.Link is not null || shown is [.., { IsLineBreak: false }]) shown.Add(formattedChar);
+            if(!formattedChar.IsPlainSpace || shown is [.., { IsLineBreak: false }]) shown.Add(formattedChar);
 
          return new FormattedText(shown);
       }

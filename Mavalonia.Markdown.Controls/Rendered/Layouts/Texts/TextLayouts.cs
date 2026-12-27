@@ -39,7 +39,7 @@ partial class TextLayouts : IDisposable
    internal LaidOutText Of(RenderedBlock block, WidthLimits limits)
    {
       var looks = Looks.Of(block, _appearance);
-      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(widthOfImages => new RunsOfABlock(block, _appearance, widthOfImages), looks.HasImages);
+      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(widthOfImages => new RunsOfABlock(block, _appearance, widthOfImages, WidthOfTheBoxBeforeTheTextOf(block)), looks.HasImages);
 
       return text.Within(limits);
    }
@@ -67,8 +67,8 @@ partial class TextLayouts : IDisposable
    ///<summary>The box of <paramref name="task"/>, which looks as it does in a text that is only read.</summary>
    internal DrawnBox BoxOf(TaskParagraph task) => new(task.Box, new GenericTextRunProperties(new Typeface(_appearance.FontFamily), _appearance.FontSize, foregroundBrush: _appearance.Foreground));
 
-   ///<summary>How wide the box of <paramref name="task"/> and the space after it are.</summary>
-   internal double WidthUpToTheTextOf(TaskParagraph task) => BoxOf(task).Size.Width + OfListMarker(" ").WidthIncludingTrailingWhitespace;
+   ///<summary>How wide the box of a task and the space after it are, which are to the left of all lines of its text. 0 when <paramref name="block"/> is no task.</summary>
+   internal double WidthOfTheBoxBeforeTheTextOf(RenderedBlock block) => block is TaskParagraph || block.IsATaskThatIsOnlyRead ? DrawnBox.SideAt(_appearance.FontSize) + OfListMarker(" ").WidthIncludingTrailingWhitespace : 0;
 
    public void Dispose()
    {
