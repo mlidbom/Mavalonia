@@ -48,6 +48,9 @@ here: see [releasing](dev_docs/releasing.md).
   list selected, or the caret at the start of one, they changed the paragraph above it too, or instead.
 - **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown
   as a box without its link, and the `[x]` of `- a [x] b` as a box too.
+- **An arrow between a group in a Mermaid diagram and something in that group is drawn where it's written,** in both controls: from or to
+  the border of the group. It was drawn between two others, so that `A --> Group` in a composite state `Group` led to its start. That goes
+  for the subgraphs of flowcharts too, and for an arrow at a subgraph that has a node of the same id in it.
 
 ## [0.41.7] - 2026-12-27
 
