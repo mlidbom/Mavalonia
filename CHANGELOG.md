@@ -7,6 +7,18 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.5] - 2026-12-27
+
+### Fixed
+
+- **Some diagrams ended the application, or kept all later diagrams from being drawn,** in both controls:
+  - A number with a digit that isn't ASCII, such as the full-width `４`, threw a `MermaidRenderException`, in a pie, a treemap, and
+    five other types. The error is now told below the code, with its line.
+  - Two subgraphs, composite states or namespaces of the same id threw one too. They're now drawn as one box, as Mermaid does.
+  - An arrow to a subgraph with a node of the subgraph's own id in it was never finished, and no other diagram was drawn until the
+    application was restarted. It now leads to that node.
+- **Japanese in a class or an ER diagram is no longer drawn over what is beside it,** nor is other full-width text.
+
 ## [0.41.4] - 2026-12-27
 
 ### Fixed
