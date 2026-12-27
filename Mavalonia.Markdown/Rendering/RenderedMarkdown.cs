@@ -74,9 +74,9 @@ public class RenderedMarkdown
    ///<summary>As <see cref="OffsetWhereTextCanBeTyped"/>, but where nothing is shown before <paramref name="offset"/> on its line, it's the start of the text after it there, if any: such as from the marker of a list item, or the box of a task, to the text of that item, and not to the text above it.</summary>
    internal int OffsetWhereTextOnItsLineCanBeTyped(int offset)
    {
-      var isAnythingShownBeforeItOnItsLine = Blocks.Any(it => it.Text.Source.Start <= offset && it.Text.Source.End >= Source.StartOfLineAt(offset));
-      var textAfterIt = isAnythingShownBeforeItOnItsLine ? null : Blocks.FirstOrDefault(it => it.Text.Source.Start > offset)?.Text.Source;
-      return textAfterIt is {} text && text.Start <= Source.EndOfLineAt(offset) ? text.Start : OffsetWhereTextCanBeTyped(offset);
+      var line = new SourceRange(Source.StartOfLineAt(offset), Source.EndOfLineAt(offset));
+      var firstTextOnTheLine = Blocks.FirstOrDefault(it => it.Text.Source.Start <= line.End && it.Text.Source.End >= line.Start)?.Text.Source;
+      return firstTextOnTheLine is {} text && text.Start > offset ? text.Start : OffsetWhereTextCanBeTyped(offset);
    }
 
    ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
