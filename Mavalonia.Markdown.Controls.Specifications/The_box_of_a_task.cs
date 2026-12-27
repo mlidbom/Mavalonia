@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
@@ -118,8 +119,42 @@ public static class The_box_of_a_task
       [XFOnUIThread] public void looks_otherwise_when_it_is_ticked() => EditorShowing("- [ ] a").Must().NotBe(EditorShowing("- [x] a"));
    }
 
+   ///<summary>Of a task that takes several lines, or that has a line break in it.</summary>
+   public class Before_several_lines
+   {
+      static readonly string LongText = string.Join(' ', Enumerable.Range(0, 60).Select(it => $"word{it}"));
+
+      static string EditorShowing(string markdown) => FrameOf(new MarkdownEditor { Document = new(markdown), Padding = new Thickness(10) });
+      static string ViewShowing(string markdown) => FrameOf(new MarkdownView { Markdown = markdown, Padding = new Thickness(10) });
+      static string FrameOf(Control control) => new HeadlessWindow(control).RenderFrame().Fingerprint;
+
+      [XFOnUIThread] public void looks_the_same_in_a_view_as_in_the_editor() => ViewShowing($"- [ ] {LongText}\n  - [x] {LongText}").Must().Be(EditorShowing($"- [ ] {LongText}\n  - [x] {LongText}"));
+      [XFOnUIThread] public void looks_the_same_in_a_view_as_in_the_editor_with_a_line_break() => ViewShowing("1. [ ] a\\\n   **b**").Must().Be(EditorShowing("1. [ ] a\\\n   **b**"));
+
+      [XFOnUIThread] public void has_all_of_them_start_under_one_another_in_a_view()
+      {
+         var view = new ViewInAWindow($"- [ ] {LongText}");
+         view.View.BoundsOf(view.RangeOf(LongText)).Select(it => Math.Round(it.Left, 3)).Must().Satisfy(it => it.Count() > 2 && it.Distinct().Count() == 1);
+      }
+
+      [XFOnUIThread] public void is_beside_a_word_that_is_too_long_for_a_line()
+      {
+         var view = new ViewInAWindow($"- [ ] {new string('x', 500)}");
+         view.BoundsOf("☐").Top.Must().Be(view.BoundsOf("x").Top);
+      }
+   }
+
    public class In_a_view_that_is_only_read
    {
+      readonly ViewInAWindow _view = new("- [ ] ab\n- [x] c");
+
+      Task<string?> Copied(string from, string to) => _view.Select(from, to).Press(PhysicalKey.C, RawInputModifiers.Control).Window.Clipboard.TryGetTextAsync();
+
+      [XFOnUIThread] public void is_before_its_text() => _view.BoundsOf("☐").Right.Must().BeLessThan(_view.BoundsOf("ab").Left);
+      [XFOnUIThread] public void is_selected_with_its_text() => _view.BoundsOf("☐ ab").Must().Be(_view.BoundsOf("☐").Union(_view.BoundsOf("ab")));
+      [XFOnUIThread] public async Task is_copied_when_it_is_selected() => (await Copied(from: "☐", to: "c")).Must().Be("• ☐ ab\n• ☑ c");
+      [XFOnUIThread] public async Task is_not_copied_with_only_its_text() => (await Copied(from: "ab", to: "ab")).Must().Be("ab");
+
       [XFOnUIThread] public void stays_as_it_is_when_it_is_clicked()
       {
          var view = new ViewInAWindow("- [ ] a");

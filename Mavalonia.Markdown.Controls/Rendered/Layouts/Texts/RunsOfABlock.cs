@@ -20,15 +20,18 @@ class RunsOfABlock
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
    readonly double _maxWidthOfImages;
+   readonly double _widthOfTheBoxBeforeTheText;
 
    ///<param name="block">The block.</param>
    ///<param name="appearance">How it's to look.</param>
    ///<param name="maxWidthOfImages">How wide an image may be.</param>
-   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, double maxWidthOfImages)
+   ///<param name="widthOfTheBoxBeforeTheText">How much room there is for the box of a task to the left of the text. 0 when it's no task.</param>
+   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, double maxWidthOfImages, double widthOfTheBoxBeforeTheText)
    {
       _block = block;
       _appearance = appearance;
       _maxWidthOfImages = maxWidthOfImages;
+      _widthOfTheBoxBeforeTheText = widthOfTheBoxBeforeTheText;
    }
 
    double FontSize => _block is Heading heading ? _appearance.FontSizeOfHeading(heading.Level) : _appearance.FontSize;
@@ -41,6 +44,13 @@ class RunsOfABlock
       new GenericTextParagraphProperties(FlowDirection.LeftToRight, TextAlignment.Left, firstLineInParagraph: true, alwaysCollapsible: false, PropertiesOfPlainText, wrapping, lineHeight: double.NaN, indent: 0, letterSpacing: 0);
 
    internal TextOfABlock Text => TextOf(Runs);
+
+   ///<summary>The box that the text starts with. Null when it isn't that of a task that is only read.</summary>
+   internal HangingBox? BoxBeforeTheText => field ??= _block.IsATaskThatIsOnlyRead ? new HangingBox(DrawnBoxAt(0, PropertiesOfPlainText), LengthOfTheBoxAndTheSpacesAfterIt, _widthOfTheBoxBeforeTheText) : null;
+
+   int LengthOfTheBoxAndTheSpacesAfterIt => 1 + _block.Text.Value.Skip(1).TakeWhile(it => it == ' ').Count();
+
+   DrawnBox DrawnBoxAt(int index, TextRunProperties properties) => new(_block.Text.Value[index], properties);
 
    IEnumerable<TextOfABlock.Run> Runs => FormattedRuns().SelectMany(WithWhatIsDrawn);
 
@@ -103,12 +113,18 @@ class RunsOfABlock
       }
 
       var start = run.Start;
-      for(var index = run.Start; index < run.End; index++)
+      if(start == 0 && BoxBeforeTheText is {} box)
+      {
+         yield return new TextOfABlock.Run(0, box.Length, run.Properties, box);
+         start = box.Length;
+      }
+
+      for(var index = start; index < run.End; index++)
       {
          if(_block.Text.Value[index] is not (BoxOfATask.Empty or BoxOfATask.Ticked)) continue;
 
          if(index > start) yield return run with { Start = start, Length = index - start };
-         yield return new TextOfABlock.Run(index, 1, run.Properties, new DrawnBox(_block.Text.Value[index], run.Properties));
+         yield return new TextOfABlock.Run(index, 1, run.Properties, DrawnBoxAt(index, run.Properties));
          start = index + 1;
       }
 

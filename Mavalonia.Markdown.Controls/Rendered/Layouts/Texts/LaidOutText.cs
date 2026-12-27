@@ -39,7 +39,18 @@ class LaidOutText : IDisposable
    internal int NumberOfTheLineAt(int index) => _layout.GetLineIndexFromCharacterIndex(index, trailingEdge: false);
 
    ///<summary>Where the characters from <paramref name="start"/> up to <paramref name="end"/> are: a rectangle for each line of them.</summary>
-   internal IEnumerable<Rect> BoundsOf(int start, int end) => _layout.HitTestTextRange(start, end - start);
+   internal IEnumerable<Rect> BoundsOf(int start, int end)
+   {
+      if(_runs.BoxBeforeTheText is not {} box || start >= box.Length) return BoundsInTheText(start, end);
+
+      var left = box.LeftOf(start);
+      var onTheFirstLine = new Rect(left, 0, box.LeftOf(Math.Min(end, box.Length)) - left, Lines[0].Height);
+      if(end <= box.Length) return [onTheFirstLine];
+
+      return BoundsInTheText(box.Length, end).ToList() is [{ Top: 0 } first, ..var onOtherLines] ? [first.Union(onTheFirstLine), ..onOtherLines] : [onTheFirstLine, ..BoundsInTheText(box.Length, end)];
+   }
+
+   IEnumerable<Rect> BoundsInTheText(int start, int end) => _layout.HitTestTextRange(start, end - start);
 
    ///<summary>Where the image is that is drawn instead of the characters from <paramref name="start"/> up to <paramref name="end"/>: on the baseline of their line, whose height may be that of a higher one.</summary>
    ///<param name="start">The index of the first character.</param>
@@ -53,7 +64,7 @@ class LaidOutText : IDisposable
    }
 
    ///<summary>Where the character at <paramref name="index"/> is.</summary>
-   internal Rect BoundsAt(int index) => _layout.HitTestTextPosition(index);
+   internal Rect BoundsAt(int index) => _runs.BoxBeforeTheText is {} box && index < box.Length ? BoundsOf(index, index + 1).First() : _layout.HitTestTextPosition(index);
 
    ///<summary>How wide <paramref name="spaces"/> would be, were they shown in the text.</summary>
    internal double WidthOfSpaces(string spaces)

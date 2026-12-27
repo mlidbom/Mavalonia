@@ -19,6 +19,11 @@ here: see [releasing](dev_docs/releasing.md).
   - In `MarkdownDialect.ForEditing`, a task is a `TaskParagraph`, whose `Text` doesn't have the box. In `ForReading`, the box
     is still the first char of the text.
 
+### Changed
+
+- **The lines of a long task start under one another in `MarkdownView`,** after the box, as they do in `MarkdownEditor`. All but the
+  first started under the box.
+
 ### Fixed
 
 - **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown

@@ -29,7 +29,7 @@ partial class TextLayouts
          DiagramErrorBlock => "diagram error",
          CodeBlock => "code",
          AlertTitle title => title.Text.Value,
-         _ => "text"
+         _ => block.IsATaskThatIsOnlyRead ? "task" : "text"
       };
    }
 }
