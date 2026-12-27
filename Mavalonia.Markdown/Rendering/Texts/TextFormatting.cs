@@ -5,7 +5,7 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 ///<summary>How a char is formatted.</summary>
 ///<param name="Formats">Such as bold.</param>
 ///<param name="Link">The link whose label the char is in, if any.</param>
-///<param name="Image">The image that the char describes, if any.</param>
+///<param name="Image">The image that the char describes, or that it is where a person writes, if any.</param>
 ///<param name="IsShownAsSource">Whether the char belongs to markdown that isn't rendered but shown as it is written, such as inline HTML.</param>
 public readonly record struct TextFormatting(TextFormats Formats, Link? Link = null, bool IsShownAsSource = false, InlineImage? Image = null)
 {
@@ -22,11 +22,13 @@ public readonly record struct TextFormatting(TextFormats Formats, Link? Link = n
    ///</remarks>
    internal bool LooksTheSameOnWhiteSpaceAs(TextFormatting other) => Has(TextFormats.Code) == other.Has(TextFormats.Code);
 
+   ///<summary>Whether an image formatted so looks the same as one formatted as <paramref name="other"/>: whether it's the same image, in the same link or in none. No <see cref="Formats"/> show on an image.</summary>
+   internal bool LooksTheSameOnAnImageAs(TextFormatting other) => LooksLike(other with { Formats = Formats });
+
    [PublicAPI]
    public bool Has(TextFormats format) => Formats.HasFlag(format);
 
-   ///<summary>With <paramref name="format"/> too. An image isn't given any: none shows on it, and as code it would be its markup.</summary>
-   internal TextFormatting With(TextFormats format) => Image is null ? this with { Formats = Formats | format } : this;
+   internal TextFormatting With(TextFormats format) => this with { Formats = Formats | format };
    internal TextFormatting Without(TextFormats format) => this with { Formats = Formats & ~format };
    internal TextFormatting WithToggled(TextFormats format) => Has(format) ? Without(format) : With(format);
 }

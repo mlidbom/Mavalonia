@@ -15,7 +15,7 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    internal static FormattedChar Typed(char value, TextFormatting formatting) => new(value, formatting, value.ToString());
 
    internal static FormattedChar In(RenderedMarkdown rendered, RenderedChar renderedChar) =>
-      new(renderedChar.Value, renderedChar.Formatting, renderedChar.IsAnImage ? renderedChar.Formatting.Image!.MarkupOnOneLine : rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
+      new(renderedChar.Value, renderedChar.Formatting, renderedChar.ShownImage?.MarkupOnOneLine ?? rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
 
    ///<summary>Whether it's an image, which nothing but its markup shows.</summary>
    internal bool IsAnImage => Value == InlineImage.StandIn && Formatting.Image is not null;
@@ -28,7 +28,11 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
 
    internal bool IsCode => Formatting.Has(TextFormats.Code);
 
-   internal FormattedChar With(TextFormats format) => this with { Formatting = Formatting.With(format) };
+   ///<summary>Whether bold and the like are seen on it: not on white space, nor on an image.</summary>
+   internal bool ShowsItsFormats => !IsWhiteSpace && !IsAnImage;
+
+   ///<summary>The char with <paramref name="format"/> too. An image isn't given any: none shows on it, and as code it would be its markup.</summary>
+   internal FormattedChar With(TextFormats format) => IsAnImage ? this : this with { Formatting = Formatting.With(format) };
 
    internal FormattedChar Without(TextFormats format) => this with { Formatting = Formatting.Without(format), Markdown = IsCode && format == TextFormats.Code ? Value.ToString() : Markdown };
 
@@ -45,7 +49,7 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    internal FormattedChar WrittenEscapedIfPunctuation => IsAnImage ? WithItsPipesEscaped : IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
 
    ///<summary>The image, with the pipes in its markup escaped, which would otherwise end the cell of a table that it's in.</summary>
-   FormattedChar WithItsPipesEscaped => this with { Markdown = PipeThatIsNotEscaped().Replace(Markdown, @"\|") };
+   internal FormattedChar WithItsPipesEscaped => this with { Markdown = PipeThatIsNotEscaped().Replace(Markdown, @"\|") };
 
    [GeneratedRegex(@"(?<!\\)\|")]
    private static partial Regex PipeThatIsNotEscaped();

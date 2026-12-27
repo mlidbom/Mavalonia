@@ -53,8 +53,8 @@ class DocumentLayout
          foreach(var block in visible) block.DrawSelection(context, range);
 
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
-      if(selected is {} rangeOfImages)
-         foreach(var block in visible) block.DrawSelectionOverImages(context, rangeOfImages);
+      if(selected is {} rangeOverImages)
+         foreach(var block in visible) block.DrawSelectionOverImages(context, rangeOverImages);
 
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }

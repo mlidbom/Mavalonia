@@ -315,7 +315,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       {
          var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
          if(CodeFiles is not null) dialect = dialect.WithIncludedCode;
-         return dialect.WithImages(ShownImages.None with { Loaded = RenderedView.SourcesOfLoadedImages });
+         return dialect.WithImages(new ShownImages { Loaded = RenderedView.SourcesOfLoadedImages });
       }
    }
 

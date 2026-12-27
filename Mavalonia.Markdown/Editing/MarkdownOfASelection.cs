@@ -17,13 +17,12 @@ class MarkdownOfASelection
       _selected = selected;
    }
 
-   internal string Markdown => WithDefinitionsOfLinks(_selected.IsInOneBlock ? MarkdownOfTextIn(_selected.Start.Block) : MarkdownOfSeveralBlocks());
+   internal string Markdown => WithDefinitionsOfLinksAndImages(_selected.IsInOneBlock ? MarkdownOfTextIn(_selected.Start.Block) : MarkdownOfSeveralBlocks());
 
    ///<summary>A link or an image whose definition is elsewhere in the text would be neither without it.</summary>
-   string WithDefinitionsOfLinks(string markdown)
+   string WithDefinitionsOfLinksAndImages(string markdown)
    {
-      var definitions = _selected.PartInEachBlock.SelectMany(it => it.Start.Block.Text.Chars.Take(it.Start.Index..it.End.Index))
-                                 .SelectMany(it => new[] { it.Formatting.Link?.Definition, it.Formatting.Image?.Definition })
+      var definitions = _selected.PartInEachBlock.SelectMany(it => DefinitionsOfLinksIn(it).Concat(DefinitionsOfImagesIn(it)))
                                  .OfType<string>()
                                  .Distinct()
                                  .Where(it => !markdown.Contains(it, StringComparison.Ordinal))
@@ -31,6 +30,11 @@ class MarkdownOfASelection
 
       return definitions.Count == 0 ? markdown : $"{markdown}\n\n{string.Join('\n', definitions)}";
    }
+
+   static IEnumerable<string?> DefinitionsOfLinksIn(RenderedRange part) => part.Start.Block.Text.Chars.Take(part.Start.Index..part.End.Index).Select(it => it.Formatting.Link?.Definition);
+
+   ///<summary>Of those too that are shown as their markup, as far as all of that is in <paramref name="part"/>.</summary>
+   static IEnumerable<string?> DefinitionsOfImagesIn(RenderedRange part) => part.Start.Block.Text.Images.Where(it => part.Start.Offset <= it.Markup.Start && it.Markup.End <= part.End.Offset).Select(it => it.Definition);
 
    string MarkdownOfTextIn(RenderedBlock block)
    {

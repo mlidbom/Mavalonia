@@ -13,6 +13,7 @@ public class Loading_images
    [XFOnUIThread] public void is_not_done_unless_the_application_does_it() => new EditorInAWindow("a ![b](c.png)‸").Shown.Must().Be("a ![b](c.png)");
    [XFOnUIThread] public void asks_for_each_address_once() => new EditorWithImages("![a](b.png) ![c](b.png) ![d](missing.png) ![e](missing.png)‸").Type("x").AskedFor.Must().SequenceEqual(["b.png", "missing.png"]);
    [XFOnUIThread] public void shows_each_that_there_is_in_place_of_its_markup() => new EditorWithImages("a ![b](c.png)\n\n- ![d][e]\n\n| ![f](missing.png) |\n|---|\n\n[e]: g.png‸").Shown.Must().Be("a ▣\n▣\n![f](missing.png)\n[e]: g.png");
+
    [XFOnUIThread] public void is_done_as_a_document_is_opened_with_the_caret_at_its_end_in_the_definition_of_an_address()
    {
       var asked = new List<string>();

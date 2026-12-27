@@ -133,7 +133,7 @@ class BlockLayout
    void DrawTheBackgroundOfTheCodeInTheText(DrawingContext context)
    {
       foreach(var code in Block.Text.StretchesOfTheSameFormatting.Where(it => it.Formatting.Has(TextFormats.Code)))
-         foreach(var rectangle in BoundsOf(new PartOfABlock(Block, code.Start, code.Start + code.Length))) context.FillRectangle(_appearance.CodeBackground, rectangle);
+         foreach(var rectangle in BoundsOf(PartOf(code))) context.FillRectangle(_appearance.CodeBackground, rectangle);
    }
 
    ///<summary>Draws that what is between two offsets in the markdown is selected, as far as it is in the block.</summary>
@@ -152,24 +152,35 @@ class BlockLayout
    internal void DrawSelectionOverImages(DrawingContext context, SourceRange selected)
    {
       var (start, end) = (Block.Text.IndexAt(selected.Start), Block.Text.IndexAt(selected.End));
-      foreach(var image in ImagesThatAreShown.Where(it => it.Stretch.Start >= start && it.Stretch.Start < end))
-         using(context.PushOpacity(Math.Min(1, MostThatTheSelectionHidesOfAnImage / OpacityOf(_appearance.SelectionBrush))))
-            context.FillRectangle(_appearance.SelectionBrush, _text.BoundsOfTheImage(image.Stretch.Start, image.Stretch.Start + image.Stretch.Length, image.Loaded.Size).Translate(_originOfText));
+      foreach(var (part, image) in ImagesThatAreShown.Where(it => it.Part.Start >= start && it.Part.Start < end))
+         using(context.PushOpacity(OpacityOfTheSelectionOverImages))
+            context.FillRectangle(_appearance.SelectionBrush, _text.BoundsOfTheImage(part.Start, part.End, image.Size).Translate(_originOfText));
    }
 
-   static double OpacityOf(IBrush brush) => Math.Max(0.01, brush.Opacity * (brush is ISolidColorBrush { Color.A: var alpha } ? alpha / 255.0 : 1));
+   ///<summary>What the brush of the selection is drawn with over an image, besides the opacity that it has itself.</summary>
+   double OpacityOfTheSelectionOverImages => Math.Min(1, MostThatTheSelectionHidesOfAnImage / OpacityOf(_appearance.SelectionBrush));
 
-   ///<summary>The images that are drawn, each with the chars that it's drawn instead of.</summary>
-   IEnumerable<(StretchOfText Stretch, IImage Loaded)> ImagesThatAreShown =>
-      Block.Text.Images.Count == 0
-         ? []
-         : Block.Text.StretchesOfTheSameFormatting.Select(it => (Stretch: it, Loaded: it.Formatting.Image is {} image ? _appearance.ImageOf(image) : null)).Where(it => it.Loaded is not null).Select(it => (it.Stretch, it.Loaded!));
+   static double OpacityOf(IBrush brush) => brush.Opacity * (brush is ISolidColorBrush { Color.A: var alpha } ? alpha / 255.0 : 1);
+
+   ///<summary>The images that are drawn, each with the part of the block that it's drawn instead of.</summary>
+   IEnumerable<(PartOfABlock Part, IImage Image)> ImagesThatAreShown
+   {
+      get
+      {
+         if(Block.Text.Images.Count == 0) yield break; // As in most blocks, whose stretches needn't be looked for then.
+
+         foreach(var stretch in Block.Text.StretchesOfTheSameFormatting)
+            if(stretch.Formatting.Image is {} image && _appearance.ImageOf(image) is {} loaded) yield return (PartOf(stretch), loaded);
+      }
+   }
 
    ///<summary>The position right before the image that is shown at <paramref name="point"/>. Null when none is there.</summary>
    internal RenderedPosition? PositionOfTheImageAt(Point point) =>
-      ImagesThatAreShown.Where(it => Shows(new PartOfABlock(Block, it.Stretch.Start, it.Stretch.Start + it.Stretch.Length), point))
-                        .Select(it => (RenderedPosition?)new RenderedPosition(Block, it.Stretch.Start))
+      ImagesThatAreShown.Where(it => Shows(it.Part, point))
+                        .Select(it => (RenderedPosition?)new RenderedPosition(Block, it.Part.Start))
                         .FirstOrDefault();
+
+   PartOfABlock PartOf(StretchOfText stretch) => new(Block, stretch.Start, stretch.Start + stretch.Length);
 
    ///<summary>Where a part of the block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => _text.BoundsOf(part.Start, part.End).Select(it => it.Translate(_originOfText));
@@ -246,7 +257,7 @@ class BlockLayout
 
    ///<summary>Where what the markdown makes clickable at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
    internal string? TargetAt(Point point) =>
-      Block.Text.StretchesOfTheSameFormatting.Where(it => TargetOf(it.Formatting) is not null && Shows(new PartOfABlock(Block, it.Start, it.Start + it.Length), point))
+      Block.Text.StretchesOfTheSameFormatting.Where(it => TargetOf(it.Formatting) is not null && Shows(PartOf(it), point))
            .Select(it => TargetOf(it.Formatting))
            .FirstOrDefault();
 

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
+using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Images_in_the_editor;
@@ -13,7 +14,34 @@ public class An_image_that_is_shown
 
    [XFOnUIThread] public void is_as_wide_as_it_is() => new EditorWithImages("a ![b](c.png) d‸").BoundsOf(Image).Width.Must().Be(EditorWithImages.Width);
    [XFOnUIThread] public void makes_its_line_as_high_as_it_needs() => new EditorWithImages("a ![b](c.png) d‸").BoundsOf(Image).Height.Must().BeGreaterThan(EditorWithImages.Height - 1);
-   [XFOnUIThread] public void is_no_wider_than_the_view() => new EditorWithImages("![b](wide.png)‸").BoundsOf("![b](wide.png)").Width.Must().Satisfy(it => it > 700 && it <= 780);
+   [XFOnUIThread] public void is_no_wider_than_the_view() => new EditorWithImages("![b](wide.png)‸").BoundsOf("![b](wide.png)").Width.Must().Satisfy(it => it is > 700 and <= 780);
+   ///<summary>Whatever the width is rounded to.</summary>
+   [XFOnUIThread] public void at_the_end_has_no_empty_line_below_it_at_any_width()
+   {
+      var editor = new EditorWithImages("![b](wide.png)‸").InAWindow.RenderedView;
+      WidthsWithAnEmptyLineBelowTheImageIn(editor).Must().BeEmpty();
+   }
+
+   [XFOnUIThread] public async Task at_the_end_has_no_empty_line_below_it_at_any_width_in_a_view()
+   {
+      var view = new MarkdownView { Markdown = "![b](wide.png)", Padding = new Thickness(10), LoadImage = EditorWithImages.LoadUnlessMissing };
+      new HeadlessWindow(view).RenderFrame();
+      await Task.Delay(20);
+      WidthsWithAnEmptyLineBelowTheImageIn(view).Must().BeEmpty();
+   }
+
+   ///<summary>The image is five times as wide as it's high, and there is less room below it than a line of text needs.</summary>
+   static IReadOnlyList<int> WidthsWithAnEmptyLineBelowTheImageIn(RenderedMarkdownView view)
+   {
+      return [..Enumerable.Range(200, 800).Where(it => HeightAt(it) - ((it - 20) / 5.0 + 20) > 10)];
+
+      double HeightAt(int width)
+      {
+         view.Measure(new Size(width, double.PositiveInfinity));
+         return view.DesiredSize.Height;
+      }
+   }
+
    [XFOnUIThread] public void is_seen() => new EditorWithImages("a ![b](c.png) d\n\n- ![b](c.png)\n- [ ] e\n\n| A | B |\n|---|---|\n| ![b](c.png) f | ⟦g ![b](c.png) h⟧ |\n\n![i](missing.png)").Window.RenderFrame().SaveForInspectionAs("Images in the editor");
 
    ///<summary>How far to the right of the caret before the image, which the documents start with, the caret after it is.</summary>

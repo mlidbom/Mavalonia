@@ -113,7 +113,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       base.ShowOtherImages();
    }
 
-   private protected override void LoadWhatIsNotLaidOut() => Load(Editor!.ImagesToLoad);
+   private protected override IEnumerable<InlineImage> ImagesShownAsMarkupToLoad => Editor!.ImagesToLoad;
 
    void ShowTheChange(object? sender, EventArgs e)
    {

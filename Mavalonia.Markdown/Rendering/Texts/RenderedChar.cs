@@ -10,9 +10,11 @@ public readonly record struct RenderedChar(char Value, SourceRange Source, TextF
    internal bool IsLineBreak => Value == '\n';
    public bool IsWhiteSpace => char.IsWhiteSpace(Value);
 
-   ///<summary>Whether it's an image that is shown where a person writes, and not one of the chars that describe an image.</summary>
-   internal bool IsAnImage => Value == InlineImage.StandIn && Formatting.Image is not null;
+   ///<summary>The image that the char is, where a person writes. Null when it's none, and for each of the chars that describe an image where the text is only read.</summary>
+   internal InlineImage? ShownImage => Value == InlineImage.StandIn ? Formatting.Image : null;
+
+   internal bool IsAnImage => ShownImage is not null;
 
    ///<summary>What it's copied as where only text can be pasted: an image as its description.</summary>
-   internal string Text => IsAnImage ? Formatting.Image!.Description : Value.ToString();
+   internal string Text => ShownImage?.Description ?? Value.ToString();
 }

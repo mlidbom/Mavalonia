@@ -33,6 +33,9 @@ class TogglingAList
    ///<summary>Whether each paragraph and heading of the range is an item of a list of the kind already, so that they are taken out of their lists.</summary>
    internal bool TakesThemOutOfTheirLists => IsPossible && _blocks.All(IsAnItemOfTheKind);
 
+   //bug: The blocks don't keep their numbers when an item with text and an empty item after it are taken out of a list inside an item: the empty one is read as
+   //   a part of the text once that is out. So toggling the list of "- b\n  - x⟦\n  - ⟧" throws an ArgumentOutOfRangeException. The change to the first would have to
+   //   keep the empty item apart, as LeavingAContainer would with a blank line after the text.
    ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it. The blocks keep their numbers.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange?>> Changes() =>
       TakesThemOutOfTheirLists

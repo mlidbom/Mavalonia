@@ -16,7 +16,22 @@ sealed record ShownImages
 
    internal bool AreAny => Loaded.Count > 0;
 
+   ///<summary>Whether they are the same images, for two dialects that read the same to be equal.</summary>
+   public bool Equals(ShownImages? other) => other is not null && Selected == other.Selected && Loaded.SetEquals(other.Loaded);
+
+   public override int GetHashCode() => HashCode.Combine(Loaded.Count, Selected);
+
    internal bool Include(InlineImage image) => Loaded.Contains(image.Source) && !(Selected is {} selected && image.IsWrittenAt(selected));
+
+   ///<summary>
+   /// The same images of <paramref name="rendered"/>, with <see cref="Selected"/> as null unless it's in the markup of one of them.<br/>
+   /// What is rendered is then the same wherever else the caret is, and what is made of it, such as its layout, is used again as the caret moves.
+   ///</summary>
+   internal ShownImages WithSelectedOnlyInTheMarkupOfAnImageIn(RenderedMarkdown rendered)
+   {
+      var isInTheMarkupOfAnImage = AreAny && Selected is {} selected && rendered.Images.Any(it => it.IsWrittenAt(selected));
+      return isInTheMarkupOfAnImage ? this : this with { Selected = null };
+   }
 
    ///<summary>
    /// Those that are shown after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says.<br/>

@@ -7,6 +7,34 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **`MarkdownEditor.LoadImage`, to show images in the rendered view,** as `MarkdownView.LoadImage` does. Unless it's set, nothing
+  changes: an image is shown as its markup, such as `![A screenshot](shot.png)`.
+  - An image is shown in place of its markup once it's loaded. Where there is none to load, the markup is shown, so that a
+    wrong address can be seen and corrected.
+  - It's one character to the caret and the keys: one press of an arrow key passes it, one press of Backspace deletes it, and
+    undo brings it back. Its description and address are edited in the source view.
+  - One that is typed or pasted is shown too. While the caret is in its markup, that is shown, and the application isn't asked
+    for an address that is only half-written.
+  - A click on it puts the caret beside it and raises `LinkClicked` with its address. A double click selects it.
+  - In `PlainText`, it's the one char U+FFFC. `PlainText` and `EffectiveDialect` change as images are loaded.
+- **`InlineImage.Description`,** what the markdown describes an image as.
+
+### Changed
+
+- **An image that is selected looks selected,** in a `MarkdownView` too: the selection was drawn behind it, where it couldn't be
+  seen. The image is seen through it, also when the `SelectionBrush` is opaque.
+- **`LoadImage` is a property of `RenderedMarkdownView`,** which `MarkdownView` is one of. Code that sets it stays as it is.
+
+### Fixed
+
+- **Copying an image as markdown copies the definition of its address too,** where that is elsewhere in the text, as for
+  `![A screenshot][shot]`, in both controls. A link had that already.
+- **A double click on the right half of an image selects it,** in a `MarkdownView`. It selected what is after the image.
+- **Code in a quote or a list that goes on to the next line stays whole as it leaves that,** such as by Backspace at the start of
+  the quote, in a `MarkdownEditor`. The quote mark on the next line was left in the text, which made a quote of the rest.
+
 ## [0.40.2] - 2026-12-26
 
 ### Fixed

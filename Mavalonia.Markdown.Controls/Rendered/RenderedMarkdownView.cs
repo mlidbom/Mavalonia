@@ -138,16 +138,16 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>The <see cref="InlineImage.Source"/> of each image that is loaded.</summary>
    internal ImmutableHashSet<string> SourcesOfLoadedImages => _images?.Sources ?? [];
 
-   ///<summary>Has <paramref name="images"/> loaded, those of them that weren't asked for before.</summary>
-   private protected void Load(IEnumerable<InlineImage> images)
+   ///<summary>The images to load that laying out what is shown doesn't ask for, since they're shown as their markup until they're loaded.</summary>
+   private protected virtual IEnumerable<InlineImage> ImagesShownAsMarkupToLoad => [];
+
+   ///<summary>Done each time that the view is drawn, so that none is loaded for a view that isn't seen.</summary>
+   void LoadImagesShownAsMarkup()
    {
       if(_images is null) return;
 
-      foreach(var image in images) _images.LoadUnlessAskedForBefore(image);
+      foreach(var image in ImagesShownAsMarkupToLoad) _images.LoadUnlessAskedForBefore(image);
    }
-
-   ///<summary>Asks for the images that aren't among what is laid out, as they're shown otherwise until they're loaded. It's done each time that the view is drawn, so that none is loaded for a view that isn't seen.</summary>
-   private protected virtual void LoadWhatIsNotLaidOut() {}
 
    void IncludeCodeFrom(ICodeFiles? files)
    {
@@ -224,7 +224,7 @@ public abstract partial class RenderedMarkdownView : Control
       _drawn = _viewport.Inflate(new Thickness(0, HeightDrawnBeyondWhatIsSeen));
       if(Shown is not {} shown) return;
 
-      LoadWhatIsNotLaidOut();
+      LoadImagesShownAsMarkup();
       Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, _drawn);
       DrawOver(context);
       ShownCaption?.Draw(context);

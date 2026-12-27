@@ -9,7 +9,10 @@ namespace Mavalonia.Markdown.Controls.Specifications.Images_in_the_editor;
 ///<summary>An <see cref="EditorInAWindow"/> whose application loads images: any but <c>missing.png</c>, each 60 wide and 40 high, but <c>wide.png</c>, which is far wider than the window.</summary>
 class EditorWithImages
 {
-   ///<summary>What an image that is shown is said as, in place of the char that it is in the text.</summary>
+   ///<summary>The char that an image that is shown is in the text.</summary>
+   internal const char StandIn = (char)0xFFFC;
+
+   ///<summary>What an image that is shown is said as, in place of <see cref="StandIn"/>.</summary>
    internal const string Image = "▣";
 
    internal const double Width = 60;
@@ -28,7 +31,7 @@ class EditorWithImages
 
    internal static Task<IImage?> LoadUnlessMissing(string source) => Task.FromResult<IImage?>(source == "missing.png" ? null : new PictureInOneColour(Brushes.Orange) { Size = source == "wide.png" ? new Size(5000, 1000) : new Size(Width, Height) });
 
-   internal static string WithImagesAsSaid(string text) => text.Replace(((char)0xFFFC).ToString(), Image, StringComparison.Ordinal);
+   internal static string WithImagesAsSaid(string text) => text.Replace(StandIn.ToString(), Image, StringComparison.Ordinal);
 
    internal EditorInAWindow InAWindow { get; }
    internal MarkdownEditor Editor => InAWindow.Editor;

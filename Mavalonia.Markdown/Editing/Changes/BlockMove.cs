@@ -53,8 +53,8 @@ class BlockMove
       var text = "";
       foreach(var lastOfALine in _block.Text.Chars.Where(GoesOnToTheNextLine))
       {
-         text += lastOfALine.IsAnImage
-                    ? _rendered.Source[start..lastOfALine.Source.Start] + lastOfALine.Formatting.Image!.MarkupOnOneLine
+         text += lastOfALine.ShownImage is {} image
+                    ? _rendered.Source[start..lastOfALine.Source.Start] + image.MarkupOnOneLine
                     : _rendered.Source[start.._rendered.Source.StartOfLineAfter(lastOfALine.Source.Start)!.Value] + _containers.PrefixOfTheirLines;
          start = lastOfALine.Source.End;
       }

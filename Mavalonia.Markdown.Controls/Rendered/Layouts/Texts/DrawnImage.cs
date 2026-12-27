@@ -12,15 +12,15 @@ sealed class DrawnImage : DrawableTextRun
 
    ///<param name="image">The image.</param>
    ///<param name="size">How large it is where there's room for it.</param>
-   ///<param name="length">How many chars its description has.</param>
+   ///<param name="length">How many chars it's drawn instead of.</param>
    ///<param name="widthAvailable">How wide it may be.</param>
-   ///<param name="properties">How its description would look.</param>
+   ///<param name="properties">How those chars would look.</param>
    internal DrawnImage(IImage image, Size size, int length, double widthAvailable, TextRunProperties properties)
    {
       _image = image;
       Length = length;
       Properties = properties;
-      Size = size * Math.Min(1, widthAvailable / Math.Max(1, size.Width));
+      Size = size.Width <= widthAvailable ? size : new Size(widthAvailable, size.Height * widthAvailable / size.Width); // Rounded to a little more than widthAvailable, what is after it would go on a line of its own.
       IsMadeSmaller = size.Width - Size.Width > 1;
    }
 

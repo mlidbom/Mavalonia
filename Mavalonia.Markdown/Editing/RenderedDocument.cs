@@ -38,13 +38,12 @@ sealed class RenderedDocument : IDisposable
          return false;
       }
 
-      var isAnyWritten = images is { AreAny: true, Selected: {} selected } && before.Images.Any(it => it.IsWrittenAt(selected));
-      if(!isAnyWritten) images = images with { Selected = null }; // What is rendered is then the same wherever the caret is, and what is made of it, such as its layout, is used again as the caret moves.
-      if(images.Loaded == _dialect.Images.Loaded && images.Selected == _dialect.Images.Selected) return false;
+      images = images.WithSelectedOnlyInTheMarkupOfAnImageIn(before);
+      if(images == Images) return false;
 
-      _dialect = _dialect.WithImages(images);
-      _rendered = before.WithImagesOf(_dialect);
-      return _rendered.Blocks != before.Blocks;
+      _rendered = before.WithImages(images);
+      _dialect = _rendered.Dialect;
+      return !ReferenceEquals(_rendered.Blocks, before.Blocks); // They are the same where none had to be read anew.
    }
 
    ///<summary>Which images are shown now.</summary>
@@ -71,7 +70,7 @@ sealed class RenderedDocument : IDisposable
       if(_isMakingAChange) return;
 
       _rendered = null;
-      _dialect = _dialect.WithImages(_dialect.Images.AfterReplacing(new SourceRange(change.Offset, change.Offset + change.RemovalLength), change.InsertionLength));
+      _dialect = _dialect.AfterReplacing(new SourceRange(change.Offset, change.Offset + change.RemovalLength), change.InsertionLength);
       ChangedByOthers?.Invoke(this, change);
    }
 }

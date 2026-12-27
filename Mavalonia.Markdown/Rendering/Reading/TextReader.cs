@@ -114,8 +114,7 @@ class TextReader
    {
       var range = RangeOf(markdigLink);
       var content = new SourceRange(RangeOf(markdigLink.FirstChild!).Start, RangeOf(markdigLink.LastChild!).End);
-      var definition = RangeOfTheDefinitionOf(markdigLink) is {} definitionRange ? TextIn(definitionRange) : null;
-      var link = new Link(TargetOf(markdigLink), opening: _markdown[range.Start..content.Start], closing: _markdown[content.End..range.End], definition);
+      var link = new Link(TargetOf(markdigLink), opening: _markdown[range.Start..content.Start], closing: _markdown[content.End..range.End], DefinitionOf(markdigLink));
 
       _text.AddMarkup(range, content, new TextFormatting(TextFormats.None, link), () => ReadAll(markdigLink, formatting with { Link = link }));
    }
@@ -126,27 +125,27 @@ class TextReader
    ///<summary>Where the markdown defines what <paramref name="link"/> leads to, when that's elsewhere. Null otherwise.</summary>
    SourceRange? RangeOfTheDefinitionOf(LinkInline link) => link.Reference is { Span.IsEmpty: false } reference ? new SourceRange(reference.Span.Start, Math.Min(reference.Span.End + 1, _markdown.Length)) : null;
 
-   string TextIn(SourceRange range) => _markdown[range.Start..range.End];
+   ///<summary>The markdown in <see cref="RangeOfTheDefinitionOf"/>.</summary>
+   string? DefinitionOf(LinkInline link) => RangeOfTheDefinitionOf(link) is {} range ? _markdown[range.Start..range.End] : null;
 
    InlineImage ImageOf(LinkInline markdigImage)
    {
       var markup = RangeOf(markdigImage);
-      var definition = RangeOfTheDefinitionOf(markdigImage);
-      return new InlineImage(TargetOf(markdigImage), string.Concat(markdigImage.Descendants<Inline>().Select(AsPlainText)), markup, OnOneLine(markup))
-             {
-                DefinitionRange = definition,
-                Definition = definition is {} range ? TextIn(range) : null
-             };
+      return new InlineImage(TargetOf(markdigImage), DescriptionOf(markdigImage), markup, MarkupOnOneLineOf(markdigImage)) { DefinitionRange = RangeOfTheDefinitionOf(markdigImage), Definition = DefinitionOf(markdigImage) };
    }
 
-   ///<summary>The markdown in <paramref name="range"/>, with a space for each line break in it.</summary>
-   string OnOneLine(SourceRange range)
+   static string DescriptionOf(LinkInline markdigImage) => string.Concat(markdigImage.Descendants<Inline>().Select(AsPlainText));
+
+   ///<summary>All of the markup of <paramref name="image"/>, with a space for each line break in it, and for the backslash or the spaces that make a hard one of that.</summary>
+   string MarkupOnOneLineOf(LinkInline image)
    {
+      var range = RangeOf(image);
+      var endsOfLinesAfterABackslash = image.Descendants<LineBreakInline>().Where(it => it.IsBackslash).Select(it => _markdown.EndOfLineAt(RangeOf(it).Start)).ToHashSet();
       var text = "";
       var start = range.Start;
       for(var endOfLine = _markdown.EndOfLineAt(start); endOfLine < range.End; endOfLine = _markdown.EndOfLineAt(start))
       {
-         text += _markdown[start..endOfLine] + " ";
+         text += _markdown[start..(endsOfLinesAfterABackslash.Contains(endOfLine) ? endOfLine - 1 : endOfLine)].TrimEnd(' ', '\t') + " ";
          start = _containers.StartOfTextOnTheLineAfter(_markdown, endOfLine);
       }
 
@@ -157,9 +156,14 @@ class TextReader
    {
       _text.AddImage(image);
 
-      if(IsForReading) foreach(var value in image.Description) _text.Add(value, image.Markup, formatting with { Image = image });
-      else if(Dialect.Images.Include(image)) _text.Add(InlineImage.StandIn, image.Markup, formatting with { Image = image });
+      if(IsForReading) AddAs(image.Description);
+      else if(Dialect.Images.Include(image)) AddAs(InlineImage.StandIn.ToString());
       else _text.AddSource(image.Markup, formatting with { IsShownAsSource = true });
+
+      void AddAs(string shown)
+      {
+         foreach(var value in shown) _text.Add(value, image.Markup, formatting with { Image = image });
+      }
    }
 
    static string AsPlainText(Inline inline) => inline switch

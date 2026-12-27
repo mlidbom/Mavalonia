@@ -66,7 +66,10 @@ class InsertionTarget
    SourceChange Deletion => field ??= new DeletingText(Replaced).Change();
 
    ///<summary>Whether text that is inserted is right before an image, whose markup a backslash at the end of the text would escape.</summary>
-   internal bool IsBeforeAnImage => Replaced.End is { IsAtTheEndOfItsBlock: false } end && end.Block.Text.Chars[end.Index].IsAnImage;
+   internal bool IsBeforeAnImage => Replaced.End.CharAfter is { IsAnImage: true };
+
+   ///<summary>Whether text that is inserted is right before an image, or right after one.</summary>
+   internal bool IsBesideAnImage => IsBeforeAnImage || Replaced.Start.CharBefore is { IsAnImage: true };
 
    ///<summary>Inserts <paramref name="markdown"/> into the text. Nothing around it is written anew but the markup that <see cref="Replaced"/> was in.</summary>
    ///<remarks>A <see cref="BlockMarker"/> is escaped where a space or a line break that is there already would make a list item or a heading of the line. Only a space that is inserted with it, or after it, does that.</remarks>

@@ -134,7 +134,10 @@ partial class TextReplacement
    /// A backslash right before a line break is a part of that, and isn't shown, unless it's escaped, or the line break is the last of the paragraph, until something is typed after it.<br/>
    /// One right before an image escapes the <c>!</c> of its markup, which is then shown instead of the image, unless it's escaped itself.
    ///</summary>
-   bool PutsALineBreakOrAnImageAfterABackslash => Enumerable.Range(NewText.Start - 1, _text.Length + 2).Any(it => it > 0 && it < _textAfterwards.Length && _textAfterwards.Chars[it] is { IsLineBreak: true } or { IsAnImage: true } && _textAfterwards.Chars[it - 1].Value == '\\');
+   bool PutsALineBreakOrAnImageAfterABackslash =>
+      Enumerable.Range(NewText.Start - 1, _text.Length + 2)
+                .Where(it => it > 0 && it < _textAfterwards.Length)
+                .Any(it => _textAfterwards.Chars[it - 1].Value == '\\' && _textAfterwards.Chars[it] is { IsLineBreak: true } or { IsAnImage: true });
 
    bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
    bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);

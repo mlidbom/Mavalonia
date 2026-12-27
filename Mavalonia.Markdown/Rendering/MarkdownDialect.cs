@@ -52,12 +52,15 @@ public sealed record MarkdownDialect
    ///<summary>This dialect, with <paramref name="images"/> as the ones that are shown.</summary>
    internal MarkdownDialect WithImages(ShownImages images) => this with { Images = images };
 
-   ///<summary>What markup is written as, whichever images are shown.</summary>
+   ///<summary>That of the text after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says: see <see cref="ShownImages.AfterReplacing"/>.</summary>
+   internal MarkdownDialect AfterReplacing(SourceRange replaced, int length) => WithImages(Images.AfterReplacing(replaced, length));
+
+   ///<summary>This dialect, with no image shown. The same is markup in it, whichever images are shown.</summary>
    internal MarkdownDialect WithoutImages => WithImages(ShownImages.None);
 
    ///<summary>The dialect of markdown that a person puts in a text of this one, or takes out of it, read by itself: as they write it, with the same images loaded.<br/>
    /// Front matter is only at the start of a whole text, and code is included only by a line of one.</summary>
-   internal MarkdownDialect OfAPart => ForEditing.WithImages(ShownImages.None with { Loaded = Images.Loaded });
+   internal MarkdownDialect OfAPart => ForEditing.WithImages(new ShownImages { Loaded = Images.Loaded });
 
    internal bool IsForReading => _use == Use.Reading;
 

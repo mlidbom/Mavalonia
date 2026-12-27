@@ -25,9 +25,12 @@ public class RenderedMarkdown
    ///<summary>The images that are written in it, those too that are shown as their markup.</summary>
    internal IReadOnlyList<InlineImage> Images => field ??= [..Blocks.SelectMany(it => it.Text.Images)];
 
-   ///<summary>The same markdown, read as <paramref name="dialect"/>, which differs from its own in <see cref="MarkdownDialect.Images"/> alone. The blocks are read anew only where that shows other images.</summary>
-   internal RenderedMarkdown WithImagesOf(MarkdownDialect dialect) =>
-      Images.All(it => dialect.Images.Include(it) == Dialect.Images.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
+   ///<summary>The same markdown, with <paramref name="shown"/> as the images that are shown. The blocks are read anew only when those are others than before.</summary>
+   internal RenderedMarkdown WithImages(ShownImages shown)
+   {
+      var dialect = Dialect.WithImages(shown);
+      return Images.All(it => shown.Include(it) == Dialect.Images.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
+   }
 
    ///<summary>The same markdown, shown as <paramref name="blocks"/> instead of as its own.</summary>
    internal RenderedMarkdown With(IReadOnlyList<RenderedBlock> blocks) => new(Source, Dialect, blocks);

@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Rendering;
 
@@ -13,6 +14,12 @@ public readonly record struct RenderedPosition(RenderedBlock Block, int Index)
    [PublicAPI]
    public bool IsAtTheEndOfItsBlock => Index == Block.Text.Length;
 
+   ///<summary>The char right before the position. Null at the start of its block.</summary>
+   internal RenderedChar? CharBefore => IsAtTheStartOfItsBlock ? null : Block.Text.Chars[Index - 1];
+
+   ///<summary>The char right after the position. Null at the end of its block.</summary>
+   internal RenderedChar? CharAfter => IsAtTheEndOfItsBlock ? null : Block.Text.Chars[Index];
+
    ///<summary>The text before the position, on the line of its block that it is on.</summary>
    internal string TextBeforeItOnItsLine => Block.Text.Value[..Index].Split('\n')[^1];
 
@@ -22,6 +29,6 @@ public readonly record struct RenderedPosition(RenderedBlock Block, int Index)
    ///<summary>The offset in the markdown at which text typed at the position goes: it continues what is before the position.</summary>
    public int Offset => Block.Text.OffsetAt(Index);
 
-   ///<summary>The offsets in the markdown that a caret at the position can be at, the first being <see cref="Offset"/>: see <see cref="Texts.RenderedText.CaretStopsAt"/>.</summary>
+   ///<summary>The offsets in the markdown that a caret at the position can be at, the first being <see cref="Offset"/>: see <see cref="RenderedText.CaretStopsAt"/>.</summary>
    internal IReadOnlyList<int> CaretStops => Block.Text.CaretStopsAt(Index);
 }

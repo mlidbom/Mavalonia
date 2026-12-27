@@ -58,5 +58,9 @@ public class An_image_beside_text
    [XFOnUIThread] public void stays_in_its_cell_when_a_table_is_made_by_typing() =>
       After("| ![b|c](i.png) | d |‸", it => it.StartNewBlock()).Must().Satisfy(it => it.Contains(@"| ![b\|c](i.png) | d |", StringComparison.Ordinal));
 
+   [XFOnUIThread] public void whose_description_has_a_hard_line_break_is_written_with_a_space_for_it_beside_text_that_is_made_bold() => After("⟦a ![b\\\nc](i.png) d⟧", it => it.Toggle(TextFormats.Bold)).Must().Be("⟦**a ![b c](i.png) d⟧**");
+   [XFOnUIThread] public void whose_description_has_two_spaces_before_a_line_break_is_written_with_a_space_for_them_beside_text_that_is_made_bold() => After("⟦a ![b  \nc](i.png) d⟧", it => it.Toggle(TextFormats.Bold)).Must().Be("⟦**a ![b c](i.png) d⟧**");
+   [XFOnUIThread] public void whose_description_has_an_escaped_backslash_before_a_line_break_keeps_it_beside_text_that_is_made_bold() => After("⟦a ![b\\\\\nc](i.png) d⟧", it => it.Toggle(TextFormats.Bold)).Must().Be("⟦**a ![b\\\\ c](i.png) d⟧**");
+
    [XFOnUIThread] public void in_a_link_stays_in_it() => After("[![b](i.png)‸](c)", it => it.Type("x")).Must().Be("[![b](i.png)x‸](c)");
 }
