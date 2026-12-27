@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.41.2] - 2026-12-27
+
+### Fixed
+
+- **A long message in a sequence diagram is no longer cut off,** in both controls. Its participants are drawn as far apart as
+  the message needs, so the diagram is wider. Diagrams with short messages look as before.
+
+### Changed
+
+- **The package no longer depends on Mermaider.** It holds our own version of it, in `Mermaider.dll` and `Sugiyama.dll`, and
+  depends on Microsoft.Extensions.ObjectPool, which Mermaider needs. There is nothing to change in an application, unless
+  it references Mermaider itself: it then gets only one of the two versions.
+
 ## [0.41.1] - 2026-12-27
 
 ### Fixed

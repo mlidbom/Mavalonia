@@ -232,6 +232,22 @@ public class In_a_view
       opened.Must().Be(0);
    }
 
+   public class of_a_sequence_with_a_long_message : In_a_view
+   {
+      static readonly string Description = ADiagram.DescriptionOfASequenceWith("At the start: its rules, a list of its skills, a list of its memories");
+
+      readonly ViewInAWindow _view = ShowDrawn(ADiagram.InMarkdown(Description), Description);
+
+      [XFOnUIThread] public void it_is_wider_than_with_a_short_message_so_that_the_message_is_not_cut_off()
+      {
+         var descriptionWithAShortMessage = ADiagram.DescriptionOfASequenceWith("Start");
+         var viewWithAShortMessage = ShowDrawn(ADiagram.InMarkdown(descriptionWithAShortMessage), descriptionWithAShortMessage);
+         _view.BoundsOf(Description).Width.Must().BeGreaterThan(viewWithAShortMessage.BoundsOf(descriptionWithAShortMessage).Width + 50);
+      }
+
+      [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with a long message");
+   }
+
    public class where_the_block_says_it_otherwise : In_a_view
    {
       [XFOnUIThread] public void a_language_in_capitals_is_the_same() => HeightWithTheDiagramOf(ADiagram.Description, "Mermaid").Must().Be(HeightWithTheDiagramOf(ADiagram.Description));

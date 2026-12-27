@@ -7,9 +7,9 @@ using RenderOptions = Mermaider.Models.RenderOptions;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 
-///<summary>Draws the diagrams that are described in Mermaid, with Mermaider.</summary>
-//todo: Mermaider 0.20.2 refuses some valid Mermaid, which is then shown as code with an error: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line, and all use case diagrams.
-// It shows some wrong: `List~int~` rather than `List<int>`, and an attribute that is both PK and FK as FK only. See what a later version does with these.
+///<summary>Draws the diagrams that are described in Mermaid, with our fork of Mermaider, https://github.com/mlidbom/mermaider.</summary>
+//todo: Mermaider 0.20.2, and so our fork of it, refuses some valid Mermaid, which is then shown as code with an error: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line, and all use case diagrams.
+// It shows some wrong: `List~int~` rather than `List<int>`, and an attribute that is both PK and FK as FK only. See what a later version does with these, or fix them in the fork.
 sealed partial class MermaidDiagramRenderer : IDiagramRenderer
 {
    ///<summary>The semicolon that may end the first line of a flowchart.</summary>

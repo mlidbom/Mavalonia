@@ -12,7 +12,7 @@
       <PackageProjectUrl>https://github.com/mlidbom/Mavalonia</PackageProjectUrl>
       <RepositoryUrl>https://github.com/mlidbom/Mavalonia</RepositoryUrl>
       <PackageTags>avalonia;markdown;editor;wysiwyg;viewer;controls</PackageTags>
-      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownInThePackage</TargetsForTfmSpecificBuildOutput>
+      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownInThePackage;PutMermaiderInThePackage</TargetsForTfmSpecificBuildOutput>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Avalonia" />
@@ -21,8 +21,11 @@
       <PackageReference Include="Avalonia.Skia" />
       <PackageReference Include="TextMateSharp.Grammars" />
       <!-- Diagrams: Mermaider makes an SVG of what describes one, and Svg.Controls.Skia.Avalonia an image of that. -->
-      <PackageReference Include="Mermaider" />
       <PackageReference Include="Svg.Controls.Skia.Avalonia" />
+      <!-- Private, so that the package holds it, and Sugiyama, which it's made with, instead of depending on them: they are our own fork,
+           which nuget.org doesn't have. What Mermaider depends on is referenced here, so that the package depends on it. -->
+      <PackageReference Include="Mermaider" PrivateAssets="all" />
+      <PackageReference Include="Microsoft.Extensions.ObjectPool" />
       <!-- Mavalonia.Markdown's own packages: referenced here so that the package depends on them, as it holds Mavalonia.Markdown. -->
       <PackageReference Include="AngleSharp" />
       <PackageReference Include="Markdig" />
@@ -34,11 +37,26 @@
    </ItemGroup>
    <ItemGroup>
       <None Include="..\README.md" Pack="true" PackagePath="\" />
+      <None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
    </ItemGroup>
    <!-- Puts Mavalonia.Markdown's assembly and its documentation in the package, beside the controls'. -->
    <Target Name="PutMavaloniaMarkdownInThePackage" DependsOnTargets="ResolveReferences">
       <ItemGroup>
          <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+      </ItemGroup>
+   </Target>
+   <!-- The build puts what is private to a sproj beside its assembly only when that comes from another sproj. These come from packages, and are
+        needed there as much: those that reference this sproj find them there. -->
+   <Target Name="PutMermaiderBesideTheControls" AfterTargets="ResolvePackageAssets">
+      <ItemGroup>
+         <AssemblyOfMermaider Include="@(RuntimeCopyLocalItems->WithMetadataValue('NuGetPackageId', 'Mermaider'))" />
+         <AssemblyOfMermaider Include="@(RuntimeCopyLocalItems->WithMetadataValue('NuGetPackageId', 'Sugiyama'))" />
+         <ReferenceCopyLocalPaths Include="@(AssemblyOfMermaider)" />
+      </ItemGroup>
+   </Target>
+   <Target Name="PutMermaiderInThePackage" DependsOnTargets="ResolvePackageAssets">
+      <ItemGroup>
+         <BuildOutputInPackage Include="@(AssemblyOfMermaider)" />
       </ItemGroup>
    </Target>
 </Project>
