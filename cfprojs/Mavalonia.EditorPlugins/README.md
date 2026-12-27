@@ -98,6 +98,16 @@ the search with Esc, no control of Visual Studio's claims the focus, and the ext
   saved. It reads no file of another machine either, unless the Markdown file is on that machine too. A Markdown file that is
   moved while it's open keeps the folder it was in until it's opened again.
 
+- **Images of this machine are shown in place of their markup,** such as `![A screenshot](images/shot.png)`. The path goes on
+  from the folder of the Markdown file too, and the editor process reads the file itself (`Images.LocalImages`). As for code, it
+  reads no file of another machine, unless the Markdown file is on that machine too, and it loads nothing from the web: the
+  address of an image can carry what whoever wrote the document knows to somebody else.
+  - The markup is shown for an image from the web, for a file that there isn't, and for one that isn't an image that Avalonia
+    can read, such as an SVG.
+  - Each file is read once, so an image that is changed, or made after its markup, is shown when the Markdown file is opened
+    again.
+  - Ctrl and a click on an image open its file as a link to it does: Rider shows it, and Visual Studio says that it isn't text.
+
 ## The setting
 
 **"Wrap lines longer than 80 characters"** is about the text in the rendered view, in all the tabs. It's on with 80 characters

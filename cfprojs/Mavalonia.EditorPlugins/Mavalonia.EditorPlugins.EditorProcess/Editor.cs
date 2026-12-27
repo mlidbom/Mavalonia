@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
 using Mavalonia.EditorPlugins.EditorProcess.Keys;
+using Mavalonia.EditorPlugins.EditorProcess.Images;
 using Mavalonia.EditorPlugins.EditorProcess.Links;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 using Mavalonia.EditorPlugins.EditorProcess.Synchronization;
@@ -28,6 +29,9 @@ sealed class Editor : IDisposable
    ///<summary>Null when the document's file isn't in a folder that others can be beside it in.</summary>
    readonly LocalCodeFiles? _codeFiles;
 
+   ///<inheritdoc cref="_codeFiles"/>
+   readonly LocalImages? _images;
+
    IEmbeddedWindow? _window;
 
    ///<summary>What had the keyboard focus when the editor lost it.</summary>
@@ -44,7 +48,8 @@ sealed class Editor : IDisposable
       _text = new SynchronizedText(document, open.LineBreak, Send);
 
       _codeFiles = open.Folder is {} folder ? new LocalCodeFiles(folder) : null;
-      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
+      _images = open.Folder is {} folderOfTheImages ? new LocalImages(folderOfTheImages) : null;
+      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
       _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.
@@ -87,6 +92,7 @@ sealed class Editor : IDisposable
    {
       Hide();
       _codeFiles?.Dispose();
+      _images?.Dispose();
       _text.Dispose();
    }
 

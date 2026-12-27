@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Drawing.Imaging;
 using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
@@ -38,9 +39,9 @@ public class An_editor_process : IDisposable
 
    static bool IsSoon(Func<bool> condition) => SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(5));
 
-   NativeEditorWindow Show()
+   NativeEditorWindow Show(int editor = Editor)
    {
-      _process.Tell(new MessageFromIde.Show(Editor, _ide.PartForTheEditor));
+      _process.Tell(new MessageFromIde.Show(editor, _ide.PartForTheEditor));
       return WaitFor(() => NativeEditorWindow.In(_ide));
    }
 
@@ -65,6 +66,29 @@ public class An_editor_process : IDisposable
       _process.CloseTheConnection();
       _process.EndsSoon().Must().BeTrue();
       _process.ExitCode.Must().Be(0);
+   }
+
+   ///<summary>Its markup isn't a link, so the IDE is asked for its file only once the image is shown.</summary>
+   [XF] public void shows_an_image_that_is_in_the_folder_of_the_document()
+   {
+      const int editorOfTheImage = 4;
+      var folder = Directory.CreateTempSubdirectory("mavalonia-image-");
+      try
+      {
+         using(var image = new Bitmap(300, 200)) image.Save(Path.Combine(folder.FullName, "shot.png"), ImageFormat.Png);
+         _process.Tell(new MessageFromIde.Open(editorOfTheImage, "![a](shot.png)", "\n", folder.FullName));
+         var editor = Show(editorOfTheImage);
+
+         _process.NextAfterRepeating<MessageToIde.OpenFile>(() =>
+         {
+            editor.ClickWithCtrl(new Point(100, 100));
+            editor.ClickWithTheBackButton(); // So that the next click isn't a double click.
+         }).Path.Must().Be("shot.png");
+      }
+      finally
+      {
+         folder.Delete(recursive: true);
+      }
    }
 
    public class that_shows_an_editor_in_a_window_of_the_IDE : An_editor_process
