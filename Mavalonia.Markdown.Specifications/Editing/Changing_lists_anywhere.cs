@@ -27,7 +27,8 @@ public class Changing_lists_anywhere
       "- [ ] a\n  - [x] b\n  - [ ] ",
       "- [ ] a\n- [ ] \n  1. [x] b\n  2. [ ] \n- c\n  - [ ] d\n  - ",
       "a\n\n- [ ] b\n\n  c\n\n  - [ ] \n\n\n\nd",
-      "- `\n  a\n  `\n- b\n      - c\n  - [d](\n    e)\n\n`\nf\n` [g](\nh)"
+      "- `\n  a\n  `\n- b\n      - c\n  - [d](\n    e)\n\n`\nf\n` [g](\nh)",
+      "- [a\n  ](b)\n  - [c\\\n    ](d)\n- e [f\n](g)\n\n[h\n](i)"
    ];
 
    ///<summary>With text that is markup in other containers than its own, and with lines that other blocks take in.</summary>

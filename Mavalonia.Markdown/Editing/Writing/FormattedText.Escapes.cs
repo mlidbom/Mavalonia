@@ -60,6 +60,7 @@ partial class FormattedText
    ///<summary>The text, with its line breaks written as they are outside all containers: without what the lines after them start with inside those.</summary>
    internal FormattedText WithBareLineBreaks => Select(it => it.IsLineBreak ? it.WrittenAsItIs : it);
 
+   //bug: Throws an ArgumentOutOfRangeException for a line break that is written as an entity, as there is none in its markdown: Backspace before the text of the second item of "- x\n- &#10;)" does.
    ///<summary>The text, with each line after its first starting with what it must to be inside <paramref name="containers"/>, instead of the containers that it was in.</summary>
    internal FormattedText WithItsLinesInside(RenderedMarkdown rendered, BlockContainers containers)
    {

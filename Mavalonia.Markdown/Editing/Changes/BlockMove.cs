@@ -71,7 +71,7 @@ class BlockMove
          var startOfTheNextLine = Source.StartOfLineAfter(endOfLine)!.Value;
          yield return new SourceRange(start, startOfTheNextLine);
          yield return _containers.PrefixOfTheirLines;
-         start = IsInTheEmptyLastLine(startOfTheNextLine) ? _block.Text.Source.End
+         start = IsBeforeAnEmptyLastLine(endOfLine) ? _block.Text.Source.End
                  : isAsFarInAsItWas ? _block.Containers.EndOfTheirPrefixes(Source, startOfTheNextLine)
                  : _block.Containers.StartOfTextOnTheLineAfter(Source, endOfLine);
       }
@@ -79,6 +79,7 @@ class BlockMove
       yield return new SourceRange(start, _block.Text.Source.End);
    }
 
-   ///<summary>There is no text on such a line, though there may be something that isn't shown, such as the mark of a quote.</summary>
-   bool IsInTheEmptyLastLine(int offset) => _block.Text.Chars is [.., { IsLineBreak: true } lineBreak] && lineBreak.Source.Touches(offset);
+   ///<summary>Whether nothing is on the line after the one that ends at <paramref name="endOfLine"/>, the last of the block, but maybe the mark of a quote: all from there to the end of the block is a line break that is shown.</summary>
+   ///<remarks>After the last line break that is shown, there may also be something that isn't, such as the target of a link whose text ends with that line break.</remarks>
+   bool IsBeforeAnEmptyLastLine(int endOfLine) => _block.Text.Chars is [.., { IsLineBreak: true } lineBreak] && lineBreak.Source.Contains(endOfLine) && lineBreak.Source.End == _block.Text.Source.End;
 }
