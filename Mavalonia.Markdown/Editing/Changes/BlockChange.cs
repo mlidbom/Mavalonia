@@ -32,18 +32,30 @@ class BlockChange
    IEnumerable<SourceChange> WaysWithTheStartsOfItsLinesEscaped() =>
       EscapeTheStartsOfItsLines() is {} escaping ? _ways(escaping.After, escaping.After.Blocks[_rendered.NumberOf(_block)]).Select(escaping.FollowedBy) : [];
 
+   ///<summary>Null when that doesn't look right. All text is retained when nothing but backslashes is new.</summary>
    SourceChange? EscapeTheStartsOfItsLines()
    {
-      var escaped = FormattedText.Of(_rendered, _block).WithTheStartOfItsLinesEscaped;
-      var replacement = new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), escaped);
-      return replacement.ThatLooksRight(tryFirst: SourceChange.Replace(_rendered, replacement.Plain().Replaced, [.._block.Text.Chars.Zip(escaped.Chars, PartsOfAnEscapedChar).SelectMany(it => it)]));
+      var text = FormattedText.Of(_rendered, _block);
+      var escaped = text.WithTheStartOfItsLinesEscaped;
+      if(new TextReplacement(RenderedRange.OfAll(_rendered, _block, _block), escaped).ThatLooksRight() is not {} change) return null;
+
+      var charsToEscape = _block.Text.Chars.Where((_, index) => escaped.Chars[index] != text.Chars[index]);
+      var insertion = SourceChange.Replace(_rendered, change.Replaced, [..WithABackslashBefore(charsToEscape, change.Replaced)]);
+      return insertion.Replacement == change.Replacement ? insertion : change;
    }
 
-   ///<summary>The char as it's written once it may be escaped: retained, also after a backslash that is new.</summary>
-   IReadOnlyList<MarkdownPart> PartsOfAnEscapedChar(RenderedChar unescaped, FormattedChar escaped)
+   ///<summary>What is in <paramref name="range"/>, with a new backslash before each of <paramref name="chars"/>.</summary>
+   static IEnumerable<MarkdownPart> WithABackslashBefore(IEnumerable<RenderedChar> chars, SourceRange range)
    {
-      var markdown = _rendered.Source[unescaped.Source.Start..unescaped.Source.End];
-      return escaped.Markdown == markdown ? [unescaped.Source] : escaped.Markdown == @"\" + markdown ? [@"\", unescaped.Source] : [escaped.Markdown];
+      var start = range.Start;
+      foreach(var toEscape in chars)
+      {
+         yield return new SourceRange(start, toEscape.Source.Start);
+         yield return @"\";
+         start = toEscape.Source.Start;
+      }
+
+      yield return new SourceRange(start, range.End);
    }
 
    //bug: The document may be changed once more after this, by HardLineBreaks. Making a bulleted list of the one paragraph "-\\\n  - " gives "- -\n  - ", without the backslash that the check was made with, and so with a list in the item.
