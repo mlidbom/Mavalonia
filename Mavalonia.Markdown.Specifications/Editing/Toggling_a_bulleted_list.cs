@@ -17,6 +17,9 @@ public class Toggling_a_bulleted_list
    [XF] public void makes_the_paragraph_before_a_list_its_first_item() => Bulleted("a‸\n\n- b").Must().Be("- a‸\n- b");
    [XF] public void makes_the_selected_paragraphs_items_when_some_of_them_are() => Bulleted("⟦a\n\n- b⟧").Must().Be("- ⟦a\n- b⟧");
    [XF] public void makes_a_paragraph_after_the_first_of_a_list_item_the_first_item_of_a_list_inside_the_item() => Bulleted("- a\n\n  b‸").Must().Be("- a\n  - b‸");
+   [XF] public void makes_an_empty_paragraph_after_the_first_of_a_list_item_the_first_item_of_a_list_inside_the_item() => Bulleted("- a\n\n  ‸\n\nb").Must().Be("- a\n\n  - ‸\n\nb");
+   [XF] public void makes_a_paragraph_an_item_with_all_its_text_when_a_line_of_it_would_start_a_list_there() => Bulleted("a‸\n     - b").Must().Be("- a‸\n  \\- b");
+   [XF] public void leaves_what_follows_an_empty_paragraph_as_it_is_when_it_would_be_a_part_of_the_item() => Bulleted("⟦a\n\n⟧\n\n    b").Must().Be("- ⟦a\n\n⟧\n\n    b");
    [XF] public void takes_the_item_at_the_caret_out_of_its_list() => Bulleted("- a‸").Must().Be("a‸");
    [XF] public void takes_an_item_in_the_middle_of_a_list_out_of_it() => Bulleted("- a\n- b‸\n- c").Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void takes_an_item_of_a_list_inside_another_item_into_the_list_of_that_item() => Bulleted("- a\n  - b‸").Must().Be("- a\n- b‸");

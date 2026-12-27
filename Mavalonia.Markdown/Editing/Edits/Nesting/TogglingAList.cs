@@ -32,11 +32,11 @@ class TogglingAList
    ///<summary>Whether each paragraph and heading of the range is an item of a list of the kind already, so that they are taken out of their lists.</summary>
    internal bool TakesThemOutOfTheirLists => IsPossible && _blocks.All(IsAnItemOfTheKind);
 
-   ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it. The blocks keep their numbers.</summary>
+   ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange?>> Changes() =>
       TakesThemOutOfTheirLists
-         ? _blocks.Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => LeavingAContainer.Of(rendered.Blocks[number], rendered).Change())
-         : BlocksToMakeItems().Select(_rendered.NumberOf).Select<int, Func<RenderedMarkdown, SourceChange?>>(number => rendered => new MakingAListItem(rendered, rendered.Blocks[number], _kind).Change());
+         ? new ChangesToEachBlock(_rendered, _blocks).Of((rendered, block) => [LeavingAContainer.Of(block, rendered).Change()])
+         : new ChangesToEachBlock(_rendered, BlocksToMakeItems()).Of((rendered, block) => new MakingAListItem(rendered, block, _kind).Ways());
 
    bool IsAnItemOfTheKind(RenderedBlock block) => ItemStartedBy(block)?.Kind == _kind;
 

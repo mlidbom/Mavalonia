@@ -27,6 +27,9 @@ public class Toggling_a_task_list
    [XF] public void gives_an_empty_item_without_a_space_after_its_bullet_a_box_after_one() => Tasks("- a\n-‸\n  - b").Must().Be("- a\n- [ ] ‸\n  - b");
    [XF] public void gives_each_selected_item_of_lists_in_lists_a_box() => Tasks("- ⟦a\n  1. b\n     - c⟧").Must().Be("- [ ] ⟦a\n  1. [ ] b\n     - [ ] c⟧");
 
+   [XF] public void gives_an_empty_item_right_above_a_paragraph_a_box_and_a_blank_line_after_it() => Tasks("- ‸\na").Must().Be("- [ ] ‸\n\na");
+   [XF] public void gives_an_empty_item_right_above_a_list_in_it_whose_first_item_is_empty_a_box_and_a_blank_line_after_it() => Tasks("- ‸\n  - ").Must().Be("- [ ] ‸\n\n  - ");
+
    [XF] public void leaves_the_tasks_ticked_that_are_when_some_that_is_selected_is_no_task() => Tasks("- [x] ⟦a\n- [ ] b\n- c\n\nd⟧").Must().Be("- [x] ⟦a\n- [ ] b\n- [ ] c\n- [ ] d⟧");
    [XF] public void makes_a_paragraph_that_starts_as_a_task_does_the_task_that_it_says() => Tasks("⟦[ ] a\n\n[x] b⟧").Must().Be("- [ ] ⟦a\n- [x] b⟧");
 
@@ -42,6 +45,8 @@ public class Toggling_a_task_list
    [XF] public void makes_a_paragraph_of_a_task_in_the_middle_of_a_list() => Tasks("- [ ] a\n- [ ] b‸\n- [ ] c").Must().Be("- [ ] a\n\nb‸\n\n- [ ] c");
    [XF] public void makes_paragraphs_of_the_selected_tasks_when_all_that_is_selected_are_tasks() => Tasks("- [ ] ⟦a\n- [x] b⟧").Must().Be("⟦a\n\nb⟧");
    [XF] public void makes_paragraphs_of_the_selected_tasks_also_below_a_heading() => Tasks("# ⟦a\n\n- [ ] b⟧").Must().Be("# ⟦a\n\nb⟧");
+   [XF] public void makes_a_paragraph_of_a_task_whose_text_starts_with_what_starts_a_list_outside_it() => Tasks("- [ ] 1. a‸").Must().Be("1\\. a‸");
+   [XF] public void makes_a_paragraph_of_a_task_whose_text_starts_with_what_starts_a_heading_outside_it() => Tasks("- [ ] # a‸").Must().Be("\\# a‸");
    [XF] public void takes_a_task_of_a_list_inside_another_task_into_the_list_of_that_task() => Tasks("- [ ] a\n  - [ ] b‸").Must().Be("- [ ] a\n- [ ] b‸");
 
    [XF] public void is_undone_as_one() => Of("⟦a\n\n1. b⟧", it => it.ToggleTaskList(), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "a\n\n1. b");

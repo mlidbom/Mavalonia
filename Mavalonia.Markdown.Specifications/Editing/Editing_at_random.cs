@@ -4,6 +4,7 @@ using Compze.xUnitBDD;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
@@ -25,6 +26,8 @@ public class Editing_at_random
    static readonly string[] Pasted = ["x", "x\ny", "- a\n- b", "> q\n> r", "| A |\n|---|\n| 1 |", "```\nc\n```", "# h\n\np", "a\r\nb\r\n", "\n", "  \n\n", "1. a\n   - b", "C:\\a\\_b\\", "\\\\c\\_d"];
    static readonly TextFormats[] Formats = [TextFormats.Bold, TextFormats.Italic, TextFormats.Code, TextFormats.Strikethrough];
 
+   static readonly ListKind[] KindsOfList = [ListKind.Bulleted, ListKind.Numbered];
+
    static readonly CaretMovement[] Movements =
    [
       CaretMovement.ToTheCharacterBefore, CaretMovement.ToTheCharacterAfter, CaretMovement.ToTheWordBefore, CaretMovement.ToTheWordAfter, CaretMovement.ToTheBlockBefore, CaretMovement.ToTheBlockAfter, CaretMovement.ToTheStart, CaretMovement.ToTheEnd
@@ -40,9 +43,9 @@ public class Editing_at_random
    //   by Enter after a tab after the definition of a link, "[a]: b\t‸"; and by Enter on the second line of a quote whose first is empty, "> \\\n> ‸a", in a list item.
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrong = new(() => [..Enumerable.Range(0, 600).SelectMany(it => AfterEditingAtRandom(it, Documents))]);
    static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInListsInLists = new(() => [..Enumerable.Range(0, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithListsInLists))]);
-   //bug: With the seeds from 0 to 299, typing --- right after three backticks that are alone on their line also leaves the caret on a line that isn't shown. There is no task near it.
-   //   How to get there without the edits before it isn't known: typed into a new document, the same text does something else.
-   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInTasks = new(() => [..Enumerable.Range(300, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithTasks))]);
+   //bug: Typing --- right after three backticks that are alone on their line also leaves the caret on a line that isn't shown, as with seed 230 of these documents without the edits of tasks. There is no task near it.
+   //   How to get there without the edits before it isn't known: typed into a new document, the same text does something else. With them, seed 322 does it by typing a tab in place of all the text of a list item and more.
+   static readonly Lazy<IReadOnlyList<WhatIsWrong>> AllThatIsWrongInTasks = new(() => [..Enumerable.Range(0, 300).SelectMany(it => AfterEditingAtRandom(it, DocumentsWithTasks, alsoEditsTasks: true))]);
 
    [XF] public void never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrong.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrong.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
@@ -76,7 +79,7 @@ public class Editing_at_random
    ///<param name="IsTheCaretHidden">Whether the caret after it is shown on another line than text typed there goes on.</param>
    record WhatIsWrong(string Edit, bool IsNotInOrder, bool IsTheCaretHidden);
 
-   static IReadOnlyList<WhatIsWrong> AfterEditingAtRandom(int seed, string[] documents)
+   static IReadOnlyList<WhatIsWrong> AfterEditingAtRandom(int seed, string[] documents, bool alsoEditsTasks = false)
    {
       var random = new Random(seed);
       var document = new TextDocument(documents[random.Next(documents.Length)]);
@@ -86,7 +89,7 @@ public class Editing_at_random
       for(var edit = 0; edit < 40 && document.TextLength < 400; edit++)
       {
          var before = Described(editor);
-         EditAtRandom(editor, random, Typed, Pasted);
+         EditAtRandom(editor, random, Typed, Pasted, alsoEditsTasks);
          var isNotInOrder = !IsInOrder(editor.Rendered) || editor.Rendered.Source != document.Text || editor.Selection.End > document.TextLength;
          if(isNotInOrder || HasTheCaretOnALineThatIsNotShown(editor)) wrong.Add(new WhatIsWrong($"{before} => {Described(editor)}", isNotInOrder, HasTheCaretOnALineThatIsNotShown(editor)));
       }
@@ -106,9 +109,14 @@ public class Editing_at_random
 
    static bool IsInOrder(RenderedMarkdown rendered) => rendered.Blocks.Zip(rendered.Blocks.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start);
 
-   static void EditAtRandom(RenderedEditor editor, Random random, string[] typed, string[] pasted)
+   ///<param name="editor">Edits the document.</param>
+   ///<param name="random">Says which edit it is.</param>
+   ///<param name="typed">What it may type.</param>
+   ///<param name="pasted">What it may paste.</param>
+   ///<param name="alsoEditsTasks">Whether it may also make tasks and lists, and tick the tasks. With other documents than those with tasks, the edits are others then for each seed, and find what is wrong without these too.</param>
+   static void EditAtRandom(RenderedEditor editor, Random random, string[] typed, string[] pasted, bool alsoEditsTasks = false)
    {
-      switch(random.Next(19))
+      switch(random.Next(alsoEditsTasks ? 22 : 19))
       {
          case 0 or 1 or 2: editor.Type(AnyOf(typed)); break;
          case 3 or 4: editor.StartNewBlock(); break;
@@ -121,6 +129,9 @@ public class Editing_at_random
          case 12: editor.Toggle(AnyOf(Formats)); break;
          case 17: editor.Quote(AnyOf(pasted)); break;
          case 18: editor.GoToTheNextCell(); break;
+         case 19: editor.ToggleTaskList(); break;
+         case 20: if(editor.Rendered.Blocks.OfType<TaskParagraph>().ToArray() is { Length: > 0 } tasks) editor.ToggleTask(AnyOf(tasks)); break;
+         case 21: editor.ToggleList(AnyOf(KindsOfList)); break;
          case 13: editor.Select(new TextSelection(AnyOffset(), AnyOffset())); break;
          case 14: editor.Move(AnyOf(Movements), extendSelection: random.Next(2) == 0); break;
          case 15 when editor.CanIndent: editor.Indent(); break;

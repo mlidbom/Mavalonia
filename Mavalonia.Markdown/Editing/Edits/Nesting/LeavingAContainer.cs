@@ -26,6 +26,8 @@ class LeavingAContainer
    ///<summary>Takes only the marker of the list item away that the block starts: it becomes a paragraph where its list is, such as in an item of another list.</summary>
    internal SourceChange ChangeToAParagraph() => MoveInto(ContainersAround);
 
+   //bug: When no way keeps all blocks, one that doesn't is taken: outdenting "- [ ] 1. a" makes a numbered item of the text of the task, which should be escaped, and outdenting b in "- a\n\n  \n\n  b" loses the empty paragraph.
+   //   The commands that toggle lists and tasks don't, as ChangesToEachBlock escapes the text first, or leaves the block as it is. Outdenting could go by that too.
    SourceChange MoveInto(BlockContainers containers)
    {
       var move = new BlockMove(Rendered, Block, containers).Change();

@@ -26,14 +26,23 @@ public class Changing_lists_anywhere
       "a\n\n- [ ] b\n\n  c\n\n  - [ ] \n\n\n\nd"
    ];
 
-   static IEnumerable<string> DocumentsInEveryForm => Documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)) });
+   ///<summary>With text that is markup in other containers than its own, and with lines that other blocks take in.</summary>
+   //bug: Outdenting changes the text of blocks in these: it makes a numbered item of "- [ ] 1. a", and loses the empty paragraph of "- a\n\n  \n\n  b". See LeavingAContainer.
+   static readonly IReadOnlyList<string> DocumentsWithTextThatIsReadOtherwiseElsewhere =
+   [
+      "a\n     - b\n\n\n\n1.\n\n\n\n    c",
+      "- a\n\n  \n\n  b\n- \nc",
+      "- [ ] 1. a\n- [x] # b\n  - [ ] - c"
+   ];
+
+   static IEnumerable<string> InEveryForm(IEnumerable<string> documents) => documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)) });
 
    static IReadOnlyList<string> TextsOf(RenderedMarkdown rendered) => [..rendered.Blocks.Select(it => it.Text.Value)];
 
    ///<summary>Where <paramref name="change"/> fails, or changes the text of a block, with each range of blocks selected.</summary>
-   static IReadOnlyList<string> Exceptions(Action<RenderedEditor> change)
+   static IReadOnlyList<string> Exceptions(Action<RenderedEditor> change, params IEnumerable<string> alsoIn)
    {
-      return [..from document in DocumentsInEveryForm
+      return [..from document in InEveryForm([..Documents, ..alsoIn])
                 let blocks = RenderedMarkdown.Of(document).Blocks
                 from first in Enumerable.Range(0, blocks.Count)
                 from last in Enumerable.Range(first, blocks.Count - first)
@@ -59,20 +68,20 @@ public class Changing_lists_anywhere
       }
    }
 
-   [XF] public void by_toggling_a_bulleted_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Bulleted)).Must().BeEmpty();
-   [XF] public void by_toggling_a_numbered_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Numbered)).Must().BeEmpty();
+   [XF] public void by_toggling_a_bulleted_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Bulleted), alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
+   [XF] public void by_toggling_a_numbered_list_changes_no_text() => Exceptions(it => it.ToggleList(ListKind.Numbered), alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
    [XF] public void by_toggling_a_bulleted_list_twice_changes_no_text() => Exceptions(it =>
    {
       it.ToggleList(ListKind.Bulleted);
       it.ToggleList(ListKind.Bulleted);
-   }).Must().BeEmpty();
+   }, alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
 
-   [XF] public void by_toggling_a_task_list_changes_no_text() => Exceptions(it => it.ToggleTaskList()).Must().BeEmpty();
+   [XF] public void by_toggling_a_task_list_changes_no_text() => Exceptions(it => it.ToggleTaskList(), alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
    [XF] public void by_toggling_a_task_list_twice_changes_no_text() => Exceptions(it =>
    {
       it.ToggleTaskList();
       it.ToggleTaskList();
-   }).Must().BeEmpty();
+   }, alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
 
    [XF] public void by_outdenting_changes_no_text() => Exceptions(it =>
    {

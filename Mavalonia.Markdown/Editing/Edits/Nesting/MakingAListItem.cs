@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
@@ -23,7 +24,15 @@ class MakingAListItem
       _kind = kind;
    }
 
-   internal SourceChange Change() =>
+   ///<summary>The ways to do it, the best first. An empty item is shown right under text only after a blank line.</summary>
+   internal IEnumerable<SourceChange> Ways()
+   {
+      var change = Change();
+      yield return change;
+      if(_rendered.BlockBefore(_block) is {} previous) yield return change.FollowedBy(SourceChange.Insert(change.After, previous.Source.End, new LineBreaksInside(_rendered, _block.Containers.SharedWith(previous.Containers)).BlankLine));
+   }
+
+   SourceChange Change() =>
       _rendered.StartsAListItem(_block)
          ? new ChangingTheMarkerOfAListItem(_rendered, _block, NewItem(_block.Containers.WithoutTheInnermost)).Change()
          : new BlockMove(_rendered, _block, _block.Containers.Inside(NewItem(_block.Containers))).Change();
