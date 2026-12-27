@@ -9,8 +9,8 @@ Deferred by Magnus, 2026-11-27. A bar like ChatGPT's, which shows over text a pe
 formats it with a click. This is the design as it stood when deferred. Nothing of it is built.
 
 - **What's on it, left to right:**
-  - **Block dropdown:** Text, Heading 1, Heading 2, Heading 3, Bulleted list, Numbered list. It shows what the selected
-    blocks are, or is blank when they differ.
+  - **Block dropdown:** Text, Heading 1, Heading 2, Heading 3, Bulleted list, Numbered list, Task list. It shows what the
+    selected blocks are, or is blank when they differ. Tasks are in a bulleted or a numbered list too, and shown as tasks.
   - **B, I, `</>` (code), ~~S~~:** each shows pressed when it's on.
   - **Link:** opens a small address box in the bar itself. Enter makes the selection a link. On a link, the box shows
     its address, with a button that removes the link.
@@ -22,12 +22,14 @@ formats it with a click. This is the design as it stood when deferred. Nothing o
 - **Where:** centred over the first line of the selection, inside the editor's edges, and below the selection when
   there's no room above. It floats over the text and moves nothing. It never takes the focus, so keys keep going to the
   editor.
-- **Reuse:** each item calls the same `MarkdownEditor.ToggleFormat` and `MarkdownEditor.ToggleList` as the menu, and
-  shows the same on and off state (`HasFormat`, `IsInAList`).
+- **Reuse:** each item calls the same `MarkdownEditor.ToggleFormat`, `MarkdownEditor.ToggleList` and
+  `MarkdownEditor.ToggleTaskList` as the menu, and shows the same on and off state (`HasFormat`, `IsInAList`,
+  `IsInATaskList`).
 - **For applications:** `MarkdownEditor.ShowsTheFormattingBar`, true by default. False turns it off, as
   `ContextFlyout = null` turns off the menu.
 - **New edits it needs:**
-  - Changing a block between text and a heading of a level. No such edit exists yet; `TogglingAList` does it for lists.
+  - Changing a block between text and a heading of a level. No such edit exists yet; `TogglingAList` does it for lists, and
+    `TogglingATaskList` for tasks.
   - Writing a link around the selection, and removing one.
 - **Calls made in the design, open to change:** strikethrough is on the bar, though ChatGPT's has fewer formats; level 3
   is the deepest heading in the dropdown.

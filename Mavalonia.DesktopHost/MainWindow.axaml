@@ -30,7 +30,7 @@
          <Border Classes="Frame" Margin="0,0,4,0">
             <DockPanel>
                <controls:FindBar x:Name="FindBar" DockPanel.Dock="Top" Editor="{Binding #Editor}" CornerRadius="3,3,0,0" />
-               <controls:MarkdownEditor x:Name="Editor" Padding="12,10" Watermark="Write something" />
+               <controls:MarkdownEditor x:Name="Editor" Padding="12,10" Watermark="Write something" ToggleTaskGesture="Ctrl+Enter" />
             </DockPanel>
          </Border>
          <TabControl x:Name="Tabs" Grid.Column="1" Margin="4,0,0,0" Padding="0,4,0,0" />

@@ -33,8 +33,10 @@ And:
 
 > A quote, which Enter on an empty line ends.
 >
-> - [ ] A task, whose box is ticked with a click
+> - [ ] A task, whose box is ticked with a click, or here with Ctrl+Enter
 > - [x] and one that is done
+
+Ctrl+Shift+8 makes a bulleted list of what is selected, Ctrl+Shift+7 a numbered one, and Ctrl+Shift+9 tasks. The same keys make it ordinary text again.
 
 > [!TIP]
 > An alert, which the preview shows as GitHub does.

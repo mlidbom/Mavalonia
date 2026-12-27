@@ -18,9 +18,26 @@ here: see [releasing](dev_docs/releasing.md).
   - A task moved out of all lists loses its box. One that is copied with others keeps it, also as text: `• ☐ a`.
   - In `MarkdownDialect.ForEditing`, a task is a `TaskParagraph`, whose `Text` doesn't have the box. In `ForReading`, the box
     is still the first char of the text.
+- **A command that makes tasks of the selected lines in `MarkdownEditor`,** or of the one that the caret is in: "Task list" in
+  the menu, Ctrl+Shift+9, and `MarkdownEditor.ToggleTaskList()` for a button of the application. It works in both views.
+  - An ordinary paragraph becomes an item of a bulleted list, with an empty box. An item of a list gets a box, and keeps its
+    bullet or number. A task stays as it is, ticked or not.
+  - When all of them are tasks already, they become ordinary paragraphs again, as with the two list commands.
+  - A heading stays as it is, as markdown has no box before one.
+  - `ToggleTaskListGesture` is the key, for the application to choose, null for none.
+- **A key that ticks the task that the caret is in,** or takes the tick away, in both views: `MarkdownEditor.ToggleTaskGesture`.
+  There is none unless the application chooses one. Where the caret is in no task, the key goes on to the application.
+- **Enter at the end of an item adds a task to the list in it** when the first item of that list is a task. The new one isn't
+  ticked.
 
 ### Fixed
 
+- **The commands for lists in `MarkdownEditor` leave all text as it is,** also in documents where they threw an exception, or
+  joined two paragraphs, such as with empty paragraphs before a line that is far in. A line that would start a list inside the
+  new item, such as `- b` far in on the second line of a paragraph, stays text. Where neither can be done, the paragraph stays
+  as it is.
+- **In the source view of `MarkdownEditor`, the commands for lists change only the lines that are selected.** With whole lines of a
+  list selected, or the caret at the start of one, they changed the paragraph above it too, or instead.
 - **`MarkdownView` shows a box only where GitHub does:** at the start of a list item, before white space. `- [x](a)` was shown
   as a box without its link, and the `[x]` of `- a [x] b` as a box too.
 
