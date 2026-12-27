@@ -26,7 +26,7 @@ class TextReader
       _text = new RenderedTextBuilder(markdown, containers, start);
    }
 
-   internal MarkdownDialect Dialect { private get; init; } = MarkdownDialect.ForEditing;
+   internal required MarkdownDialect Dialect { private get; init; }
 
    bool IsForReading => Dialect.IsForReading;
 

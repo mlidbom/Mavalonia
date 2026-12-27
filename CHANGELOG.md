@@ -17,6 +17,8 @@ here: see [releasing](dev_docs/releasing.md).
   with its address on the next line, which was no link any more then.
 - **Outdenting, or taking out of a quote, leaves a line that is far in as text** when it would start something else at the edge, such as
   `- b` on the second line of a paragraph, which became a list. The line stays as far in as it was.
+- **An image in a task is shown as an image in the rendered view of `MarkdownEditor`,** where the application loads images with
+  `LoadImage`. In the paragraph with the box, it was shown as its markup, since 0.42.0. `MarkdownView` showed it.
 
 ### Changed
 

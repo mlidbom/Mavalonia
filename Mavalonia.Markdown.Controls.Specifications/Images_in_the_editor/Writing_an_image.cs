@@ -38,6 +38,14 @@ public class Writing_an_image
       }
    }
 
+   public class in_a_task : Writing_an_image
+   {
+      readonly EditorWithImages _editor = new EditorWithImages("- [ ] ![b](‸)").Type("c.png");
+
+      [XFOnUIThread] public void shows_the_markup() => _editor.Shown.Must().Be("![b](c.png)");
+      [XFOnUIThread] public void shows_it_when_the_caret_leaves_it() => _editor.Press(PhysicalKey.ArrowRight).Shown.Must().Be("▣");
+   }
+
    public class whose_address_is_that_of_one_that_is_shown : Writing_an_image
    {
       readonly EditorWithImages _editor = new EditorWithImages("![a](c.png) ![b](c.pn‸)").Type("g");

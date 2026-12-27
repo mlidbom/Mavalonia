@@ -14,14 +14,16 @@ class ListItemReader
    readonly ListItemBlock _item;
    readonly int? _number;
    readonly PlaceOfBlocks _place;
+   readonly Func<TextReader> _readerOfText;
    readonly string _marker;
 
-   internal ListItemReader(string markdown, ListItemBlock item, int? number, PlaceOfBlocks place)
+   internal ListItemReader(string markdown, ListItemBlock item, int? number, PlaceOfBlocks place, Func<TextReader> readerOfText)
    {
       _markdown = markdown;
       _item = item;
       _number = number;
       _place = place;
+      _readerOfText = readerOfText;
       _marker = ReadMarker();
    }
 
@@ -41,7 +43,7 @@ class ListItemReader
    ///<summary>Reads an item that has no blocks in it.</summary>
    internal Paragraph ReadEmpty() =>
       EndOfLine == EndOfMarker
-         ? new Paragraph(_place.Containers, new TextReader(_markdown, _place.Containers).ReadAsText(new SourceRange(_item.Span.Start, EndOfMarker))) // So far, it may be the start of anything, such as of -5.
+         ? new Paragraph(_place.Containers, _readerOfText().ReadAsText(new SourceRange(_item.Span.Start, EndOfMarker))) // So far, it may be the start of anything, such as of -5.
          : Paragraph.EmptyAt(EndOfLine, InTheItem(ColumnAfterTheSpaceAfterTheMarker).Containers);
 
    ///<summary>Whether the item starts with a list that is on the line after its marker. The line of the marker is then an empty one of the item, where its text can be written.</summary>

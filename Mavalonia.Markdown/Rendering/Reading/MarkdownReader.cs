@@ -128,7 +128,7 @@ class MarkdownReader
 
    SourceBlock AsSource(SourceRange range, BlockContainers containers) => new(containers, ReaderOfText(containers).ReadAsSource(range));
 
-   TextReader ReaderOfText(BlockContainers containers, int shift = 0) => new(_markdown, containers, shift) { Dialect = _dialect };
+   TextReader ReaderOfText(BlockContainers containers, int shift = 0, int start = 0) => new(_markdown, containers, shift, start) { Dialect = _dialect };
 
    void ReadQuote(QuoteBlock quote, PlaceOfBlocks place)
    {
@@ -162,7 +162,7 @@ class MarkdownReader
    //   So a list in an empty item is shown wrong once there's a blank line in it, as before an empty item: BlankLinesBeforeEmptyItems. Markdig's ListBlockParser would have to be replaced or corrected.
    void ReadItem(ListItemBlock item, int? number, PlaceOfBlocks place)
    {
-      var reader = new ListItemReader(_markdown, item, number, place);
+      var reader = new ListItemReader(_markdown, item, number, place, () => ReaderOfText(place.Containers));
 
       if(item.Count == 0)
       {
@@ -225,7 +225,7 @@ class MarkdownReader
    {
       var (startOfTheBox, endOfTheBox) = RangeOf(box);
       var startOfText = _markdown.SkipSpaces(endOfTheBox);
-      var text = new TextReader(_markdown, containers, start: startOfText).Read(box.Parent) ?? RenderedText.EmptyAt(startOfText);
+      var text = ReaderOfText(containers, start: startOfText).Read(box.Parent) ?? RenderedText.EmptyAt(startOfText);
 
       _blocks.Add(new TaskParagraph(containers, text, new SourceRange(startOfTheBox, text.Source.End), box.Checked));
    }
