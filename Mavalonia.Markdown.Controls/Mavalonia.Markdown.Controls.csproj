@@ -17,6 +17,9 @@
    <ItemGroup>
       <PackageReference Include="Avalonia" />
       <PackageReference Include="Avalonia.AvaloniaEdit" />
+      <!-- The web page in which a person edits a diagram, and Visimer, which does that in it. -->
+      <PackageReference Include="Avalonia.Controls.WebView" />
+      <PackageReference Include="Visimer" PrivateAssets="all" GeneratePathProperty="true" />
       <!-- What Svg.Controls.Skia.Avalonia draws with. Referenced here so that it's of the same version as Avalonia: that package alone would settle for an older one. -->
       <PackageReference Include="Avalonia.Skia" />
       <PackageReference Include="TextMateSharp.Grammars" />
@@ -34,6 +37,11 @@
       <!-- Private, so that the package holds it instead of depending on a package of it. So it doesn't reach the projects
            that reference this one either: those that use its types reference it themselves. -->
       <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" PrivateAssets="all" />
+   </ItemGroup>
+   <!--wip: Beside the assembly while it's an experiment. The package Mavalonia doesn't hold them yet. -->
+   <ItemGroup>
+      <None Update="Rendered\Diagrams\Editing\DiagramCanvasPage\*" Link="Mavalonia.DiagramCanvas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <None Include="$(PkgVisimer)\visimer.min.js" Link="Mavalonia.DiagramCanvas\visimer.min.js" CopyToOutputDirectory="PreserveNewest" />
    </ItemGroup>
    <ItemGroup>
       <None Include="..\README.md" Pack="true" PackagePath="\" />

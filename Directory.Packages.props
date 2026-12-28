@@ -8,6 +8,7 @@
       <PackageVersion Include="AngleSharp" Version="1.11.0" />
       <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
       <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+      <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />
       <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
       <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
       <PackageVersion Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
@@ -25,6 +26,8 @@
       <!-- The latest that is made for SkiaSharp 3.119, as Avalonia is, up to 12.2.2 at least. From 12.0.0.14 on it needs SkiaSharp 4, which would replace Avalonia's own in every application. -->
       <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13" />
       <PackageVersion Include="TextMateSharp.Grammars" Version="2.0.5" />
+      <!-- Our fork, https://github.com/mlidbom/visimer, from the shared feed: nuget.config. -->
+      <PackageVersion Include="Visimer" Version="1.2.3-compze.1" />
       <PackageVersion Include="xunit.v3" Version="4.0.3" />
    </ItemGroup>
 </Project>

@@ -7,12 +7,16 @@ using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 
-///<summary>A window in which a person edits the source of a diagram, with the diagram to the right of it, which follows what they type.</summary>
+///<summary>A window in which a person edits the source of a diagram, with the diagram to the right of it, which follows what they type.<br/>
+/// Where a web page can be shown, they can edit the diagram there too, and the source follows that.</summary>
 ///<remarks>It knows nothing of the document that the diagram is in: whoever shows it puts what the person accepts there.</remarks>
 partial class DiagramWindow : Window
 {
    ///<summary>Whether the window may close without asking: the person has accepted the source, or discarded it.</summary>
    bool _isDone;
+
+   ///<summary>Null where no web page can be shown. The diagram can only be looked at then.</summary>
+   DiagramCanvas? _canvas;
 
    public DiagramWindow()
    {
@@ -68,8 +72,30 @@ partial class DiagramWindow : Window
    protected override void OnOpened(EventArgs e)
    {
       base.OnOpened(e);
+      if(DiagramCanvas.IsSupportedIn(this)) UseACanvas();
       ShowTheDiagram();
       Source.TextArea.Focus();
+   }
+
+   void UseACanvas()
+   {
+      _canvas = new DiagramCanvas();
+      _canvas.SourceEdited += FollowTheCanvas;
+      _canvas.UndoRequested += () => Source.Undo();
+      _canvas.RedoRequested += () => Source.Redo();
+      _canvas.AcceptRequested += Accept;
+      _canvas.CancelRequested += GoBackOneStep;
+      PlaceOfTheDiagram.Child = _canvas;
+   }
+
+   ///<summary>Changes only the part of the source that differs, as one step to undo.</summary>
+   void FollowTheCanvas(string source)
+   {
+      var old = Source.Text;
+      var start = old.Zip(source).TakeWhile(it => it.First == it.Second).Count();
+      var most = Math.Min(old.Length, source.Length) - start;
+      var end = old.Reverse().Zip(source.Reverse()).Take(most).TakeWhile(it => it.First == it.Second).Count();
+      Source.Document.Replace(start, old.Length - start - end, source[start..^end]);
    }
 
    void FollowTheSource()
@@ -85,7 +111,8 @@ partial class DiagramWindow : Window
       var appearance = GetAppearance();
       Source.FontFamily = appearance.MonospaceFontFamily;
       Source.FontSize = appearance.FontSize;
-      Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
+      if(_canvas is null) Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
+      else _canvas.Show(EditedSource, appearance);
    }
 
    void Press(object? sender, KeyEventArgs e)
@@ -101,14 +128,26 @@ partial class DiagramWindow : Window
    {
       (Key.Enter, var modifiers) when modifiers == PlatformKeys.ControlOrCommand => Accept,
       (Key.Escape, KeyModifiers.None) when Source is { SearchPanel.IsOpened: true, IsKeyboardFocusWithin: true } => null,
-      (Key.Escape, KeyModifiers.None) => Message.IsVisible ? KeepEditing : Close,
+      (Key.Escape, KeyModifiers.None) => GoBackOneStep,
       _ => null
    };
+
+   void GoBackOneStep()
+   {
+      if(Message.IsVisible) KeepEditing();
+      else Close();
+   }
 
    void ClickOk(object? sender, RoutedEventArgs e) => Accept();
    void ClickCancel(object? sender, RoutedEventArgs e) => Close();
 
-   void Accept() => Accept(evenIfChangedMeanwhile: false);
+   void Accept() => AcceptWithTheLabelBeingTyped().SurfaceExceptions();
+
+   async Task AcceptWithTheLabelBeingTyped()
+   {
+      if(_canvas is not null) await _canvas.FinishLabel();
+      Accept(evenIfChangedMeanwhile: false);
+   }
 
    void Accept(bool evenIfChangedMeanwhile)
    {
