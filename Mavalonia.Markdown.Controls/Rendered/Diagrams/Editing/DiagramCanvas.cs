@@ -21,6 +21,9 @@ sealed class DiagramCanvas : Decorator
    (string Theme, Color Background) _looks;
    bool _isLoaded;
 
+   ///<summary>Ends when the page has told what became of the label being typed. Null while nobody waits for that.</summary>
+   TaskCompletionSource<bool>? _labelFinished;
+
    internal DiagramCanvas()
    {
       Child = _page;
@@ -65,16 +68,27 @@ sealed class DiagramCanvas : Decorator
    string LooksForThePage => $"'{_looks.Theme}', '#{_looks.Background.R:x2}{_looks.Background.G:x2}{_looks.Background.B:x2}'";
 
    ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source, and tells that as another edit.</summary>
-   internal async Task FinishLabel()
+   ///<returns>False when it can't be a part of it. The diagram then says why, and the person can go on typing.</returns>
+   internal async Task<bool> TryFinishLabel()
    {
-      if(!_isLoaded) return;
+      if(!_isLoaded) return true;
 
-      var source = await Run("diagramCanvas.finishLabel()");
-      TellOfAnEdit(JsonSerializer.Deserialize<string>(source)!);
+      if(_labelFinished is {} already) return await already.Task;
+
+      var finished = _labelFinished = new TaskCompletionSource<bool>(); // The page may tell the end of it before the script has returned.
+      await Run("diagramCanvas.finishLabel()");
+      return await finished.Task;
    }
 
-   ///<returns>What the script gives, as JSON.</returns>
-   Task<string> Run(string script) => _page.InvokeScript(script)!;
+   void EndTheLabel(string source, bool isWritten)
+   {
+      TellOfAnEdit(source);
+      var finished = _labelFinished!;
+      _labelFinished = null;
+      finished.SetResult(isWritten);
+   }
+
+   Task Run(string script) => _page.InvokeScript(script);
 
    void Receive(JsonElement message)
    {
@@ -85,6 +99,7 @@ sealed class DiagramCanvas : Decorator
             Run($"diagramCanvas.open({JsonSerializer.Serialize(_source)}, {LooksForThePage})").SurfaceExceptions();
             break;
          case "edited": TellOfAnEdit(message.GetProperty("source").GetString()!); break;
+         case "finished": EndTheLabel(message.GetProperty("source").GetString()!, message.GetProperty("isWritten").GetBoolean()); break;
          case "undo": UndoRequested?.Invoke(); break;
          case "redo": RedoRequested?.Invoke(); break;
          case "accept": AcceptRequested?.Invoke(); break;

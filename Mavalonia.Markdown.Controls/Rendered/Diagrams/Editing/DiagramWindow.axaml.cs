@@ -145,8 +145,7 @@ partial class DiagramWindow : Window
 
    async Task AcceptWithTheLabelBeingTyped()
    {
-      if(_canvas is not null) await _canvas.FinishLabel();
-      Accept(evenIfChangedMeanwhile: false);
+      if(_canvas is null || await _canvas.TryFinishLabel()) Accept(evenIfChangedMeanwhile: false);
    }
 
    void Accept(bool evenIfChangedMeanwhile)

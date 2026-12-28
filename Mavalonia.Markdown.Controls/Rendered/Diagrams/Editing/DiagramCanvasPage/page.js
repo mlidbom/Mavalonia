@@ -27,10 +27,10 @@ window.diagramCanvas = {
       view.setMermaidConfig({ theme })
    },
 
-   // Visimer writes a label that is being typed when the Enter key is pressed in it.
-   finishLabel() {
-      openLabel()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-      return editor.code
+   // Visimer checks what is typed against a new drawing first. What it refuses stays open, with why.
+   async finishLabel() {
+      const isWritten = await view.commitEdit()
+      send({ kind: 'finished', source: editor.code, isWritten })
    }
 }
 
@@ -51,7 +51,7 @@ window.addEventListener('keydown', event => {
    if(!request) return
    event.preventDefault()
    event.stopPropagation()
-   send({ kind: request })
+   view.whenWritesSettle().then(() => send({ kind: request }))
 }, { capture: true })
 
 send({ kind: 'loaded' })
