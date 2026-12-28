@@ -63,6 +63,17 @@ In Visual Studio, WPF doesn't know that a window of another process has the focu
 the search with Esc, no control of Visual Studio's claims the focus, and the extension gives it back to the editor
 (`Tabs.UnclaimedFocus`).
 
+## The window that a diagram is edited in
+
+It's a window of the editor process, in no other, which the IDE's window owns, as Windows calls it
+(`Embedding.EmbeddedWindow.ShowInFrontOfTheIde`). So Windows keeps it in front of the IDE, and minimizes and destroys it
+together with that.
+
+- **The IDE can be used while it's open.** To keep the user from that, the IDE's window would have to be disabled, and would
+  stay so if the editor process crashed.
+- **What the user accepts in it is one edit,** also while the tab is hidden, so one undo in the IDE undoes it. Once the tab
+  is closed, the window says that the diagram is gone, and the source can be copied from it.
+
 ## Visual Studio
 
 - **Which editor opens a file:** Visual Studio asks the editors that are registered for the file's extension, the one with

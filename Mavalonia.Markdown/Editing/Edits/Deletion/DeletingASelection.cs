@@ -13,10 +13,12 @@ class DeletingASelection
 
    ///<summary>The changes to make, one after the other: each is made to what is rendered after the one before it.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange>> Changes() =>
-      TextAtItsStart is {} text ? [..ChangesAfterTheTextAtItsStart(), DeletionOfText(text)] : [RemovalOf(_selected)];
+      IsInOneText ? [DeletionOfText(_selected)] : IsAllOfOneTable ? [RemovalOf(_selected)] : [..DeletionsFromTheLastBlockToTheSecond(), DeletionOfText(PartInItsFirstBlock)];
 
-   ///<summary>The part of the selection that can be replaced by text in one change. Null when the selection is a table, which goes away as a whole.</summary>
-   internal RenderedRange? TextAtItsStart => IsInOneText ? _selected : IsAllOfOneTable ? null : _selected.PartInEachBlock[0];
+   ///<summary>The part of the selection that can be replaced by text in one change. Null when the selection is a table, which goes away as a whole, or starts at a diagram, which has no text to be seen.</summary>
+   internal RenderedRange? TextAtItsStart => _selected.Start.Block is DiagramBlock ? null : IsInOneText ? _selected : IsAllOfOneTable ? null : PartInItsFirstBlock;
+
+   RenderedRange PartInItsFirstBlock => _selected.PartInEachBlock[0];
 
    ///<summary>The changes that delete all but <see cref="TextAtItsStart"/>.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange>> ChangesAfterTheTextAtItsStart() => IsInOneText ? [] : DeletionsFromTheLastBlockToTheSecond();

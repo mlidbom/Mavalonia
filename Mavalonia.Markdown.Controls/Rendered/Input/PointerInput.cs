@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
 
@@ -28,6 +29,9 @@ class PointerInput
    ///<summary>Null when the button isn't pressed on the box of a task.</summary>
    TaskParagraph? _taskWhoseBoxIsPressed;
 
+   ///<summary>Null when the button isn't pressed on a link in the caption of a diagram.</summary>
+   CaptionLink? _pressedCaptionLink;
+
    Point _latestInTheWindow;
 
    internal PointerInput(RenderedMarkdownView view)
@@ -43,6 +47,7 @@ class PointerInput
       switch(e.Properties.PointerUpdateKind)
       {
          case PointerUpdateKind.LeftButtonPressed when _view.TaskWhoseBoxIsAt(e.GetPosition(_view)) is {} task: PressTheBoxOf(task, e); break;
+         case PointerUpdateKind.LeftButtonPressed when _view.CaptionLinkAt(e.GetPosition(_view)) is {} link: PressThe(link, e); break;
          case PointerUpdateKind.LeftButtonPressed: StartSelecting(selectable, e); break;
          case PointerUpdateKind.RightButtonPressed when !_isPressed: PutTheCaretWhereAMenuIsFor(selectable, e); break;
       }
@@ -51,10 +56,22 @@ class PointerInput
    ///<summary>The caret stays where it is, as a person who ticks a task isn't about to write there.</summary>
    void PressTheBoxOf(TaskParagraph task, PointerPressedEventArgs e)
    {
+      PressWithoutMovingTheCaret(e);
+      _taskWhoseBoxIsPressed = task;
+   }
+
+   ///<summary>The caret stays where it is, as the caption isn't of the text: code that a person is writing would be hidden if the caret left it.</summary>
+   void PressThe(CaptionLink link, PointerPressedEventArgs e)
+   {
+      PressWithoutMovingTheCaret(e);
+      _pressedCaptionLink = link;
+   }
+
+   void PressWithoutMovingTheCaret(PointerPressedEventArgs e)
+   {
       e.Handled = true;
       _view.Focus(NavigationMethod.Pointer);
       e.Pointer.Capture(_view);
-      _taskWhoseBoxIsPressed = task;
    }
 
    ///<summary>A menu is for what is selected where the pointer is, or else for that place.</summary>
@@ -122,10 +139,12 @@ class PointerInput
       var isAClick = IsAClick(e);
       var pressedOnALink = _pressedOnALink;
       var task = TaskWhoseBoxIsClickedBy(e);
+      var captionLink = CaptionLinkClickedBy(e);
 
       e.Pointer.Capture(null);
       EndSelecting();
       if(task is not null) (_view.Shown as RenderedEditor)?.ToggleTask(task);
+      else if(captionLink is not null) Click(captionLink, e);
       else if(isAClick) Click(e.GetPosition(_view), e.KeyModifiers, pressedOnALink);
    }
 
@@ -139,6 +158,16 @@ class PointerInput
       else if(press.IsClickedBy(point, _view.TargetAt(point, modifiers))) _view.RaiseEvent(new LinkClickedEventArgs(press.Target, modifiers));
    }
 
+   void Click(CaptionLink link, PointerReleasedEventArgs e)
+   {
+      if(link.Page is {} page) _view.RaiseEvent(new LinkClickedEventArgs(page, e.KeyModifiers));
+      else _view.EditTheDiagramAt(e.GetPosition(_view));
+   }
+
+   ///<summary>A link in a caption is clicked when the button is pressed and released on it.</summary>
+   CaptionLink? CaptionLinkClickedBy(PointerReleasedEventArgs e) =>
+      e.InitialPressMouseButton == MouseButton.Left && _pressedCaptionLink is {} pressed && _view.CaptionLinkAt(e.GetPosition(_view)) == pressed ? pressed : null;
+
    ///<summary>A box is clicked when the button is pressed and released on it.</summary>
    TaskParagraph? TaskWhoseBoxIsClickedBy(PointerReleasedEventArgs e) =>
       e.InitialPressMouseButton == MouseButton.Left && _taskWhoseBoxIsPressed is {} pressed && _view.TaskWhoseBoxIsAt(e.GetPosition(_view)) == pressed ? pressed : null;
@@ -146,6 +175,7 @@ class PointerInput
    internal void EndSelecting()
    {
       _taskWhoseBoxIsPressed = null;
+      _pressedCaptionLink = null;
       _isPressed = false;
       _pressedAt = null;
       _pressedOnALink = null;

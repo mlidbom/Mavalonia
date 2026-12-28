@@ -6,6 +6,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 
+///<summary>While a person writes its code, or when that is no diagram. Otherwise it's in place of its code: see <see cref="In_an_editor_that_hides_the_code"/>.</summary>
 public class In_an_editor
 {
    const string LastLine = "Order *-- OrderLine";
@@ -18,10 +19,10 @@ public class In_an_editor
       return editor;
    }
 
-   ///<summary>An editor of <paramref name="code"/> and the text <c>after</c>, once the diagram is drawn between them.</summary>
+   ///<summary>An editor in which a person writes <paramref name="code"/>, before the text <c>after</c>, once the diagram is drawn between them.</summary>
    static EditorInAWindow EditorWithTheDiagramOf(string code)
    {
-      var editor = EditorOf($"before\n\n{code}\n\nafter");
+      var editor = EditorInAWindow.WithCodeBeingWritten($"before\n\n{code}\n\nafter");
       editor.Window.RenderFramesUntil(() => RoomBelowTheCode(editor) > 250);
       return editor;
    }
@@ -114,88 +115,6 @@ public class In_an_editor
       }
    }
 
-   public class that_is_wider_than_the_editor : In_an_editor
-   {
-      ///<summary>Of another window, which takes the focus, so it's before that of <see cref="_editor"/>.</summary>
-      readonly double _roomWithoutTheDiagram = RoomBelowTheHeader(EditorOf($"‸before\n\n{AsCode(ADiagram.DescriptionOfAWideOne)}\n\nafter"));
-
-      readonly EditorInAWindow _editor = EditorOf($"‸before\n\n{ADiagram.MarkdownOfAWideOne}\n\nafter");
-      readonly List<string> _opened = [];
-      bool _isAskedByTheEditor;
-
-      public that_is_wider_than_the_editor() => WaitForTheDiagram();
-
-      static double RoomBelowTheHeader(EditorInAWindow editor) => editor.BoundsOf("after")[0].Top - editor.BoundsOf("flowchart LR")[0].Top;
-
-      void WaitForTheDiagram() => _editor.Window.RenderFramesUntil(() => RoomBelowTheHeader(_editor) > _roomWithoutTheDiagram + 10);
-
-      void Open(object? sender, OpenCodeBlockRequestedEventArgs request)
-      {
-         _isAskedByTheEditor = ReferenceEquals(sender, _editor.Editor);
-         _opened.Add(request.CodeBlock.Text.Value);
-      }
-
-      ///<summary>In the box of the diagram, which is just below that of the code.</summary>
-      Point PointInTheDiagram => new(_editor.BoundsOf("after")[0].Left + 100, _editor.BoundsOf("[Box number 8]")[0].Bottom + 12 + 20);
-
-      void ClickTheDiagram() => _editor.Window.Click(PointInTheDiagram);
-
-      bool IsTheCaretInTheCode => _editor.RangeOf(ADiagram.DescriptionOfAWideOne) is var code && _editor.Editor.Selection.Caret >= code.Start && _editor.Editor.Selection.Caret <= code.End;
-
-      [XFOnUIThread] public void a_click_on_it_has_the_application_open_its_block()
-      {
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         ClickTheDiagram();
-         new { asked = _isAskedByTheEditor, opened = string.Join('|', _opened) }.Must().Be(new { asked = true, opened = ADiagram.DescriptionOfAWideOne });
-      }
-
-      [XFOnUIThread] public void a_click_on_it_puts_the_caret_in_the_code_whether_or_not_the_application_opens_it()
-      {
-         ClickTheDiagram();
-         var without = IsTheCaretInTheCode;
-         _editor.Click("before");
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         ClickTheDiagram();
-         new { without, with = IsTheCaretInTheCode }.Must().Be(new { without = true, with = true });
-      }
-
-      [XFOnUIThread] public void a_click_on_the_code_opens_nothing()
-      {
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Click("flowchart LR");
-         _opened.Must().BeEmpty();
-      }
-
-      [XFOnUIThread] public void a_click_opens_nothing_once_the_application_no_longer_listens()
-      {
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Editor.OpenCodeBlockRequested -= Open;
-         ClickTheDiagram();
-         _opened.Must().BeEmpty();
-      }
-
-      [XFOnUIThread] public void a_click_opens_nothing_while_the_code_is_no_diagram_and_the_one_before_is_shown()
-      {
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         var end = _editor.RangeOf(ADiagram.DescriptionOfAWideOne).End;
-         _editor.Editor.Selection = new(end, end);
-         _editor.Type(" }{");
-         WaitForTheDiagram();
-         ClickTheDiagram();
-         _opened.Must().BeEmpty();
-      }
-
-      [XFOnUIThread] public void the_pointer_shows_that_it_can_be_clicked_only_while_the_application_opens_it()
-      {
-         var over = PointInTheDiagram;
-         _editor.Window.MoveThePointerTo(over);
-         var without = _editor.RenderedView.Cursor?.ToString();
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Window.MoveThePointerTo(over + new Point(1, 0));
-         new { without, with = _editor.RenderedView.Cursor?.ToString() }.Must().Be(new { without = (string?)nameof(StandardCursorType.Ibeam), with = (string?)nameof(StandardCursorType.Hand) });
-      }
-   }
-
    [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
    {
       var editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
@@ -224,19 +143,18 @@ public class In_an_editor
       }
    }
 
-   [XFOnUIThread] public void each_of_two_keeps_the_diagram_that_it_was()
+   [XFOnUIThread] public void code_that_is_no_diagram_any_more_stays_as_it_is_shown_once_the_caret_leaves_it()
    {
-      var editor = EditorOf($"{ADiagram.InMarkdown("graph TD\n    one")}\n\nbetween\n\n{ADiagram.InMarkdown("graph TD\n    two --> three --> four‸")}\n\nafter");
-      editor.Window.RenderFramesUntil(() => editor.BoundsOf("after")[0].Top > 350 && editor.BoundsOf("between")[0].Top > 100);
-      var (between, after) = (editor.BoundsOf("between")[0].Top, editor.BoundsOf("after")[0].Top);
-      editor.Type(" }{");
-      editor.Click("one").Press(PhysicalKey.End).Type(" }{");
-      (editor.BoundsOf("between")[0].Top, editor.BoundsOf("after")[0].Top).Must().Be((between, after));
+      var editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
+      editor.Type(" *--");
+      var (code, after) = (editor.BoundsOf(LastLine)[0].Top, editor.BoundsOf("after")[0].Top);
+      editor.Click("before");
+      (editor.BoundsOf(LastLine)[0].Top, editor.BoundsOf("after")[0].Top).Must().Be((code, after));
    }
 
    [XFOnUIThread] public void it_is_seen_in_a_list()
    {
-      var editor = EditorOf($"The text before it.‸\n\n- An item\n\n  {ADiagram.Markdown.ReplaceLineEndings("\n  ")}\n\nThe text after it.");
+      var editor = EditorInAWindow.WithCodeBeingWritten($"The text before it.\n\n- An item\n\n  {ADiagram.Markdown[..^4].ReplaceLineEndings("\n  ")}‸\n  ```\n\nThe text after it.");
       editor.Editor.Background = Brushes.White;
       editor.Window.RenderFramesUntil(() => editor.BoundsOf("The text after it.")[0].Top > 350).SaveForInspectionAs("A diagram in a list in an editor");
    }

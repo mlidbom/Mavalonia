@@ -157,7 +157,7 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>Tells when it changes, such as for a command that needs something to be selected.</summary>
    public bool IsAnythingSelected { get; private set => SetAndRaise(IsAnythingSelectedProperty, ref field, value); }
 
-   ///<summary>The markdown of what is selected. Empty when nothing is.</summary>
+   ///<summary>The markdown of what is selected. Empty when nothing is. Of a diagram alone, it's all of its block of code, with the fences.</summary>
    public string SelectedMarkdown => _read.SelectedMarkdown;
 
    public void SelectAll()

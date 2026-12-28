@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.MessageBar"
+             IsVisible="False">
+   <DockPanel HorizontalAlignment="Left">
+      <Button x:Name="No" DockPanel.Dock="Right" Content="Keep editing" Click="ClickNo" Margin="8,0,0,0" />
+      <Button x:Name="Yes" DockPanel.Dock="Right" Click="ClickYes" Margin="16,0,0,0" />
+      <TextBlock x:Name="WhatIsSaid" AutomationProperties.LiveSetting="Assertive" TextWrapping="Wrap" VerticalAlignment="Center" />
+   </DockPanel>
+</UserControl>

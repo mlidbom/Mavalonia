@@ -9,6 +9,9 @@ readonly partial struct NativeWindow
 {
    const double DotsPerInchUnscaled = 96;
 
+   ///<summary>What <see cref="GetAncestor"/> calls the outermost.</summary>
+   const uint RootWindow = 2;
+
    readonly nint _handle;
 
    internal NativeWindow(nint handle) => _handle = handle;
@@ -19,6 +22,12 @@ readonly partial struct NativeWindow
    ///<summary>The size inside its borders, in pixels. Null when it doesn't exist.</summary>
    internal PixelSize? Size => GetClientRect(_handle, out var inside) ? new PixelSize(inside.Right, inside.Bottom) : null;
 
+   ///<summary>Where it is on the desktop, with its borders, in pixels.</summary>
+   internal PixelRect Bounds => GetWindowRect(_handle, out var bounds) ? new PixelRect(new PixelPoint(bounds.Left, bounds.Top), new PixelPoint(bounds.Right, bounds.Bottom)) : throw new Win32Exception();
+
+   ///<summary>The window that it's in, that is in no other, or itself when it's in none.</summary>
+   internal NativeWindow Outermost => new(GetAncestor(_handle, RootWindow));
+
    ///<summary>The scale of the monitor that it's on, where 1 is 100%.</summary>
    internal double Scale => GetDpiForWindow(_handle) / DotsPerInchUnscaled;
 
@@ -27,11 +36,10 @@ readonly partial struct NativeWindow
    {
       get
       {
-         const uint root = 2;
          var threadInput = new ThreadInput { Size = sizeof(ThreadInput) };
          return GetGUIThreadInfo(GetWindowThreadProcessId(_handle, out _), ref threadInput)
              && threadInput.ActiveWindow != 0
-             && threadInput.ActiveWindow == GetAncestor(_handle, root);
+             && threadInput.ActiveWindow == GetAncestor(_handle, RootWindow);
       }
    }
 
@@ -44,13 +52,21 @@ readonly partial struct NativeWindow
       return parent.Exists ? throw new Win32Exception(error) : false;
    }
 
+   ///<summary>Windows then keeps this window, which is in no other, in front of <paramref name="owner"/>.</summary>
+   internal void BecomeOwnedBy(NativeWindow owner)
+   {
+      const int ownerOfTheWindow = -8;
+      Marshal.SetLastPInvokeError(0);
+      if(SetWindowLongPtr(_handle, ownerOfTheWindow, owner._handle) == 0 && Marshal.GetLastPInvokeError() is var error and not 0 && owner.Exists) throw new Win32Exception(error);
+   }
+
    internal void Focus() => SetFocus(_handle);
 
    ///<summary>Tells the window of the scale of the monitor, which Windows tells no child window in a way that Avalonia knows.</summary>
    internal unsafe void SetScale(double scale, PixelSize size)
    {
       var dotsPerInch = (nint)Math.Round(scale * DotsPerInchUnscaled);
-      var bounds = new Bounds { Right = size.Width, Bottom = size.Height };
+      var bounds = new Edges { Right = size.Width, Bottom = size.Height };
       SendMessage(_handle, WindowMessage.ScaleChanged, dotsPerInch | dotsPerInch << 16, (nint)(&bounds));
    }
 
@@ -74,7 +90,7 @@ readonly partial struct NativeWindow
       Shows = 0x0040
    }
 
-   struct Bounds
+   struct Edges
    {
       internal int Left, Top, Right, Bottom;
    }
@@ -83,7 +99,7 @@ readonly partial struct NativeWindow
    {
       internal int Size, Flags;
       internal nint ActiveWindow, FocusedWindow, CapturingWindow, MenuOwner, MovedWindow, CaretWindow;
-      internal Bounds Caret;
+      internal Edges Caret;
    }
 
    [LibraryImport("user32.dll")]
@@ -94,7 +110,16 @@ readonly partial struct NativeWindow
    [LibraryImport("user32.dll", SetLastError = true)]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
-   private static partial bool GetClientRect(nint window, out Bounds bounds);
+   private static partial bool GetClientRect(nint window, out Edges bounds);
+
+   [LibraryImport("user32.dll", SetLastError = true)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool GetWindowRect(nint window, out Edges bounds);
+
+   [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial nint SetWindowLongPtr(nint window, int what, nint value);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

@@ -8,7 +8,7 @@ readonly record struct PlacedCaption(CaptionInLines Caption, Point TopLeft)
 {
    internal void Draw(DrawingContext context) => Caption.Draw(context, TopLeft);
 
-   ///<inheritdoc cref="CaptionInLines.TargetAt"/>
+   ///<inheritdoc cref="CaptionInLines.LinkAt"/>
    ///<param name="point">A point of the view.</param>
-   internal string? TargetAt(Point point) => Caption.TargetAt(point - TopLeft);
+   internal CaptionLink? LinkAt(Point point) => Caption.LinkAt(point - TopLeft);
 }

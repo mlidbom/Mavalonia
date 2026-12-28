@@ -6,21 +6,21 @@ using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Editing.Edits;
 
-///<summary>Leaves an empty paragraph in place of a block that has no text, such as an empty heading.</summary>
+///<summary>Leaves an empty paragraph in place of a block that has no text, such as an empty heading, or of a diagram.</summary>
 class LeavingAnEmptyParagraph
 {
    readonly RenderedMarkdown _rendered;
    readonly RenderedBlock _block;
 
    ///<param name="rendered">What the block is in.</param>
-   ///<param name="inPlaceOf">The block, which must have no text.</param>
+   ///<param name="inPlaceOf">The block. Its text goes away with its markup.</param>
    internal LeavingAnEmptyParagraph(RenderedMarkdown rendered, RenderedBlock inPlaceOf)
    {
       _rendered = rendered;
       _block = inPlaceOf;
    }
 
-   ///<summary>Removes <paramref name="markup"/>, which makes the block what it is. Without a blank line between them, what is left would be a line of the paragraph beside it, or not be shown, so one is written where it's needed.</summary>
+   ///<summary>Removes <paramref name="markup"/>, which makes the block what it is, and has its text in it, if it has any. Without a blank line between them, what is left would be a line of the paragraph beside it, or not be shown, so one is written where it's needed.</summary>
    internal SourceChange ByRemoving(SourceRange markup)
    {
       var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, BlockLooks.OfAParagraph(_block.Containers, FormattedText.Empty));

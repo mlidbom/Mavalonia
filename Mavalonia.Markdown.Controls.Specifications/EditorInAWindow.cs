@@ -33,6 +33,13 @@ class EditorInAWindow
       Editor.FocusTheView();
    }
 
+   ///<summary>An editor of <paramref name="markdown"/>, in which a person has just written up to the caret, which is in code. So that is shown as code, also when it describes a diagram that can be drawn.</summary>
+   internal static EditorInAWindow WithCodeBeingWritten(string markdown)
+   {
+      const string writtenAndDeleted = " *-- }{"; // With it, the code is no diagram, so that it isn't hidden before the person is there.
+      return new EditorInAWindow(markdown.Replace("‸", $"{writtenAndDeleted}‸", StringComparison.Ordinal)).Press(PhysicalKey.Backspace, times: writtenAndDeleted.Length);
+   }
+
    internal MarkdownEditor Editor { get; }
    internal HeadlessWindow Window { get; }
    internal List<LinkClickedEventArgs> LinkClicks { get; } = [];
@@ -106,7 +113,7 @@ class EditorInAWindow
    IReadOnlyList<Rect> BoundsInTheSourceOf(SourceRange range) =>
       [..BackgroundGeometryBuilder.GetRectsForSegment(TextViewOfTheSource, new TextSegment { StartOffset = range.Start, EndOffset = range.End }).Select(it => new Rect(Window.PointOf(TextViewOfTheSource, it.TopLeft), it.Size))];
 
-   ///<summary>From where the caret is at the start of <paramref name="range"/> to where it is at the end.</summary>
+   ///<summary>From where the caret is at the start of <paramref name="range"/> to where it is at the end. What is selected starts where the caret is, so that code that is written isn't hidden as the caret leaves it.</summary>
    Rect BoundsInTheRenderedViewOf(SourceRange range)
    {
       var selection = Editor.Selection;
@@ -116,7 +123,7 @@ class EditorInAWindow
 
       Rect CaretAt(int offset)
       {
-         Editor.Selection = new(offset, offset);
+         Editor.Selection = new(selection.Caret, offset);
          return Editor.CaretRectangle;
       }
    }

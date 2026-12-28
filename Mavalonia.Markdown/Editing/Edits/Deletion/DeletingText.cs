@@ -12,7 +12,16 @@ class DeletingText
 
    internal DeletingText(RenderedRange deleted) => _deleted = deleted;
 
-   internal SourceChange Change() => _deleted is { IsInOneBlock: true, Start.Block: CodeBlock block } ? DeleteCodeIn(block) : DeleteFormattedText();
+   internal SourceChange Change() => _deleted switch
+   {
+      { IsInOneBlock: true, Start.Block: DiagramBlock diagram } => DeleteThe(diagram),
+      { IsInOneBlock: true, Start.Block: CodeBlock block } => DeleteCodeIn(block),
+      _ => DeleteFormattedText()
+   };
+
+   ///<summary>All of it is deleted or none, as nothing can be selected in it. An empty paragraph is left for what is written in its place.</summary>
+   SourceChange DeleteThe(DiagramBlock diagram) =>
+      _deleted.IsEmpty ? SourceChange.OnlyMoveTheCaretTo(_deleted.Rendered, _deleted.Start) : new LeavingAnEmptyParagraph(_deleted.Rendered, inPlaceOf: diagram).ByRemoving(diagram.Source);
 
    SourceChange DeleteCodeIn(CodeBlock block) => new CodeReplacement(_deleted.Rendered, block, new SourceRange(_deleted.Start.Offset, _deleted.End.Offset), code: "").Change();
 

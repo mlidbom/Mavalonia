@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
@@ -18,6 +19,34 @@ class HeadlessWindow
    {
       _window = new Window { Width = 800, Height = 600, Content = content, RequestedThemeVariant = theme ?? ThemeVariant.Light };
       _window.Show();
+      DoWhatIsPending();
+   }
+
+   HeadlessWindow(Window shown) => _window = shown;
+
+   ///<summary>The windows that belong to this one, such as a dialog.</summary>
+   public IReadOnlyList<HeadlessWindow> OwnedWindows => [.._window.OwnedWindows.Select(it => new HeadlessWindow(it))];
+
+   ///<summary>Shows <paramref name="window"/> as one that belongs to this. Ends once that is closed.</summary>
+   public Task ShowOwned(Window window)
+   {
+      var isClosed = new TaskCompletionSource();
+      window.Closed += (_, _) => isClosed.SetResult();
+      window.Show(_window);
+      return isClosed.Task;
+   }
+
+   public string? Title => _window.Title;
+   public ThemeVariant ActualTheme => _window.ActualThemeVariant;
+   public bool IsOpen => _window.IsVisible;
+
+   ///<summary>What is in it, and seen.</summary>
+   public IEnumerable<T> Seen<T>() where T : Control => _window.GetVisualDescendants().OfType<T>().Where(it => it.IsEffectivelyVisible);
+
+   ///<summary>As by the button in its corner.</summary>
+   public void Close()
+   {
+      _window.Close();
       DoWhatIsPending();
    }
 
@@ -44,6 +73,27 @@ class HeadlessWindow
       set
       {
          _window.Content = value;
+         DoWhatIsPending();
+      }
+   }
+
+   public ThemeVariant Theme
+   {
+      set
+      {
+         _window.RequestedThemeVariant = value;
+         DoWhatIsPending();
+      }
+   }
+
+   public Size Size => _window.ClientSize;
+
+   ///<summary>How many pixels of the screen, which has 1920 x 1280, one unit of the window's size takes.</summary>
+   public double Scale
+   {
+      set
+      {
+         _window.SetRenderScaling(value);
          DoWhatIsPending();
       }
    }
@@ -127,7 +177,7 @@ class HeadlessWindow
       for(var time = 0; time < times; time++)
       {
          _window.KeyPressQwerty(key, modifiers);
-         _window.KeyReleaseQwerty(key, modifiers);
+         if(IsOpen) _window.KeyReleaseQwerty(key, modifiers); // The key may have closed it.
          DoWhatIsPending();
       }
    }

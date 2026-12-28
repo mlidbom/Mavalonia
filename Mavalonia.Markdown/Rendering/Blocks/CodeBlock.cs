@@ -35,8 +35,11 @@ public class CodeBlock : RenderedBlock
    ///<summary>Whether a fence ends it. Code that none ends goes on to the end of the markdown, such as while it's still being written.</summary>
    internal bool IsEndedByAFence { get; init; }
 
+   ///<summary>Whether it's in the language that diagrams are described in, whatever it says.</summary>
+   internal bool IsInTheLanguageOfDiagrams => NameOfTheLanguage == "MERMAID";
+
    ///<summary>Whether it's to be shown as a diagram, if what it describes can be drawn. Not while it's still being written, when each new line would be another diagram.</summary>
-   internal bool DescribesADiagram => NameOfTheLanguage == "MERMAID" && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);
+   internal bool DescribesADiagram => IsInTheLanguageOfDiagrams && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);
 
    ///<summary>Whether its text is code, to be copied and opened as such.</summary>
    internal virtual bool HasCode => true;

@@ -88,6 +88,9 @@ class DocumentLayout
    ///<summary>The caption that is shown while the pointer is at <paramref name="point"/>, that of the diagram there. Null when none is there.</summary>
    internal PlacedCaption? CaptionAt(Point point) => _blocks.FirstOrDefault(it => it.ShowsItsCaptionAt(point)) is {} block ? block.Caption?.PlaceAt(block) : null;
 
+   ///<summary>The code of the diagram whose caption is shown while the pointer is at <paramref name="point"/>. Null when none is there.</summary>
+   internal CodeBlock? CodeOfTheCaptionAt(Point point) => (CodeBlock?)_blocks.FirstOrDefault(it => it.ShowsItsCaptionAt(point))?.Block;
+
    ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, where the code itself is drawn, and how far to the left the buttons can start.</summary>
    internal (CodeBlock Block, Rect Bounds, double StartOfItsButtons)? CodeAt(Point point) =>
       _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds, layout.StartOfItsButtons) : null;

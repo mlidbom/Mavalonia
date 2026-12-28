@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
+using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Html;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -38,8 +39,11 @@ public abstract class SelectableMarkdown
    internal virtual RenderedMarkdown MarkdownToCopy => Rendered;
    internal RenderedRange Selected => SelectedIn(MarkdownToCopy);
 
-   ///<summary>The markdown of what is selected.</summary>
-   public string SelectedMarkdown => Selection.IsEmpty ? "" : new MarkdownOfASelection(Selected).Markdown;
+   ///<summary>The markdown of what is selected. Of a part of some code, it's that part, but of a diagram alone it's all of its block: a diagram is one thing to a person, and is to be one where it's pasted too.</summary>
+   public string SelectedMarkdown => Selection.IsEmpty ? "" : SelectedDiagram is {} diagram ? MarkdownOfCode.Of(diagram, Rendered) : new MarkdownOfASelection(Selected).Markdown;
+
+   ///<summary>The diagram that is all that is selected. Null when anything else is.</summary>
+   DiagramBlock? SelectedDiagram => SelectedAsShown is { IsInOneBlock: true, Start.Block: DiagramBlock diagram } ? diagram : null;
 
    ///<summary>What is selected as HTML, for programs that take rich text. Empty when it's nothing but code, which is text.</summary>
    public string SelectedHtml => Selection.IsEmpty || Selected.IsCode ? "" : HtmlOfMarkdown.Of(SelectedMarkdown, Rendered.Dialect, CodeShownFor);
@@ -64,7 +68,7 @@ public abstract class SelectableMarkdown
       Selection = extendSelection ? Selection with { Caret = position.Offset } : TextSelection.CaretAt(position.Offset);
    }
 
-   ///<summary>Selects what is between two offsets in the markdown.</summary>
+   ///<summary>Selects what is between two offsets in the markdown. A diagram that any of it is in is selected as a whole.</summary>
    public void Select(TextSelection selection)
    {
       WhenASelectionIsMade();
@@ -74,9 +78,16 @@ public abstract class SelectableMarkdown
    ///<summary>The selection in terms of what is shown. In the source, it may start or end where there is nothing to see, such as inside an entity, or at the start of the line of a list item.</summary>
    private protected TextSelection WhereItIsShown(TextSelection selection)
    {
-      var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(selection.Start);
-      var end = selection.IsEmpty ? start : Math.Max(start, Rendered.OffsetWhereTextCanBeTyped(selection.End));
-      return selection.Caret == selection.End ? new TextSelection(start, end) : new TextSelection(end, start);
+      var outside = OutsideTheDiagrams(selection);
+      var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(outside.Start);
+      return outside.WithEnds(start, outside.IsEmpty ? start : Math.Max(start, Rendered.OffsetWhereTextCanBeTyped(outside.End)));
+   }
+
+   ///<summary><paramref name="selection"/>, but with all of a diagram selected that an end of it is inside the code of, or, with nothing selected, with the caret before that diagram.</summary>
+   private protected TextSelection OutsideTheDiagrams(TextSelection selection)
+   {
+      var start = Rendered.CodeOfTheDiagramAround(selection.Start)?.Start ?? selection.Start;
+      return selection.WithEnds(start, selection.IsEmpty ? start : Rendered.CodeOfTheDiagramAround(selection.End)?.End ?? selection.End);
    }
 
    ///<summary>Moves the caret by <paramref name="movement"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>

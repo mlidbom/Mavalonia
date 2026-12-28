@@ -6,6 +6,7 @@ static class VirtualKey
    internal const int Tab = 0x09;
    internal const int Enter = 0x0D;
    internal const int Escape = 0x1B;
+   internal const int End = 0x23;
    internal const int F4 = 0x73;
    internal const int Shift = 0xA0;
    internal const int Control = 0xA2;

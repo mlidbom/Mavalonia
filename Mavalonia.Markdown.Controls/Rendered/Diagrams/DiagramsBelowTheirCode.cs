@@ -30,6 +30,13 @@ sealed class DiagramsBelowTheirCode
       return drawn?.Error is {} error ? [..before, new DiagramErrorBlock(code, error)] : before;
    }
 
+   ///<summary>Nothing is below <paramref name="diagram"/>, which is shown in place of its code. It's remembered, for when somebody else changes the code into what is no diagram.</summary>
+   internal IReadOnlyList<RenderedBlock> Below(DiagramBlock diagram)
+   {
+      Remember(diagram);
+      return [];
+   }
+
    void Remember(CodeBlock code)
    {
       _latest.RemoveAll(it => it.Start.IsDeleted || IsTheStartOf(code, it.Start));

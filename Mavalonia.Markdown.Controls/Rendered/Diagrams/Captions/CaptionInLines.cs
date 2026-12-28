@@ -52,6 +52,6 @@ sealed class CaptionInLines
       foreach(var (part, bounds) in _parts) part.Text.Draw(context, topLeft + bounds.TopLeft + new Point(0, PaddingOfALine));
    }
 
-   ///<summary>Where the link at <paramref name="point"/>, counted from the corner of the caption, leads. Null when none is there.</summary>
-   internal string? TargetAt(Point point) => _parts.Where(it => it.Bounds.Contains(point)).Select(it => it.Part.Target).FirstOrDefault();
+   ///<summary>The link at <paramref name="point"/>, counted from the corner of the caption. Null when none is there.</summary>
+   internal CaptionLink? LinkAt(Point point) => _parts.Where(it => it.Bounds.Contains(point)).Select(it => it.Part.Link).FirstOrDefault();
 }

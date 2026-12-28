@@ -21,6 +21,14 @@ public readonly record struct SourceRange(int Start, int End)
    ///<summary>Whether the range starts before the end of <paramref name="other"/>, and ends after its start. Two that only touch don't overlap.</summary>
    internal bool Overlaps(SourceRange other) => Start < other.End && End > other.Start;
 
+   ///<summary>Where the range is after the text in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says. An end of it that was in what is replaced, or at an end of that, is after what replaces it, as the caret is after what is typed.</summary>
+   internal SourceRange After(SourceRange replaced, int length)
+   {
+      return new SourceRange(Move(Start), Move(End));
+
+      int Move(int offset) => offset < replaced.Start ? offset : offset <= replaced.End ? replaced.Start + length : offset + length - replaced.Length;
+   }
+
    ///<summary>Whether <paramref name="replacement"/> changes the text of the range: inserts something inside it, or removes any of it. What is inserted at either end of it doesn't.</summary>
    internal bool IsChangedBy(OffsetChangeMapEntry replacement) => replacement.Offset < End && replacement.Offset + replacement.RemovalLength > Start;
 

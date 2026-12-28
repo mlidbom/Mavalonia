@@ -7,6 +7,7 @@ using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.CodeLanguages;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Menus;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
@@ -22,6 +23,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 {
    readonly SourceInput _source;
    readonly ShownOverTheText _shownOverTheText;
+   readonly DiagramWindows _diagramWindows;
 
    ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
    ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
@@ -37,6 +39,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       SourceView.TextArea.SelectionChanged += TellOfTheSelection;
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
+      _diagramWindows = new DiagramWindows(this, RenderedView);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));
@@ -265,10 +268,10 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///</remarks>
    public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect)).PlainText;
 
-   ///<summary>Tells that the rendered view shows an image where it showed its markup, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
-   internal event Action? ImagesShownOtherwise;
+   ///<summary>Tells that the rendered view shows an image where it showed its markup, or a diagram where it showed its code, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
+   internal event Action? ShownOtherwise;
 
-   void TellThatImagesAreShownOtherwise() => ImagesShownOtherwise?.Invoke();
+   void TellThatItIsShownOtherwise() => ShownOtherwise?.Invoke();
 
    ///<summary>Puts the keyboard focus in the view that is shown.</summary>
    public void FocusTheView()
@@ -286,6 +289,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
       else if(PropertiesThatTheDialectDependsOn.Contains(change.Property) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
+      else if(change.Property == ShowDiagramWindowProperty) _diagramWindows.ShowWhetherOneCanBeOpened();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }
 
@@ -293,6 +297,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       base.OnAttachedToVisualTree(e);
       EditAsRendered(Document, SourceView.TextSelection);
+      _diagramWindows.ShowWhetherOneCanBeOpened();
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -316,8 +321,19 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       StopEditingAsRendered();
       RenderedView.Editor = _renderedEditor = RenderedEditorOf(document, selection);
       _renderedEditor.Changed += TellOfTheSelection;
-      _renderedEditor.ImagesShownOtherwise += TellThatImagesAreShownOtherwise;
+      _renderedEditor.ShownOtherwise += TellThatItIsShownOtherwise;
       _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
+   }
+
+   ///<summary>Puts <paramref name="source"/> in place of that of <paramref name="diagram"/>, also while the source is shown, and while the control isn't.</summary>
+   internal DiagramReplacementOutcome Replace(EditedDiagram diagram, string source, bool evenIfChangedMeanwhile)
+   {
+      if(_renderedEditor is {} rendered) return diagram.ReplaceIn(rendered, source, evenIfChangedMeanwhile);
+
+      using var editor = RenderedEditorOf(Document, Selection);
+      var outcome = diagram.ReplaceIn(editor, source, evenIfChangedMeanwhile);
+      Selection = editor.Selection;
+      return outcome;
    }
 
    void AskForTheLanguageOf(TypedCodeBlock code)
@@ -327,22 +343,23 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _askingForTheLanguage.Start();
    }
 
-   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, DialectWithAllLoadedImages);
+   RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, DialectWhereNothingIsWritten);
 
    ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, with included code where there are <see cref="CodeFiles"/>, and with the images that <see cref="LoadImage"/> has loaded.<br/>
    /// <c>RenderedMarkdown.Of(Document.Text, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the editor.</summary>
    ///<remarks>It says which images are shown now, so get it anew along with the text.</remarks>
    [PublicAPI]
-   public MarkdownDialect EffectiveDialect => _renderedEditor?.Rendered.Dialect ?? DialectWithAllLoadedImages;
+   public MarkdownDialect EffectiveDialect => _renderedEditor?.Rendered.Dialect ?? DialectWhereNothingIsWritten;
 
-   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, wherever the caret is.</summary>
-   MarkdownDialect DialectWithAllLoadedImages
+   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, and all diagrams that are drawn, wherever the caret is.</summary>
+   MarkdownDialect DialectWhereNothingIsWritten
    {
       get
       {
          var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
          if(CodeFiles is not null) dialect = dialect.WithIncludedCode;
-         return dialect.WithImages(new ShownImages { Loaded = RenderedView.SourcesOfLoadedImages });
+         return dialect.WithImages(new ShownImages { Loaded = RenderedView.SourcesOfLoadedImages })
+                       .WithDiagrams(new ShownDiagrams { Drawable = RenderedView.DrawableDescriptions });
       }
    }
 

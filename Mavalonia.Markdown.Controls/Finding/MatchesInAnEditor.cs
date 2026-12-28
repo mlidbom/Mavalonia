@@ -8,7 +8,7 @@ namespace Mavalonia.Markdown.Controls.Finding;
 
 ///<summary>
 /// Where a <see cref="TextToFind"/> is in what a <see cref="MarkdownEditor"/> shows: in the text without markup in the rendered view, and in the markdown in the source view.<br/>
-/// It's found anew as the text changes, as an image is shown where its markup was, and as the other view is shown, until this is disposed.
+/// It's found anew as the text changes, as an image is shown where its markup was or a diagram where its code was, and as the other view is shown, until this is disposed.
 ///</summary>
 ///<remarks>Until then, the document keeps this alive, and it may outlive the editor.</remarks>
 sealed class MatchesInAnEditor : IDisposable
@@ -23,7 +23,7 @@ sealed class MatchesInAnEditor : IDisposable
       _editor = editor;
       TextToFind = text;
       _editor.Document.TextChanged += FindAnew;
-      _editor.ImagesShownOtherwise += FindAnew;
+      _editor.ShownOtherwise += FindAnew;
       _editor.PropertyChanged += FindAnewWhenAnotherTextIsShown;
       _editor.SelectionChanged += SeeWhichIsSelected;
    }
@@ -113,7 +113,7 @@ sealed class MatchesInAnEditor : IDisposable
    public void Dispose()
    {
       _editor.Document.TextChanged -= FindAnew;
-      _editor.ImagesShownOtherwise -= FindAnew;
+      _editor.ShownOtherwise -= FindAnew;
       _editor.PropertyChanged -= FindAnewWhenAnotherTextIsShown;
       _editor.SelectionChanged -= SeeWhichIsSelected;
       _editor.HighlightedMatches = [];

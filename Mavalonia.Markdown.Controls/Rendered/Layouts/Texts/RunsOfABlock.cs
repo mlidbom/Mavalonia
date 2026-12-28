@@ -15,8 +15,6 @@ class RunsOfABlock
 
    const double SizeOfMonospace = 0.93;
 
-   const double OpacityOfWhatIsOutdated = 0.4;
-
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
    readonly double _maxWidthOfImages;
@@ -67,8 +65,6 @@ class RunsOfABlock
    {
       var text = _block.Text.Value;
       IReadOnlyList<TextOfABlock.Run> all = [..runs];
-      if(Diagram is not null) return new TextOfABlock(text, all); // The line breaks in the text end no lines.
-
       var needsAnEnd = text.Length == 0 || text.EndsWith('\n', StringComparison.Ordinal) || all[^1].Drawn is not null;
       return needsAnEnd ? new TextOfABlock(text + ZeroWidthSpace, [..all, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]) : new TextOfABlock(text, all);
    }
@@ -77,7 +73,7 @@ class RunsOfABlock
 
    TextOfABlock.Run RunOf(IImage diagram)
    {
-      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), _block.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? OpacityOfWhatIsOutdated : 1 };
+      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), _block.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? MarkdownAppearance.OpacityOfWhatIsOutdated : 1 };
       return new TextOfABlock.Run(0, _block.Text.Length, PropertiesOfPlainText, drawn);
    }
 

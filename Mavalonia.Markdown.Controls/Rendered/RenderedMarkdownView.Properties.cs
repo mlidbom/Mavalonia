@@ -116,7 +116,8 @@ partial class RenderedMarkdownView
       ResourcesChanged += (_, _) => react();
    }
 
-   private protected MarkdownAppearance Appearance =>
+   ///<summary>Made anew each time, of what the view and the theme have now.</summary>
+   internal MarkdownAppearance Appearance =>
       new(FontFamily,
           MonospaceFontFamily,
           FontSize,
@@ -129,11 +130,13 @@ partial class RenderedMarkdownView
           LineBrush,
           SelectionBrush,
           IsDark,
+          CanEditDiagrams,
           SpaceForCodeBlockButtons,
           WidthOfTheButtonsOf,
           ColoursOf,
           ImageOf,
-          (description, looks) => DrawnDiagrams.OfTheApplication.Of(description, looks, whenOthersAreDrawn: ShowOtherDiagrams),
+          DrawnDiagrams.OfTheApplication.Of,
+          ShowOtherDiagrams,
           ShownBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
@@ -143,6 +146,9 @@ partial class RenderedMarkdownView
 
    ///<summary>What to show below <paramref name="block"/> that isn't of the markdown, the uppermost last: see <see cref="Layouts.BlockLayout.Below"/>.</summary>
    private protected abstract IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block);
+
+   ///<summary>Whether a person can edit a diagram in a window of its own, by a link in the caption of the diagram.</summary>
+   private protected virtual bool CanEditDiagrams => false;
 
    ///<summary>The room that the buttons of code need above it. 0 in a view that has none.</summary>
    private protected virtual double SpaceForCodeBlockButtons => 0;

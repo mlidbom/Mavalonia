@@ -45,11 +45,24 @@ readonly record struct ShownLink(string Target, Rect Bounds)
 
       return [..links.OrderBy(it => it.Bounds.Left)];
 
-      bool IsOnALink(Point point)
-      {
-         editor.Window.MoveThePointerTo(point, RawInputModifiers.Control);
-         return editor.RenderedView.Cursor?.ToString() == nameof(StandardCursorType.Hand);
-      }
+      bool IsOnALink(Point point) => CanBeClicked(editor, point, RawInputModifiers.Control) && !CanBeClicked(editor, point, RawInputModifiers.None);
+   }
+
+   ///<summary>Where in <paramref name="area"/> the link is that opens the window that the diagram there is edited in: the only thing that the pointer shows can be clicked without Ctrl. Null when none is there.</summary>
+   internal static Rect? ToEdit(EditorInAWindow editor, Rect area)
+   {
+      var points = from y in Steps(area.Top, area.Bottom)
+                   from x in Steps(area.Left, area.Right)
+                   let point = new Point(x, y)
+                   where CanBeClicked(editor, point, RawInputModifiers.None)
+                   select point;
+      return points.ToList() is { Count: > 0 } onIt ? BoundsOf(onIt) : null;
+   }
+
+   static bool CanBeClicked(EditorInAWindow editor, Point point, RawInputModifiers modifiers)
+   {
+      editor.Window.MoveThePointerTo(point, modifiers);
+      return editor.RenderedView.Cursor?.ToString() == nameof(StandardCursorType.Hand);
    }
 
    static IEnumerable<double> Steps(double from, double to)

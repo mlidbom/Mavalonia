@@ -3,37 +3,41 @@ using Avalonia.Media.TextFormatting;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 
-///<summary>Says what type a diagram is of, with links to the pages about that type.</summary>
+///<summary>Says what type a diagram is of, with links to the pages about that type, and, where diagrams can be edited, one to edit it.</summary>
 sealed class DiagramCaption : IDisposable
 {
-   readonly TextLayout _name;
-   readonly IReadOnlyList<TextLayout> _wordsOfTheName;
-   readonly TextLayout _howToRead;
-   readonly TextLayout _howToWrite;
+   ///<summary>All that is said, in all the ways to divide it.</summary>
+   readonly List<TextLayout> _texts = [];
 
    ///<summary>The ways to divide it into lines, the widest first.</summary>
    readonly IReadOnlyList<CaptionInLines> _divisions;
 
    internal DiagramCaption(DiagramType type, MarkdownAppearance appearance)
    {
-      _name = Name(type.Name);
-      _wordsOfTheName = [..type.Name.Split(' ').Select(Name)];
-      _howToRead = Link("How to read it");
-      _howToWrite = Link("How to write it");
-
-      var name = new PartOfACaption(_name, Target: null);
-      var howToRead = new PartOfACaption(_howToRead, type.PageOnReading);
-      var howToWrite = new PartOfACaption(_howToWrite, type.PageOnWriting);
+      var name = Name(type.Name);
+      IReadOnlyList<PartOfACaption> links =
+      [
+         ..appearance.CanEditDiagrams ? [Link("Edit", CaptionLink.ToEditTheDiagram)] : Array.Empty<PartOfACaption>(),
+         Link("How to read it", new CaptionLink(type.PageOnReading)),
+         Link("How to write it", new CaptionLink(type.PageOnWriting))
+      ];
+      var linksBelowOneAnother = links.Select(it => new[] { it }).ToList();
       _divisions =
       [
-         new CaptionInLines([[name, howToRead, howToWrite]], appearance),
-         new CaptionInLines([[name], [howToRead, howToWrite]], appearance),
-         new CaptionInLines([[name], [howToRead], [howToWrite]], appearance),
-         new CaptionInLines([.._wordsOfTheName.Select(it => new[] { new PartOfACaption(it, Target: null) }), [howToRead], [howToWrite]], appearance)
+         new CaptionInLines([[name, ..links]], appearance),
+         new CaptionInLines([[name], links], appearance),
+         new CaptionInLines([[name], ..linksBelowOneAnother], appearance),
+         new CaptionInLines([..type.Name.Split(' ').Select(it => new[] { Name(it) }), ..linksBelowOneAnother], appearance)
       ];
 
-      TextLayout Name(string text) => new(text, new Typeface(appearance.FontFamily, weight: FontWeight.SemiBold), appearance.FontSize, appearance.Foreground);
-      TextLayout Link(string text) => new(text, new Typeface(appearance.FontFamily), appearance.FontSize, appearance.LinkForeground, textDecorations: TextDecorations.Underline);
+      PartOfACaption Name(string text) => new(Kept(new TextLayout(text, new Typeface(appearance.FontFamily, weight: FontWeight.SemiBold), appearance.FontSize, appearance.Foreground)), Link: null);
+      PartOfACaption Link(string text, CaptionLink link) => new(Kept(new TextLayout(text, new Typeface(appearance.FontFamily), appearance.FontSize, appearance.LinkForeground, textDecorations: TextDecorations.Underline)), link);
+
+      TextLayout Kept(TextLayout text)
+      {
+         _texts.Add(text);
+         return text;
+      }
    }
 
    internal CaptionInLines OnOneLine => _divisions[0];
@@ -43,9 +47,6 @@ sealed class DiagramCaption : IDisposable
 
    public void Dispose()
    {
-      _name.Dispose();
-      foreach(var word in _wordsOfTheName) word.Dispose();
-      _howToRead.Dispose();
-      _howToWrite.Dispose();
+      foreach(var text in _texts) text.Dispose();
    }
 }

@@ -53,8 +53,8 @@ public partial class In_an_editor
 
    public class too_narrow_for_the_links_beside_one_another : In_an_editor
    {
-      ///<summary>The room of the caption, on three lines, and the space before the text after it.</summary>
-      const double HeightBelowTheDiagram = 84;
+      ///<summary>The room of the caption, on four lines, and the space before the text after it.</summary>
+      const double HeightBelowTheDiagram = 106;
 
       too_narrow_for_the_links_beside_one_another(string code, Func<EditorInAWindow, bool> isShown) : base(code, isShown) => SetTheWidth(170);
 
@@ -123,7 +123,7 @@ public partial class In_an_editor
 
       public class at_code_with_an_error : too_narrow_for_the_links_beside_one_another
       {
-         public at_code_with_an_error() : base($"{ADiagram.InMarkdown(ADiagram.DescriptionWithAnError)}‸", it => it.BoundsOf("after")[0].Top - it.BoundsOf("Total")[0].Top > 50) {}
+         public at_code_with_an_error() : base(ADiagram.InMarkdown($"{ADiagram.DescriptionWithAnError}‸"), it => it.BoundsOf("after")[0].Top - it.BoundsOf("Total")[0].Top > 50) {}
 
          [XFOnUIThread] public void they_are_below_the_error_and_hide_nothing()
          {
@@ -207,7 +207,7 @@ public partial class In_an_editor
 
       static readonly string Description = $"flowchart LR\n    {string.Join("\n    ", Enumerable.Range(1, 4).Select(it => LastRow.Replace("box4", $"box{it}", StringComparison.Ordinal)))}";
 
-      public where_the_boxes_of_the_diagram_are_in_a_few_rows_and_drawn_small() : base($"{ADiagram.InMarkdown(Description)}‸", it => it.BoundsOf("after")[0].Top - it.BoundsOf(LastRow)[0].Bottom > 150) => SetTheWidth(500);
+      public where_the_boxes_of_the_diagram_are_in_a_few_rows_and_drawn_small() : base(ADiagram.InMarkdown($"{Description}‸"), it => it.BoundsOf("after")[0].Top - it.BoundsOf(LastRow)[0].Bottom > 150) => SetTheWidth(500);
 
       [XFOnUIThread] public void they_hide_none_of_the_first_row()
       {
@@ -226,7 +226,7 @@ public partial class In_an_editor
 
       static readonly string Description = $"flowchart LR\n    {string.Join(" --> ", Enumerable.Range(1, 80).Select(it => $"box{it}"))}";
 
-      public where_the_diagram_is_lower_than_they_are() : base($"{ADiagram.InMarkdown(Description)}‸", it => it.BoundsOf("after")[0].Top - it.BoundsOf(EndOfTheCode)[0].Bottom > 30)
+      public where_the_diagram_is_lower_than_they_are() : base(ADiagram.InMarkdown($"{Description}‸"), it => it.BoundsOf("after")[0].Top - it.BoundsOf(EndOfTheCode)[0].Bottom > 30)
       {
          _editor.Editor.HorizontalAlignment = HorizontalAlignment.Left;
          SetTheWidth(1900);
