@@ -8,6 +8,14 @@ namespace Mavalonia.Markdown.Controls;
 ///<param name="Target">Where it leads: the <see cref="LinkClickedEventArgs.Target"/> of a click on it.</param>
 public readonly record struct TextLink(PlainTextRange Range, string Target)
 {
+   ///<summary>What Copy link in the menu of a <see cref="MarkdownView"/> copies: the <see cref="Target"/>, unless the application says otherwise.</summary>
+   ///<remarks>
+   /// Set it where <see cref="Target"/> is an address that only the application understands, to what a person can paste elsewhere, such as the full path of a file.<br/>
+   /// Over a link written in the markdown, the target of that link is copied, as that is what is clicked there.<br/>
+   /// Where links of <see cref="MarkdownView.Links"/> overlap one another, that of the last is copied.
+   ///</remarks>
+   public string? CopiedTarget { get; init; }
+
    ///<summary>Literal text to display over <see cref="Range"/>. Copying the label copies the original markdown.</summary>
    ///<remarks>
    /// A nonempty label replaces the text of a range within one block, with no image in it: text outside the links written in the markdown,<br/>

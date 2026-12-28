@@ -13,7 +13,7 @@ class MenuOfAMarkdownView : MenuMadeWhenItOpens
 
    private protected override Point PlaceBelowTheCaret => _view.CaretRectangle.BottomLeft;
 
-   string? TargetOfTheLink => RequestedAt is {} point ? _view.TargetOfTheLinkAt(point) : null;
+   string? CopiedTarget => RequestedAt is {} point ? _view.FindCopiedTarget(point) : null;
 
    private protected override MenuOpeningEventArgs MakeOurItems() => new(
       clipboard: ItemsOfTheClipboard(),
@@ -23,6 +23,6 @@ class MenuOfAMarkdownView : MenuMadeWhenItOpens
    {
       yield return new MenuCommand("Copy", _view.Copy, _view.Hotkeys.Copy.FirstOrDefault()) { IsEnabled = _view.IsAnythingSelected };
       yield return new MenuCommand("Copy as markdown", _view.CopyAsMarkdown, _view.CopyAsMarkdownGesture) { IsEnabled = _view.IsAnythingSelected };
-      if(TargetOfTheLink is {} target) yield return new MenuCommand("Copy link", () => _view.Clipboard.SetTextAsync(target));
+      if(CopiedTarget is {} target) yield return new MenuCommand("Copy link", () => _view.Clipboard.SetTextAsync(target));
    }
 }

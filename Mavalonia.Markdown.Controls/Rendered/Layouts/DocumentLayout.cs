@@ -102,14 +102,17 @@ class DocumentLayout
    /// Where what can be clicked at <paramref name="point"/> leads: a link of the markdown, or else an image, or else the last of <paramref name="links"/> there.
    /// Null when none is there.
    ///</summary>
-   internal string? TargetAt(Point point, PartsByBlock<LinkOfTheApplication> links) =>
-      _blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is {} block ? block.TargetAt(point) ?? TargetOfTheLinkAt(point, block, links) : null;
+   internal LinkDestination? FindDestination(Point point, PartsByBlock<LinkOfTheApplication> links)
+   {
+      if(_blocks.FirstOrDefault(it => it.Bounds.Contains(point)) is not {} block) return null;
+      return block.TargetAt(point) is {} target ? LinkDestination.From(target) : FindDestination(point, block, links);
+   }
 
    ///<inheritdoc cref="BlockLayout.CodeInclusionAt"/>
    internal CodeInclusion? CodeInclusionAt(Point point) => _blocks.Select(it => it.CodeInclusionAt(point)).FirstOrDefault(it => it is not null);
 
-   static string? TargetOfTheLinkAt(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
-      links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => it.Item.Target).LastOrDefault();
+   static LinkDestination? FindDestination(Point point, BlockLayout block, PartsByBlock<LinkOfTheApplication> links) =>
+      links.In(block.Block).Where(it => block.Shows(it.Part, point)).Select(it => (LinkDestination?)it.Item.Destination).LastOrDefault();
 
    ///<summary>The task whose box is at <paramref name="point"/>. Null when none is.</summary>
    internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => _boxes.FirstOrDefault(it => it.Bounds.Contains(point))?.Task;
