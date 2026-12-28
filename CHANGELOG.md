@@ -7,6 +7,18 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.42.3] - 2026-12-28
+
+### Fixed
+
+- **Mermaid diagrams show the label of something that is mentioned before the line with its label,** in both controls. It was drawn with
+  its id, as `T` is for `A --> T` and then `T["Label later"]`. That goes for:
+  - the nodes of a flowchart, whose last label and shape apply;
+  - the states of a state diagram, with `B : text` or `state "text" as B`. Several descriptions of one state are shown below each other.
+    A state with others inside it still shows its text only when that is on its own line: `state "text" as B {`;
+  - the participants of a sequence diagram, with `participant B as Bob` or `actor B as Bob` after B's first message;
+  - the blocks of a block diagram.
+
 ## [0.42.2] - 2026-12-27
 
 ### Fixed
