@@ -115,11 +115,16 @@ public class An_editor_process : IDisposable
       ///<summary>Where the link is, once the diagram is drawn, while the pointer is at that.</summary>
       void ClickAlongTheTopOfTheDiagram()
       {
-         for(var x = 100; x < 400 && NativeEditorWindow.InFrontOf(_ide) is null; x += 12)
-         {
-            _editor.MoveThePointerToAndClick(new Point(x, 32));
-            SpinWait.SpinUntil(() => NativeEditorWindow.InFrontOf(_ide) is not null, TimeSpan.FromMilliseconds(100)); // Another click would take the keyboard focus back to the editor.
-         }
+         for(var x = 100; x < 400 && NativeEditorWindow.InFrontOf(_ide) is null; x += 12) ClickAndWait(new Point(x, 32));
+      }
+
+      ///<summary>Waits until the editor process has dealt with the click: another one, after that which opens the window, would take the keyboard focus back to the editor.</summary>
+      ///<remarks>It comes to the key only after the click. The key is one for the IDE, unless the window has opened, and has the keyboard focus.</remarks>
+      void ClickAndWait(Point point)
+      {
+         _editor.MoveThePointerToAndClick(point);
+         _editor.PostAPressOf(VirtualKey.F4);
+         SpinWait.SpinUntil(() => _process.HasTold<MessageToIde.Key>(it => !it.IsPressed) || NativeEditorWindow.InFrontOf(_ide) is not null, TimeSpan.FromMinutes(1)).Must().BeTrue();
       }
 
       [XF] public void has_it_in_front_of_the_IDE() => _window.Process.Must().Be(_process.Id);

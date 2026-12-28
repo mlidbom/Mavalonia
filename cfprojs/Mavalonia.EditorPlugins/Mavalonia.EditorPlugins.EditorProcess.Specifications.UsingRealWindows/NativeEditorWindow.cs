@@ -72,6 +72,14 @@ sealed partial class NativeEditorWindow
       PostMessage(_handle, leftButtonUp, 0, place);
    }
 
+   ///<summary>Presses and releases <paramref name="key"/>, which the window comes to only after all that is posted to it before.</summary>
+   internal void PostAPressOf(int key)
+   {
+      const uint keyDown = 0x0100, keyUp = 0x0101;
+      PostMessage(_handle, keyDown, key, 1);
+      PostMessage(_handle, keyUp, key, unchecked((int)0xC0000001));
+   }
+
    internal void Click(Point point)
    {
       const uint leftButtonDown = 0x0201, leftButtonUp = 0x0202;

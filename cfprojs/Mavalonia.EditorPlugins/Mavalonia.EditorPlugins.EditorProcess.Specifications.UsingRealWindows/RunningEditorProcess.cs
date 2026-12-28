@@ -54,6 +54,16 @@ sealed class RunningEditorProcess : IDisposable
       throw new TimeoutException($"No {typeof(TMessage).Name} came. The process {(_process.Process.HasExited ? $"has ended, and wrote: {_errors.Result}" : "is running")}.");
    }
 
+   ///<summary>Whether a message that <paramref name="isTheOne"/> says is the one has come. Passes over those before it, or over all of them when it hasn't.</summary>
+   internal bool HasTold<TMessage>(Func<TMessage, bool> isTheOne) where TMessage : MessageToIde
+   {
+      while(_received.TryTake(out var message))
+         if(message is TMessage one && isTheOne(one))
+            return true;
+
+      return false;
+   }
+
    string ReadTheErrors()
    {
       using var errors = new StreamReader(_process.Errors, Encoding.UTF8);
