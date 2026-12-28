@@ -7,6 +7,31 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **A diagram in `MarkdownEditor` is edited in a window of its own,** with its source to the left and the diagram, which follows what is
+  typed, to the right. An Edit link opens it, beside the links on how to read and write the diagram, while the pointer is there.
+  - OK, or Ctrl+Enter, puts the source in the document, as one step to undo. Cancel and Escape leave the document as it was, and ask first
+    when something was changed.
+  - While the source is no diagram, the one before stays, faded, with the error over it.
+  - When somebody else has changed the document meanwhile, the diagram is found again. What they have changed in its source is replaced only
+    once the person has said so.
+- **`MarkdownEditor.ShowDiagramWindow`,** for an application to show that window itself. Unless it's set, the window is a dialog of the
+  window that the editor is in. An editor that is in no `Window`, such as one in a window of another program, has the link only when it's set.
+
+### Changed
+
+- **The rendered view of `MarkdownEditor` shows a diagram in place of the code that describes it,** as `MarkdownView` does, rather than
+  below it. There is nothing to turn on.
+  - The code is shown, with the diagram below it, while a person writes it, until the caret leaves it. It's also shown when no diagram can be
+    drawn of it, with the error, and in the source view.
+  - The caret passes a diagram in one step, and a click puts it beside the diagram. What is typed or pasted there goes in a paragraph of its
+    own, before or after the diagram. Before one that starts a list item, it goes in a new item.
+  - Backspace after a diagram, or Delete before it, selects it, and deletes it when pressed again.
+  - `PlainText` has the code as before. A highlight over any of it is behind all of the diagram, and selecting a part of it selects all of
+    the diagram.
+- **A click on a link in the caption of a diagram leaves the caret, and what is selected, where they are,** in both controls.
+
 ## [0.42.4] - 2026-12-28
 
 ### Fixed

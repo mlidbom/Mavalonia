@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.DiagramPreview">
+   <Border x:Name="Box" CornerRadius="4">
+      <Panel>
+         <ScrollViewer>
+            <Image x:Name="Diagram" AutomationProperties.Name="Diagram" HorizontalAlignment="Left" VerticalAlignment="Top" Stretch="Uniform" />
+         </ScrollViewer>
+         <Border x:Name="ErrorBox" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False" Margin="8" Padding="8">
+            <TextBlock x:Name="Error" TextWrapping="Wrap" />
+         </Border>
+      </Panel>
+   </Border>
+</UserControl>

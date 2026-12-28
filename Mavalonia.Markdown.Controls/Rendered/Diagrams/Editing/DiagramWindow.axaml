@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:edit="using:AvaloniaEdit"
+        xmlns:editing="using:Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing"
         x:Class="Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.DiagramWindow"
         Title="Edit diagram"
         Width="1200"
@@ -25,26 +26,13 @@
                           ShowLineNumbers="True" />
       </Border>
       <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
-      <Border x:Name="Preview" Grid.Column="2" CornerRadius="4">
-         <Panel>
-            <ScrollViewer>
-               <Image x:Name="Diagram" AutomationProperties.Name="Diagram" HorizontalAlignment="Left" VerticalAlignment="Top" Stretch="Uniform" />
-            </ScrollViewer>
-            <Border x:Name="ErrorBox" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False" Margin="8" Padding="8">
-               <TextBlock x:Name="Error" TextWrapping="Wrap" />
-            </Border>
-         </Panel>
-      </Border>
+      <editing:DiagramPreview x:Name="Preview" Grid.Column="2" />
       <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,12,0,0">
          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button x:Name="OK" Content="OK" Classes="accent" Click="ClickOK" ToolTip.Tip="Ctrl+Enter" />
-            <Button x:Name="Cancel" Content="Cancel" Click="ClickCancel" ToolTip.Tip="Esc" />
+            <Button Content="OK" Classes="accent" Click="ClickOk" ToolTip.Tip="Ctrl+Enter" />
+            <Button Content="Cancel" Click="ClickCancel" ToolTip.Tip="Esc" />
          </StackPanel>
-         <DockPanel x:Name="Message" IsVisible="False" HorizontalAlignment="Left" Margin="0,0,16,0">
-            <Button x:Name="No" DockPanel.Dock="Right" Content="Keep editing" Click="ClickNo" Margin="8,0,0,0" />
-            <Button x:Name="Yes" DockPanel.Dock="Right" Click="ClickYes" Margin="16,0,0,0" />
-            <TextBlock x:Name="WhatIsSaid" AutomationProperties.LiveSetting="Assertive" TextWrapping="Wrap" VerticalAlignment="Center" />
-         </DockPanel>
+         <editing:MessageBar x:Name="Message" Margin="0,0,16,0" />
       </DockPanel>
    </Grid>
 </Window>
