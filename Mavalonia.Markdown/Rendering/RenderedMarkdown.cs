@@ -32,6 +32,9 @@ public class RenderedMarkdown
       return Images.All(it => shown.Include(it) == Dialect.Images.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
    }
 
+   ///<summary>The same markdown, with <paramref name="shown"/> as the diagrams that are shown. The blocks are the same when those are the same as before.</summary>
+   internal RenderedMarkdown WithDiagrams(ShownDiagrams shown) => new(Source, Dialect.WithDiagrams(shown), shown.ShownIn(Blocks));
+
    ///<summary>The same markdown, shown as <paramref name="blocks"/> instead of as its own.</summary>
    internal RenderedMarkdown With(IReadOnlyList<RenderedBlock> blocks) => new(Source, Dialect, blocks);
 
@@ -79,6 +82,9 @@ public class RenderedMarkdown
       return firstTextOnTheLine is {} text && text.Start > offset ? text.Start : OffsetWhereTextCanBeTyped(offset);
    }
 
+   ///<summary>Where the code ends that is shown as a diagram, and that <paramref name="offset"/> is inside. Null when it's inside none.</summary>
+   internal int? EndOfTheDiagramAt(int offset) => PositionAt(offset).Block is DiagramBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code.End : null;
+
    ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
    internal bool IsOnALineThatIsShown(int offset)
    {
@@ -110,14 +116,21 @@ public class RenderedMarkdown
    /// up to the first that doesn't stand for markdown inside it, as far as there is any char there.
    ///</summary>
    ///<remarks>It looks at the blocks that <paramref name="range"/> reaches into alone, so finding the parts of thousands of ranges, such as of what a search has found, is quick in a long text too.</remarks>
-   internal IEnumerable<PartOfABlock> PartsShowing(SourceRange range)
+   internal IEnumerable<PartOfABlock> PartsShowing(SourceRange range) => BlocksReachedBy(range).Select(it => PartShowing(range, it)).Where(it => it.Start < it.End);
+
+   static PartOfABlock PartShowing(SourceRange range, RenderedBlock block) => new(block, block.Text.IndexAt(range.Start), block.Text.IndexAt(range.End));
+
+   IEnumerable<RenderedBlock> BlocksReachedBy(SourceRange range)
    {
-      for(var number = NumberOfTheFirstBlockEndingAtOrAfter(range.Start); number < Blocks.Count && Blocks[number].Text.Source.Start <= range.End; number++)
-      {
-         var (block, text) = (Blocks[number], Blocks[number].Text);
-         if(new PartOfABlock(block, text.IndexAt(range.Start), text.IndexAt(range.End)) is var part && part.Start < part.End) yield return part;
-      }
+      for(var number = NumberOfTheFirstBlockEndingAtOrAfter(range.Start); number < Blocks.Count && Blocks[number].Text.Source.Start <= range.End; number++) yield return Blocks[number];
    }
+
+   ///<summary>Where a highlight over <paramref name="range"/> is shown: as <see cref="PartsShowing"/>, but over all of a diagram when it's over any of what describes that, so that a person who searches sees that something is found there.</summary>
+   internal IEnumerable<PartOfABlock> PartsToHighlight(SourceRange range) =>
+      BlocksReachedBy(range).Select(it => it is DiagramBlock && it.Text.Source.Overlaps(range) ? PartOfABlock.AllOf(it) : PartShowing(range, it)).Where(it => it.Start < it.End);
+
+   ///<summary>Where a link over <paramref name="range"/> is shown: as <see cref="PartsShowing"/>, but not over a diagram, in which what describes it isn't seen.</summary>
+   internal IEnumerable<PartOfABlock> PartsToLink(SourceRange range) => PartsShowing(range).Where(it => it.Block is not DiagramBlock);
 
    ///<summary>The number of the first block whose text ends at <paramref name="offset"/> or after it: <see cref="Blocks"/>' count when none does.</summary>
    int NumberOfTheFirstBlockEndingAtOrAfter(int offset) => Blocks.BinarySearchForTheFirst(it => it.Text.Source.End >= offset); // The blocks are in the order of the markdown.

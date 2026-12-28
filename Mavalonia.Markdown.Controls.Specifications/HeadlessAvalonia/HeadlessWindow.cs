@@ -48,6 +48,15 @@ class HeadlessWindow
       }
    }
 
+   public ThemeVariant Theme
+   {
+      set
+      {
+         _window.RequestedThemeVariant = value;
+         DoWhatIsPending();
+      }
+   }
+
    public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
 
    public void Click(Point point, RawInputModifiers modifiers = RawInputModifiers.None)

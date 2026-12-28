@@ -259,7 +259,19 @@ public abstract partial class RenderedMarkdownView : Control
       this.FollowsLinksWith(modifiers) && layout.CodeInclusionAt(point) is {} inclusion ? TargetOf(inclusion) : TargetOfTheLinkIn(layout, point);
 
    ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
-   private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => ShownCaption?.TargetAt(point) ?? layout.TargetAt(point, LinksOfTheApplication);
+   private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => ShownCaption?.LinkAt(point)?.Page ?? layout.TargetAt(point, LinksOfTheApplication);
+
+   ///<summary>The link at <paramref name="point"/> in the caption of a diagram. Null when none is there.</summary>
+   internal CaptionLink? CaptionLinkAt(Point point) => ShownCaption?.LinkAt(point);
+
+   ///<summary>Has the person edit the diagram whose caption is shown while the pointer is at <paramref name="point"/>. Only where the view <see cref="CanEditDiagrams"/>.</summary>
+   internal void EditTheDiagramAt(Point point)
+   {
+      if(Layout.CodeOfTheCaptionAt(point) is {} code) RequestToEdit(code);
+   }
+
+   ///<summary>Has the person edit <paramref name="diagram"/>, one of the blocks that are rendered. Only where the view <see cref="CanEditDiagrams"/>.</summary>
+   private protected virtual void RequestToEdit(CodeBlock diagram) => throw new InvalidOperationException("Nothing can be edited in this view.");
 
    ///<summary>The task whose box is at <paramref name="point"/>, where a person edits. Null when none is.</summary>
    internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => Layout.TaskWhoseBoxIsAt(point);

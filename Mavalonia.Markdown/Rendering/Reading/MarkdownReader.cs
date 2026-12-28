@@ -35,7 +35,7 @@ class MarkdownReader
       var markdownToShow = markdown.Replace('\0', CharHelper.ReplacementChar); // Markdig does that too, and then reads the replacement.
       var blocks = dialect == MarkdownDialect.PlainText ? ReadPlainText(markdownToShow) : new MarkdownReader(markdownToShow, dialect).ReadBlocks();
 
-      return blocks.Count > 0 ? blocks : [Paragraph.EmptyAt(0, BlockContainers.None)];
+      return blocks.Count > 0 ? dialect.Diagrams.ShownIn(blocks) : [Paragraph.EmptyAt(0, BlockContainers.None)];
    }
 
    static IReadOnlyList<RenderedBlock> ReadPlainText(string text)

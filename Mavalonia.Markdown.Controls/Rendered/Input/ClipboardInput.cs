@@ -34,7 +34,7 @@ class ClipboardInput : IClipboardInput
    {
       var editor = Editor;
       var content = await ClipboardContent.ReadFrom(Clipboard);
-      Insert(editor.CaretPosition.Block is CodeBlock ? content.Text : content.Markdown, editor.Paste);
+      Insert(editor.CaretPosition.Block is CodeBlock and not DiagramBlock ? content.Text : content.Markdown, editor.Paste);
    }
 
    public async Task PasteText()

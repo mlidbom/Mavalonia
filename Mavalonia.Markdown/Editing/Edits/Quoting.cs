@@ -15,7 +15,7 @@ class Quoting
    internal bool IsPossible => _caret.Block is Paragraph or Heading;
 
    ///<summary>Goes to where a quote can be added.</summary>
-   internal SourceChange GoToWhereItIsPossible() => new GoingToAnEmptyParagraphAfter(_caret.Rendered, _caret.Block is TableCell cell ? cell.Table.LastCell : _caret.Block).Change();
+   internal SourceChange GoToWhereItIsPossible() => GoingBesideADiagram.At(_caret)?.Change() ?? new GoingToAnEmptyParagraphAfter(_caret.Rendered, _caret.Block is TableCell cell ? cell.Table.LastCell : _caret.Block).Change();
 
    internal SourceChange Of(string markdown) => new InsertingBlocks(_caret, string.Join('\n', LinesOfAQuoteOf(markdown))).WithTheCaretAfterThem();
 

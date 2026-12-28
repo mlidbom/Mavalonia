@@ -67,8 +67,6 @@ class RunsOfABlock
    {
       var text = _block.Text.Value;
       IReadOnlyList<TextOfABlock.Run> all = [..runs];
-      if(Diagram is not null) return new TextOfABlock(text, all); // The line breaks in the text end no lines.
-
       var needsAnEnd = text.Length == 0 || text.EndsWith('\n', StringComparison.Ordinal) || all[^1].Drawn is not null;
       return needsAnEnd ? new TextOfABlock(text + ZeroWidthSpace, [..all, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]) : new TextOfABlock(text, all);
    }

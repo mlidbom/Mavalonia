@@ -9,7 +9,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, and the colours of code, the images, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
+///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, and the colours of code, the images, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
 record MarkdownAppearance(
    FontFamily FontFamily,
    FontFamily MonospaceFontFamily,
@@ -23,6 +23,7 @@ record MarkdownAppearance(
    IBrush LineBrush,
    IBrush SelectionBrush,
    bool IsDark,
+   bool CanEditDiagrams,
    double SpaceForCodeBlockButtons,
    Func<CodeBlock, double> WidthOfTheButtonsOf,
    Func<CodeBlock, ColouredCode?> ColoursOf,

@@ -60,14 +60,14 @@ public abstract class SelectableMarkdown
    ///<summary>Puts the caret at <paramref name="position"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>
    public void MoveTo(RenderedPosition position, bool extendSelection = false)
    {
-      WhenASelectionIsMade();
+      WhenASelectionIsMade(byTheApplication: false);
       Selection = extendSelection ? Selection with { Caret = position.Offset } : TextSelection.CaretAt(position.Offset);
    }
 
-   ///<summary>Selects what is between two offsets in the markdown.</summary>
+   ///<summary>Selects what is between two offsets in the markdown, as an application does. A diagram that any of it is in is selected as a whole.</summary>
    public void Select(TextSelection selection)
    {
-      WhenASelectionIsMade();
+      WhenASelectionIsMade(byTheApplication: true);
       Selection = WhereItIsShown(selection);
    }
 
@@ -75,7 +75,7 @@ public abstract class SelectableMarkdown
    private protected TextSelection WhereItIsShown(TextSelection selection)
    {
       var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(selection.Start);
-      var end = selection.IsEmpty ? start : Math.Max(start, Rendered.OffsetWhereTextCanBeTyped(selection.End));
+      var end = selection.IsEmpty ? start : Math.Max(start, Rendered.EndOfTheDiagramAt(selection.End) ?? Rendered.OffsetWhereTextCanBeTyped(selection.End));
       return selection.Caret == selection.End ? new TextSelection(start, end) : new TextSelection(end, start);
    }
 
@@ -89,7 +89,7 @@ public abstract class SelectableMarkdown
          return;
       }
 
-      WhenASelectionIsMade();
+      WhenASelectionIsMade(byTheApplication: false);
       Selection = TextSelection.CaretAt(movement.CaretStopFrom(this));
    }
 
@@ -114,9 +114,10 @@ public abstract class SelectableMarkdown
 
    void Select(RenderedPosition start, RenderedPosition end)
    {
-      WhenASelectionIsMade();
+      WhenASelectionIsMade(byTheApplication: false);
       Selection = new TextSelection(start.Offset, end.Offset);
    }
 
-   private protected virtual void WhenASelectionIsMade() {}
+   ///<param name="byTheApplication">Whether the application selects, and not a person.</param>
+   private protected virtual void WhenASelectionIsMade(bool byTheApplication) {}
 }

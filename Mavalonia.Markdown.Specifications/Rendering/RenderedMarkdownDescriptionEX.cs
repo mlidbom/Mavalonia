@@ -23,6 +23,7 @@ static class RenderedMarkdownDescriptionEX
          TaskParagraph task => task.IsTicked ? "ticked task" : "task",
          Paragraph => "paragraph",
          Heading heading => $"heading {heading.Level}",
+         CodeBlock { IsADiagram: true } => "diagram",
          CodeBlock code => $"code {code.Language}".TrimEnd(),
          ThematicBreak => "break",
          CodeInclusionLine => "inclusion",
@@ -31,6 +32,12 @@ static class RenderedMarkdownDescriptionEX
          TableCell cell => $"{(cell.IsInTheHeader ? "header" : "cell")} {cell.Row},{cell.Column}",
          _ => throw new ArgumentOutOfRangeException(nameof(@this), @this.GetType().Name)
       };
+   }
+
+   extension(CodeBlock @this)
+   {
+      ///<summary>Whether a diagram is shown in place of the code: each char then stands for all of the code, where a char of code stands for itself.</summary>
+      bool IsADiagram => @this.Text is { Length: > 1 } text && text.Chars.All(it => it.Source == text.Source);
    }
 
    extension(BlockContainer @this)

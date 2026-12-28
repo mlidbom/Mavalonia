@@ -12,6 +12,7 @@ namespace Mavalonia.Markdown.Controls.Rendered;
 sealed class FoundInTheBlocks<TItem, TShown>
 {
    readonly Func<TItem, (TShown Shown, SourceRange Range)> _shownWhere;
+   readonly Func<RenderedMarkdown, SourceRange, IEnumerable<PartOfABlock>> _partsShowing;
    PartsByBlock<TShown> _found = PartsByBlock<TShown>.None;
 
    ///<summary>What <see cref="_found"/> was found in. Null until it's first found.</summary>
@@ -21,7 +22,12 @@ sealed class FoundInTheBlocks<TItem, TShown>
    IReadOnlyList<TItem>? _items;
 
    ///<param name="shownWhere">What is shown of an item, and the markdown that it's shown over.</param>
-   internal FoundInTheBlocks(Func<TItem, (TShown Shown, SourceRange Range)> shownWhere) => _shownWhere = shownWhere;
+   ///<param name="partsShowing">The parts of the blocks that something over a range of the markdown is shown over.</param>
+   internal FoundInTheBlocks(Func<TItem, (TShown Shown, SourceRange Range)> shownWhere, Func<RenderedMarkdown, SourceRange, IEnumerable<PartOfABlock>> partsShowing)
+   {
+      _shownWhere = shownWhere;
+      _partsShowing = partsShowing;
+   }
 
    ///<summary>What is shown of <paramref name="items"/> in the blocks of <paramref name="rendered"/>. A list that is set anew is found anew, whatever it holds.</summary>
    internal PartsByBlock<TShown> Of(IReadOnlyList<TItem> items, RenderedMarkdown rendered)
@@ -29,6 +35,6 @@ sealed class FoundInTheBlocks<TItem, TShown>
       if(rendered == _rendered && ReferenceEquals(items, _items)) return _found;
 
       (_items, _rendered) = (items, rendered);
-      return _found = new PartsByBlock<TShown>(items.Select(_shownWhere).Select(it => (it.Shown, rendered.PartsShowing(it.Range))));
+      return _found = new PartsByBlock<TShown>(items.Select(_shownWhere).Select(it => (it.Shown, _partsShowing(rendered, it.Range))));
    }
 }

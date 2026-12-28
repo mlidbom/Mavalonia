@@ -1,7 +1,9 @@
+using System.Collections.Immutable;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
@@ -10,6 +12,7 @@ using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
+using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -21,11 +24,14 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly BlinkingCaret _blinkingCaret;
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
-   readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range));
-   readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range));
+   readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range), (rendered, range) => rendered.PartsToHighlight(range));
+   readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range), (rendered, range) => rendered.PartsToLink(range));
 
    ///<summary>Null while no document is shown.</summary>
    DiagramsBelowTheirCode? _diagrams;
+
+   ///<summary>What the diagrams in it were last looked for in. Null until they are.</summary>
+   RenderedMarkdown? _latestWithDiagrams;
 
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
@@ -57,8 +63,30 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          _diagrams = value is null ? null : new DiagramsBelowTheirCode(value.Document);
          if(field is not null) field.Changed += ShowTheChange;
          field?.ShowImages(SourcesOfLoadedImages);
+         ShowTheDiagramsThatAreDrawn();
          InvalidateWhatIsShown();
       }
+   }
+
+   ///<summary>The descriptions in the document that a diagram has been drawn of. They stay some while it's drawn anew, such as in the colours of another theme.</summary>
+   internal ImmutableHashSet<string> DrawableDescriptions { get; private set; } = [];
+
+   ///<summary>To be done when something else is rendered, or when there may be other diagrams than before. While the view is in no window, it doesn't have the looks yet that they're to be drawn with.</summary>
+   void ShowTheDiagramsThatAreDrawn()
+   {
+      if(Editor is not {} editor || !this.IsAttachedToVisualTree()) return;
+
+      _latestWithDiagrams = editor.Rendered;
+      DrawableDescriptions = [..editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.DescribesADiagram && IsDrawable(it)).Select(it => it.Text.Value)];
+      editor.ShowDiagrams(DrawableDescriptions);
+
+      bool IsDrawable(CodeBlock code) => DrawableDescriptions.Contains(code.Text.Value) || Appearance.DiagramOf(code) is { IsDrawn: true };
+   }
+
+   private protected override void ShowOtherDiagrams()
+   {
+      ShowTheDiagramsThatAreDrawn();
+      base.ShowOtherDiagrams();
    }
 
    internal override SelectableMarkdown? Shown => Editor;
@@ -94,15 +122,15 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override bool CanOpenCode => OpenCodeBlock is not null;
 
-   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown);
+   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown is DiagramBlock diagram ? diagram.Code : shown);
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
 
-   ///<summary>What the block, which is shown as it's edited, stands for.</summary>
+   ///<summary>What the block, which is shown as it's edited, stands for. Nothing is below a diagram that is shown in place of its code.</summary>
    private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) => block switch
    {
       CodeInclusionLine line when CodeOf(line.Inclusion) is {} included => [new IncludedCodeBlock(line, included)],
-      CodeBlock { DescribesADiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
+      CodeBlock { DescribesADiagram: true } code and not DiagramBlock => _diagrams!.Below(code, Appearance.DiagramOf(code)),
       _ => []
    };
 
@@ -117,6 +145,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    void ShowTheChange(object? sender, EventArgs e)
    {
+      if(Editor!.Rendered != _latestWithDiagrams) ShowTheDiagramsThatAreDrawn();
       InvalidateWhatIsShown();
       if(IsFocused) _blinkingCaret.Show();
       _inputMethod.CaretHasMoved();
@@ -162,6 +191,12 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);
    protected override void OnKeyDown(KeyEventArgs e) => _keyboard.Press(e);
+
+   protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+   {
+      base.OnAttachedToVisualTree(e);
+      ShowTheDiagramsThatAreDrawn();
+   }
 
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
    {

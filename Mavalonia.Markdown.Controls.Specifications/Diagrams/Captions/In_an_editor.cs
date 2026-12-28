@@ -6,6 +6,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
+///<summary>While a person writes the code, so that the diagram is below that. Once they don't, it's in place of the code: see <see cref="In_an_editor_that_hides_the_code"/>.</summary>
 public partial class In_an_editor
 {
    const string LastLine = "Order *-- OrderLine";
@@ -15,7 +16,7 @@ public partial class In_an_editor
 
    In_an_editor(string code, Func<EditorInAWindow, bool> isShown)
    {
-      _editor = new EditorInAWindow($"before\n\n{code}\n\nafter");
+      _editor = EditorInAWindow.WithCodeBeingWritten($"before\n\n{code}\n\nafter");
       _editor.Window.RenderFramesUntil(() => isShown(_editor));
    }
 
@@ -86,7 +87,7 @@ public partial class In_an_editor
    {
       const string FirstLine = "classDiagram";
 
-      public of_code_with_an_error() : base($"{ADiagram.InMarkdown(ADiagram.DescriptionWithAnError)}‸", it => it.BoundsOf("after")[0].Top - it.BoundsOf("Total")[0].Top > 50) {}
+      public of_code_with_an_error() : base(ADiagram.InMarkdown($"{ADiagram.DescriptionWithAnError}‸"), it => it.BoundsOf("after")[0].Top - it.BoundsOf("Total")[0].Top > 50) {}
 
       Rect BesideTheFirstLine => Across(TopOf(FirstLine) - 8, _editor.BoundsOf(FirstLine)[0].Bottom);
 

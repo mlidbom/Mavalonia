@@ -37,10 +37,5 @@ sealed record ShownImages
    /// Those that are shown after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says.<br/>
    /// What was selected in it is after what replaces it, as the caret is after what is typed: so the markup that a person writes in stays shown with each char that they type.
    ///</summary>
-   internal ShownImages AfterReplacing(SourceRange replaced, int length)
-   {
-      return Selected is {} selected ? this with { Selected = new SourceRange(Move(selected.Start), Move(selected.End)) } : this;
-
-      int Move(int offset) => offset < replaced.Start ? offset : offset <= replaced.End ? replaced.Start + length : offset + length - replaced.Length;
-   }
+   internal ShownImages AfterReplacing(SourceRange replaced, int length) => Selected is {} selected ? this with { Selected = selected.After(replaced, length) } : this;
 }
