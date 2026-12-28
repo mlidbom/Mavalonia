@@ -32,6 +32,14 @@ here: see [releasing](dev_docs/releasing.md).
     the diagram.
 - **A click on a link in the caption of a diagram leaves the caret, and what is selected, where they are,** in both controls.
 
+## [0.42.5] - 2026-12-28
+
+### Fixed
+
+- **The package's `THIRD-PARTY-NOTICES.md` names two more projects whose code is in it,** with their copyright notices:
+  [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), which Mermaider began as a port of, and
+  [mermaid-ascii](https://github.com/AlexanderGrooff/mermaid-ascii), which that has its text diagrams from. Both are under the MIT license.
+
 ## [0.42.4] - 2026-12-28
 
 ### Fixed

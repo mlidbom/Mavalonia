@@ -59,5 +59,11 @@ val publishEditorProcess = tasks.register<Exec>("publishEditorProcess") {
 tasks.prepareSandbox {
     from(publishEditorProcess.map { publishedEditorProcess }) {
         into("${rootProject.name}/editor-process")
+        exclude { it.name.endsWith(".pdb") && !it.name.startsWith("Mavalonia.") } // Those of Skia and HarfBuzz are half of the download, and nobody debugs them.
+    }
+    // Our license, and those of the others whose code is in the plugin.
+    from(listOf(editorProcess.resolveSibling("THIRD-PARTY-NOTICES.md"), editorProcess.resolve("../../../LICENSE"))) {
+        into(rootProject.name)
+        rename("LICENSE", "LICENSE.txt")
     }
 }
