@@ -151,6 +151,18 @@ public class An_editor_process : IDisposable
             return !_window.Exists;
          }
       }
+
+      [XF] public void has_the_keyboard_focus_in_the_editor_too_when_the_IDE_is_busy_as_it_is_closed()
+      {
+         IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+         _ide.Do(() =>
+         {
+            _window.PostAPressOf(VirtualKey.Escape);
+            Thread.Sleep(500);
+            return true;
+         });
+         IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
+      }
    }
 
    public class that_shows_an_editor_in_a_window_of_the_IDE : An_editor_process

@@ -54,15 +54,24 @@ sealed class EmbeddedWindow : IEmbeddedWindow
    public async Task ShowInFrontOfTheIde(Window window)
    {
       var ide = _host.Outermost;
-      var isClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); // While the window closes, the IDE's isn't the active one yet, and the editor can't get the focus.
-      window.Closed += (_, _) => isClosed.SetResult();
+      var isClosed = new TaskCompletionSource();
+      window.Closed += (_, _) =>
+      {
+         TakeTheFocusBack();
+         isClosed.SetResult();
+      };
       window.WindowStartupLocation = WindowStartupLocation.Manual;
       window.Position = PositionOverTheMiddleOf(ide, window);
       window.Show();
       //todo: When ide is a floating window that the person docks or closes, Windows destroys this one with it: what they have changed is lost, and they aren't asked.
       new NativeWindow(window.TryGetPlatformHandle()!.Handle).BecomeOwnedBy(ide); // Once it's shown, as Avalonia gives it an owner, or none, when it shows it.
       await isClosed.Task;
-      Focus();
+   }
+
+   ///<summary>From a window in front of the IDE that is being closed, and is still there. Once it's gone, the IDE's window is the active one only when the IDE gets to it, which is later while it's busy.</summary>
+   void TakeTheFocusBack()
+   {
+      if(!_isClosed) _window.Focus();
    }
 
    ///<summary>All of it, with its title bar, on the screen that the middle of <paramref name="ide"/> is on, where there's room for it.</summary>
