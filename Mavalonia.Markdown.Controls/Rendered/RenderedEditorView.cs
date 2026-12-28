@@ -126,6 +126,21 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
 
+   ///<summary>Has a person edit a diagram in a window of its own. Null when none can be shown.</summary>
+   internal Action<CodeBlock>? EditDiagram
+   {
+      get;
+      set
+      {
+         if((field is null) != (value is null)) LayOutAnew(); // The captions of diagrams have a link to it, or don't.
+         field = value;
+      }
+   }
+
+   private protected override bool CanEditDiagrams => EditDiagram is not null;
+
+   private protected override void RequestToEdit(CodeBlock diagram) => EditDiagram!(diagram);
+
    ///<summary>What the block, which is shown as it's edited, stands for. Nothing is below a diagram that is shown in place of its code.</summary>
    private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) => block switch
    {
@@ -179,12 +194,12 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
-   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text.</summary>
+   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text, nor is the link to edit one.</summary>
    private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
       base.ShowWhatIsAt(point, modifiers, layout);
 
-      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : DiagramToOpenAt(point, layout) is not null;
+      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : CaptionLinkAt(point) is not null || DiagramToOpenAt(point, layout) is not null;
       if(layout.TaskWhoseBoxIsAt(point) is not null) Cursor = Cursors.OfAButton;
       else Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }

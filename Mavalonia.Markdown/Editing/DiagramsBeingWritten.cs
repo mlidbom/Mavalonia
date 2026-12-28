@@ -36,6 +36,13 @@ class DiagramsBeingWritten
       return areShownOtherwise;
    }
 
+   ///<summary>To be done when the code that a person was writing is complete, though the caret may still be in it: it's shown as a diagram, as others are.</summary>
+   internal void EndTheWriting()
+   {
+      IsTheCaretPutThereToWrite = false;
+      _document.Show(_document.Diagrams with { Written = null });
+   }
+
    ///<summary>The code that has been written stays the one, for as long as the caret or the other end of what is selected is in it.</summary>
    CodeBlock? CodeWrittenAt(TextSelection selection)
    {

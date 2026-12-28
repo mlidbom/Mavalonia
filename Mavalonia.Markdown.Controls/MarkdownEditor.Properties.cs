@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -24,6 +25,7 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly StyledProperty<IReadOnlyList<SourceLink>> LinksProperty =
       AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceLink>>([]));
+   public static readonly StyledProperty<Func<Window, Task>?> ShowDiagramWindowProperty = AvaloniaProperty.Register<MarkdownEditor, Func<Window, Task>?>(nameof(ShowDiagramWindow));
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
@@ -152,11 +154,18 @@ partial class MarkdownEditor
    /// </remarks>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
 
-   ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is, below the code that describes it.<br/>
+   ///<summary>
+   /// Shows the window that a person edits a diagram in, which the Edit link at the diagram opens. What it returns ends once the window is closed.<br/>
+   /// Null, as it is unless it's set, to show it as a dialog of the <see cref="Window"/> that the editor is in. In something else, such as a window of another program, there is no link then.
+   ///</summary>
+   ///<remarks>The editor puts the source that the person accepts in the document, as one step to undo, also when others have changed the document meanwhile. So the window needn't keep the person from doing anything else.</remarks>
+   public Func<Window, Task>? ShowDiagramWindow { get => GetValue(ShowDiagramWindowProperty); set => SetValue(ShowDiagramWindowProperty, value); }
+
+   ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is.<br/>
    /// The editor itself opens nothing: a <see cref="MarkdownView"/> of the block in a wider place shows the diagram larger.</summary>
    ///<remarks>
-   /// It's the counterpart of <see cref="MarkdownView.OpenCodeBlockRequested"/>, but without an Open button, as the code is there to be edited.<br/>
-   /// Without a subscriber, a click on a diagram only puts the caret in the code, as it does with one too.
+   /// It's the counterpart of <see cref="MarkdownView.OpenCodeBlockRequested"/>, but without an Open button: other code is there to be edited, and a diagram has an Edit link.<br/>
+   /// Without a subscriber, a click on a diagram only puts the caret beside it, as it does with one too.
    ///</remarks>
    public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
    {

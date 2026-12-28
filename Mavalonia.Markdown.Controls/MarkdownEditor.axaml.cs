@@ -7,6 +7,7 @@ using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.CodeLanguages;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Menus;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
@@ -286,6 +287,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
       else if(PropertiesThatTheDialectDependsOn.Contains(change.Property) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
+      else if(change.Property == ShowDiagramWindowProperty) ShowWhetherDiagramsCanBeEdited();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }
 
@@ -293,6 +295,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       base.OnAttachedToVisualTree(e);
       EditAsRendered(Document, SourceView.TextSelection);
+      ShowWhetherDiagramsCanBeEdited();
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -318,6 +321,13 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _renderedEditor.Changed += TellOfTheSelection;
       _renderedEditor.ShownOtherwise += TellThatItIsShownOtherwise;
       _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
+   }
+
+   ///<summary>The rendered view has a link to edit a diagram only where the window for it can be shown.</summary>
+   void ShowWhetherDiagramsCanBeEdited()
+   {
+      var show = ShowDiagramWindow ?? (TopLevel.GetTopLevel(this) is Window owner ? window => window.ShowDialog(owner) : null);
+      RenderedView.EditDiagram = show is null ? null : diagram => new EditingADiagram(RenderedView, diagram).Start(show).SurfaceExceptions();
    }
 
    void AskForTheLanguageOf(TypedCodeBlock code)

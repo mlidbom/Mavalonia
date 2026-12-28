@@ -166,6 +166,16 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Has the fence of <paramref name="code"/> say <paramref name="language"/>, and puts the caret at the start of the code. It's undone apart from the typing that made the block.</summary>
    internal void SayTheLanguage(CodeBlock code, string language) => AsOneUndo(() => Make(new SayingTheLanguage(Rendered, code).Change(language)));
 
+   ///<summary>Puts <paramref name="code"/> in place of all the code in <paramref name="block"/>, one of the blocks that are <see cref="Rendered"/> now. What is selected stays selected.</summary>
+   internal void ReplaceCode(CodeBlock block, string code) => AsOneUndo(() =>
+   {
+      var change = new ReplacingCode(Rendered, block).ChangeTo(code);
+      var selection = change.Move(Selection);
+      Make(change);
+      _diagramsBeingWritten.EndTheWriting();
+      Selection = WhereItIsShown(selection);
+   });
+
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>
    public void StartNewBlock() => Edit(() => new StartingANewBlock(Caret).Change());
 

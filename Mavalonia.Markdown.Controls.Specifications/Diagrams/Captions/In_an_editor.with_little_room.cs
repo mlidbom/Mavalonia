@@ -53,8 +53,8 @@ public partial class In_an_editor
 
    public class too_narrow_for_the_links_beside_one_another : In_an_editor
    {
-      ///<summary>The room of the caption, on three lines, and the space before the text after it.</summary>
-      const double HeightBelowTheDiagram = 84;
+      ///<summary>The room of the caption, on four lines, and the space before the text after it.</summary>
+      const double HeightBelowTheDiagram = 106;
 
       too_narrow_for_the_links_beside_one_another(string code, Func<EditorInAWindow, bool> isShown) : base(code, isShown) => SetTheWidth(170);
 

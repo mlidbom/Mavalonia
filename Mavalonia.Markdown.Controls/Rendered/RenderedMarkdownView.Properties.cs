@@ -135,7 +135,8 @@ partial class RenderedMarkdownView
           WidthOfTheButtonsOf,
           ColoursOf,
           ImageOf,
-          (description, looks) => DrawnDiagrams.OfTheApplication.Of(description, looks, whenOthersAreDrawn: ShowOtherDiagrams),
+          DrawnDiagrams.OfTheApplication.Of,
+          ShowOtherDiagrams,
           ShownBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
