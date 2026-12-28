@@ -22,10 +22,10 @@ class DiagramsBeingWritten
    internal ImmutableHashSet<string> Drawable { private get; set; }
 
    ///<summary>
-   /// Whether a person has put the caret where it is, by typing or by moving it, so that they write the code that it's in.<br/>
-   /// Not when the application has, nor when they've pasted or undone something: what is there then is shown as a diagram at once.
+   /// Whether the caret is where a person has just typed or deleted something, so that they write the code that it's in.<br/>
+   /// Not when they've only moved it there, such as with a click before the diagram is drawn, nor when they've pasted or undone something: what is there then is shown as a diagram at once.
    ///</summary>
-   internal bool IsTheCaretPutThereToWrite { private get; set; }
+   internal bool IsTypedAtTheCaret { private get; set; }
 
    ///<summary>Shows the diagrams that can be drawn, but for the one that is being written, where <paramref name="selection"/> is what is selected.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
@@ -39,7 +39,7 @@ class DiagramsBeingWritten
    ///<summary>To be done when the code that a person was writing is complete, though the caret may still be in it: it's shown as a diagram, as others are.</summary>
    internal void EndTheWriting()
    {
-      IsTheCaretPutThereToWrite = false;
+      IsTypedAtTheCaret = false;
       _document.Show(_document.Diagrams with { Written = null });
    }
 
@@ -47,6 +47,6 @@ class DiagramsBeingWritten
    CodeBlock? CodeWrittenAt(TextSelection selection)
    {
       var code = new[] { selection.Caret, selection.Anchor }.Select(it => _document.Rendered.PositionAt(it).Block).Where(it => it is not DiagramBlock).OfType<CodeBlock>().ToList();
-      return code.FirstOrDefault(it => _document.Diagrams.Written?.Overlaps(it.Source) == true) ?? (IsTheCaretPutThereToWrite ? code.FirstOrDefault() : null);
+      return code.FirstOrDefault(it => _document.Diagrams.Written?.Overlaps(it.Source) == true) ?? (IsTypedAtTheCaret ? code.FirstOrDefault() : null);
    }
 }

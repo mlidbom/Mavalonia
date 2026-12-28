@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
 
-///<summary>The window that the editor process has embedded in one of an IDE, as Windows and a person's hands deal with it.</summary>
+///<summary>A window of the editor process, such as the one that it has embedded in one of an IDE, as Windows and a person's hands deal with it.</summary>
 sealed partial class NativeEditorWindow
 {
    readonly WindowOfAnIde _ide;
@@ -22,6 +22,16 @@ sealed partial class NativeEditorWindow
       var child = GetWindow((nint)ide.PartForTheEditor, firstChild);
       return child != 0 && IsWindowVisible(child) ? new NativeEditorWindow(ide, child) : null;
    }
+
+   ///<summary>The one that is in front of <paramref name="ide"/>, and belongs to it. Null when there is none.</summary>
+   internal static NativeEditorWindow? InFrontOf(WindowOfAnIde ide)
+   {
+      const uint latestOwned = 6;
+      var owned = GetWindow(ide.Handle, latestOwned);
+      return owned != 0 && owned != ide.Handle && IsWindowVisible(owned) ? new NativeEditorWindow(ide, owned) : null;
+   }
+
+   internal bool Exists => IsWindow(_handle);
 
    internal int Process
    {
@@ -49,6 +59,17 @@ sealed partial class NativeEditorWindow
    {
       const uint character = 0x0102;
       foreach(var typed in text) Send(character, typed, 1);
+   }
+
+   ///<summary>Moves the pointer to <paramref name="point"/> and clicks there, where something is shown only while the pointer is.</summary>
+   ///<remarks>All of it is posted at once: once the window sees the pointer move, Windows tells it that the pointer has left, as the computer's own pointer isn't there.</remarks>
+   internal void MoveThePointerToAndClick(Point point)
+   {
+      const uint pointerMoved = 0x0200, leftButtonDown = 0x0201, leftButtonUp = 0x0202;
+      var place = point.X | point.Y << 16;
+      PostMessage(_handle, pointerMoved, 0, place);
+      PostMessage(_handle, leftButtonDown, 1, place);
+      PostMessage(_handle, leftButtonUp, 0, place);
    }
 
    internal void Click(Point point)
@@ -126,6 +147,11 @@ sealed partial class NativeEditorWindow
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool IsWindow(nint window);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    private static partial uint GetWindowThreadProcessId(nint window, out int process);
 
    [LibraryImport("user32.dll")]
@@ -141,6 +167,11 @@ sealed partial class NativeEditorWindow
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
    private static partial bool SetKeyboardState([In] byte[] keys);
+
+   [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 
    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

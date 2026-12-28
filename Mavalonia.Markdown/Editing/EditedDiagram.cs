@@ -25,13 +25,16 @@ class EditedDiagram
    ///<summary>The code, as it was when the diagram began to be edited.</summary>
    internal string Code { get; }
 
+   ///<summary>Whether the diagram is <paramref name="block"/>, as it's rendered of the document now.</summary>
+   internal bool IsAt(CodeBlock block) => !_start.IsDeleted && _start.Offset == block.Source.Start;
+
    ///<summary>Puts <paramref name="code"/> in place of that of the diagram.</summary>
-   ///<param name="editor">The editor of the document. Null when it's shown in none any more.</param>
+   ///<param name="editor">An editor, which may be of another document by now.</param>
    ///<param name="code">The code.</param>
    ///<param name="evenIfChangedMeanwhile">Whether to replace also what somebody else has changed the code into since.</param>
-   internal DiagramReplacementOutcome ReplaceIn(RenderedEditor? editor, string code, bool evenIfChangedMeanwhile)
+   internal DiagramReplacementOutcome ReplaceIn(RenderedEditor editor, string code, bool evenIfChangedMeanwhile)
    {
-      if(editor?.Document != _document || FindIn(editor.Rendered) is not {} block) return DiagramReplacementOutcome.Gone;
+      if(editor.Document != _document || FindIn(editor.Rendered) is not {} block) return DiagramReplacementOutcome.Gone;
       if(block.Text.Value != Code && !evenIfChangedMeanwhile) return DiagramReplacementOutcome.ChangedMeanwhile;
 
       editor.ReplaceCode(block, code);

@@ -44,6 +44,8 @@ sealed class WindowOfAnIde : IDisposable
 
    internal T Do<T>(Func<T> action) => _form.Invoke(action);
 
+   internal nint Handle => Do(() => _form.Handle);
+
    ///<summary>The part for the editor, by the number that Windows has given it.</summary>
    internal long PartForTheEditor => Do(() => _partForTheEditor.Handle);
 

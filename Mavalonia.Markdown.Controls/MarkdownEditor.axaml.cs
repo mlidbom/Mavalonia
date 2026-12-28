@@ -23,6 +23,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 {
    readonly SourceInput _source;
    readonly ShownOverTheText _shownOverTheText;
+   readonly DiagramWindows _diagramWindows;
 
    ///<summary>Edits what the rendered view shows, only while the control is attached to a visual tree.</summary>
    ///<remarks>It follows the changes of the document, which may outlive the control, and the rendered view follows its changes: until it is disposed, the document keeps the control alive.</remarks>
@@ -38,6 +39,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       SourceView.TextArea.SelectionChanged += TellOfTheSelection;
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
+      _diagramWindows = new DiagramWindows(this, RenderedView);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));
@@ -326,8 +328,25 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>The rendered view has a link to edit a diagram only where the window for it can be shown.</summary>
    void ShowWhetherDiagramsCanBeEdited()
    {
-      var show = ShowDiagramWindow ?? (TopLevel.GetTopLevel(this) is Window owner ? window => window.ShowDialog(owner) : null);
-      RenderedView.EditDiagram = show is null ? null : diagram => new EditingADiagram(RenderedView, diagram).Start(show).SurfaceExceptions();
+      var show = ShowDiagramWindow ?? (TopLevel.GetTopLevel(this) is Window owner ? ShowADialogOf : null);
+      RenderedView.EditDiagram = show is null ? null : diagram => _diagramWindows.Open(diagram, show).SurfaceExceptions();
+
+      Task ShowADialogOf(Window window)
+      {
+         window.ShowInTaskbar = false;
+         return window.ShowDialog(owner);
+      }
+   }
+
+   ///<summary>Puts <paramref name="source"/> in place of that of <paramref name="diagram"/>, also while the source is shown, and while the control isn't.</summary>
+   internal DiagramReplacementOutcome Replace(EditedDiagram diagram, string source, bool evenIfChangedMeanwhile)
+   {
+      if(_renderedEditor is {} rendered) return diagram.ReplaceIn(rendered, source, evenIfChangedMeanwhile);
+
+      using var editor = RenderedEditorOf(Document, Selection);
+      var outcome = diagram.ReplaceIn(editor, source, evenIfChangedMeanwhile);
+      Selection = editor.Selection;
+      return outcome;
    }
 
    void AskForTheLanguageOf(TypedCodeBlock code)

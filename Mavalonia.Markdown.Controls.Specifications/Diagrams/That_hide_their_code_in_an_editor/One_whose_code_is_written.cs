@@ -33,6 +33,9 @@ public class One_whose_code_is_written
          _view.BlocksAfter(Markdown, [it => it.Move(CaretMovement.ToTheBlockAfter), it => it.DeleteCharacterBefore(), it => it.DeleteCharacterBefore(), it => it.DeleteCharacterBefore(), ..edits]);
 
       [XFOnUIThread] public void is_shown_as_code() => _view.BlocksAfter(Markdown)[1].Must().Be("code mermaid \"graph TD\nab }{\"");
+      [XFOnUIThread] public void is_shown_as_a_diagram_at_once_when_somebody_else_corrects_it_while_the_caret_is_in_it() =>
+         _view.BlocksAfter(Markdown, it => it.Move(CaretMovement.ToTheBlockAfter), it => it.Document.Remove(it.Document.Text.IndexOf(" }{", StringComparison.Ordinal), 3))[1].Must().Be(AsADiagram);
+
       [XFOnUIThread] public void is_shown_as_code_while_a_person_corrects_it() => BlocksAfterCorrectingItAnd()[1].Must().Be(AsCode);
       [XFOnUIThread] public void is_shown_as_a_diagram_once_it_is_corrected_and_the_caret_leaves_it() => BlocksAfterCorrectingItAnd(GoToTheEnd)[1].Must().Be(AsADiagram);
 

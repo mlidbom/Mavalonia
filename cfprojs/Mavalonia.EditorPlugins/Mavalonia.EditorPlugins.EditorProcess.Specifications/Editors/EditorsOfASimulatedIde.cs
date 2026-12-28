@@ -109,5 +109,6 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
 
       public void Fit() {}
       public void Focus() => editors._focusChanged(true);
+      public Task ShowInFrontOfTheIde(Window window) => editors._window.ShowOwned(window);
    }
 }

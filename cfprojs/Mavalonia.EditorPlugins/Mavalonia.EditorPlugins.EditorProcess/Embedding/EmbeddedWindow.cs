@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Embedding;
 
@@ -47,6 +48,31 @@ sealed class EmbeddedWindow : IEmbeddedWindow
    public void Focus()
    {
       if(!_isClosed && _host.IsInTheActiveWindow) _window.Focus();
+   }
+
+   ///<remarks>The IDE's window owns it, as Windows calls it: so Windows keeps it in front of that, minimizes it with that, and destroys it with that.</remarks>
+   public async Task ShowInFrontOfTheIde(Window window)
+   {
+      var ide = _host.Outermost;
+      var isClosed = new TaskCompletionSource();
+      window.Closed += (_, _) => isClosed.SetResult();
+      window.WindowStartupLocation = WindowStartupLocation.Manual;
+      window.Position = PositionOverTheMiddleOf(ide, window);
+      window.Show();
+      new NativeWindow(window.TryGetPlatformHandle()!.Handle).BecomeOwnedBy(ide); // Once it's shown, as Avalonia gives it an owner, or none, when it shows it.
+      await isClosed.Task;
+      Focus();
+   }
+
+   ///<summary>All of it on the screen that the middle of <paramref name="ide"/> is on, where there's room for it.</summary>
+   static PixelPoint PositionOverTheMiddleOf(NativeWindow ide, Window window)
+   {
+      var middle = ide.Bounds.Center;
+      var size = PixelSize.FromSize(new Size(window.Width, window.Height), ide.Scale);
+      var position = new PixelPoint(middle.X - size.Width / 2, middle.Y - size.Height / 2);
+      if(window.Screens.ScreenFromPoint(middle)?.WorkingArea is not {} screen) return position;
+
+      return new PixelPoint(Math.Max(screen.X, Math.Min(position.X, screen.Right - size.Width)), Math.Max(screen.Y, Math.Min(position.Y, screen.Bottom - size.Height)));
    }
 
    public void Dispose()

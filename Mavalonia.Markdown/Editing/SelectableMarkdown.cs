@@ -60,14 +60,14 @@ public abstract class SelectableMarkdown
    ///<summary>Puts the caret at <paramref name="position"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>
    public void MoveTo(RenderedPosition position, bool extendSelection = false)
    {
-      WhenASelectionIsMade(byTheApplication: false);
+      WhenASelectionIsMade();
       Selection = extendSelection ? Selection with { Caret = position.Offset } : TextSelection.CaretAt(position.Offset);
    }
 
-   ///<summary>Selects what is between two offsets in the markdown, as an application does. A diagram that any of it is in is selected as a whole.</summary>
+   ///<summary>Selects what is between two offsets in the markdown. A diagram that any of it is in is selected as a whole.</summary>
    public void Select(TextSelection selection)
    {
-      WhenASelectionIsMade(byTheApplication: true);
+      WhenASelectionIsMade();
       Selection = WhereItIsShown(selection);
    }
 
@@ -89,7 +89,7 @@ public abstract class SelectableMarkdown
          return;
       }
 
-      WhenASelectionIsMade(byTheApplication: false);
+      WhenASelectionIsMade();
       Selection = TextSelection.CaretAt(movement.CaretStopFrom(this));
    }
 
@@ -114,10 +114,9 @@ public abstract class SelectableMarkdown
 
    void Select(RenderedPosition start, RenderedPosition end)
    {
-      WhenASelectionIsMade(byTheApplication: false);
+      WhenASelectionIsMade();
       Selection = new TextSelection(start.Offset, end.Offset);
    }
 
-   ///<param name="byTheApplication">Whether the application selects, and not a person.</param>
-   private protected virtual void WhenASelectionIsMade(bool byTheApplication) {}
+   private protected virtual void WhenASelectionIsMade() {}
 }

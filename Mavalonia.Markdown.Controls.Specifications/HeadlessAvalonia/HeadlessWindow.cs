@@ -27,6 +27,15 @@ class HeadlessWindow
    ///<summary>The windows that belong to this one, such as a dialog.</summary>
    public IReadOnlyList<HeadlessWindow> OwnedWindows => [.._window.OwnedWindows.Select(it => new HeadlessWindow(it))];
 
+   ///<summary>Shows <paramref name="window"/> as one that belongs to this. Ends once that is closed.</summary>
+   public Task ShowOwned(Window window)
+   {
+      var isClosed = new TaskCompletionSource();
+      window.Closed += (_, _) => isClosed.SetResult();
+      window.Show(_window);
+      return isClosed.Task;
+   }
+
    public string? Title => _window.Title;
    public ThemeVariant ActualTheme => _window.ActualThemeVariant;
    public bool IsOpen => _window.IsVisible;

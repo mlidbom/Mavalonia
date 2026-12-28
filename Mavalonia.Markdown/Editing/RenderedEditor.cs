@@ -102,7 +102,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       StopTyping();
       _imagesBeingWritten.CaretPutBy = CaretPutBy.Others;
       _imagesBeingWritten.ShowTheOthers(selection);
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = false;
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
       Selection = WhereItIsShown(selection);
    }
 
@@ -120,7 +120,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(_isEditing) return edit();
 
       _imagesBeingWritten.CaretPutBy = CaretPutBy.AnEdit;
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = true;
+      _diagramsBeingWritten.IsTypedAtTheCaret = true;
       _isEditing = true;
       try
       {
@@ -235,7 +235,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    SourceRange PasteBy(Func<Pasting, SourceChange> paste) => AsOneUndo(() =>
    {
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = false;
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
       return Make(paste(new Pasting(PrepareToInsertText())));
    });
 
@@ -322,7 +322,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void Revert(Action revert) => AsOneEdit(() =>
    {
       StopTyping();
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = false;
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
       var isTheCaretAfterAChange = false;
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
@@ -439,11 +439,11 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    private protected override bool TextIsTypedAtTheCaret => true;
 
-   private protected override void WhenASelectionIsMade(bool byTheApplication)
+   private protected override void WhenASelectionIsMade()
    {
       StopTyping();
       _imagesBeingWritten.CaretPutBy = CaretPutBy.ASelection;
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = !byTheApplication;
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
    }
 
    void StopTyping()
@@ -455,7 +455,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void FollowTheChange(object? sender, DocumentChangeEventArgs change)
    {
       _hardLineBreaks.Follow(change);
-      _diagramsBeingWritten.IsTheCaretPutThereToWrite = false;
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
       Selection = new TextSelection(change.GetNewOffset(Selection.Anchor), change.GetNewOffset(Selection.Caret));
    }
 }

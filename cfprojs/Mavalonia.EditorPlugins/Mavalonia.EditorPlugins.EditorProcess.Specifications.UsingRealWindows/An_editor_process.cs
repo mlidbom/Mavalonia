@@ -91,6 +91,63 @@ public class An_editor_process : IDisposable
       }
    }
 
+   public class that_shows_the_window_in_which_a_diagram_is_edited : An_editor_process
+   {
+      const int EditorOfTheDiagram = 4;
+
+      readonly NativeEditorWindow _editor;
+      NativeEditorWindow _window;
+
+      public that_shows_the_window_in_which_a_diagram_is_edited()
+      {
+         _process.Tell(new MessageFromIde.Open(EditorOfTheDiagram, "```mermaid\ngraph TD\nab\n```\n\nafter", "\n"));
+         _editor = Show(EditorOfTheDiagram);
+         _window = Open();
+      }
+
+      ///<summary>The window, opened by a click on the link at the diagram, or the one that is open already.</summary>
+      NativeEditorWindow Open() => WaitFor(() =>
+      {
+         ClickAlongTheTopOfTheDiagram();
+         return NativeEditorWindow.InFrontOf(_ide);
+      });
+
+      ///<summary>Where the link is, once the diagram is drawn, while the pointer is at that.</summary>
+      void ClickAlongTheTopOfTheDiagram()
+      {
+         for(var x = 100; x < 400 && NativeEditorWindow.InFrontOf(_ide) is null; x += 12)
+         {
+            _editor.MoveThePointerToAndClick(new Point(x, 32));
+            SpinWait.SpinUntil(() => NativeEditorWindow.InFrontOf(_ide) is not null, TimeSpan.FromMilliseconds(100)); // Another click would take the keyboard focus back to the editor.
+         }
+      }
+
+      [XF] public void has_it_in_front_of_the_IDE() => _window.Process.Must().Be(_process.Id);
+      [XF] public void gives_it_the_keyboard_focus() => IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+
+      ///<summary>The keys do nothing before the source in it has the keyboard focus. Accepting it then closes it with nothing changed.</summary>
+      [XF] public void tells_the_IDE_what_is_accepted_in_it() => _process.NextAfterRepeating<MessageToIde.Edit>(() =>
+      {
+         _window = Open();
+         _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+         _window.Type("c");
+         _window.PressTogether(VirtualKey.Control, VirtualKey.Enter);
+      }).Replacements.Single().Inserted.Must().Be("c");
+
+      [XF] public void has_the_keyboard_focus_in_the_editor_once_it_is_closed()
+      {
+         IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+         IsSoon(IsClosedByTheEscapeKey).Must().BeTrue();
+         IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
+
+         bool IsClosedByTheEscapeKey()
+         {
+            _window.PressTogether(VirtualKey.Escape);
+            return !_window.Exists;
+         }
+      }
+   }
+
    public class that_shows_an_editor_in_a_window_of_the_IDE : An_editor_process
    {
       readonly NativeEditorWindow _editor;

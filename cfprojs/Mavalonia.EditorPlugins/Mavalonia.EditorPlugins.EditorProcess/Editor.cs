@@ -49,7 +49,7 @@ sealed class Editor : IDisposable
 
       _codeFiles = open.Folder is {} folder ? new LocalCodeFiles(folder) : null;
       _images = open.Folder is {} folderOfTheImages ? new LocalImages(folderOfTheImages) : null;
-      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0) };
+      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
       _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.
@@ -94,6 +94,7 @@ sealed class Editor : IDisposable
       _codeFiles?.Dispose();
       _images?.Dispose();
       _text.Dispose();
+      _editor.Document = new TextDocument(); // So that a window that a diagram of it is still edited in says that the diagram is gone, rather than puts the source where nobody gets it.
    }
 
    void Send(UnconfirmedEdit edit, int changesBefore) => _tellTheIde(new MessageToIde.Edit(_number, changesBefore, edit.Replacements, edit.UndoStep));
