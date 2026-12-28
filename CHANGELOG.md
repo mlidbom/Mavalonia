@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-28
+
 ### Added
 
 - **A diagram in `MarkdownEditor` is edited in a window of its own,** with its source to the left and the diagram, which follows what is
@@ -30,6 +32,9 @@ here: see [releasing](dev_docs/releasing.md).
   - Backspace after a diagram, or Delete before it, selects it, and deletes it when pressed again.
   - `PlainText` has the code as before. A highlight over any of it is behind all of the diagram, and selecting a part of it selects all of
     the diagram.
+- **A diagram that is copied or cut by itself is a diagram where it's pasted in a `MarkdownEditor`,** in both controls. It was pasted as
+  text. `SelectedMarkdown` is now all of its block, with the fences, when a diagram is all that is selected, and so is what Copy as markdown
+  copies. The text on the clipboard, for other programs, is still the code alone, which is also what is pasted in a block of code.
 - **A click on a link in the caption of a diagram leaves the caret, and what is selected, where they are,** in both controls.
 
 ## [0.42.5] - 2026-12-28

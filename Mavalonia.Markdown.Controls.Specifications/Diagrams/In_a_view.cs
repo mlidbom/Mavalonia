@@ -77,7 +77,7 @@ public class In_a_view
          var middle = _view.CenterOf(ADiagram.Description);
          _view.Window.Click(middle);
          _view.Window.Click(middle);
-         _view.View.SelectedMarkdown.Must().Be(ADiagram.Description);
+         _view.View.SelectedMarkdown.Must().Be(ADiagram.Markdown);
       }
 
       [XFOnUIThread] public async Task selected_with_the_text_around_it_it_is_copied_as_its_code_in_markdown_in_text_and_in_rich_text()

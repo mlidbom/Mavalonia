@@ -193,6 +193,9 @@ public class RenderedMarkdown
       return Source.AsSpan(endOfThePrefixes..block.Source.Start).IsWhiteSpaceWithoutLineBreak() ? endOfThePrefixes : block.Source.Start;
    }
 
+   ///<summary>What the fence that <paramref name="code"/> starts with says: the language, and what follows it, as in <c>mermaid title="x"</c>.</summary>
+   internal string WhatTheFenceSaysOf(CodeBlock code) => code.EndOfTheOpeningFence is {} endOfTheFence ? Source[endOfTheFence..Source.EndOfLineAt(endOfTheFence)] : code.Language;
+
    ///<summary>Whether there is no line between <paramref name="block"/> and the block after it.</summary>
    internal bool IsFollowedByABlockOnTheNextLine(RenderedBlock block) => BlockAfter(block) is {} next && Source.StartOfLineAfter(block.Source.End) == Source.StartOfLineAt(next.Source.Start);
 

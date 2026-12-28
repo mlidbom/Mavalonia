@@ -30,10 +30,7 @@ class ReplacingCode
    bool IsShownAsTheCode(SourceChange change) => change.After.Blocks.Count == _rendered.Blocks.Count && BlockAfter(change) is CodeBlock after && after.Text.Value == _code;
 
    ///<summary>For code with a line that would be the fence that ends the block: the fences are longer than any in it.</summary>
-   SourceChange WithOtherFences() => SourceChange.Replace(_rendered, _block.Source, InTheLinesOfTheBlock(MarkdownOfCode.Lines(_code, WhatTheFenceSays)));
-
-   ///<summary>The language, and what follows it, as in <c>mermaid title="x"</c>.</summary>
-   string WhatTheFenceSays => _block.EndOfTheOpeningFence is {} endOfTheFence ? _rendered.Source[endOfTheFence.._rendered.Source.EndOfLineAt(endOfTheFence)] : _block.Language;
+   SourceChange WithOtherFences() => SourceChange.Replace(_rendered, _block.Source, InTheLinesOfTheBlock(MarkdownOfCode.Lines(_code, _rendered.WhatTheFenceSaysOf(_block))));
 
    ///<summary>Each line is indented as the fence is: that many spaces at its start aren't read as code.</summary>
    string InTheLinesOfTheBlock(IEnumerable<string> lines)

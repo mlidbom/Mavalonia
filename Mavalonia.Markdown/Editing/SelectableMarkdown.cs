@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
+using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Html;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -38,8 +39,11 @@ public abstract class SelectableMarkdown
    internal virtual RenderedMarkdown MarkdownToCopy => Rendered;
    internal RenderedRange Selected => SelectedIn(MarkdownToCopy);
 
-   ///<summary>The markdown of what is selected.</summary>
-   public string SelectedMarkdown => Selection.IsEmpty ? "" : new MarkdownOfASelection(Selected).Markdown;
+   ///<summary>The markdown of what is selected. Of a part of some code, it's that part, but of a diagram alone it's all of its block: a diagram is one thing to a person, and is to be one where it's pasted too.</summary>
+   public string SelectedMarkdown => Selection.IsEmpty ? "" : SelectedDiagram is {} diagram ? MarkdownOfCode.Of(diagram, Rendered) : new MarkdownOfASelection(Selected).Markdown;
+
+   ///<summary>The diagram that is all that is selected. Null when anything else is.</summary>
+   DiagramBlock? SelectedDiagram => SelectedAsShown is { IsInOneBlock: true, Start.Block: DiagramBlock diagram } ? diagram : null;
 
    ///<summary>What is selected as HTML, for programs that take rich text. Empty when it's nothing but code, which is text.</summary>
    public string SelectedHtml => Selection.IsEmpty || Selected.IsCode ? "" : HtmlOfMarkdown.Of(SelectedMarkdown, Rendered.Dialect, CodeShownFor);

@@ -2,7 +2,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Rendering.Blocks;
 
-///<summary>Code that is shown as the diagram that it describes. All of the diagram stands for all of the code, so it's selected as a whole. It's copied as the code.</summary>
+///<summary>Code that is shown as the diagram that it describes. All of the diagram stands for all of the code, so it's selected as a whole. It's copied as the code, with its fences in the markdown.</summary>
 sealed class DiagramBlock : CodeBlock
 {
    ///<summary>The diagram that <paramref name="code"/> describes.</summary>
