@@ -29,18 +29,20 @@ class DiagramsBeingWritten
 
    ///<summary>Shows the diagrams that can be drawn, but for the one that is being written, where <paramref name="selection"/> is what is selected.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
-   internal bool ShowTheOthers(TextSelection selection)
-   {
-      var areShownOtherwise = _document.Show(new ShownDiagrams { Drawable = Drawable, Written = CodeWrittenAt(selection)?.Source });
-      if(areShownOtherwise) ShownOtherwise?.Invoke();
-      return areShownOtherwise;
-   }
+   internal bool ShowTheOthers(TextSelection selection) => ShowAllBut(CodeWrittenAt(selection));
 
-   ///<summary>To be done when the code that a person was writing is complete, though the caret may still be in it: it's shown as a diagram, as others are.</summary>
+   ///<summary>To be done when the code that a person was writing is complete, or was gone on with elsewhere, though the caret may still be in it: it's shown as a diagram, as others are.</summary>
    internal void EndTheWriting()
    {
       IsTypedAtTheCaret = false;
-      _document.Show(_document.Diagrams with { Written = null });
+      ShowAllBut(written: null);
+   }
+
+   bool ShowAllBut(CodeBlock? written)
+   {
+      var areShownOtherwise = _document.Show(new ShownDiagrams { Drawable = Drawable, Written = written?.Source });
+      if(areShownOtherwise) ShownOtherwise?.Invoke();
+      return areShownOtherwise;
    }
 
    ///<summary>The code that has been written stays the one, for as long as the caret or the other end of what is selected is in it.</summary>

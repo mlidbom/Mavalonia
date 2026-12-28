@@ -149,6 +149,12 @@ public class In_the_window
             (Document, _editor.IsOpen).Must().Be((Markdown, false));
          }
 
+         [XFOnUIThread] public void with_Escape_while_it_is_searched_in_and_asked_about_goes_on()
+         {
+            _window.Press(PhysicalKey.F, RawInputModifiers.Control).Click("Cancel").Press(PhysicalKey.Escape);
+            (_window.Says, _editor.IsOpen).Must().Be(((string?)null, true));
+         }
+
          [XFOnUIThread] public void and_going_on_leaves_what_was_typed_and_the_keyboard_there()
          {
             _window.Click("Cancel").Click("Keep editing").Type("y");

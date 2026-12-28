@@ -86,6 +86,18 @@ class HeadlessWindow
       }
    }
 
+   public Size Size => _window.ClientSize;
+
+   ///<summary>How many pixels of the screen, which has 1920 x 1280, one unit of the window's size takes.</summary>
+   public double Scale
+   {
+      set
+      {
+         _window.SetRenderScaling(value);
+         DoWhatIsPending();
+      }
+   }
+
    public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
 
    public void Click(Point point, RawInputModifiers modifiers = RawInputModifiers.None)

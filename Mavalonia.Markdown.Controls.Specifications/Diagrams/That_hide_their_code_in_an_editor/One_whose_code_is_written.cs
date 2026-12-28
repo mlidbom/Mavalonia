@@ -25,6 +25,9 @@ public class One_whose_code_is_written
    [XFOnUIThread] public void is_shown_as_code_while_what_is_selected_starts_in_it() => BlocksAfterTypingItAnd(it => it.Move(CaretMovement.ToTheEnd, extendSelection: true))[0].Must().Be(AsCode);
    [XFOnUIThread] public void is_shown_as_code_while_more_of_it_is_undone() => BlocksAfterTypingItAnd(ViewWithDiagrams.Type("c"), it => it.Move(CaretMovement.ToTheCharacterBefore), it => it.DeleteCharacterAfter(), it => it.Undo())[0].Must().Be("code mermaid \"graph TD\nabc\"");
 
+   [XFOnUIThread] public void has_the_caret_before_it_once_what_was_typed_inside_it_is_undone() =>
+      _view.After("before\n\n```mermaid\n‸\n```\n\nafter", ViewWithDiagrams.Type(ViewWithDiagrams.Description), it => it.Move(CaretMovement.ToTheCharacterBefore), ViewWithDiagrams.Type("x"), GoToTheEnd, it => it.Undo()).Must().Be("before\n\n```mermaid\n‸graph TD\nab\n```\n\nafter");
+
    public class and_is_no_diagram : One_whose_code_is_written
    {
       const string Markdown = "before‸\n\n```mermaid\ngraph TD\nab }{\n```\n\nafter";
@@ -39,6 +42,9 @@ public class One_whose_code_is_written
       [XFOnUIThread] public void is_shown_as_code_while_a_person_corrects_it() => BlocksAfterCorrectingItAnd()[1].Must().Be(AsCode);
       [XFOnUIThread] public void is_shown_as_a_diagram_once_it_is_corrected_and_the_caret_leaves_it() => BlocksAfterCorrectingItAnd(GoToTheEnd)[1].Must().Be(AsADiagram);
 
+      [XFOnUIThread] public void has_the_caret_before_it_once_it_is_corrected_by_pasting() =>
+         _view.After(Markdown.Replace("ab }{", "a }{ --> b", StringComparison.Ordinal), it => it.Select(new TextSelection(it.Document.Text.IndexOf(" }{", StringComparison.Ordinal), it.Document.Text.IndexOf(" -->", StringComparison.Ordinal))), it => it.Paste("c")).Must().Be("before\n\n```mermaid\n‸graph TD\nac --> b\n```\n\nafter");
+
       [XFOnUIThread] public void is_shown_as_a_diagram_at_once_when_somebody_else_corrects_it() =>
          _view.BlocksAfter(Markdown, it => it.Document.Remove(it.Document.Text.IndexOf(" }{", StringComparison.Ordinal), 3))[1].Must().Be(AsADiagram);
    }
@@ -51,6 +57,8 @@ public class One_whose_code_is_written
 
       [XFOnUIThread] public void stays_a_diagram_also_when_a_person_has_gone_to_it() => _view.BlocksAfter(Markdown, it => it.Move(CaretMovement.ToTheCharacterBefore), InsertAtTheEnd("c"))[1].Must().Be("diagram \"graph TD\nabc\"");
       [XFOnUIThread] public void is_shown_as_code_once_it_is_no_diagram() => _view.BlocksAfter(Markdown, InsertAtTheEnd(" }{"))[1].Must().Be("code mermaid \"graph TD\nab }{\"");
+      [XFOnUIThread] public void has_the_caret_before_it_once_it_is_the_same_as_another_and_the_caret_was_in_it() =>
+         _view.After("```mermaid\ngraph TD\nab\n```\n\n```mermaid\n‸ph TD\nab\n```", it => it.Document.Insert(it.Selection.Caret, "gra")).Must().Be("```mermaid\ngraph TD\nab\n```\n\n```mermaid\n‸graph TD\nab\n```");
       [XFOnUIThread] public void has_the_caret_after_it_still() => _view.After(Markdown, InsertAtTheEnd("c")).Must().Be("before\n\n```mermaid\ngraph TD\nabc‸\n```");
    }
 

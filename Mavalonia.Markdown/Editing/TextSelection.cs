@@ -18,6 +18,9 @@ public readonly record struct TextSelection(int Anchor, int Caret)
    [PublicAPI]
    public SourceRange Range => new(Start, End);
 
+   ///<summary>What is between <paramref name="start"/> and <paramref name="end"/>, with the caret at the same one of them as here.</summary>
+   internal TextSelection WithEnds(int start, int end) => Caret == End ? new TextSelection(start, end) : new TextSelection(end, start);
+
    ///<summary>Whether anything is selected, and <paramref name="offset"/> is in it or at either end of it.</summary>
    internal bool Includes(int offset) => !IsEmpty && Range.Touches(offset);
 }

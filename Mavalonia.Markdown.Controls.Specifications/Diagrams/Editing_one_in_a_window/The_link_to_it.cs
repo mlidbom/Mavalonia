@@ -3,6 +3,7 @@ using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using static Compze.Must.MustActions;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Editing_one_in_a_window;
 
@@ -54,5 +55,21 @@ public class The_link_to_it
       };
       editor.InAWindow.Window.Click(editor.Link.Center);
       (string.Join('|', shown), editor.IsOpen).Must().Be(("Edit diagram", false));
+   }
+
+   [XFOnUIThread] public void opens_a_window_that_the_screen_has_room_for_also_when_its_scale_is_large()
+   {
+      var editor = Editor;
+      editor.InAWindow.Window.Scale = 2;
+      editor.ClickEdit().Window.Size.Must().Be(new Size(1920, 1280) / 2 * 0.9);
+   }
+
+   [XFOnUIThread] public void opens_the_window_again_after_the_application_has_failed_to_show_it()
+   {
+      var editor = Editor;
+      editor.InAWindow.Editor.ShowDiagramWindow = _ => throw new NotSupportedException();
+      Invoking(() => editor.InAWindow.Window.Click(editor.Link.Center)).Must().Throw<NotSupportedException>();
+      editor.InAWindow.Editor.ShowDiagramWindow = null;
+      editor.ClickEdit().Source.Must().Be(ADiagram.Description);
    }
 }

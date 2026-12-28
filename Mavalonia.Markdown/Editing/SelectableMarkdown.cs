@@ -74,9 +74,16 @@ public abstract class SelectableMarkdown
    ///<summary>The selection in terms of what is shown. In the source, it may start or end where there is nothing to see, such as inside an entity, or at the start of the line of a list item.</summary>
    private protected TextSelection WhereItIsShown(TextSelection selection)
    {
-      var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(selection.Start);
-      var end = selection.IsEmpty ? start : Math.Max(start, Rendered.EndOfTheDiagramAt(selection.End) ?? Rendered.OffsetWhereTextCanBeTyped(selection.End));
-      return selection.Caret == selection.End ? new TextSelection(start, end) : new TextSelection(end, start);
+      var outside = OutsideTheDiagrams(selection);
+      var start = Rendered.OffsetWhereTextOnItsLineCanBeTyped(outside.Start);
+      return outside.WithEnds(start, outside.IsEmpty ? start : Math.Max(start, Rendered.OffsetWhereTextCanBeTyped(outside.End)));
+   }
+
+   ///<summary><paramref name="selection"/>, but with all of a diagram selected that an end of it is inside the code of, or, with nothing selected, with the caret before that diagram.</summary>
+   private protected TextSelection OutsideTheDiagrams(TextSelection selection)
+   {
+      var start = Rendered.CodeOfTheDiagramAround(selection.Start)?.Start ?? selection.Start;
+      return selection.WithEnds(start, selection.IsEmpty ? start : Rendered.CodeOfTheDiagramAround(selection.End)?.End ?? selection.End);
    }
 
    ///<summary>Moves the caret by <paramref name="movement"/>. With <paramref name="extendSelection"/>, what is selected then reaches to there.</summary>

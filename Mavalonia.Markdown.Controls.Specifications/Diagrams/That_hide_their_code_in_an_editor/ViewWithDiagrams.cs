@@ -42,22 +42,19 @@ class ViewWithDiagrams
    }
 
    ///<summary>Each block after doing <paramref name="edits"/> to <paramref name="markdown"/>, described as <see cref="RenderedMarkdownDescriptionEX"/> describes it.</summary>
-   internal IReadOnlyList<string> BlocksAfter(string markdown, params Action<RenderedEditor>[] edits)
+   internal IReadOnlyList<string> BlocksAfter(string markdown, params Action<RenderedEditor>[] edits) => BlocksOf(Edit(markdown, edits));
+
+   ///<summary>The editor after doing <paramref name="edits"/> to <paramref name="markdown"/>, with the time that it may take to draw what they make.</summary>
+   RenderedEditor Edit(string markdown, Action<RenderedEditor>[] edits)
    {
-      var editor = Edit(markdown, edits);
+      var editor = Open(markdown);
+      foreach(var edit in edits) edit(editor);
       for(var frame = 0; frame < MostFrames && HasCodeThatMayBecomeADiagram(BlocksOf(editor)); frame++)
       {
          _window.RenderFrame();
          Thread.Sleep(5);
       }
 
-      return BlocksOf(editor);
-   }
-
-   RenderedEditor Edit(string markdown, Action<RenderedEditor>[] edits)
-   {
-      var editor = Open(markdown);
-      foreach(var edit in edits) edit(editor);
       return editor;
    }
 

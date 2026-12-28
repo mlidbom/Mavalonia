@@ -289,7 +289,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == WatermarkProperty) SourceView.Watermark = change.GetNewValue<string?>();
       else if(PropertiesThatTheDialectDependsOn.Contains(change.Property) && _renderedEditor is {} rendered) EditAsRendered(Document, rendered.Selection);
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
-      else if(change.Property == ShowDiagramWindowProperty) ShowWhetherDiagramsCanBeEdited();
+      else if(change.Property == ShowDiagramWindowProperty) _diagramWindows.ShowWhetherOneCanBeOpened();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
    }
 
@@ -297,7 +297,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       base.OnAttachedToVisualTree(e);
       EditAsRendered(Document, SourceView.TextSelection);
-      ShowWhetherDiagramsCanBeEdited();
+      _diagramWindows.ShowWhetherOneCanBeOpened();
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -323,19 +323,6 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _renderedEditor.Changed += TellOfTheSelection;
       _renderedEditor.ShownOtherwise += TellThatItIsShownOtherwise;
       _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
-   }
-
-   ///<summary>The rendered view has a link to edit a diagram only where the window for it can be shown.</summary>
-   void ShowWhetherDiagramsCanBeEdited()
-   {
-      var show = ShowDiagramWindow ?? (TopLevel.GetTopLevel(this) is Window owner ? ShowADialogOf : null);
-      RenderedView.EditDiagram = show is null ? null : diagram => _diagramWindows.Open(diagram, show).SurfaceExceptions();
-
-      Task ShowADialogOf(Window window)
-      {
-         window.ShowInTaskbar = false;
-         return window.ShowDialog(owner);
-      }
    }
 
    ///<summary>Puts <paramref name="source"/> in place of that of <paramref name="diagram"/>, also while the source is shown, and while the control isn't.</summary>

@@ -259,7 +259,7 @@ public abstract partial class RenderedMarkdownView : Control
       this.FollowsLinksWith(modifiers) && layout.CodeInclusionAt(point) is {} inclusion ? TargetOf(inclusion) : TargetOfTheLinkIn(layout, point);
 
    ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
-   private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => ShownCaption?.LinkAt(point)?.Page ?? layout.TargetAt(point, LinksOfTheApplication);
+   private protected string? TargetOfTheLinkIn(DocumentLayout layout, Point point) => CaptionLinkAt(point) is {} link ? link.Page : layout.TargetAt(point, LinksOfTheApplication);
 
    ///<summary>The link at <paramref name="point"/> in the caption of a diagram. Null when none is there.</summary>
    internal CaptionLink? CaptionLinkAt(Point point) => ShownCaption?.LinkAt(point);

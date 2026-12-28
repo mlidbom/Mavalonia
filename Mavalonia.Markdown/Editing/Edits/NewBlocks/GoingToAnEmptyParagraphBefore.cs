@@ -28,18 +28,8 @@ class GoingToAnEmptyParagraphBefore
    SourceChange Add()
    {
       var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, BlockLooks.OfAParagraph(ContainersOfTheParagraph, FormattedText.Empty), BlockLooks.Of(_block, FormattedText.In(RenderedRange.OfAll(_rendered, _block, _block))));
-      var ways = new BlankLinesBeside(_rendered, _block, _block).WaysToReplace(SourceRange.EmptyAt(StartOfTheBlock), UpToTheBlock).ToList();
+      var ways = new BlankLinesBeside(_rendered, _block, _block).WaysToReplace(SourceRange.EmptyAt(_rendered.StartOfTheIndentationOf(_block)), UpToTheBlock).ToList();
       return ways.FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? ways[0];
-   }
-
-   ///<summary>Before the spaces that a fence may be indented by, which the lines of its code are then indented by too.</summary>
-   int StartOfTheBlock
-   {
-      get
-      {
-         var endOfThePrefixes = _block.Containers.EndOfTheirPrefixes(_rendered.Source, _rendered.Source.StartOfLineAt(_block.Source.Start));
-         return _rendered.Source.AsSpan(endOfThePrefixes.._block.Source.Start).IsWhiteSpaceWithoutLineBreak() ? endOfThePrefixes : _block.Source.Start;
-      }
    }
 
    bool StartsAListItem => _rendered.StartsAListItem(_block);

@@ -82,8 +82,8 @@ public class RenderedMarkdown
       return firstTextOnTheLine is {} text && text.Start > offset ? text.Start : OffsetWhereTextCanBeTyped(offset);
    }
 
-   ///<summary>Where the code ends that is shown as a diagram, and that <paramref name="offset"/> is inside. Null when it's inside none.</summary>
-   internal int? EndOfTheDiagramAt(int offset) => PositionAt(offset).Block is DiagramBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code.End : null;
+   ///<summary>The code that is shown as a diagram, and that <paramref name="offset"/> is inside, where no caret can be. Null when it's inside none.</summary>
+   internal SourceRange? CodeOfTheDiagramAround(int offset) => PositionAt(offset).Block is DiagramBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code : null;
 
    ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
    internal bool IsOnALineThatIsShown(int offset)
@@ -182,6 +182,16 @@ public class RenderedMarkdown
 
    ///<summary>Whether <paramref name="other"/> is shown the same: as the same kinds of blocks with the same text, inside the same kinds of containers.</summary>
    internal bool LooksLike(RenderedMarkdown other) => Blocks.Count == other.Blocks.Count && Blocks.Zip(other.Blocks).All(it => it.First.LooksLike(it.Second));
+
+   ///<summary>
+   /// Where the line that <paramref name="block"/> starts on begins to be its own: after the prefixes of the containers that it's in, and before any spaces that it's indented by.<br/>
+   /// A fence may be, and the lines of its code are then indented by as many.
+   ///</summary>
+   internal int StartOfTheIndentationOf(RenderedBlock block)
+   {
+      var endOfThePrefixes = block.Containers.EndOfTheirPrefixes(Source, Source.StartOfLineAt(block.Source.Start));
+      return Source.AsSpan(endOfThePrefixes..block.Source.Start).IsWhiteSpaceWithoutLineBreak() ? endOfThePrefixes : block.Source.Start;
+   }
 
    ///<summary>Whether there is no line between <paramref name="block"/> and the block after it.</summary>
    internal bool IsFollowedByABlockOnTheNextLine(RenderedBlock block) => BlockAfter(block) is {} next && Source.StartOfLineAfter(block.Source.End) == Source.StartOfLineAt(next.Source.Start);

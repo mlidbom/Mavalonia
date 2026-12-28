@@ -132,8 +132,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       get;
       set
       {
-         if((field is null) != (value is null)) LayOutAnew(); // The captions of diagrams have a link to it, or don't.
+         var couldEditDiagrams = CanEditDiagrams;
          field = value;
+         if(CanEditDiagrams != couldEditDiagrams) LayOutAnew(); // The captions of diagrams have a link to it, or don't.
       }
    }
 
@@ -141,11 +142,12 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override void RequestToEdit(CodeBlock diagram) => EditDiagram!(diagram);
 
-   ///<summary>What the block, which is shown as it's edited, stands for. Nothing is below a diagram that is shown in place of its code.</summary>
+   ///<summary>What the block, which is shown as it's edited, stands for.</summary>
    private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) => block switch
    {
       CodeInclusionLine line when CodeOf(line.Inclusion) is {} included => [new IncludedCodeBlock(line, included)],
-      CodeBlock { DescribesADiagram: true } code and not DiagramBlock => _diagrams!.Below(code, Appearance.DiagramOf(code)),
+      DiagramBlock diagram => _diagrams!.Below(diagram),
+      CodeBlock { DescribesADiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
       _ => []
    };
 

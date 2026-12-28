@@ -20,16 +20,18 @@ class EditorWithADiagram
    ///<summary>What of the document is shown in place of the code, or the code itself.</summary>
    internal IReadOnlyList<string> Blocks => InAWindow.Blocks;
 
-   ///<summary>Where in the window the link to edit the diagram is, once the diagram is drawn.</summary>
+   ///<summary>Where in the window the link to edit the diagram is, once the diagram is drawn. Until then, it's elsewhere, beside the code.</summary>
    internal Rect Link
    {
       get
       {
          Rect? link = null;
-         InAWindow.Window.RenderFramesUntil(() => (link = FindTheLink()) is not null);
+         InAWindow.Window.RenderFramesUntil(() => !HasADiagramToDraw && (link = FindTheLink()) is not null);
          return link!.Value;
       }
    }
+
+   bool HasADiagramToDraw => Blocks.Any(it => it.Contains("code mermaid", StringComparison.Ordinal) && !it.Contains(ADiagram.DescriptionWithAnError, StringComparison.Ordinal));
 
    Rect? FindTheLink()
    {

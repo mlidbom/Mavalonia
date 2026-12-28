@@ -89,7 +89,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    internal void ShowDiagrams(ImmutableHashSet<string> drawable)
    {
       _diagramsBeingWritten.Drawable = drawable;
-      if(!_isEditing && _diagramsBeingWritten.ShowTheOthers(Selection)) Selection = WhereItIsShown(Selection);
+      if(!_isEditing && _diagramsBeingWritten.ShowTheOthers(Selection)) Selection = OutsideTheDiagrams(Selection);
    }
 
    ///<summary>Shows each image and diagram that isn't being written.</summary>
@@ -102,14 +102,20 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       StopTyping();
       _imagesBeingWritten.CaretPutBy = CaretPutBy.Others;
       _imagesBeingWritten.ShowTheOthers(selection);
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _diagramsBeingWritten.EndTheWriting();
       Selection = WhereItIsShown(selection);
    }
 
+   ///<remarks>A change that somebody else makes can leave an end of what is selected inside the code of a diagram.</remarks>
    private protected override void WhenTheSelectionHasMoved()
    {
-      if(!_isEditing) ShowWhatIsNotBeingWritten();
+      if(_isEditing) return;
+
+      ShowWhatIsNotBeingWritten();
+      if(!IsOutsideTheDiagrams(Selection)) Selection = OutsideTheDiagrams(Selection);
    }
+
+   bool IsOutsideTheDiagrams(TextSelection selection) => OutsideTheDiagrams(selection) == selection;
 
    ///<summary>
    /// Makes <paramref name="edit"/>, which may be of several changes, and be a part of another edit.<br/>
@@ -129,7 +135,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       finally
       {
          _isEditing = false;
-         if(ShowWhatIsNotBeingWritten()) TellOfAChange();
+         if(ShowWhatIsNotBeingWritten() || !IsOutsideTheDiagrams(Selection)) Selection = OutsideTheDiagrams(Selection); // What is undone or pasted in the code of a diagram leaves the caret in it.
       }
    }
 
@@ -169,11 +175,11 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Puts <paramref name="code"/> in place of all the code in <paramref name="block"/>, one of the blocks that are <see cref="Rendered"/> now. What is selected stays selected.</summary>
    internal void ReplaceCode(CodeBlock block, string code) => AsOneUndo(() =>
    {
-      var change = new ReplacingCode(Rendered, block).ChangeTo(code);
-      var selection = change.Move(Selection);
-      Make(change);
+      var replacing = new ReplacingCode(Rendered, block, code);
+      var selection = replacing.Move(Selection);
+      Make(replacing.Change);
       _diagramsBeingWritten.EndTheWriting();
-      Selection = WhereItIsShown(selection);
+      Selection = selection;
    });
 
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>

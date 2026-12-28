@@ -200,6 +200,30 @@ public class In_an_editor_that_hides_the_code
       }
    }
 
+   ///<summary>What is written in the source view isn't written where the code would be hidden.</summary>
+   [XFOnUIThread] public void it_is_in_place_of_code_that_a_person_was_writing_once_the_source_view_was_shown()
+   {
+      var editor = EditorInAWindow.WithCodeBeingWritten($"before\n\n{ADiagram.Markdown[..^4]}‸\n```\n\nafter");
+      editor.Editor.ShowsSource = true;
+      editor.Editor.ShowsSource = false;
+      editor.Window.RenderFramesUntil(() => CountOfDiagramsIn(editor) == 1);
+      editor.Markdown.Must().Be(Markdown.Replace("OrderLine", "OrderLine‸", StringComparison.Ordinal));
+   }
+
+   ///<summary>It's what the code last described, and not what it described when a person last wrote it.</summary>
+   [XFOnUIThread] public void it_stays_below_code_that_somebody_else_has_changed_into_no_diagram()
+   {
+      var editor = EditorInAWindow.WithCodeBeingWritten($"before\n\n{ADiagram.InMarkdown("graph TD\none‸")}\n\nafter");
+      editor.Window.RenderFramesUntil(() => editor.BoundsOf("after")[0].Top > 150);
+      editor.Click("before");
+      var document = editor.Editor.Document;
+      document.Insert(editor.RangeOf("one").End, " --> two --> three --> four");
+      editor.Window.RenderFramesUntil(() => CountOfDiagramsIn(editor) == 1);
+      var height = BoundsOfTheDiagram(editor, "graph TD\none --> two --> three --> four").Height;
+      document.Insert(editor.RangeOf("four").End, " }{");
+      (editor.BoundsOf("after")[0].Top - editor.BoundsOf("four")[0].Bottom).Must().BeGreaterThan(height);
+   }
+
    [XFOnUIThread] public void several_are_each_in_place_of_their_own_code() =>
       EditorOf($"‸{ADiagram.InMarkdown("graph TD\n    one")}\n\nbetween\n\n- {ADiagram.InMarkdown("graph TD\n    two").ReplaceLineEndings("\n  ")}", diagrams: 2).Blocks.Must().SequenceEqual(["diagram \"graph TD\n    one\"", "paragraph \"between\"", "• > diagram \"graph TD\n    two\""]);
 

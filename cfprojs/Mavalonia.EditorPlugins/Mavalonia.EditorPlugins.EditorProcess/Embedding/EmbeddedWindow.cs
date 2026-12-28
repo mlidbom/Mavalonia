@@ -54,21 +54,23 @@ sealed class EmbeddedWindow : IEmbeddedWindow
    public async Task ShowInFrontOfTheIde(Window window)
    {
       var ide = _host.Outermost;
-      var isClosed = new TaskCompletionSource();
+      var isClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); // While the window closes, the IDE's isn't the active one yet, and the editor can't get the focus.
       window.Closed += (_, _) => isClosed.SetResult();
       window.WindowStartupLocation = WindowStartupLocation.Manual;
       window.Position = PositionOverTheMiddleOf(ide, window);
       window.Show();
+      //todo: When ide is a floating window that the person docks or closes, Windows destroys this one with it: what they have changed is lost, and they aren't asked.
       new NativeWindow(window.TryGetPlatformHandle()!.Handle).BecomeOwnedBy(ide); // Once it's shown, as Avalonia gives it an owner, or none, when it shows it.
       await isClosed.Task;
       Focus();
    }
 
-   ///<summary>All of it on the screen that the middle of <paramref name="ide"/> is on, where there's room for it.</summary>
+   ///<summary>All of it, with its title bar, on the screen that the middle of <paramref name="ide"/> is on, where there's room for it.</summary>
    static PixelPoint PositionOverTheMiddleOf(NativeWindow ide, Window window)
    {
+      const double heightOfTheTitleBar = 32;
       var middle = ide.Bounds.Center;
-      var size = PixelSize.FromSize(new Size(window.Width, window.Height), ide.Scale);
+      var size = PixelSize.FromSize(new Size(window.Width, window.Height + heightOfTheTitleBar), ide.Scale);
       var position = new PixelPoint(middle.X - size.Width / 2, middle.Y - size.Height / 2);
       if(window.Screens.ScreenFromPoint(middle)?.WorkingArea is not {} screen) return position;
 

@@ -48,6 +48,23 @@ partial class DiagramWindow : Window
 
    bool IsChanged => EditedSource != OriginalSource;
 
+   ///<summary>Makes it smaller where the screen that <paramref name="other"/> is on has no room for all of it: some is left for its title bar.</summary>
+   internal void FitOnTheScreenOf(TopLevel other)
+   {
+      const double most = 0.9;
+      if(other.Screens?.ScreenFromTopLevel(other) is not {} screen) return;
+
+      var room = screen.WorkingArea.Size.ToSize(other.RenderScaling) * most;
+      Width = Math.Min(Width, room.Width);
+      Height = Math.Min(Height, room.Height);
+   }
+
+   internal void ComeToTheFront()
+   {
+      if(WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+      Activate();
+   }
+
    protected override void OnOpened(EventArgs e)
    {
       base.OnOpened(e);
@@ -79,11 +96,11 @@ partial class DiagramWindow : Window
       action();
    }
 
-   ///<summary>The Escape key goes back one step: from the search in the source, which does that itself, or from a message, and otherwise out of the window.</summary>
+   ///<summary>The Escape key goes back one step: from the search in the source, which does that itself while the person is there, or from a message, and otherwise out of the window.</summary>
    Action? ActionOf(KeyEventArgs e) => (e.Key, e.KeyModifiers) switch
    {
       (Key.Enter, var modifiers) when modifiers == PlatformKeys.ControlOrCommand => Accept,
-      (Key.Escape, KeyModifiers.None) when Source.SearchPanel is { IsOpened: true } => null,
+      (Key.Escape, KeyModifiers.None) when Source is { SearchPanel.IsOpened: true, IsKeyboardFocusWithin: true } => null,
       (Key.Escape, KeyModifiers.None) => Message.IsVisible ? KeepEditing : Close,
       _ => null
    };

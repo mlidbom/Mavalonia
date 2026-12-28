@@ -109,14 +109,6 @@ class SourceChange
    ///<summary>Where <paramref name="offset"/>, which isn't inside what is <see cref="Replaced"/>, is after the change. One where text is inserted is before that.</summary>
    internal int Move(int offset) => offset <= Replaced.Start ? offset : offset + Replacement.Length - Replaced.Length;
 
-   ///<summary>Where <paramref name="selection"/> is after the change. An end of it that is inside what is <see cref="Replaced"/> is at the start of that.</summary>
-   internal TextSelection Move(TextSelection selection)
-   {
-      return new TextSelection(MoveOutOfWhatIsReplaced(selection.Anchor), MoveOutOfWhatIsReplaced(selection.Caret));
-
-      int MoveOutOfWhatIsReplaced(int offset) => Replaced.Start < offset && offset < Replaced.End ? Replaced.Start : Move(offset);
-   }
-
    ///<summary>Puts the caret at <paramref name="position"/> of what is rendered after the change, or as near to there as it can be.</summary>
    internal SourceChange WithTheCaretAt(PositionByNumbers position) => WithTheCaretAt(After.PositionNearestTo(position).Offset);
 
