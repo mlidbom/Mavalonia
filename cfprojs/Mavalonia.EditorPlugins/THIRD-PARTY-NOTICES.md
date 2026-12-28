@@ -1193,7 +1193,7 @@ SOFTWARE.
 
 ## The grammars and themes in TextMateSharp.Grammars
 
-`TextMateSharp.Grammars.dll` contains a grammar for each language that is highlighted, and the themes. Most of them come from
+`TextMateSharp.Grammars.dll` contains a grammar for each language that is highlighted, and the themes. Most of both come from
 [Visual Studio Code](https://github.com/microsoft/vscode):
 
 ```
@@ -1222,7 +1222,7 @@ SOFTWARE.
 
 The grammars were made by those named below. One that is made from the work of several is listed for each of them.
 
-### Under the MIT license
+### Grammars under the MIT license
 
 | Grammar | From | Copyright |
 | --- | --- | --- |
@@ -1287,7 +1287,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Under the license of the TextMate bundles
+### Grammars under the license of the TextMate bundles
 
 | Grammar | From | Copyright |
 | --- | --- | --- |
@@ -1323,7 +1323,7 @@ to the base-name name of the original file, and an extension of txt, html, or si
 "tidy" is accompanied by "tidy-license.txt".
 ```
 
-### AsciiDoc
+### The grammar asciidoc
 
 The grammar asciidoc is from [mattneub/AsciiDoc-TextMate-2.tmbundle](https://github.com/mattneub/AsciiDoc-TextMate-2.tmbundle).
 
@@ -1336,7 +1336,7 @@ Do what you want with it, don't pretend you wrote it if you didn't, and good luc
 https://github.com/mattneub/AsciiDoc-TextMate-2.tmbundle/issues/2#issuecomment-72376749
 ```
 
-### Dart
+### The grammar dart
 
 The grammar dart is from [dart-lang/dart-syntax-highlight](https://github.com/dart-lang/dart-syntax-highlight).
 
@@ -1370,7 +1370,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### LaTeX
+### The grammar latex
 
 The grammar latex is from [jlelong/vscode-latex-basics](https://github.com/jlelong/vscode-latex-basics).
 
@@ -1394,9 +1394,9 @@ The file syntaxes/cpp-grammar-bailout.tmLanguage.json is generated from https://
 and falls under the license described in cpp-bailout-license.txt.
 ```
 
-The MIT license is the one above.
+The text of the MIT license is above.
 
-### Under the Apache License 2.0
+### Grammars under the Apache License 2.0
 
 The text of the license is in `LICENSE.txt`.
 
@@ -1426,6 +1426,19 @@ For more information, please see https://www.bis.doc.gov
 
 See also https://www.apache.org/dev/crypto.html and/or seek legal counsel.
 ```
+
+### The themes
+
+Most of the themes are those of Visual Studio Code. The others were made for TextMateSharp, with the colors of themes of Visual
+Studio Code and of others. These are the others whose themes or colors they are, all under the MIT license, whose text is above:
+
+| Theme | From | Copyright |
+| --- | --- | --- |
+| Atom One Dark, One Dark | [atom/atom](https://github.com/atom/atom) | Copyright (c) 2016 GitHub Inc.<br>Copyright (c) 2014 GitHub Inc. |
+| Atom One Dark, One Dark | [Binaryify/OneDark-Pro](https://github.com/Binaryify/OneDark-Pro) | Copyright (c) 2013-2022 Binaryify |
+| Atom One Light | [atom/atom](https://github.com/atom/atom) | Copyright (c) 2016 GitHub Inc. |
+| Dracula | [dracula/visual-studio-code](https://github.com/dracula/visual-studio-code) | Copyright (c) 2016 Dracula Theme |
+| some of those of Visual Studio Code | [Colorsublime/Colorsublime-Themes](https://github.com/Colorsublime/Colorsublime-Themes) | Copyright (c) 2015 Colorsublime.com |
 
 ## Polyfill
 
