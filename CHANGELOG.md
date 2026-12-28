@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.42.4] - 2026-12-28
+
+### Fixed
+
+- **A state with others inside it, in a Mermaid state diagram, shows its text also when that is on a line of its own,** in both controls:
+  `N: Another Composite` or `state "Another Composite" as N`, before `state N {`, after it or inside it. It was shown with its id, and when
+  the line came after it, a second box with the text was drawn too.
+
 ## [0.42.3] - 2026-12-28
 
 ### Fixed
