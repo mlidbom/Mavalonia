@@ -11,6 +11,14 @@
       <ProjectReference Include="..\..\..\Mavalonia.Markdown.Controls\Mavalonia.Markdown.Controls.csproj" />
       <ProjectReference Include="..\..\..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
+   <!-- Some packages have a file of notices for the code of others inside them. It's published beside their assemblies, named after the package: THIRD-PARTY-NOTICES.md refers to those files. -->
+   <Target Name="PublishTheNoticesOfThePackages" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolvePackageAssets">
+      <ItemGroup>
+         <PublishedAssembly Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems)" />
+         <NoticesOfAPackage Include="@(PublishedAssembly->'$(NuGetPackageRoot)%(NuGetPackageId)\%(NuGetPackageVersion)\THIRD-PARTY-NOTICES.txt'->Distinct()->Exists())" />
+         <ResolvedFileToPublish Include="@(NoticesOfAPackage)" RelativePath="%(NoticesOfAPackage.NuGetPackageId).THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+      </ItemGroup>
+   </Target>
    <ItemGroup>
       <InternalsVisibleTo Include="Mavalonia.EditorPlugins.EditorProcess.Specifications" />
       <InternalsVisibleTo Include="Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows" />

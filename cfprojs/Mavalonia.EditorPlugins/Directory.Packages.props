@@ -1,5 +1,6 @@
 <Project>
-   <!-- The versions of the packages of Mavalonia.EditorPlugins. Mavalonia.Markdown and Mavalonia.Markdown.Controls, which it references, get theirs from their own: a package that both use has the same version in both, or the build fails on the downgrade (NU1605). -->
+   <!-- The versions of the packages of Mavalonia.EditorPlugins. Mavalonia.Markdown and Mavalonia.Markdown.Controls, which it references, get theirs from their own: a package that both use has the same version in both, or the build fails on the downgrade (NU1605).
+        THIRD-PARTY-NOTICES.md names every package that is in a plugin, with its license: add a new one there too. -->
    <PropertyGroup>
       <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
       <AvaloniaVersion>12.1.5</AvaloniaVersion>

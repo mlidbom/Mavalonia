@@ -45,6 +45,11 @@
       <!-- Declares the settings in Tools > Options to Visual Studio. -->
       <Content Include="Settings\registration.json" IncludeInVSIX="true" />
    </ItemGroup>
+   <ItemGroup>
+      <!-- Our license, which source.extension.vsixmanifest names, and those of the others whose code is in the .vsix. Visual Studio shows a license only from a file whose name ends in .txt or .rtf. -->
+      <Content Include="..\..\..\LICENSE" Link="LICENSE.txt" TargetPath="LICENSE.txt" IncludeInVSIX="true" />
+      <Content Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" IncludeInVSIX="true" />
+   </ItemGroup>
 
    <!-- The editor process, for the .vsix. It's published into a folder of its own, the obj folders of what it references too: so the build of the solution, which may build the same at the same time, isn't disturbed. -->
    <PropertyGroup>
