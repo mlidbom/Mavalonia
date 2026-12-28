@@ -1,2 +1,0 @@
-- [What waits on Magnus](what-waits-on-magnus.md) — publishing to nuget.org and upgrading Compze.Must once his account is unlocked, and suppressed CA rules he hasn't reviewed
-- [Say whether there is a decision](say-whether-there-is-a-decision.md) — when a topic asks Magnus for a go, say outright whether there is a choice or only the one sane design
