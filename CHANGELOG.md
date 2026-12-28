@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-29
+
+### Added
+
+- **`TextLink.CopiedTarget`,** what Copy link in the menu of a `MarkdownView` copies of a link that the application shows. Unless it's set,
+  that is the `Target`, as before. It's for a `Target` that only the application understands: Cloyt's links to files copied an address such
+  as `cloyt:code?reference=…&start=315`, and not the path. A click tells the `Target`, as before.
+
 ## [0.43.0] - 2026-12-28
 
 ### Added

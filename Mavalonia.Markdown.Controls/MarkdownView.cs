@@ -152,7 +152,10 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    ///<remarks>While the pointer is at a diagram, the links to pages about its type are some too.</remarks>
-   public string? TargetOfTheLinkAt(Point point) => TargetOfTheLinkIn(Layout, point);
+   public string? TargetOfTheLinkAt(Point point) => FindLinkDestination(Layout, point)?.Target;
+
+   ///<summary>What Copy link in the menu copies when it's opened at <paramref name="point"/>. Null when no link is there.</summary>
+   internal string? FindCopiedTarget(Point point) => FindLinkDestination(Layout, point)?.CopiedTarget;
 
    ///<summary>Tells when it changes, such as for a command that needs something to be selected.</summary>
    public bool IsAnythingSelected { get; private set => SetAndRaise(IsAnythingSelectedProperty, ref field, value); }

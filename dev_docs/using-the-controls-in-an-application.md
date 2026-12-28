@@ -148,6 +148,8 @@ view.MenuOpening += (_, menu) =>
 
 `Items` has all the items the menu is to show, separators included, in their order, for adding the application's items anywhere else, such as its own section at the end: `menu.Items.Add(new Separator())`, then its items. A section ends just after its last item, so what is added to it goes before an item that `Items` put after that, also one put before the separator after the section.
 
+**What Copy link copies** is where the link leads, as the markdown says it. For a link that the application shows with `MarkdownView.Links`, it's the `TextLink.Target`, or the `TextLink.CopiedTarget` where there is one. Set that where the target is an address that only the application understands, to what a person can paste elsewhere, such as the full path of a file.
+
 **Replacing the menu:** setting `ContextMenu` or `ContextFlyout`, which all Avalonia controls have, does that, and `MenuOpening` isn't raised then. `ContextFlyout = null` turns it off. A menu of the application's own can tell where it was opened, such as at a link (`TargetOfTheLinkAt`), in a handler of `ContextRequested` added in the tunnel phase: one added in the bubble phase isn't called at all when the menu was set before it was added.
 
 A `MenuFlyout` without items in it when it first opens stays empty, also when its `Opening` handler adds some: an Avalonia bug, or so it seems, as of 12.1.5.
