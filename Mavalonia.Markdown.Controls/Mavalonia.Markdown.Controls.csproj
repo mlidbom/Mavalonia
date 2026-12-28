@@ -17,7 +17,7 @@
    <ItemGroup>
       <PackageReference Include="Avalonia" />
       <PackageReference Include="Avalonia.AvaloniaEdit" />
-      <!-- The web page in which a person edits a diagram, and Visimer, which does that in it. -->
+      <!-- What shows a web page, and Visimer, the page in which a person edits a diagram. -->
       <PackageReference Include="Avalonia.Controls.WebView" />
       <PackageReference Include="Visimer" PrivateAssets="all" GeneratePathProperty="true" />
       <!-- What Svg.Controls.Skia.Avalonia draws with. Referenced here so that it's of the same version as Avalonia: that package alone would settle for an older one. -->
@@ -40,8 +40,7 @@
    </ItemGroup>
    <!--wip: Beside the assembly while it's an experiment. The package Mavalonia doesn't hold them yet. -->
    <ItemGroup>
-      <None Update="Rendered\Diagrams\Editing\DiagramCanvasPage\*" Link="Mavalonia.DiagramCanvas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-      <None Include="$(PkgVisimer)\visimer.min.js" Link="Mavalonia.DiagramCanvas\visimer.min.js" CopyToOutputDirectory="PreserveNewest" />
+      <None Include="$(PkgVisimer)\diagram-editor.*;$(PkgVisimer)\visimer.min.js" Link="Mavalonia.DiagramCanvas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
    </ItemGroup>
    <ItemGroup>
       <None Include="..\README.md" Pack="true" PackagePath="\" />

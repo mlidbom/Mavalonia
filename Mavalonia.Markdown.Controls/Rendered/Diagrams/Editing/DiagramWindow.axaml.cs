@@ -85,17 +85,24 @@ partial class DiagramWindow : Window
       _canvas.RedoRequested += () => Source.Redo();
       _canvas.AcceptRequested += Accept;
       _canvas.CancelRequested += GoBackOneStep;
+      Source.Document.UndoStack.PropertyChanged += (_, _) => _canvas.ShowHistory(Source.CanUndo, Source.CanRedo);
+      _canvas.ShowHistory(Source.CanUndo, Source.CanRedo);
       PlaceOfTheDiagram.Child = _canvas;
    }
 
-   ///<summary>Changes only the part of the source that differs, as one step to undo.</summary>
-   void FollowTheCanvas(string source)
+   ///<summary>Changes only the part of the source that differs. All the changes of one edit are one step to undo.</summary>
+   void FollowTheCanvas(string source, int edit)
    {
       var old = Source.Text;
       var start = old.Zip(source).TakeWhile(it => it.First == it.Second).Count();
       var most = Math.Min(old.Length, source.Length) - start;
       var end = old.Reverse().Zip(source.Reverse()).Take(most).TakeWhile(it => it.First == it.Second).Count();
+
+      var history = Source.Document.UndoStack;
+      if(edit.Equals(history.LastGroupDescriptor)) history.StartContinuedUndoGroup(edit);
+      else history.StartUndoGroup(edit);
       Source.Document.Replace(start, old.Length - start - end, source[start..^end]);
+      history.EndUndoGroup();
    }
 
    void FollowTheSource()

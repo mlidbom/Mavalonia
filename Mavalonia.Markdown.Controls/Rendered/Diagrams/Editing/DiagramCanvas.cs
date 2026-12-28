@@ -7,11 +7,12 @@ using Avalonia.Platform;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 
-//wip: An experiment, on the topic "Edit a Mermaid diagram visually, in a window opened from Mavalonia's editor". Its page is to come from our fork of Visimer.
-///<summary>Shows the diagram that a source describes, for a person to edit by clicking, dragging and typing in it. Visimer does that, in a web page.</summary>
+//wip: An experiment, on the topic "Edit a Mermaid diagram visually, in a window opened from Mavalonia's editor".
+///<summary>Shows the diagram that a source describes, for a person to edit by clicking, dragging and typing in it. Our fork of Visimer does that, in a web page.</summary>
+///<remarks>What the page and this tell each other is in the README.md of the package Visimer.</remarks>
 sealed class DiagramCanvas : Decorator
 {
-   static readonly Uri Page = new(Path.Combine(AppContext.BaseDirectory, "Mavalonia.DiagramCanvas", "page.html"));
+   static readonly Uri Page = new(Path.Combine(AppContext.BaseDirectory, "Mavalonia.DiagramCanvas", "diagram-editor.html"));
 
    readonly NativeWebView _page = new();
 
@@ -19,6 +20,7 @@ sealed class DiagramCanvas : Decorator
    string _source = "";
 
    (string Theme, Color Background) _looks;
+   (bool CanUndo, bool CanRedo) _history;
    bool _isLoaded;
 
    ///<summary>Ends when the page has told what became of the label being typed. Null while nobody waits for that.</summary>
@@ -37,10 +39,11 @@ sealed class DiagramCanvas : Decorator
 
    ///<summary>Whether a web page can be shown in <paramref name="topLevel"/>. Not in one that exists only in memory.</summary>
    //todo: Also find out whether Edge's engine is installed, and what macOS and Linux need. Only Windows has been tried.
+   //todo: Show the picture of the diagram instead when the page can't be shown. Nothing is shown then, such as when another program uses the same UserDataFolder with other settings for the engine.
    internal static bool IsSupportedIn(TopLevel topLevel) => topLevel.TryGetPlatformHandle()?.HandleDescriptor == "HWND";
 
-   ///<summary>Tells the source of the diagram that the person has made of the one that was shown.</summary>
-   internal event Action<string>? SourceEdited;
+   ///<summary>Tells the source of the diagram that the person has made of the one that was shown, and the number of the edit that made it. Changes in a row with the same number are one edit.</summary>
+   internal event Action<string, int>? SourceEdited;
 
    internal event Action? UndoRequested;
    internal event Action? RedoRequested;
@@ -53,7 +56,7 @@ sealed class DiagramCanvas : Decorator
       if(source == _source) return;
 
       _source = source;
-      if(_isLoaded) Run($"diagramCanvas.setSource({JsonSerializer.Serialize(source)})").SurfaceExceptions();
+      if(_isLoaded) Run($"diagramEditor.setSource({JsonSerializer.Serialize(source)})").SurfaceExceptions();
    }
 
    void ShowLooks((string Theme, Color Background) looks)
@@ -62,10 +65,21 @@ sealed class DiagramCanvas : Decorator
 
       _looks = looks;
       _page.Background = new ImmutableSolidColorBrush(looks.Background);
-      if(_isLoaded) Run($"diagramCanvas.setLooks({LooksForThePage})").SurfaceExceptions();
+      if(_isLoaded) Run($"diagramEditor.setLooks({LooksForThePage})").SurfaceExceptions();
    }
 
-   string LooksForThePage => $"'{_looks.Theme}', '#{_looks.Background.R:x2}{_looks.Background.G:x2}{_looks.Background.B:x2}'";
+   string LooksForThePage => $"{{ theme: '{_looks.Theme}', background: '#{_looks.Background.R:x2}{_looks.Background.G:x2}{_looks.Background.B:x2}' }}";
+
+   ///<summary>Shows whether there is anything to undo and redo, on the buttons for that.</summary>
+   internal void ShowHistory(bool canUndo, bool canRedo)
+   {
+      if((canUndo, canRedo) == _history) return;
+
+      _history = (canUndo, canRedo);
+      if(_isLoaded) TellTheHistory();
+   }
+
+   void TellTheHistory() => Run($"diagramEditor.setHistory({JsonSerializer.Serialize(new { canUndo = _history.CanUndo, canRedo = _history.CanRedo })})").SurfaceExceptions();
 
    ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source, and tells that as another edit.</summary>
    ///<returns>False when it can't be a part of it. The diagram then says why, and the person can go on typing.</returns>
@@ -76,13 +90,12 @@ sealed class DiagramCanvas : Decorator
       if(_labelFinished is {} already) return await already.Task;
 
       var finished = _labelFinished = new TaskCompletionSource<bool>(); // The page may tell the end of it before the script has returned.
-      await Run("diagramCanvas.finishLabel()");
+      await Run("diagramEditor.finishLabel()");
       return await finished.Task;
    }
 
-   void EndTheLabel(string source, bool isWritten)
+   void EndTheLabel(bool isWritten)
    {
-      TellOfAnEdit(source);
       var finished = _labelFinished!;
       _labelFinished = null;
       finished.SetResult(isWritten);
@@ -96,10 +109,11 @@ sealed class DiagramCanvas : Decorator
       {
          case "loaded":
             _isLoaded = true;
-            Run($"diagramCanvas.open({JsonSerializer.Serialize(_source)}, {LooksForThePage})").SurfaceExceptions();
+            Run($"diagramEditor.open({JsonSerializer.Serialize(_source)}, {LooksForThePage})").SurfaceExceptions();
+            TellTheHistory();
             break;
-         case "edited": TellOfAnEdit(message.GetProperty("source").GetString()!); break;
-         case "finished": EndTheLabel(message.GetProperty("source").GetString()!, message.GetProperty("isWritten").GetBoolean()); break;
+         case "edited": TellOfAnEdit(message.GetProperty("source").GetString()!, message.GetProperty("previous").GetString()!, message.GetProperty("edit").GetInt32()); break;
+         case "finished": EndTheLabel(message.GetProperty("isWritten").GetBoolean()); break;
          case "undo": UndoRequested?.Invoke(); break;
          case "redo": RedoRequested?.Invoke(); break;
          case "accept": AcceptRequested?.Invoke(); break;
@@ -107,11 +121,12 @@ sealed class DiagramCanvas : Decorator
       }
    }
 
-   void TellOfAnEdit(string source)
+   ///<summary>Not of one that was made in another source than there is by now, which is on its way to the page: what was typed in that would be lost.</summary>
+   void TellOfAnEdit(string source, string previous, int edit)
    {
-      if(source == _source) return;
+      if(previous != _source) return;
 
       _source = source;
-      SourceEdited?.Invoke(source);
+      SourceEdited?.Invoke(source, edit);
    }
 }
