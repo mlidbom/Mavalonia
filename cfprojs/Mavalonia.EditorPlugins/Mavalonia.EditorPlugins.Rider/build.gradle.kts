@@ -59,5 +59,6 @@ val publishEditorProcess = tasks.register<Exec>("publishEditorProcess") {
 tasks.prepareSandbox {
     from(publishEditorProcess.map { publishedEditorProcess }) {
         into("${rootProject.name}/editor-process")
+        exclude { it.name.endsWith(".pdb") && !it.name.startsWith("Mavalonia.") } // Those of Skia and HarfBuzz are half of the download, and nobody debugs them.
     }
 }
