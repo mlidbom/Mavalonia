@@ -77,12 +77,12 @@ partial class DiagramWindow : Window
    {
       base.OnOpened(e);
       _diagramEditor = CreateDiagramEditor(this);
-      if(_diagramEditor is not null) UseTheDiagramEditor(_diagramEditor);
+      if(_diagramEditor is not null) UseDiagramEditor(_diagramEditor);
       ShowTheDiagram();
       Source.TextArea.Focus();
    }
 
-   void UseTheDiagramEditor(DiagramEditor diagramEditor)
+   void UseDiagramEditor(DiagramEditor diagramEditor)
    {
       diagramEditor.Edited += edit => Source.Document.Apply(edit);
       diagramEditor.UndoRequested += () => Source.Undo();
@@ -90,7 +90,7 @@ partial class DiagramWindow : Window
       diagramEditor.AcceptRequested += Accept;
       diagramEditor.CancelRequested += GoBackOneStep;
       Source.Document.UndoStack.PropertyChanged += (_, _) => diagramEditor.ShowHistory(Source.CanUndo, Source.CanRedo);
-      PlaceOfTheDiagram.Child = diagramEditor;
+      DiagramHost.Child = diagramEditor;
    }
 
    void FollowTheSource()
@@ -136,10 +136,10 @@ partial class DiagramWindow : Window
    void ClickOk(object? sender, RoutedEventArgs e) => Accept();
    void ClickCancel(object? sender, RoutedEventArgs e) => Close();
 
-   void Accept() => AcceptWithTheLabelBeingTyped().SurfaceExceptions();
+   void Accept() => FinishLabelAndAccept().SurfaceExceptions();
 
    ///<summary>The person may still be typing a label in the diagram, or have closed the window before that has become a part of the source.</summary>
-   async Task AcceptWithTheLabelBeingTyped()
+   async Task FinishLabelAndAccept()
    {
       if((_diagramEditor is null || await _diagramEditor.TryFinishLabel()) && IsVisible) Accept(evenIfChangedMeanwhile: false);
    }

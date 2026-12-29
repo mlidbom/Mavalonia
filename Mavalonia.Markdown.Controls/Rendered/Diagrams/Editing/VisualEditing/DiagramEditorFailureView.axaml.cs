@@ -18,14 +18,14 @@ partial class DiagramEditorFailureView : UserControl
 
    internal void Show(DiagramEditorFailure failure)
    {
-      FailureTitle.Text = TitleOf(failure.Kind);
-      Explanation.Text = ExplanationOf(failure);
+      FailureTitle.Text = GetTitle(failure.Kind);
+      Explanation.Text = GetExplanation(failure);
       Download.IsVisible = failure.Kind == DiagramEditorFailureKind.EngineNotInstalled;
       Details.Text = failure.Details;
       DetailsBox.IsVisible = failure is { Details: not null, Kind: not DiagramEditorFailureKind.EngineNotInstalled }; // The explanation of that says all that the details do.
    }
 
-   static string TitleOf(DiagramEditorFailureKind kind) => kind switch
+   static string GetTitle(DiagramEditorFailureKind kind) => kind switch
    {
       DiagramEditorFailureKind.EngineNotInstalled or DiagramEditorFailureKind.NotShown => "The diagram editor can’t be shown",
       DiagramEditorFailureKind.Stopped => "The diagram editor has stopped",
@@ -33,7 +33,7 @@ partial class DiagramEditorFailureView : UserControl
       _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
    };
 
-   static string ExplanationOf(DiagramEditorFailure failure) => failure.Kind switch
+   static string GetExplanation(DiagramEditorFailure failure) => failure.Kind switch
    {
       DiagramEditorFailureKind.EngineNotInstalled => "Microsoft Edge WebView2 Runtime isn’t installed on this computer, and the diagram editor needs it.",
       DiagramEditorFailureKind.NotShown when failure.Details is null => $"It hasn’t appeared within {DiagramEditor.DefaultResponseTimeout.TotalSeconds:0} seconds.",

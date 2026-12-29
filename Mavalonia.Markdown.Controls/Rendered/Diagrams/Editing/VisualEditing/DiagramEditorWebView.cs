@@ -22,7 +22,7 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
       _webView.ProcessTerminated += (_, termination) => Fail(DiagramEditorFailureKind.Stopped, termination.Reason);
       _webView.PropertyChanged += (_, change) =>
       {
-         if(change.Property == NativeWebView.AdapterInfoProperty) ReportWhyItIsUnavailable();
+         if(change.Property == NativeWebView.AdapterInfoProperty) ReportUnavailability();
       };
    }
 
@@ -61,7 +61,7 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
       }
    }
 
-   void ReportWhyItIsUnavailable()
+   void ReportUnavailability()
    {
       if(_webView.AdapterInfo is DetailedWebViewAdapterInfo { UnavailableReason: {} reason } engine) Fail(engine.IsInstalled ? DiagramEditorFailureKind.NotShown : DiagramEditorFailureKind.EngineNotInstalled, reason);
    }

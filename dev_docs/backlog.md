@@ -60,9 +60,8 @@ change](cloyt:topic?id=9151ea0dbd044a8d9320a3cba38ad68d).
 ## The visual diagram editor in the looks of Mavalonia's own diagrams
 
 Deferred by Magnus, 2026-12-28: "It is polish not needed to start with". Topic: [Make the visual diagram editor look like
-the diagrams in Mavalonia](cloyt:topic?id=f575730ae891444d91a17cd189d07cfe). It needs the window that is proposed on [Edit a
-Mermaid diagram visually, in a window opened from Mavalonia's editor](cloyt:topic?id=91c4db1c2508426989eae2f01970377b), which
-isn't built yet.
+the diagrams in Mavalonia](cloyt:topic?id=f575730ae891444d91a17cd189d07cfe). It's about `VisualEditing.DiagramEditor`, in the
+window for editing a diagram.
 
 - **What it's about:** Mermaid itself draws the diagram in that window, and Mermaider in Mavalonia. So the same diagram has
   other colours, fonts and sizes there. The trial saw it with class, sequence, state and ER diagrams.

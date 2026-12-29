@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using AvaloniaEdit;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Editing_one_in_a_window;
@@ -18,7 +20,7 @@ class DiagramWindowAsSeen
    internal string Source => SourceEditor.Text;
 
    ///<summary>The size of the diagram in the window. Null when none is shown.</summary>
-   internal Size? SizeOfTheDiagram => Window.Seen<Image>().Single() is { Source: not null } image ? image.Bounds.Size : null;
+   internal Size? SizeOfTheDiagram => Window.Seen<Image>().SingleOrDefault() is { Source: not null } image ? image.Bounds.Size : null;
 
    ///<summary>The lower half of the diagram, where nothing is over it.</summary>
    internal PixelRect LowerHalfOfTheDiagram
@@ -32,6 +34,9 @@ class DiagramWindowAsSeen
 
    ///<summary>Why no diagram can be drawn of the source. Null while one can.</summary>
    internal string? Error => Window.Seen<TextBlock>().SingleOrDefault(it => it.Name == "Error")?.Text;
+
+   ///<summary>What is said in place of the diagram editor, in lines. Null while nothing is wrong with that.</summary>
+   internal string? DiagramEditorFailureText => Window.Seen<DiagramEditorFailureView>().SingleOrDefault() is {} failure ? string.Join('\n', Window.Seen<TextBlock>().Where(failure.IsVisualAncestorOf).Select(it => it.Text).Where(it => it is not null)) : null;
 
    ///<summary>What the window says or asks at the bottom. Null when that's nothing.</summary>
    internal string? Says => Window.Seen<TextBlock>().SingleOrDefault(it => it.Name == "WhatIsSaid")?.Text;

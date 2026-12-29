@@ -48,7 +48,8 @@
    <ItemGroup>
       <None Include="..\README.md" Pack="true" PackagePath="\" />
       <None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
-      <None Include="$(PkgVisimer)\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\Visimer.THIRD-PARTY-NOTICES.md" Visible="false" />
+      <!-- Of what is in the files of the diagram editor. Also beside the assembly, for what is built with that rather than with the package, such as the plugins. -->
+      <None Include="$(PkgVisimer)\THIRD-PARTY-NOTICES.md" Link="Visimer.THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="\Visimer.THIRD-PARTY-NOTICES.md" />
    </ItemGroup>
    <!-- Puts Mavalonia.Markdown's assembly and its documentation in the package, beside the controls'. -->
    <Target Name="PutMavaloniaMarkdownInThePackage" DependsOnTargets="ResolveReferences">

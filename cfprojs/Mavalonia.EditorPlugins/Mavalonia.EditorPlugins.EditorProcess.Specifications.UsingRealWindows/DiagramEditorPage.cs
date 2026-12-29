@@ -1,0 +1,97 @@
+using System.Net.WebSockets;
+using System.Text.Json;
+
+namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
+
+///<summary>The page of the diagram editor as the engine shows it. A person's hands are the engine's own input: <see href="https://chromedevtools.github.io/devtools-protocol/"/>.</summary>
+sealed class DiagramEditorPage : IDisposable
+{
+   readonly ClientWebSocket _connection = new();
+   readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(1)); // For all that a specification does here.
+   int _commands;
+
+   DiagramEditorPage() {}
+
+   internal static async Task<DiagramEditorPage> Connect(Uri address)
+   {
+      var page = new DiagramEditorPage();
+      await page._connection.ConnectAsync(address, page._timeout.Token);
+      return page;
+   }
+
+   public void Dispose()
+   {
+      _connection.Dispose();
+      _timeout.Dispose();
+   }
+
+   ///<summary>Has the page load an image from <paramref name="address"/>.</summary>
+   ///<returns>The part of the page's own policy that keeps it from that.</returns>
+   internal async Task<string> FindBlockingPolicy(Uri address) =>
+      (await Evaluate($"new Promise(done => {{ addEventListener('securitypolicyviolation', it => done(it.effectiveDirective)); new Image().src = {JsonSerializer.Serialize(address)} }})")).GetString()!;
+
+   ///<summary>Waits until <paramref name="label"/> is drawn in the diagram.</summary>
+   internal Task WaitForLabel(string label) => FindCenter(label);
+
+   ///<summary>Double-clicks <paramref name="label"/> in the diagram, and types <paramref name="text"/> in place of it.</summary>
+   internal async Task ReplaceLabel(string label, string text)
+   {
+      var center = await FindCenter(label);
+      foreach(var clicks in new[] { 1, 2 })
+      foreach(var type in new[] { "mousePressed", "mouseReleased" })
+         await Do("Input.dispatchMouseEvent", new { type, x = center.X, y = center.Y, button = "left", clickCount = clicks });
+
+      await Evaluate("new Promise(done => { const look = () => document.activeElement.isContentEditable ? done(true) : setTimeout(look, 10); look() })");
+      await Evaluate("document.execCommand('selectAll')");
+      await Do("Input.insertText", new { text });
+   }
+
+   internal Task PressCtrlAndEnter() => Press("Enter", virtualKey: 13, modifiers: 2);
+   internal Task PressEscape() => Press("Escape", virtualKey: 27);
+
+   async Task Press(string key, int virtualKey, int modifiers = 0) => await Do("Input.dispatchKeyEvent", new { type = "rawKeyDown", key, code = key, windowsVirtualKeyCode = virtualKey, modifiers });
+
+   async Task<(double X, double Y)> FindCenter(string label)
+   {
+      var center = await Evaluate($$"""
+                                    new Promise(done => {
+                                      const look = () => {
+                                        const found = [...document.querySelectorAll('#canvas svg *')].filter(it => !it.children.length && it.textContent.trim() === {{JsonSerializer.Serialize(label)}}).at(-1)?.getBoundingClientRect()
+                                        found?.width ? done([found.x + found.width / 2, found.y + found.height / 2]) : setTimeout(look, 10)
+                                      }
+                                      look()
+                                    })
+                                    """);
+      return (center[0].GetDouble(), center[1].GetDouble());
+   }
+
+   ///<summary>The value of <paramref name="expression"/>, or what it promises.</summary>
+   async Task<JsonElement> Evaluate(string expression)
+   {
+      var outcome = await Do("Runtime.evaluate", new { expression, returnByValue = true, awaitPromise = true });
+      return outcome.TryGetProperty("exceptionDetails", out var exception) ? throw new InvalidOperationException(exception.ToString()) : outcome.GetProperty("result").GetProperty("value");
+   }
+
+   async Task<JsonElement> Do(string method, object parameters)
+   {
+      var id = ++_commands;
+      await _connection.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new { id, method, @params = parameters }), WebSocketMessageType.Text, endOfMessage: true, _timeout.Token);
+      while(true)
+      {
+         var message = await Receive();
+         if(message.TryGetProperty("id", out var answered) && answered.GetInt32() == id) return message.TryGetProperty("error", out var error) ? throw new InvalidOperationException($"{method}: {error}") : message.GetProperty("result");
+      }
+   }
+
+   async Task<JsonElement> Receive()
+   {
+      using var message = new MemoryStream();
+      var buffer = new byte[16 * 1024];
+      while(true)
+      {
+         var part = await _connection.ReceiveAsync(buffer, _timeout.Token);
+         await message.WriteAsync(buffer.AsMemory(0, part.Count), _timeout.Token);
+         if(part.EndOfMessage) return JsonElement.Parse(message.ToArray());
+      }
+   }
+}

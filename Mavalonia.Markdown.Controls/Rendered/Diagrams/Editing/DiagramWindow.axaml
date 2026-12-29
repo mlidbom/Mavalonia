@@ -26,7 +26,7 @@
                           ShowLineNumbers="True" />
       </Border>
       <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
-      <Decorator x:Name="PlaceOfTheDiagram" Grid.Column="2">
+      <Decorator x:Name="DiagramHost" Grid.Column="2">
          <editing:DiagramPreview x:Name="Preview" />
       </Decorator>
       <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,12,0,0">

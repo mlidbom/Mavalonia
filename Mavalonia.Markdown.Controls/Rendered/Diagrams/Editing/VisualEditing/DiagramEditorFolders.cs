@@ -8,5 +8,6 @@ static class DiagramEditorFolders
    internal static readonly string Files = Path.Combine(Root, "Files");
 
    ///<summary>What the engine that shows the page stores. Each program has its own: the engine shows nothing in a program that shares the folder of another, and starts it with other settings.</summary>
-   internal static readonly string EngineData = Path.Combine(Root, "EngineData", AppDomain.CurrentDomain.FriendlyName);
+   ///<remarks>Microsoft documents the environment variable for whoever starts a program to choose the folder. Avalonia's web view doesn't read it.</remarks>
+   internal static readonly string EngineData = Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER") ?? Path.Combine(Root, "EngineData", AppDomain.CurrentDomain.FriendlyName);
 }

@@ -1,11 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Threading;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 
 ///<summary>Shows the diagram that a source describes, for a person to edit by clicking, dragging and typing in the diagram itself. When that doesn't work, it says why instead.</summary>
-///<remarks>Our fork of Visimer does that, in a web page: <see cref="IDiagramEditorPage"/>. The source and its history are the application's, which the person's edits are told to.</remarks>
+///<remarks>Our fork of Visimer does that, in a web page: <see cref="IDiagramEditorPage"/>. The source and its history are the application's, which is notified of the person's edits.</remarks>
 sealed class DiagramEditor : Panel
 {
    ///<summary>Many times longer than it takes for the page to be loaded, or to respond.</summary>
@@ -22,10 +21,7 @@ sealed class DiagramEditor : Panel
    (bool CanUndo, bool CanRedo) _history;
    bool _isLoaded;
 
-   ///<summary>Fails when the page isn't loaded in time. Null while the control is in no window.</summary>
-   IDisposable? _loadingTimer;
-
-   ///<summary>Ends when the page has told what became of the label being typed. Null while nobody waits for that.</summary>
+   ///<summary>Completed once the page has responded whether the label being typed is a part of the source. Null while no response is awaited.</summary>
    TaskCompletionSource<bool>? _labelFinished;
 
    internal DiagramEditor(IDiagramEditorPage page)
@@ -35,7 +31,7 @@ sealed class DiagramEditor : Panel
       _page.Failed += Fail;
       _protocol = new DiagramEditorProtocol(page);
       _protocol.Loaded += Open;
-      _protocol.Edited += Accept;
+      _protocol.Edited += HandleEdit;
       _protocol.LabelFinished += isWritten => _labelFinished?.TrySetResult(isWritten);
       Children.Add(page.Control);
       Children.Add(_failureView);
@@ -44,7 +40,7 @@ sealed class DiagramEditor : Panel
    ///<summary>Null where <paramref name="window"/> can't show the page.</summary>
    internal static DiagramEditor? CreateFor(TopLevel window) => DiagramEditorWebView.IsSupportedIn(window) ? new DiagramEditor(new DiagramEditorWebView()) : null;
 
-   ///<summary>How long the page may take to be loaded, or to respond, before the person is told.</summary>
+   ///<summary>How long the page may take to be loaded, or to respond, before that is a failure.</summary>
    internal TimeSpan ResponseTimeout { get; init; } = DefaultResponseTimeout;
 
    ///<summary>Raised with each edit that the person has made in the source that is shown.</summary>
@@ -60,15 +56,14 @@ sealed class DiagramEditor : Panel
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
       base.OnAttachedToVisualTree(e);
-      _loadingTimer = DispatcherTimer.RunOnce(FailUnlessLoaded, ResponseTimeout);
       _page.Load();
+      FailAfterLoadingTimeout().SurfaceExceptions();
    }
 
-   protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+   async Task FailAfterLoadingTimeout()
    {
-      base.OnDetachedFromVisualTree(e);
-      _loadingTimer?.Dispose();
-      _loadingTimer = null;
+      await Task.Delay(ResponseTimeout);
+      if(!_isLoaded && !HasFailed) Fail(new DiagramEditorFailure(DiagramEditorFailureKind.NotShown));
    }
 
    internal void Show(string source, MarkdownAppearance appearance)
@@ -99,7 +94,7 @@ sealed class DiagramEditor : Panel
       if(_isLoaded) _protocol.SetHistory(canUndo, canRedo);
    }
 
-   ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source, and tells that as another edit.</summary>
+   ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source, which raises <see cref="Edited"/>.</summary>
    ///<returns>False when it can't be a part of it, or that isn't known. The diagram then says why, and the person can go on. Also false when this is called again before that is known: the first caller goes on then.</returns>
    internal async Task<bool> TryFinishLabel()
    {
@@ -132,17 +127,12 @@ sealed class DiagramEditor : Panel
    }
 
    ///<summary>Not one that was made in another source than there is by now, which is on its way to the page: what was typed in that would be lost.</summary>
-   void Accept(DiagramEdit edit)
+   void HandleEdit(DiagramEdit edit)
    {
       if(edit.PreviousSource != _source) return;
 
       _source = edit.Source;
       Edited?.Invoke(edit);
-   }
-
-   void FailUnlessLoaded()
-   {
-      if(!_isLoaded && !HasFailed) Fail(new DiagramEditorFailure(DiagramEditorFailureKind.NotShown));
    }
 
    void Fail(DiagramEditorFailure failure)

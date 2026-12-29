@@ -11,7 +11,7 @@ static class SourceDocumentEX
       /// All the changes with one <see cref="DiagramEdit.Number"/> are one step to undo.</summary>
       internal void Apply(DiagramEdit edit)
       {
-         var (start, length, inserted) = Difference(@this.Text, edit.Source);
+         var (start, length, inserted) = FindDifference(@this.Text, edit.Source);
 
          var history = @this.UndoStack;
          if(edit.Number.Equals(history.LastGroupDescriptor)) history.StartContinuedUndoGroup(edit.Number);
@@ -22,11 +22,11 @@ static class SourceDocumentEX
    }
 
    ///<summary>The one part of <paramref name="before"/> to replace, and what with, for it to be <paramref name="after"/>.</summary>
-   static (int Start, int Length, string Inserted) Difference(string before, string after)
+   static (int Start, int Length, string Inserted) FindDifference(string before, string after)
    {
       var start = before.Zip(after).TakeWhile(it => it.First == it.Second).Count();
-      var mostAtTheEnd = Math.Min(before.Length, after.Length) - start;
-      var end = before.Reverse().Zip(after.Reverse()).Take(mostAtTheEnd).TakeWhile(it => it.First == it.Second).Count();
+      var maxCommonEnd = Math.Min(before.Length, after.Length) - start;
+      var end = before.Reverse().Zip(after.Reverse()).Take(maxCommonEnd).TakeWhile(it => it.First == it.Second).Count();
       return (start, before.Length - start - end, after[start..^end]);
    }
 }

@@ -73,6 +73,8 @@ together with that.
   stay so if the editor process crashed.
 - **What the user accepts in it is one edit,** also while the tab is hidden, so one undo in the IDE undoes it. Once the tab
   is closed, the window says that the diagram is gone, and the source can be copied from it.
+- **The diagram editor in it is a web page,** which Microsoft Edge WebView2 Runtime shows in processes of its own. It needs
+  nothing of the plugins but the `supportedOS` in `app.manifest`. The keys that are pressed in it aren't given to the IDE.
 
 ## Visual Studio
 

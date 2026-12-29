@@ -10,7 +10,7 @@ static class DiagramEditorFiles
    const string ResourcePrefix = "DiagramEditor/"; // As in Mavalonia.Markdown.Controls.csproj.
 
    static readonly Assembly Assembly = typeof(DiagramEditorFiles).Assembly;
-   static readonly Lazy<Uri> LazyPageAddress = new(() => new Uri(Path.Combine(WriteUnlessWritten(), "diagram-editor.html")));
+   static readonly Lazy<Uri> LazyPageAddress = new(() => new Uri(Path.Combine(EnsureWritten(), "diagram-editor.html")));
 
    ///<summary>The address of the page. The files are written first, unless a program has done so before.</summary>
    internal static Uri PageAddress => LazyPageAddress.Value;
@@ -26,16 +26,16 @@ static class DiagramEditorFiles
    }
 
    ///<returns>The folder that they're in.</returns>
-   static string WriteUnlessWritten()
+   static string EnsureWritten()
    {
       var files = Files;
-      var folder = Directory.CreateDirectory(Path.Combine(DiagramEditorFolders.Files, HashOf(files))).FullName;
+      var folder = Directory.CreateDirectory(Path.Combine(DiagramEditorFolders.Files, GetHash(files))).FullName;
       foreach(var (name, content) in files.Where(it => !File.Exists(Path.Combine(folder, it.Name)))) Write(content, Path.Combine(folder, name));
       return folder;
    }
 
    ///<summary>Each version of them has a folder of its own, so that a program never finds those of another version than its own.</summary>
-   static string HashOf(IEnumerable<(string Name, byte[] Content)> files) => Convert.ToHexStringLower(SHA256.HashData([..files.SelectMany(it => SHA256.HashData(it.Content))]))[..16];
+   static string GetHash(IEnumerable<(string Name, byte[] Content)> files) => Convert.ToHexStringLower(SHA256.HashData([..files.SelectMany(it => SHA256.HashData(it.Content))]))[..16];
 
    ///<summary>Writes to another file first, so that no program ever finds a part of one at <paramref name="path"/>.</summary>
    static void Write(byte[] content, string path)
