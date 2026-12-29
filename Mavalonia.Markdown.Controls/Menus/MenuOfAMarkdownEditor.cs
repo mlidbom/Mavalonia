@@ -34,7 +34,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
             ToggleOf("Strikethrough", TextFormats.Strikethrough, _editor.ToggleStrikethroughGesture)
          ],
          lists: selectedCells is null ? ItemsOfTheLists() : [],
-         inserting: selectedCells is null ? ItemsThatInsert() : [],
+         inserting: selectedCells is null ? CreateInsertingItems() : [],
          help: [new MenuCommand("Help", _editor.ShowHelp)]);
    }
 
@@ -45,7 +45,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
    ];
 
-   IEnumerable<Control> ItemsThatInsert() =>
+   IEnumerable<Control> CreateInsertingItems() =>
    [
       new MenuItem { Header = "Insert table", ItemsSource = new[] { new TableSizePicker(_editor.InsertTable) } },
       new MenuItem { Header = "Insert diagram", IsEnabled = _editor.CanInsertADiagram, ItemsSource = ItemsOfTheTypesOfDiagrams() }

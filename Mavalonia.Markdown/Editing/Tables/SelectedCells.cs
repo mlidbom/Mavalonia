@@ -7,7 +7,7 @@ namespace Mavalonia.Markdown.Editing.Tables;
 public sealed record SelectedCells(Table Table, int FirstRow, int RowCount, int FirstColumn, int ColumnCount)
 {
    ///<summary>Null when <paramref name="selected"/> isn't all in one table.</summary>
-   internal static SelectedCells? In(RenderedRange selected)
+   internal static SelectedCells? FindIn(RenderedRange selected)
    {
       if(selected is not { Start.Block: TableCell start, End.Block: TableCell end } || start.Table != end.Table) return null;
 

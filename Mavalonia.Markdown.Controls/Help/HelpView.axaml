@@ -35,7 +35,7 @@
                <TextBlock Text="Help" VerticalAlignment="Center" />
             </DockPanel>
          </Border>
-         <ScrollViewer>
+         <ScrollViewer x:Name="Scroller">
             <ItemsControl x:Name="Sections" Margin="18,2,18,14">
                <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="help:HelpSection">

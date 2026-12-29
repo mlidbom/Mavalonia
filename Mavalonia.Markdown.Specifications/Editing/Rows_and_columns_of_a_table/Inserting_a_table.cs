@@ -16,5 +16,9 @@ public class Inserting_a_table
    [XF] public void in_a_list_item_puts_it_there() => Into("- a‸").Must().Be("- a\n\n  | ‸ |  |\n  |---|---|\n  |  |  |");
    [XF] public void in_code_puts_it_after_the_code() => Into("```\na‸\n```").Must().Be("```\na\n```\n\n| ‸ |  |\n|---|---|\n|  |  |");
    [XF] public void in_another_table_puts_it_after_that() => Into("| a‸ |\n|---|").Must().Be("| a |\n|---|\n\n| ‸ |  |\n|---|---|\n|  |  |");
+   [XF] public void after_a_comment_that_is_not_ended_puts_it_in_the_comment() => Into("<!-- a‸").Must().Contain("|  |  |\n|---|---|\n|  |  |");
+   [XF] public void before_the_text_of_a_list_item_right_under_text_puts_it_in_the_item() => Into("a\n- ‸b").Must().Be("a\n\n- | ‸ |  |\n  |---|---|\n  |  |  |\n\n  b");
+   [XF] public void before_the_text_of_a_heading_right_under_a_table_keeps_the_two_tables_apart() => Into("| a |\n|---|\n# ‸b").Must().Be("| a |\n|---|\n\n| ‸ |  |\n|---|---|\n|  |  |\n\n# b");
+   [XF] public void on_the_empty_line_between_text_and_a_table_right_under_it_keeps_the_two_tables_apart() => Into("a\n‸| b |\n|---|").Must().Be("a\n\n| ‸ |  |\n|---|---|\n|  |  |\n\n| b |\n|---|");
    [XF] public void is_undone_at_once() => Of("a‸", it => it.AddTable(2, 2), it => it.Undo()).Must().Be("a‸");
 }

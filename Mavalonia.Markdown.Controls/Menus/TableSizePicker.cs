@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -24,36 +25,50 @@ sealed class TableSizePicker : MenuItem
 
    void Choose(TableSize size)
    {
+      var before = _description.Text;
       _grid.ChosenSize = size;
       _description.Text = size.Description;
       AutomationProperties.SetName(this, size.Description);
+      if(size.Description != before) ControlAutomationPeer.FromElement(this)?.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, before, size.Description); // Avalonia tells screen readers of no other name of a control that has the focus already.
    }
 
    protected override void OnPointerMoved(PointerEventArgs e)
    {
       base.OnPointerMoved(e);
+      ChooseSquareAt(e);
+   }
+
+   ///<summary>A finger comes to a square without having moved over the others.</summary>
+   protected override void OnPointerPressed(PointerPressedEventArgs e)
+   {
+      base.OnPointerPressed(e);
+      ChooseSquareAt(e);
+   }
+
+   void ChooseSquareAt(PointerEventArgs e)
+   {
       if(_grid.FindSize(e.GetPosition(_grid)) is {} size) Choose(size);
    }
 
    ///<summary>The left arrow key goes on to the menu from the first column, which closes this one, as in any menu.</summary>
    protected override void OnKeyDown(KeyEventArgs e)
    {
-      var size = _grid.ChosenSize;
-      TableSize? next = e.Key switch
-      {
-         Key.Right => size with { ColumnCount = size.ColumnCount + 1 },
-         Key.Left when size.ColumnCount > 1 => size with { ColumnCount = size.ColumnCount - 1 },
-         Key.Down => size with { RowCount = size.RowCount + 1 },
-         Key.Up => size with { RowCount = size.RowCount - 1 },
-         _ => null
-      };
-
-      if(next is {} chosen)
+      if(FindSizeBeside(_grid.ChosenSize, e.Key) is {} size)
       {
          e.Handled = true;
-         Choose(chosen.Within(TableSizeGrid.LargestSize));
+         Choose(size.ClampTo(TableSizeGrid.LargestSize));
       }
 
       base.OnKeyDown(e);
    }
+
+   ///<summary>The size that <paramref name="key"/> goes to from <paramref name="size"/>. Null when it goes to none.</summary>
+   static TableSize? FindSizeBeside(TableSize size, Key key) => key switch
+   {
+      Key.Right => size with { ColumnCount = size.ColumnCount + 1 },
+      Key.Left when size.ColumnCount > 1 => size with { ColumnCount = size.ColumnCount - 1 },
+      Key.Down => size with { RowCount = size.RowCount + 1 },
+      Key.Up => size with { RowCount = size.RowCount - 1 },
+      _ => null
+   };
 }

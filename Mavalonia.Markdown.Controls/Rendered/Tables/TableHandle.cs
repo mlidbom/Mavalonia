@@ -8,11 +8,12 @@ namespace Mavalonia.Markdown.Controls.Rendered.Tables;
 ///<param name="Center">The middle of it, in the view.</param>
 readonly record struct TableHandle(TableHandleKind Kind, int Index, Point Center)
 {
-   internal bool Inserts => Kind is TableHandleKind.InsertRow or TableHandleKind.InsertColumn;
+   ///<summary>Whether a click on it inserts a row or a column. Otherwise, it's dragged to move one.</summary>
+   internal bool IsForInsertion => Kind is TableHandleKind.InsertRow or TableHandleKind.InsertColumn;
 
    ///<summary>Whether it's for a row, and not for a column.</summary>
-   internal bool IsOfARow => Kind is TableHandleKind.InsertRow or TableHandleKind.MoveRow;
+   internal bool IsForRow => Kind is TableHandleKind.InsertRow or TableHandleKind.MoveRow;
 
    ///<summary>Whether <paramref name="other"/> does the same, wherever it is.</summary>
-   internal bool DoesTheSameAs(TableHandle? other) => other is {} it && (it.Kind, it.Index) == (Kind, Index);
+   internal bool HasSameEffectAs(TableHandle? other) => other is {} it && (it.Kind, it.Index) == (Kind, Index);
 }

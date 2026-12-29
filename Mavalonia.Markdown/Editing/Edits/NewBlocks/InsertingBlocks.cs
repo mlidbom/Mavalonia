@@ -24,6 +24,15 @@ class InsertingBlocks
    ///<summary>Inserts the blocks, and puts the caret at the end of them.</summary>
    internal SourceChange WithTheCaretAtTheirEnd() => Insert(upToTheCaret: LinesOfTheBlocks, SeparatorFromTextAfter);
 
+   ///<summary>Inserts the blocks, which end with a table, and puts the caret in the first cell of that. Where the table is no table, such as after a comment that isn't ended, the caret is at their end.</summary>
+   internal SourceChange WithCaretInFirstCell()
+   {
+      var insertion = WithTheCaretAtTheirEnd();
+      return insertion.After.PositionAt(insertion.Caret).Block is TableCell { Table.FirstCell: var firstCell }
+                ? insertion.WithTheCaretAt(RenderedPosition.AtTheStartOf(firstCell).Offset)
+                : insertion;
+   }
+
    ///<summary>Inserts the blocks, and puts the caret after them: in what was the text after the caret, or else in an empty paragraph.</summary>
    internal SourceChange WithTheCaretAfterThem()
    {
@@ -35,7 +44,23 @@ class InsertingBlocks
       return insertion.WithTheCaretAt(PositionByNumbers.AtTheStartOf(insertion.After.NumberOf(endOfTheBlocks.Block) + 1));
    }
 
-   SourceChange Insert(string upToTheCaret, string afterTheCaret) => _caret switch
+   SourceChange Insert(string upToTheCaret, string afterTheCaret)
+   {
+      var insertion = InsertRightThere(upToTheCaret, afterTheCaret);
+      return HasExpectedText(insertion) || InsertAfterABlankLine(upToTheCaret, afterTheCaret) is not {} separated || !HasExpectedText(separated) ? insertion : separated;
+   }
+
+   ///<summary>Right under another block, a table may be read as something else: as more rows of the table there, or, first in a list item, as text. Null when there is no block on the line before.</summary>
+   SourceChange? InsertAfterABlankLine(string upToTheCaret, string afterTheCaret)
+   {
+      if(Rendered.BlockOnTheLineBefore(Block) is not {} previous) return null;
+
+      var blankLine = SourceChange.Insert(Rendered, previous.Source.End, new LineBreaksInside(Rendered, Block.Containers.SharedWith(previous.Containers)).BlankLine);
+      var caret = new Caret(blankLine.After, blankLine.Move(_caret.Offset));
+      return blankLine.FollowedBy(new InsertingBlocks(caret, _markdown).InsertRightThere(upToTheCaret, afterTheCaret));
+   }
+
+   SourceChange InsertRightThere(string upToTheCaret, string afterTheCaret) => _caret switch
    {
       { Block: Heading { Text.IsEmpty: true } heading } => Replace(heading.Marks, upToTheCaret, afterTheCaret),
       { Block: TaskParagraph { Text.IsEmpty: true } task } when !StartsWithAParagraph => Replace(task.Marks, upToTheCaret, afterTheCaret),
@@ -63,12 +88,18 @@ class InsertingBlocks
       var separatorFromTextBefore = _caret.IsAtTheStartOfItsBlock && Block is not TaskParagraph ? "" : LineBreaks.BetweenParagraphs; // What is on the line of a box is the text of its task.
       var changes = split.With(separatorFromTextBefore + upToTheCaret + afterTheCaret, caret: separatorFromTextBefore.Length + upToTheCaret.Length).ToList();
 
-      return changes.FirstOrDefault(it => it.After.Text == TextAfterwards(split)) ?? changes[0];
+      return changes.FirstOrDefault(HasExpectedText) ?? changes[0];
    }
 
-   ///<summary>All the text that is to be shown afterwards. Markup that is split without being written anew is shown as text.</summary>
-   string TextAfterwards(TextSplit split)
+   ///<summary>Markup that is split without being written anew is shown as text.</summary>
+   bool HasExpectedText(SourceChange insertion) => insertion.After.Text == ExpectedText;
+
+   ///<summary>All the text that is to be shown afterwards.</summary>
+   string ExpectedText => field ??= GetExpectedText();
+
+   string GetExpectedText()
    {
+      var split = new TextSplit(_caret);
       var number = Rendered.NumberOf(Block);
       return RenderedMarkdown.TextOf(Rendered.Blocks.Take(number)) + split.First.Value + RenderedMarkdown.Of(_markdown, Rendered.Dialect.OfAPart).Text + split.Second.Value + RenderedMarkdown.TextOf(Rendered.Blocks.Skip(number + 1));
    }
@@ -76,5 +107,13 @@ class InsertingBlocks
    string LinesOfTheBlocks => LineBreaks.Between(_markdown.Trim('\r', '\n').ReplaceLineEndings("\n").Split('\n'));
 
    string SeparatorFromTextAfter => _caret.IsAtTheEndOfItsBlock ? SeparatorFromNext : LineBreaks.BetweenParagraphs;
-   string SeparatorFromNext => Rendered.IsFollowedByABlockOnTheNextLine(Block) ? LineBreaks.BlankLine : "";
+
+   string SeparatorFromNext
+   {
+      get
+      {
+         if(Rendered.IsFollowedByABlockOnTheSameLine(Block)) return LineBreaks.BetweenParagraphs;
+         return Rendered.IsFollowedByABlockOnTheNextLine(Block) ? LineBreaks.BlankLine : "";
+      }
+   }
 }

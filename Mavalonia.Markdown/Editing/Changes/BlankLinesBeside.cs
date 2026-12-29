@@ -26,11 +26,9 @@ class BlankLinesBeside
    internal IEnumerable<SourceChange> WaysToReplace(SourceRange range, string markdown)
    {
       foreach(var (before, after) in new[] { (false, false), (false, true), (true, false), (true, true) })
-         if((!before || PreviousOnTheLineBefore is not null) && (!after || _rendered.IsFollowedByABlockOnTheNextLine(_last)))
-            yield return Replace(range, markdown, before ? PreviousOnTheLineBefore : null, after ? new LineBreaksInside(_rendered, _last.Containers).BlankLine : "");
+         if((!before || _rendered.BlockOnTheLineBefore(_first) is not null) && (!after || _rendered.IsFollowedByABlockOnTheNextLine(_last)))
+            yield return Replace(range, markdown, before ? _rendered.BlockOnTheLineBefore(_first) : null, after ? new LineBreaksInside(_rendered, _last.Containers).BlankLine : "");
    }
-
-   RenderedBlock? PreviousOnTheLineBefore => _rendered.BlockBefore(_first) is {} previous && _rendered.IsFollowedByABlockOnTheNextLine(previous) ? previous : null;
 
    ///<param name="range">What is replaced.</param>
    ///<param name="markdown">What is written there.</param>

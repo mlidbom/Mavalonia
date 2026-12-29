@@ -5,7 +5,6 @@ using Mavalonia.Markdown.Editing.Edits;
 using Mavalonia.Markdown.Editing.Edits.Deletion;
 using Mavalonia.Markdown.Editing.Edits.Nesting;
 using Mavalonia.Markdown.Editing.Edits.NewBlocks;
-using Mavalonia.Markdown.Editing.Edits.Tables;
 using Mavalonia.Markdown.Editing.Tables;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
@@ -285,12 +284,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Puts an empty table in place of the selection, in a block of its own, and the caret in its first cell.</summary>
    ///<param name="columnCount">How many columns it has: one at least.</param>
    ///<param name="rowCount">How many rows it has, with the header: one at least.</param>
-   public void AddTable(int columnCount, int rowCount) => AddBlocks(MarkdownOfATable.WithEmptyCells(columnCount, rowCount), it =>
-   {
-      var insertion = it.WithTheCaretAtTheirEnd();
-      var lastCell = (TableCell)insertion.After.PositionAt(insertion.Caret).Block;
-      return insertion.WithTheCaretAt(RenderedPosition.AtTheStartOf(lastCell.Table.FirstCell).Offset);
-   });
+   public void AddTable(int columnCount, int rowCount) => AddBlocks(MarkdownOfATable.CreateEmpty(columnCount, rowCount), it => it.WithCaretInFirstCell());
 
    SourceRange AddBlocks(string markdown, Func<InsertingBlocks, SourceChange> insert) => AsOneUndo(() =>
    {

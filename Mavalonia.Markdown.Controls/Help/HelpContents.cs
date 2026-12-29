@@ -8,8 +8,11 @@ namespace Mavalonia.Markdown.Controls.Help;
 ///<summary>What the help of a <see cref="MarkdownEditor"/> says, with the keys that are set on it now.</summary>
 class HelpContents
 {
-   ///<summary>With spaces that no line is broken at.</summary>
-   static readonly string ExampleOfAHeader = "| Name | Price |".Replace(' ', '\u00A0');
+   const char NoBreakSpace = (char)0xA0;
+   const char WordJoiner = (char)0x2060;
+
+   ///<summary>Broken into lines nowhere: neither at its spaces, nor after a <c>|</c>.</summary>
+   static readonly string HeaderExample = "| Name | Price |".Replace("| ", $"|{WordJoiner}{NoBreakSpace}", StringComparison.Ordinal).Replace(' ', NoBreakSpace);
 
    readonly MarkdownEditor _editor;
 
@@ -32,50 +35,73 @@ class HelpContents
       }
    }
 
-   HelpSection Text => Section("Text",
-                               HelpEntry.Of("Bold", Keys(_editor.ToggleBoldGesture)),
-                               HelpEntry.Of("Italic", Keys(_editor.ToggleItalicGesture)),
-                               HelpEntry.Of("Strikethrough", Keys(_editor.ToggleStrikethroughGesture)),
-                               HelpEntry.Of("Heading", "Type # and a space, or ## for a smaller one"),
-                               HelpEntry.Of("Quote", "Type > and a space"),
-                               HelpEntry.Of("New paragraph", Keys(_editor.StartNewBlockGesture)),
-                               HelpEntry.Of("New line in the paragraph", Keys(_editor.BreakLineGesture)),
-                               _editor.SpellChecker is null ? null : HelpEntry.Of("Correct a misspelled word", Keys(_editor.FixSpellingGesture), "right click"));
+   HelpSection Text => CreateSection("Text",
+   [
+      CreateEntry("Bold", Format(_editor.ToggleBoldGesture)),
+      CreateEntry("Italic", Format(_editor.ToggleItalicGesture)),
+      CreateEntry("Strikethrough", Format(_editor.ToggleStrikethroughGesture)),
+      CreateEntry("Heading", "type # and a space, or ## for a smaller one"),
+      CreateEntry("Quote", "type > and a space"),
+      CreateEntry("New paragraph", StartNewBlockKeys),
+      CreateEntry("New line in the paragraph", InRenderedView(Format(_editor.BreakLineGesture))),
+      _editor.SpellChecker is null ? null : CreateEntry("Correct a misspelled word", Format(_editor.FixSpellingGesture), InOurMenu("right click"))
+   ]);
 
-   HelpSection Lists => Section("Lists",
-                                HelpEntry.Of("Bulleted list", Keys(_editor.ToggleBulletedListGesture), "type - and a space"),
-                                HelpEntry.Of("Numbered list", Keys(_editor.ToggleNumberedListGesture), "type 1. and a space"),
-                                HelpEntry.Of("Task list", Keys(_editor.ToggleTaskListGesture), "type - [ ] and a space"),
-                                HelpEntry.Of("Tick a task", "Click its box", Keys(_editor.ToggleTaskGesture)),
-                                HelpEntry.Of("Next item", Keys(_editor.StartNewBlockGesture) is {} keys ? $"{keys}. In an empty item, it leaves the list" : null),
-                                HelpEntry.Of("Into the item before", "Tab"),
-                                HelpEntry.Of("Out of the list", "Shift+Tab"));
+   HelpSection Lists => CreateSection("Lists",
+   [
+      CreateEntry("Bulleted list", Format(_editor.ToggleBulletedListGesture), "type - and a space"),
+      CreateEntry("Numbered list", Format(_editor.ToggleNumberedListGesture), "type 1. and a space"),
+      CreateEntry("Task list", Format(_editor.ToggleTaskListGesture), "type - [ ] and a space"),
+      CreateEntry("Tick a task", InRenderedView("click its box"), Format(_editor.ToggleTaskGesture)),
+      CreateEntry("Next item", StartNewBlockKeys is {} keys ? $"{keys}. In an empty item, it leaves the list" : null),
+      CreateEntry("Into the item before", "Tab"),
+      CreateEntry("Out of the list", "Shift+Tab")
+   ]);
 
-   HelpSection Tables => Section("Tables",
-                                 HelpEntry.Of("Insert a table", "Insert table in the menu", Keys(_editor.StartNewBlockGesture) is {} keys ? $"type {ExampleOfAHeader} and press {keys}" : null),
-                                 HelpEntry.Of("Insert a row or column", new TableGestures(_editor).Description, "+ at the edge of the table", "the menu"),
-                                 HelpEntry.Of("Delete a row or column", "The menu"),
-                                 HelpEntry.Of("Move a row or column", "Drag the handle at the edge of the table"),
-                                 HelpEntry.Of("Next cell", "Tab. In the last cell, it adds a row"),
-                                 HelpEntry.Of("Cell before", "Shift+Tab"),
-                                 HelpEntry.Of("Cell below", Keys(_editor.StartNewBlockGesture) is {} enter ? $"{enter}. In the last row, it leaves the table" : null));
+   HelpSection Tables => CreateSection("Tables",
+   [
+      CreateEntry("Insert a table", InOurMenu("Insert table in the menu"), StartNewBlockKeys is {} keys ? $"type {HeaderExample} and press {keys}" : null),
+      CreateEntry("Insert a row or column", InRenderedView(new TableGestures(_editor).Description), InRenderedView("+ at the edge of the table"), InOurMenu("the menu")),
+      CreateEntry("Delete a row or column", InOurMenu("the menu")),
+      CreateEntry("Move a row or column", InRenderedView("drag the handle at the edge of the table")),
+      CreateEntry("Next cell", InRenderedView("Tab. In the last cell, it adds a row")),
+      CreateEntry("Cell before", InRenderedView("Shift+Tab")),
+      CreateEntry("Cell below", StartNewBlockKeys is {} enter ? $"{enter}. In the last row, it leaves the table" : null)
+   ]);
 
-   HelpSection Code => Section("Code and diagrams",
-                               HelpEntry.Of("Code in a line", Keys(_editor.ToggleCodeGesture)),
-                               HelpEntry.Of("Block of code", "Type ```"),
-                               _editor.CanInsertADiagram ? HelpEntry.Of("Insert a diagram", "Insert diagram in the menu") : null,
-                               _editor.CanInsertADiagram ? HelpEntry.Of("Edit a diagram", "Point at it, and click Edit") : null);
+   HelpSection Code => CreateSection("Code and diagrams",
+   [
+      CreateEntry("Code in a line", Format(_editor.ToggleCodeGesture)),
+      CreateEntry("Block of code", "type ```"),
+      _editor.CanInsertADiagram ? CreateEntry("Insert a diagram", InOurMenu("Insert diagram in the menu")) : null,
+      _editor.CanInsertADiagram ? CreateEntry("Edit a diagram", InRenderedView("point at it, and click Edit")) : null
+   ]);
 
-   HelpSection Links => Section("Links",
-                                HelpEntry.Of("Write a link", "Type [text](address)"),
-                                HelpEntry.Of("Open a link", $"{new KeyGesture(Key.None, _editor.Hotkeys.CommandModifiers).ToPlatformText().TrimEnd('+')}+click"));
+   HelpSection Links => CreateSection("Links",
+   [
+      CreateEntry("Write a link", "type [text](address)"),
+      CreateEntry("Open a link", $"{Format(new KeyGesture(Key.None, _editor.Hotkeys.CommandModifiers))!.TrimEnd('+')}+click")
+   ]);
 
-   HelpSection CopyingAndPasting => Section("Copying and pasting",
-                                            HelpEntry.Of("Copy as Markdown", Keys(_editor.CopyAsMarkdownGesture)),
-                                            HelpEntry.Of("Paste without formatting", Keys(_editor.PasteTextGesture)),
-                                            HelpEntry.Of("Paste as a quote", Keys(_editor.PasteAsQuoteGesture)));
+   HelpSection CopyingAndPasting => CreateSection("Copying and pasting",
+   [
+      CreateEntry("Copy as Markdown", Format(_editor.CopyAsMarkdownGesture)),
+      CreateEntry("Paste without formatting", Format(_editor.PasteTextGesture)),
+      CreateEntry("Paste as a quote", Format(_editor.PasteAsQuoteGesture))
+   ]);
 
-   static HelpSection Section(string title, params IEnumerable<HelpEntry?> entries) => new(title, [..entries.OfType<HelpEntry>()]);
+   static HelpSection CreateSection(string title, IEnumerable<HelpEntry?> entries) => new(title, [..entries.OfType<HelpEntry>()]);
 
-   static string? Keys(KeyGesture? gesture) => gesture?.ToPlatformText();
+   ///<inheritdoc cref="HelpEntry.CreateOrNull"/>
+   static HelpEntry? CreateEntry(string action, params IEnumerable<string?> ways) => HelpEntry.CreateOrNull(action, ways);
+
+   ///<summary>Null where the application has given the editor another menu, or none.</summary>
+   string? InOurMenu(string way) => _editor.HasOurMenu ? way : null;
+
+   ///<summary>Null while the source is shown, where there is no such thing, or where the keys do what they do in any text editor.</summary>
+   string? InRenderedView(string? way) => _editor.ShowsSource ? null : way;
+
+   string? StartNewBlockKeys => InRenderedView(Format(_editor.StartNewBlockGesture));
+
+   static string? Format(KeyGesture? gesture) => gesture?.ToPlatformText();
 }

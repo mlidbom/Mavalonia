@@ -199,5 +199,11 @@ public class RenderedMarkdown
    ///<summary>Whether there is no line between <paramref name="block"/> and the block after it.</summary>
    internal bool IsFollowedByABlockOnTheNextLine(RenderedBlock block) => BlockAfter(block) is {} next && Source.StartOfLineAfter(block.Source.End) == Source.StartOfLineAt(next.Source.Start);
 
+   ///<summary>Whether the block after <paramref name="block"/> starts on the line that this ends on, as a table does after text that ends with a line break.</summary>
+   internal bool IsFollowedByABlockOnTheSameLine(RenderedBlock block) => BlockAfter(block) is {} next && Source.StartOfLineAt(block.Source.End) == Source.StartOfLineAt(next.Source.Start);
+
+   ///<summary>The block that ends on the line before the one that <paramref name="block"/> starts on. Null when there is none.</summary>
+   internal RenderedBlock? BlockOnTheLineBefore(RenderedBlock block) => BlockBefore(block) is {} previous && IsFollowedByABlockOnTheNextLine(previous) ? previous : null;
+
    internal int NumberOf(RenderedBlock block) => Enumerable.Range(0, Blocks.Count).First(it => Blocks[it] == block);
 }

@@ -9,5 +9,5 @@ static class PlatformKeys
    internal static readonly KeyModifiers ControlOrCommand = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
 
    ///<summary>The modifier keys that insert a row or a column in a table together with an arrow key. On macOS, Option and Shift with one select a word.</summary>
-   internal static readonly KeyModifiers InsertInTable = KeyModifiers.Shift | (OperatingSystem.IsMacOS() ? KeyModifiers.Control : KeyModifiers.Alt);
+   internal static readonly KeyModifiers TableInsertion = KeyModifiers.Shift | (OperatingSystem.IsMacOS() ? KeyModifiers.Control : KeyModifiers.Alt);
 }

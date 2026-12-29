@@ -4,203 +4,172 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Rendering;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
+using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Tables;
 
 ///<summary>
 /// Shows the handles of the table that the pointer is at, over a <see cref="RenderedEditorView"/>, and does what a person has them do:<br/>
-/// a click on a dot, which is a + while the pointer is on it, inserts a row or a column there, and dragging the handle beside a row or above a column moves that.
+/// a click on a dot, which is a + while the pointer is on it, inserts a row or a column there, and dragging the handle beside a row or above a column moves that.<br/>
+/// It also shows the <see cref="TableTips"/>.
 ///</summary>
 ///<remarks>It covers the view, but the pointer hits it only on a handle.</remarks>
 sealed class TableHandlesView : Control, ICustomHitTest
 {
-   static readonly Cursor CursorOfMovingARow = new(StandardCursorType.SizeNorthSouth);
-   static readonly Cursor CursorOfMovingAColumn = new(StandardCursorType.SizeWestEast);
-
-   const double OpacityOfThoseNotPointedAt = 0.7;
-   const double OpacityOverWhatMoves = 0.15;
+   static readonly Cursor RowMoveCursor = new(StandardCursorType.SizeNorthSouth);
+   static readonly Cursor ColumnMoveCursor = new(StandardCursorType.SizeWestEast);
 
    readonly RenderedEditorView _view;
+   readonly TableTips _tips;
 
-   ///<summary>Null while the pointer is at none.</summary>
-   TableLayout? _table;
+   internal TableHandlesView(RenderedEditorView view)
+   {
+      _view = view;
+      _tips = new TableTips(view, shownBy: this);
+   }
 
-   Point _pointer;
-
-   ///<summary>The handle that the button is pressed on. Null when it isn't.</summary>
-   TableHandle? _pressed;
-
-   internal TableHandlesView(RenderedEditorView view) => _view = view;
-
-   ///<summary>The handle that the pointer is on, or that is dragged. Null when there is none.</summary>
-   internal TableHandle? Pointed { get; private set; }
-
-   ///<summary>Whether a person is moving a row or a column.</summary>
-   internal bool IsDragging => _pressed is { Inserts: false };
+   ///<summary>As the view does, whose points it has: Avalonia would show it as in a mirror where the direction is from right to left.</summary>
+   protected override bool BypassFlowDirectionPolicies => true;
 
    MarkdownAppearance Appearance => _view.Appearance;
 
-   TableHandles? Handles => _table is null ? null : new TableHandles(_table, Appearance);
+   ///<summary>Null while the pointer is at none, and no handle is pressed.</summary>
+   PointedTable? PointedTable
+   {
+      get;
+      set
+      {
+         if(field is null && value is null) return;
 
-   ///<summary>To be done when the pointer is elsewhere, and when the view is laid out anew.</summary>
+         field = value;
+         Cursor = value?.Handle?.Kind switch
+         {
+            TableHandleKind.MoveRow => RowMoveCursor,
+            TableHandleKind.MoveColumn => ColumnMoveCursor,
+            _ => Cursors.OfAButton
+         };
+         InvalidateVisual();
+      }
+   }
+
+   ///<summary>The handle that the pointer is on, or that is pressed. Null when there is none.</summary>
+   internal TableHandle? PointedHandle => PointedTable?.Handle;
+
+   ///<summary>Whether a person is moving a row or a column.</summary>
+   internal bool IsDragging => PointedTable?.IsDragged == true;
+
+   ///<summary>Whether the button is pressed on a handle of a table that is still shown. One whose text has changed since isn't.</summary>
+   bool IsHandlePressedIn(DocumentLayout layout) => PointedTable is { PressedHandle: not null } pressed && pressed.IsIn(layout);
+
+   ///<summary>To be done when the pointer is elsewhere in the view. While a handle is pressed, it's that one's table, wherever the pointer is.</summary>
    ///<param name="layout">What the view shows.</param>
    ///<param name="point">Where the pointer is.</param>
    internal void PointAt(DocumentLayout layout, Point point)
    {
-      var table = layout.FindTable(point, Appearance.Scaled(TableHandles.Margin));
-      if(_pressed is not null && _table is not null && layout.Shows(_table)) return; // Until the button is released, it's that table, wherever the pointer is.
+      if(IsHandlePressedIn(layout)) return;
 
-      _pressed = null;
-      Show(table, point);
+      PointedTable = PointedTable.Find(layout, point, Appearance);
+      _tips.PointAt(PointedHandle, layout.FindTableCell(point), point);
    }
 
    ///<summary>To be done when the pointer isn't over the view any more. What is dragged stays shown: it may be dragged out of the view.</summary>
-   internal void Hide()
+   internal void PointAtNothing()
    {
-      if(_pressed is null) Show(null, default);
+      if(PointedTable is { PressedHandle: null }) PointedTable = null;
+      _tips.PointAtNothing();
    }
+
+   ///<summary>To be done when the view shows <paramref name="layout"/>, also while the pointer isn't over it, such as when what is dragged is.</summary>
+   internal void FollowLayout(DocumentLayout layout)
+   {
+      if(PointedTable is {} table && !table.IsIn(layout)) PointedTable = PointedTable.Find(layout, table.Pointer, Appearance);
+   }
+
+   ///<inheritdoc cref="TableTips.Hide"/>
+   internal void HideTip() => _tips.Hide();
 
    ///<summary>Ends the dragging, and moves nothing.</summary>
-   internal void CancelDragging()
-   {
-      _pressed = null;
-      Show(_table, _pointer);
-   }
+   internal void CancelDrag() => PointedTable = PointedTable.Find(_view.Layout, PointedTable!.Pointer, Appearance);
 
-   void Show(TableLayout? table, Point point)
-   {
-      if(_table is null && table is null) return;
-
-      (_table, _pointer) = (table, point);
-      Pointed = _pressed ?? Handles?.Find(point);
-      Cursor = Pointed switch
-      {
-         { Kind: TableHandleKind.MoveRow } => CursorOfMovingARow,
-         { Kind: TableHandleKind.MoveColumn } => CursorOfMovingAColumn,
-         _ => Cursors.OfAButton
-      };
-      InvalidateVisual();
-   }
-
-   public bool HitTest(Point point) => Handles?.Find(point) is not null;
+   public bool HitTest(Point point) => PointedTable?.Handles.Find(point) is not null;
 
    protected override void OnPointerPressed(PointerPressedEventArgs e)
    {
       base.OnPointerPressed(e);
-      if(e.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed || Handles?.Find(e.GetPosition(this)) is not {} handle) return;
+      if(e.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed || PointedTable.Find(_view.Layout, e.GetPosition(this), Appearance) is not { Handle: {} handle } table) return;
 
       e.Handled = true;
-      _view.HideTheTip();
+      HideTip();
       _view.Focus(NavigationMethod.Pointer);
       e.Pointer.Capture(this);
-      _pressed = handle;
-      Show(_table, e.GetPosition(this));
+      PointedTable = table with { PressedHandle = handle };
    }
 
    protected override void OnPointerMoved(PointerEventArgs e)
    {
       base.OnPointerMoved(e);
-      if(_pressed is null) return;
+      if(!IsHandlePressedIn(_view.Layout)) return;
 
       e.Handled = true; // The view is told nothing of it: what is dragged may be dragged past the table.
-      Show(_table, e.GetPosition(this));
-      if(IsDragging) this.BringIntoView(new Rect(_pointer, default(Size)).Inflate(Appearance.Scaled(TableHandles.Margin)));
+      PointedTable = PointedTable! with { Pointer = e.GetPosition(this) };
+      if(IsDragging) this.BringIntoView(new Rect(PointedTable.Pointer, default(Size)).Inflate(Appearance.Scaled(TableHandles.Margin)));
    }
 
    protected override void OnPointerReleased(PointerReleasedEventArgs e)
    {
       base.OnPointerReleased(e);
-      if(_pressed is not {} pressed || e.InitialPressMouseButton != MouseButton.Left) return;
+      if(e.InitialPressMouseButton != MouseButton.Left || !IsHandlePressedIn(_view.Layout)) return;
 
       e.Handled = true;
-      var (table, handles, point) = (_table!.Table, Handles!, e.GetPosition(this));
-      _pressed = null;
+      var table = PointedTable! with { Pointer = e.GetPosition(this) };
+      PointedTable = null;
       e.Pointer.Capture(null);
-      if(pressed.Inserts) InsertAt(pressed);
-      else Move();
-      PointAt(_view.Layout, point);
-      return;
-
-      void InsertAt(TableHandle handle)
-      {
-         if(!handle.DoesTheSameAs(handles.Find(point))) return; // The button was released elsewhere, as when a person regrets a click.
-
-         if(handle.IsOfARow) _view.Editor!.Tables.InsertRows(table, handle.Index);
-         else _view.Editor!.Tables.InsertColumns(table, handle.Index);
-         _view.BringTheCaretIntoView();
-      }
-
-      void Move()
-      {
-         var edge = handles.GetNearestEdge(pressed, point);
-         var to = edge > pressed.Index ? edge - 1 : edge; // The edges after it are one less once it's taken away.
-         if(to == pressed.Index) return;
-
-         if(pressed.IsOfARow) _view.Editor!.Tables.MoveRow(table, pressed.Index, to);
-         else _view.Editor!.Tables.MoveColumn(table, pressed.Index, to);
-      }
+      Release(table);
+      TellViewOfPointer(e);
    }
 
+   ///<summary>Does what releasing the button does with the handle of <paramref name="table"/> that is pressed.</summary>
+   void Release(PointedTable table)
+   {
+      var handle = table.PressedHandle!.Value;
+      if(handle.IsForInsertion)
+      {
+         if(handle.HasSameEffectAs(table.Handles.Find(table.Pointer))) Insert(table.Table, handle); // Released elsewhere, as when a person regrets a click, it does nothing.
+      }
+      else if(table.Handles.GetDropIndex(handle, table.Pointer) is var index && index != handle.Index) Move(table.Table, handle, index);
+   }
+
+   void Insert(Table table, TableHandle handle)
+   {
+      var tables = _view.Editor!.Tables;
+      if(handle.IsForRow) tables.InsertRows(table, handle.Index);
+      else tables.InsertColumns(table, handle.Index);
+      _view.BringTheCaretIntoView();
+   }
+
+   void Move(Table table, TableHandle handle, int to)
+   {
+      var tables = _view.Editor!.Tables;
+      if(handle.IsForRow) tables.MoveRow(table, handle.Index, to);
+      else tables.MoveColumn(table, handle.Index, to);
+   }
+
+   ///<summary>The view has been told nothing of the pointer while the handle was pressed, and would show what is at the place where that was done.</summary>
+   void TellViewOfPointer(PointerEventArgs e)
+   {
+      var point = e.GetPosition(_view);
+      if(new Rect(_view.Bounds.Size).Contains(point)) _view.PointAt(point, e.KeyModifiers);
+   }
+
+   ///<summary>Such as when the view is taken out of its window. The handles are shown again as the pointer moves.</summary>
    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
    {
       base.OnPointerCaptureLost(e);
-      if(_pressed is null) return;
-
-      _pressed = null;
-      Show(_view.IsPointerOver ? _table : null, _pointer);
+      if(PointedTable is { PressedHandle: not null }) PointedTable = null;
    }
 
    public override void Render(DrawingContext context)
    {
-      if(Handles is not {} handles) return;
-
-      using(context.PushOpacity(OpacityOfThoseNotPointedAt))
-      {
-         foreach(var handle in handles.Insertions.Where(it => !it.DoesTheSameAs(Pointed))) context.DrawEllipse(Appearance.FaintForeground, null, handle.Center, Appearance.Scaled(2.5), Appearance.Scaled(2.5));
-         if(Pointed is null)
-            foreach(var handle in handles.GetMovesAt(_pointer)) DrawGrip(context, handle, Appearance.FaintForeground);
-      }
-
-      if(Pointed is not {} pointed) return;
-
-      if(pointed.Inserts)
-      {
-         DrawLine(context, handles, pointed, edge: pointed.Index);
-         DrawPlus(context, pointed);
-      }
-      else
-      {
-         using(context.PushOpacity(OpacityOverWhatMoves)) context.FillRectangle(Accent, handles.GetBoundsOfWhatMoves(pointed));
-         if(IsDragging) DrawLine(context, handles, pointed, edge: handles.GetNearestEdge(pointed, _pointer));
-         DrawGrip(context, pointed, Accent);
-      }
-   }
-
-   IBrush Accent => Appearance.LinkForeground;
-
-   void DrawLine(DrawingContext context, TableHandles handles, TableHandle handle, int edge)
-   {
-      var (start, end) = handles.GetLineAlong(edge, handle);
-      context.DrawLine(new Pen(Accent, Appearance.Scaled(2.5)), start, end);
-   }
-
-   void DrawPlus(DrawingContext context, TableHandle handle)
-   {
-      var pen = new Pen(Appearance.IsDark ? Brushes.Black : Brushes.White, Appearance.Scaled(1.6));
-      var (across, down) = (new Vector(Appearance.Scaled(4), 0), new Vector(0, Appearance.Scaled(4)));
-      context.DrawEllipse(Accent, null, handle.Center, Appearance.Scaled(TableHandles.Radius), Appearance.Scaled(TableHandles.Radius));
-      context.DrawLine(pen, handle.Center - across, handle.Center + across);
-      context.DrawLine(pen, handle.Center - down, handle.Center + down);
-   }
-
-   ///<summary>Two rows of three dots, along the edge that the handle is at.</summary>
-   void DrawGrip(DrawingContext context, TableHandle handle, IBrush brush)
-   {
-      foreach(var along in new[] { -1, 0, 1 })
-         foreach(var across in new[] { -0.5, 0.5 })
-         {
-            var fromTheCenter = handle.IsOfARow ? new Vector(across, along) : new Vector(along, across);
-            context.DrawEllipse(brush, null, handle.Center + fromTheCenter * Appearance.Scaled(4), Appearance.Scaled(1.2), Appearance.Scaled(1.2));
-         }
+      if(PointedTable is {} table) new TableHandlesDrawing(table, Appearance).Draw(context);
    }
 }

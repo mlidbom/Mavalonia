@@ -125,7 +125,7 @@ class DocumentLayout
    internal TableLayout? FindTable(Point point, double margin) => _tables.FirstOrDefault(it => it.Bounds.Inflate(new Thickness(margin, margin, 0, 0)).Contains(point));
 
    ///<summary>Whether <paramref name="table"/> is one of those that it lays out.</summary>
-   internal bool Shows(TableLayout table) => _tables.Contains(table);
+   internal bool HasTable(TableLayout table) => _tables.Contains(table);
 
    ///<summary>The cell of a table at <paramref name="point"/>. Null when none is there.</summary>
    internal TableCell? FindTableCell(Point point) => _blocks.FirstOrDefault(it => it.Block is TableCell && it.Bounds.Contains(point))?.Block as TableCell;

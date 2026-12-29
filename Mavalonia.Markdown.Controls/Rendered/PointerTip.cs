@@ -1,44 +1,43 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
 ///<summary>A tooltip of a control that has other tips for the things that it draws: shown at the pointer once that has rested, and hidden as it moves on, or as a person does something.</summary>
-///<remarks>Avalonia's own service for tooltips shows one tip for all of a control.</remarks>
+///<remarks>
+/// Avalonia's own service for tooltips shows one tip for all of a control. It's left on, as it closes the tip of the control that the pointer comes from, and shows those of the controls around this one, such as one that the application has given the editor.<br/>
+/// So the control has a tip only while that is shown: the service would show it by itself otherwise.
+///</remarks>
 sealed class PointerTip
 {
-   ///<summary>How far the pointer can move and still rest: a hand on a mouse isn't still.</summary>
-   const double FarthestWhileResting = 4;
-
    readonly Control _control;
-   readonly DispatcherTimer _untilItIsShown = new();
+   readonly DispatcherTimer _showTimer = new();
 
    ///<summary>What the pointer is at, and where it was when it came to rest there. Null when it's at nothing that has a tip.</summary>
-   (object Subject, Point Point, Func<object> CreateContent)? _restingAt;
+   (PointerTipTarget Target, Point Point)? _restingAt;
 
    internal PointerTip(Control control)
    {
       _control = control;
-      ToolTip.SetServiceEnabled(control, false);
-      _untilItIsShown.Tick += (_, _) => Show();
+      _showTimer.Tick += (_, _) => Show();
    }
 
-   ///<summary>Shows the tip once the pointer has rested. While it goes on being at the same place, nothing changes.</summary>
-   ///<param name="subject">What the tip is about.</param>
+   ///<summary>Shows the tip of <paramref name="target"/> once the pointer has rested on it. While it goes on resting there, nothing changes.</summary>
+   ///<param name="target">What the pointer is at.</param>
    ///<param name="point">Where the pointer is.</param>
-   ///<param name="stays">Whether the tip stays while the pointer moves about on the same <paramref name="subject"/>.</param>
-   ///<param name="delay">How long the pointer is to rest before it's shown.</param>
-   ///<param name="createContent">What the tip shows.</param>
-   internal void PointAt(object subject, Point point, bool stays, TimeSpan delay, Func<object> createContent)
+   internal void PointAt(PointerTipTarget target, Point point)
    {
-      if(_restingAt is {} resting && resting.Subject.Equals(subject) && (stays || Point.Distance(resting.Point, point) <= FarthestWhileResting)) return;
+      if(IsRestingAt(target, point)) return;
 
       Hide();
-      _restingAt = (subject, point, createContent);
-      _untilItIsShown.Interval = delay;
-      _untilItIsShown.Start();
+      _restingAt = (target, point);
+      _showTimer.Interval = target.Delay;
+      _showTimer.Start();
    }
+
+   bool IsRestingAt(PointerTipTarget target, Point point) => _restingAt is {} resting && resting.Target.Subject.Equals(target.Subject) && Point.Distance(resting.Point, point) <= target.MaxDistance;
 
    ///<summary>To be done when the pointer is at nothing that has a tip.</summary>
    internal void PointAtNothing()
@@ -50,14 +49,22 @@ sealed class PointerTip
    ///<summary>Hides the tip, or keeps it from being shown, until the pointer moves on: to be done when a person does something.</summary>
    internal void Hide()
    {
-      _untilItIsShown.Stop();
+      _showTimer.Stop();
       ToolTip.SetIsOpen(_control, false);
+      ToolTip.SetTip(_control, null);
    }
 
    void Show()
    {
-      _untilItIsShown.Stop();
-      ToolTip.SetTip(_control, _restingAt!.Value.CreateContent());
+      _showTimer.Stop();
+      HideTipsAround();
+      ToolTip.SetTip(_control, _restingAt!.Value.Target.CreateContent());
       ToolTip.SetIsOpen(_control, true);
+   }
+
+   ///<summary>Those of the controls that the control is in: they are at the pointer too, and would be under this one.</summary>
+   void HideTipsAround()
+   {
+      foreach(var control in _control.GetVisualAncestors().OfType<Control>().Where(ToolTip.GetIsOpen)) ToolTip.SetIsOpen(control, false);
    }
 }

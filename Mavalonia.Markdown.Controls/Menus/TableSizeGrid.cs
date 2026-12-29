@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
 namespace Mavalonia.Markdown.Controls.Menus;
@@ -12,9 +13,10 @@ sealed class TableSizeGrid : Control
 
    ///<summary>From the start of one square to the start of the next.</summary>
    const double Pitch = 23;
-   const double SideOfASquare = 20;
+   const double SquareSize = 20;
 
-   static readonly Color AccentColorOfOtherThemes = Color.FromRgb(0, 120, 215);
+   ///<summary>For themes that have none.</summary>
+   static readonly Color DefaultAccentColor = Color.FromRgb(0, 120, 215);
 
    internal TableSize ChosenSize
    {
@@ -27,7 +29,7 @@ sealed class TableSizeGrid : Control
    } = new(1, 1);
 
    ///<summary>The size of the table that has its last cell at <paramref name="point"/>. Null when that isn't in the grid.</summary>
-   internal TableSize? FindSize(Point point) => new Rect(Bounds.Size).Contains(point) ? new TableSize((int)(point.X / Pitch) + 1, (int)(point.Y / Pitch) + 1).Within(LargestSize) : null;
+   internal TableSize? FindSize(Point point) => new Rect(Bounds.Size).Contains(point) ? new TableSize((int)(point.X / Pitch) + 1, (int)(point.Y / Pitch) + 1).ClampTo(LargestSize) : null;
 
    protected override Size MeasureOverride(Size availableSize) => new(LargestSize.ColumnCount * Pitch, LargestSize.RowCount * Pitch);
 
@@ -35,17 +37,27 @@ sealed class TableSizeGrid : Control
    {
       context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // So that the pointer hits it between the squares too.
 
-      var accent = this.TryFindResource("SystemAccentColor", ActualThemeVariant, out var resource) && resource is Color color ? color : AccentColorOfOtherThemes;
-      var lines = TextElementForeground;
+      var accent = AccentColor;
       for(var row = 0; row < LargestSize.RowCount; row++)
       for(var column = 0; column < LargestSize.ColumnCount; column++)
       {
-         var isInTheTable = row < ChosenSize.RowCount && column < ChosenSize.ColumnCount;
-         var square = new Rect(column * Pitch + 0.5, row * Pitch + 0.5, SideOfASquare, SideOfASquare);
-         using(context.PushOpacity(isInTheTable ? 1 : 0.4)) context.DrawRectangle(null, new Pen(isInTheTable ? new SolidColorBrush(accent) : lines), square);
-         if(isInTheTable) context.FillRectangle(new SolidColorBrush(accent, opacity: row == 0 ? 0.6 : 0.25), square);
+         var square = new Rect(column * Pitch + 0.5, row * Pitch + 0.5, SquareSize, SquareSize);
+         if(row < ChosenSize.RowCount && column < ChosenSize.ColumnCount) DrawChosen(context, square, accent, isInHeader: row == 0);
+         else DrawOther(context, square);
       }
    }
 
-   IBrush TextElementForeground => GetValue(Avalonia.Controls.Documents.TextElement.ForegroundProperty) ?? Brushes.Gray;
+   static void DrawChosen(DrawingContext context, Rect square, Color accent, bool isInHeader)
+   {
+      context.DrawRectangle(null, new Pen(new SolidColorBrush(accent)), square);
+      context.FillRectangle(new SolidColorBrush(accent, opacity: isInHeader ? 0.6 : 0.25), square);
+   }
+
+   void DrawOther(DrawingContext context, Rect square)
+   {
+      using(context.PushOpacity(0.4)) context.DrawRectangle(null, new Pen(Foreground), square);
+   }
+
+   Color AccentColor => this.TryFindResource("SystemAccentColor", ActualThemeVariant, out var resource) && resource is Color color ? color : DefaultAccentColor;
+   IBrush Foreground => GetValue(TextElement.ForegroundProperty) ?? Brushes.Gray;
 }

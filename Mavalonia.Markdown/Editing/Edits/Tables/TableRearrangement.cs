@@ -3,7 +3,6 @@ using Mavalonia.Markdown.Editing.Looks;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
-using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Edits.Tables;
 
@@ -14,84 +13,64 @@ namespace Mavalonia.Markdown.Editing.Edits.Tables;
 ///</remarks>
 class TableRearrangement
 {
-   const string EmptyCell = "  ";
-   const string NewDelimiter = "---";
-
    readonly RenderedMarkdown _rendered;
    readonly Table _table;
    readonly TableArrangement _arrangement;
-   readonly TableSource _source;
 
    internal TableRearrangement(RenderedMarkdown rendered, Table table, TableArrangement arrangement)
    {
       _rendered = rendered;
       _table = table;
       _arrangement = arrangement;
-      _source = new TableSource(rendered.Source, table);
    }
 
-   ///<summary>Puts the caret at the end of the text of a cell of the table as it is afterwards.</summary>
-   internal SourceChange PuttingTheCaretIn(int row, int column)
+   ///<summary>The caret is at the end of the text of a cell of the table as it is afterwards.</summary>
+   internal SourceChange CreateChangeWithCaretIn(int row, int column)
    {
-      var change = Change();
-      return change.WithTheCaretAt(RenderedPosition.AtTheEndOf(TableAfter(change).NearestCellTo(row, column)).Offset);
+      var change = CreateChange();
+      return change.WithTheCaretAt(RenderedPosition.AtTheEndOf(GetTableAfter(change).GetNearestCell(row, column)).Offset);
    }
 
-   ///<summary>Leaves the caret in the text that it's in.</summary>
+   ///<summary>The caret is in the text that it's in now.</summary>
    ///<param name="caret">Where it is. It isn't in a row or a column that is deleted.</param>
-   internal SourceChange LeavingTheCaretInItsText(Caret caret)
+   internal SourceChange CreateChangeRetainingCaret(Caret caret)
    {
-      var change = Change();
+      var change = CreateChange();
       if(caret.Block is not TableCell cell || cell.Table != _table) return change.WithTheCaretAt(change.Move(caret.Offset));
 
-      var cellAfterwards = TableAfter(change).NearestCellTo(_arrangement.Rows.IndexOf(cell.Row), _arrangement.Columns.IndexOf(cell.Column));
+      var cellAfterwards = GetTableAfter(change).GetNearestCell(_arrangement.Rows.IndexOf(cell.Row), _arrangement.Columns.IndexOf(cell.Column));
       return change.WithTheCaretAt(new RenderedPosition(cellAfterwards, caret.Index).Offset);
    }
 
-   Table TableAfter(SourceChange change) => ((TableCell)change.After.Blocks[_rendered.NumberOf(_table.FirstCell)]).Table;
+   Table GetTableAfter(SourceChange change) => ((TableCell)change.After.Blocks[_rendered.NumberOf(_table.FirstCell)]).Table;
 
-   SourceChange Change()
+   SourceChange CreateChange()
    {
-      var retaining = ReplaceTheTableWith([RowRetaining(0), DelimiterRow, ..Enumerable.Range(1, _arrangement.Rows.Count - 1).Select(RowRetaining)]);
-      return ExpectedLooks.OfReplacing(_rendered, _table.FirstCell, _table.LastCell, [..LooksOfTheCells]).AreThoseOf(retaining.After) ? retaining : ReplaceTheTableWith(LinesWrittenAnew);
+      var rearranged = new RearrangedTable(_rendered, _table, _arrangement);
+      var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _table.FirstCell, _table.LastCell, rearranged.Looks);
+      return WaysToWrite(rearranged).FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? ReplaceTable(rearranged.MarkdownWrittenAnew);
    }
 
-   SourceChange ReplaceTheTableWith(IReadOnlyList<IReadOnlyList<MarkdownPart>> lines)
+   ///<summary>The one that changes least first.</summary>
+   IEnumerable<SourceChange> WaysToWrite(RearrangedTable rearranged)
    {
-      var newLine = new LineBreaksInside(_rendered, _table.FirstCell.Containers).NewLine;
-      return SourceChange.Replace(_rendered, _table.Source, [..lines.SelectMany((line, number) => number == 0 ? line : line.Prepend(newLine))]);
+      yield return ReplaceTable(rearranged.MarkdownRetainingCells);
+      yield return ReplaceTable(rearranged.MarkdownWrittenAnew);
+
+      if(_rendered.BlockOnTheLineBefore(_table.FirstCell) is not {} previous) yield break;
+
+      // Right under text, "- |  |" is no list item with an empty header, but text too.
+      yield return ReplaceTable(rearranged.MarkdownRetainingCells, previous);
+      yield return ReplaceTable(rearranged.MarkdownWrittenAnew, previous);
    }
 
-   IReadOnlyList<MarkdownPart> RowRetaining(int index) => IsRetainedAsWritten(index) ? [_source.GetRow(_arrangement.Rows[index]!.Value)] : LineOf(_arrangement.Columns.Select(it => CellRetaining(index, it)));
+   SourceChange ReplaceTable(IReadOnlyList<MarkdownPart> markdown) => SourceChange.Replace(_rendered, _table.Source, markdown);
 
-   ///<summary>Whether nothing changes in the row at <paramref name="index"/>. A header has to have all of the cells, which other rows may have too few of.</summary>
-   bool IsRetainedAsWritten(int index) => _arrangement.Rows[index] is {} row && _arrangement.HasTheColumnsOf(_table) && (index > 0 || _table.CellsOfRow(row).Count() == _table.ColumnCount);
-
-   MarkdownPart CellRetaining(int index, int? column) => _arrangement.Rows[index] is {} row && column is {} number && _source.FindCell(row, number) is {} cell ? cell : EmptyCell;
-
-   IReadOnlyList<MarkdownPart> DelimiterRow => LineOf(_arrangement.Columns.Select(it => it is {} number && _source.FindDelimiter(number) is {} delimiter ? delimiter : (MarkdownPart)NewDelimiter));
-
-   static IReadOnlyList<MarkdownPart> LineOf(IEnumerable<MarkdownPart> cells) => ["|", ..cells.SelectMany(it => new[] { it, "|" })];
-
-   IReadOnlyList<IReadOnlyList<MarkdownPart>> LinesWrittenAnew
+   ///<summary>Writes a blank line after <paramref name="previous"/>, the block on the line before the table, as well.</summary>
+   SourceChange ReplaceTable(IReadOnlyList<MarkdownPart> markdown, RenderedBlock previous)
    {
-      get
-      {
-         IReadOnlyList<IReadOnlyList<FormattedText>> rows = [.._arrangement.Rows.Select(row => (IReadOnlyList<FormattedText>)[.._arrangement.Columns.Select(column => TextOf(FindCell(row, column)))])];
-         var lines = new MarkdownOfATable(rows, _rendered.Dialect.OfAPart).Lines;
-         return [[lines[0]], DelimiterRow, ..lines.Skip(2).Select(it => (IReadOnlyList<MarkdownPart>)[it])];
-      }
+      var blankLine = new LineBreaksInside(_rendered, _table.FirstCell.Containers.SharedWith(previous.Containers)).BlankLine;
+      var upToTheTable = new SourceRange(previous.Source.End, _table.Source.Start);
+      return SourceChange.Replace(_rendered, new SourceRange(upToTheTable.Start, _table.Source.End), [blankLine, upToTheTable, ..markdown]);
    }
-
-   IEnumerable<BlockLooks> LooksOfTheCells =>
-      from row in Enumerable.Range(0, _arrangement.Rows.Count)
-      from column in Enumerable.Range(0, _arrangement.Columns.Count)
-      let cell = FindCell(_arrangement.Rows[row], _arrangement.Columns[column])
-      where cell is not null || !IsRetainedAsWritten(row)
-      select BlockLooks.Of(new TableCell(_table.FirstCell.Containers, RenderedText.EmptyAt(0), _table, row, column, isInTheHeader: row == 0), TextOf(cell));
-
-   ///<summary>The cell of the table as it is now. Null for one of a new row or column, and where the row has too few.</summary>
-   TableCell? FindCell(int? row, int? column) => _table.Cells.FirstOrDefault(it => it.Row == row && it.Column == column);
-
-   FormattedText TextOf(TableCell? cell) => cell is null ? FormattedText.Empty : FormattedText.Of(_rendered, cell);
 }

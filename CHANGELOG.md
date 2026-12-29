@@ -31,6 +31,10 @@ here: see [releasing](dev_docs/releasing.md).
 
 - **Making a table of a line with HTML in it no longer takes the formatting of its cells away** when the text of two cells would be markup
   together, such as a `[` in one and `](x)` in the next.
+- **What is inserted or pasted right under another block is no longer read as a part of it,** such as a quote at the start of a heading that is
+  right under a quote, or a table at the start of a list item that is right under text. A blank line is then written between them.
+- **A table with a row that goes on in the next line is shown as its source.** That is what a backslash at the end of a row does that has no `|`
+  there. Until now, some of its text was shown beside the table.
 
 ## [0.48.0] - 2026-12-29
 

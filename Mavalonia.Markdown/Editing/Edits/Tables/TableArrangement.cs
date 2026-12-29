@@ -9,7 +9,7 @@ namespace Mavalonia.Markdown.Editing.Edits.Tables;
 sealed record TableArrangement(ImmutableList<int?> Rows, ImmutableList<int?> Columns)
 {
    ///<summary>As <paramref name="table"/> is now.</summary>
-   internal static TableArrangement Of(Table table) => new(NumbersBelow(table.RowCount), NumbersBelow(table.ColumnCount));
+   internal static TableArrangement From(Table table) => new(NumbersBelow(table.RowCount), NumbersBelow(table.ColumnCount));
 
    ///<summary>Whether it leaves no cell, and so no table.</summary>
    internal bool IsEmpty => Rows.IsEmpty || Columns.IsEmpty;
@@ -26,7 +26,7 @@ sealed record TableArrangement(ImmutableList<int?> Rows, ImmutableList<int?> Col
    internal TableArrangement MoveColumn(int from, int to) => this with { Columns = Move(Columns, from, to) };
 
    ///<summary>Whether <paramref name="table"/> has the same columns, in the same order.</summary>
-   internal bool HasTheColumnsOf(Table table) => Columns.SequenceEqual(NumbersBelow(table.ColumnCount));
+   internal bool HasSameColumnsAs(Table table) => Columns.SequenceEqual(NumbersBelow(table.ColumnCount));
 
    static ImmutableList<int?> NumbersBelow(int count) => [..Enumerable.Range(0, count).Select(it => (int?)it)];
    static ImmutableList<int?> InsertNew(ImmutableList<int?> numbers, int index, int count) => numbers.InsertRange(index, Enumerable.Repeat<int?>(null, count));

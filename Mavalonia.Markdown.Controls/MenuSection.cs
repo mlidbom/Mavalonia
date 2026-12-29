@@ -19,7 +19,7 @@ public sealed class MenuSection
    internal int End { get; set; }
 
    ///<summary>Whether there is to be a separator before it once it has an item.</summary>
-   internal bool LacksItsSeparator { get; set; }
+   internal bool NeedsSeparator { get; set; }
 
    ///<summary>Shows <paramref name="item"/> at the end of this section, after the items added to it before, and before the separator after it.</summary>
    public void Add(Control item) => _items.AddTo(this, item);

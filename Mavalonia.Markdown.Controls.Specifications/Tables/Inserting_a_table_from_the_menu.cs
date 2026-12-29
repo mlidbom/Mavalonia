@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -52,6 +53,16 @@ public abstract class Inserting_a_table_from_the_menu
       }
    }
 
+   ///<summary>A finger that touches a square, unlike a mouse, hasn't come there over the others.</summary>
+   public class with_a_finger : Inserting_a_table_from_the_menu
+   {
+      [XFOnUIThread] public void inserts_a_table_of_the_size_that_is_touched()
+      {
+         _menuOfTheSizes.Click(SquareOf(column: 2, row: 1));
+         _editor.Markdown.Must().Be("a\n\n| ‸ |  |  |\n|---|---|---|\n|  |  |  |");
+      }
+   }
+
    public class with_the_keyboard : Inserting_a_table_from_the_menu
    {
       [XFOnUIThread] public void starts_with_two_columns_and_two_rows() => ChosenSize.Must().Be("2 columns, 2 rows with the header");
@@ -70,6 +81,18 @@ public abstract class Inserting_a_table_from_the_menu
          _menuOfTheSizes.Press(PhysicalKey.ArrowRight, times: 20);
          _menuOfTheSizes.Press(PhysicalKey.ArrowUp, times: 20);
          ChosenSize.Must().Be("8 columns, 1 row with the header");
+      }
+
+      [XFOnUIThread] public void tells_screen_readers_each_size_that_it_goes_to()
+      {
+         List<object?> names = [];
+         ControlAutomationPeer.CreatePeerForElement(_picker).PropertyChanged += (_, change) =>
+         {
+            if(change.Property == AutomationElementIdentifiers.NameProperty) names.Add(change.NewValue);
+         };
+         _menuOfTheSizes.Press(PhysicalKey.ArrowRight);
+         _menuOfTheSizes.Press(PhysicalKey.ArrowDown);
+         names.Must().SequenceEqual(["3 columns, 2 rows with the header", "3 columns, 3 rows with the header"]);
       }
 
       [XFOnUIThread] public void inserts_the_table_with_Enter()

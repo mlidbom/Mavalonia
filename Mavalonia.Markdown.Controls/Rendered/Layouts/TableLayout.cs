@@ -11,7 +11,6 @@ class TableLayout
    readonly MarkdownAppearance _appearance;
    readonly TextLayouts _texts;
    readonly List<BlockLayout> _cells = [];
-   readonly List<double> _edgesOfRows;
 
    internal TableLayout(Table table, MarkdownAppearance appearance, TextLayouts texts, Point topLeft, double widthAvailable)
    {
@@ -20,26 +19,29 @@ class TableLayout
       _texts = texts;
       Bottom = topLeft.Y;
 
-      _edgesOfRows = [Bottom];
-
       var widths = WidthsOfColumns(widthAvailable);
-      EdgesOfColumns = [topLeft.X, ..Enumerable.Range(1, widths.Count).Select(it => topLeft.X + widths.Take(it).Sum())];
-      for(var row = 0; row < table.RowCount; row++)
+      Columns = new TableTracks([topLeft.X, ..Enumerable.Range(1, widths.Count).Select(it => topLeft.X + widths.Take(it).Sum())]);
+      Rows = LayOutRows(widths);
+   }
+
+   TableTracks LayOutRows(IReadOnlyList<double> widths)
+   {
+      List<double> edges = [Bottom];
+      for(var row = 0; row < _table.RowCount; row++)
       {
-         if(table.CellsOfRow(row).ToList() is { Count: > 0 } cells) LayOut(cells, topLeft.X, widths);
-         _edgesOfRows.Add(Bottom);
+         if(_table.GetCellsOfRow(row).ToList() is { Count: > 0 } cells) LayOut(cells, Columns.Start, widths);
+         edges.Add(Bottom);
       }
+
+      return new TableTracks(edges);
    }
 
    internal Table Table => _table;
 
-   internal Rect Bounds => new(new Point(EdgesOfColumns[0], EdgesOfRows[0]), new Point(EdgesOfColumns[^1], EdgesOfRows[^1]));
+   internal Rect Bounds => new(new Point(Columns.Start, Rows.Start), new Point(Columns.End, Rows.End));
 
-   ///<summary>Where each row starts, from the top down, and then where the last of them ends.</summary>
-   internal IReadOnlyList<double> EdgesOfRows => _edgesOfRows;
-
-   ///<summary>Where each column starts, from the left, and then where the last of them ends.</summary>
-   internal IReadOnlyList<double> EdgesOfColumns { get; }
+   internal TableTracks Rows { get; }
+   internal TableTracks Columns { get; }
 
    internal IReadOnlyList<BlockLayout> Cells => _cells;
 

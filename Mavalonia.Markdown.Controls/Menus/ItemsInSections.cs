@@ -12,7 +12,7 @@ sealed class ItemsInSections : Collection<Control>
    ///<summary>Adds a section of <paramref name="items"/> after the others, with a separator before it unless it's the first.</summary>
    internal MenuSection AddSection(IEnumerable<Control> items)
    {
-      var section = new MenuSection(this, end: Count) { LacksItsSeparator = _sections.Count > 0 };
+      var section = new MenuSection(this, end: Count) { NeedsSeparator = _sections.Count > 0 };
       _sections.Add(section);
       foreach(var item in items) AddTo(section, item);
       return section;
@@ -21,16 +21,16 @@ sealed class ItemsInSections : Collection<Control>
    ///<summary>Inserts <paramref name="item"/> just after the last item of <paramref name="section"/>, so that it's the last.</summary>
    internal void AddTo(MenuSection section, Control item)
    {
-      if(section.LacksItsSeparator)
+      if(section.NeedsSeparator)
       {
-         section.LacksItsSeparator = false;
-         InsertAtTheEndOf(section, new Separator());
+         section.NeedsSeparator = false;
+         InsertAtEnd(section, new Separator());
       }
 
-      InsertAtTheEndOf(section, item);
+      InsertAtEnd(section, item);
    }
 
-   void InsertAtTheEndOf(MenuSection section, Control item)
+   void InsertAtEnd(MenuSection section, Control item)
    {
       base.InsertItem(section.End, item);
       foreach(var it in TheSectionAndThoseAfterIt(section)) it.End++;

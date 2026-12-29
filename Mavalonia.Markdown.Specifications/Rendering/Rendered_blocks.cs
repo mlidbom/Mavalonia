@@ -38,6 +38,7 @@ public class Rendered_blocks
    [XF] public void show_a_table_with_no_cell_at_all_as_source() => Rendered("a\n\n|\n-|", "paragraph \"a\"", "source \"|\n-|\"");
    [XF] public void show_all_as_source_when_a_link_goes_on_into_the_header_of_a_table() => Rendered("*[|\n]()-|-", "source \"*[|\n]()-|-\"");
    [XF] public void show_a_table_as_source_when_a_link_goes_on_outside_its_cell() => Rendered("| A | B[**#** |\n|---|---|\n|   | 2](x) |", "source \"| A | B[**#** |\n|---|---|\n|   | 2](x) |\"");
+   [XF] public void show_a_table_as_source_when_a_backslash_at_the_end_of_a_line_has_its_row_go_on_in_the_next() => Rendered("A | B\n---|---\n1 | 2 \\\n3 | 4\n\na", "source \"A | B\n---|---\n1 | 2 \\\n3 | 4\"", "paragraph \"a\"");
    [XF] public void show_all_as_source_when_quotes_are_inside_one_another_hundreds_deep() => Rendered(new string('>', 500) + "a", $"source \"{new string('>', 500)}a\"");
    [XF] public void show_all_as_source_when_list_items_are_inside_one_another_hundreds_deep() => Rendered(Repeated("- ", 500) + "a", $"source \"{Repeated("- ", 500)}a\"");
    [XF] public void show_all_as_source_when_formats_are_inside_one_another_hundreds_deep() => Rendered(Repeated("*a **a ", 250) + Repeated("a** a* ", 250) + "b", $"source \"{Repeated("*a **a ", 250) + Repeated("a** a* ", 250)}b\"");

@@ -13,7 +13,8 @@ namespace Mavalonia.Markdown.Rendering.Reading;
 
 ///<summary>Reads a table. One whose cells can't be told apart, since the markup in one of them goes on outside it, or which has no cells, is read as source.</summary>
 ///<remarks>
-/// Where an empty cell is, is worked out here, since Markdig doesn't say. Each row of a table is on a line of its own, with the line that separates the header from the others after the first.
+/// Where an empty cell is, is worked out here, since Markdig doesn't say. Each row of a table is on a line of its own, with the line that separates the header from the others after the first.<br/>
+/// But Markdig has a row go on in the next line where a line without a <c>|</c> at its end has a backslash there.
 /// </remarks>
 class TableReader
 {
@@ -44,7 +45,14 @@ class TableReader
       var table = new Table(new SourceRange(StartOfTable(), EndOfTable()), _rows.Count);
       foreach(var (number, row) in _rows.Index()) ReadRow(table, row, number);
 
-      return table.Cells.Count > 0 && AreOneAfterTheOther(table.Cells) ? table.Cells : [new SourceBlock(_containers, _readerOfText().ReadAsSource(table.Source))];
+      return table.Cells.Count > 0 && AreOneAfterTheOther(table.Cells) && table.Cells.All(IsOnTheLineOfItsRow) ? table.Cells : [ReadAsSource(table)];
+   }
+
+   ///<summary>With all lines that its rows go on in.</summary>
+   SourceBlock ReadAsSource(Table table)
+   {
+      var end = table.Cells.Select(it => _markdown.EndOfLineAt(it.Text.Source.End)).Append(table.Source.End).Max();
+      return new SourceBlock(_containers, _readerOfText().ReadAsSource(table.Source with { End = end }));
    }
 
    int? StartOfTheTextOfTheHeader => CellsOf(_rows[0]).SelectMany(it => it.OfType<ParagraphBlock>()).Select(it => it.Inline?.FirstChild?.Span.Start).FirstOrDefault(it => it is not null);
@@ -93,6 +101,7 @@ class TableReader
       return RenderedText.EmptyAt(_markdown[startOfCell] == ' ' ? startOfCell + 1 : startOfCell);
    }
 
-   bool AreOneAfterTheOther(IReadOnlyList<TableCell> cells) =>
-      cells.Zip(cells.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start) && cells.All(it => it.Text.Source.End <= _markdown.EndOfLineAt(it.Text.Source.Start));
+   static bool AreOneAfterTheOther(IReadOnlyList<TableCell> cells) => cells.Zip(cells.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start);
+
+   bool IsOnTheLineOfItsRow(TableCell cell) => cell.Text.Source.End <= _markdown.EndOfLineAt(StartOfRow(cell.Row));
 }

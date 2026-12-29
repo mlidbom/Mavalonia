@@ -22,7 +22,7 @@ class MarkdownOfATable
       _rows = [..rows.Select(row => (IReadOnlyList<FormattedText>)[..row, ..Enumerable.Repeat(FormattedText.Empty, _columnCount - row.Count)])];
    }
 
-   internal static string WithEmptyCells(int columnCount, int rowCount)
+   internal static string CreateEmpty(int columnCount, int rowCount)
    {
       IReadOnlyList<FormattedText> row = [..Enumerable.Repeat(FormattedText.Empty, columnCount)];
       return string.Join('\n', new MarkdownOfATable([..Enumerable.Repeat(row, rowCount)], MarkdownDialect.ForEditing).Lines);

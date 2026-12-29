@@ -20,6 +20,7 @@ public class Inserting_rows
    [XF] public void below_the_rows_that_are_selected_inserts_as_many() => Below("| a |\n|---|\n| ⟦1 |\n| 2⟧ |").Must().Be("| a |\n|---|\n| 1 |\n| 2 |\n| ‸ |\n|  |");
    [XF] public void in_a_quote_inserts_them_in_the_quote() => Below("> | a |\n> |---|\n> | 1‸ |\n> | 2 |").Must().Be("> | a |\n> |---|\n> | 1 |\n> | ‸ |\n> | 2 |");
    [XF] public void above_the_header_in_a_list_item_keeps_the_table_in_the_item() => Above("- | a‸ |\n  |---|\n  | 1 |\n- b").Must().Be("- | ‸ |\n  |---|\n  | a |\n  | 1 |\n- b");
+   [XF] public void above_the_header_in_a_list_item_right_under_text_keeps_the_table_in_the_item() => Above("a\n- | b‸ |\n  |---|").Must().Be("a\n\n- | ‸ |\n  |---|\n  | b |");
    [XF] public void uses_the_line_breaks_of_Windows_where_the_document_does() => Below("| a |\r\n|---|\r\n| 1‸ |").Must().Be("| a |\r\n|---|\r\n| 1 |\r\n| ‸ |");
    [XF] public void changes_nothing_that_is_written_of_the_others() => Below("a | **b**\n:- | -:\n1‸ | `x`").Must().Be("a | **b**\n|:- | -:|\n1 | `x`\n| ‸ |  |");
    [XF] public void is_undone_at_once() => Of("| a |\n|---|\n| 1‸ |", it => it.Tables.InsertBeside(CellSide.Below), it => it.Undo()).Must().Satisfy(it => it.Replace("‸", "", StringComparison.Ordinal) == "| a |\n|---|\n| 1 |");

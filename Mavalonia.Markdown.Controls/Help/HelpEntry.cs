@@ -6,5 +6,9 @@ namespace Mavalonia.Markdown.Controls.Help;
 sealed record HelpEntry(string Action, string Way)
 {
    ///<summary>Null when there is no way to do it: when each of <paramref name="ways"/> is null, such as for keys that the application has set to none.</summary>
-   internal static HelpEntry? Of(string action, params IEnumerable<string?> ways) => ways.OfType<string>().ToList() is { Count: > 0 } those ? new HelpEntry(action, string.Join(", or ", those)) : null;
+   internal static HelpEntry? CreateOrNull(string action, params IEnumerable<string?> ways)
+   {
+      var way = string.Join(", or ", ways.OfType<string>());
+      return way.Length == 0 ? null : new HelpEntry(action, char.ToUpperInvariant(way[0]) + way[1..]);
+   }
 }

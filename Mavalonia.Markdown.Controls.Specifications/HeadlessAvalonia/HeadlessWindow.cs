@@ -168,6 +168,13 @@ class HeadlessWindow
       DoWhatIsPending();
    }
 
+   ///<summary>Turns the wheel of the mouse, which scrolls down where <paramref name="delta"/> is negative.</summary>
+   public void TurnTheWheel(Point point, Vector delta)
+   {
+      _window.MouseWheel(point, delta);
+      DoWhatIsPending();
+   }
+
    ///<summary>Types <paramref name="text"/> as a person does: one character at a time.</summary>
    public void Type(string text)
    {

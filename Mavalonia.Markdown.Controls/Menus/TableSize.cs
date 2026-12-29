@@ -6,9 +6,9 @@ namespace Mavalonia.Markdown.Controls.Menus;
 readonly record struct TableSize(int ColumnCount, int RowCount)
 {
    ///<summary>The size, but no larger than <paramref name="largest"/>, and with one row and one column at least.</summary>
-   internal TableSize Within(TableSize largest) => new(Math.Clamp(ColumnCount, 1, largest.ColumnCount), Math.Clamp(RowCount, 1, largest.RowCount));
+   internal TableSize ClampTo(TableSize largest) => new(Math.Clamp(ColumnCount, 1, largest.ColumnCount), Math.Clamp(RowCount, 1, largest.RowCount));
 
-   internal string Description => $"{Counted(ColumnCount, "column")}, {Counted(RowCount, "row")} with the header";
+   internal string Description => $"{FormatCount(ColumnCount, "column")}, {FormatCount(RowCount, "row")} with the header";
 
-   static string Counted(int count, string thing) => count == 1 ? $"1 {thing}" : $"{count} {thing}s";
+   static string FormatCount(int count, string singular) => count == 1 ? $"1 {singular}" : $"{count} {singular}s";
 }

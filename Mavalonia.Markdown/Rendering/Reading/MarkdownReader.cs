@@ -22,6 +22,9 @@ class MarkdownReader
    ///<summary>Those of <see cref="_blocks"/> that aren't shown, such as comments, where the text is only read.</summary>
    readonly HashSet<RenderedBlock> _hidden = [];
 
+   ///<summary>Those of <see cref="_blocks"/> that are tables whose cells can't be told apart.</summary>
+   readonly List<SourceBlock> _tablesShownAsSource = [];
+
    bool _isTheSourceOfATableUnknown;
 
    MarkdownReader(string markdown, MarkdownDialect dialect)
@@ -80,9 +83,13 @@ class MarkdownReader
    /// </remarks>
    IReadOnlyList<RenderedBlock> BlocksWhoseSourceIsKnown()
    {
-      var blocks = _blocks.OrderBy(it => it.Text.Source.Start).ToList();
+      var blocks = _blocks.Where(it => !IsPartOfATableShownAsSource(it)).OrderBy(it => it.Text.Source.Start).ToList();
       return !_isTheSourceOfATableUnknown && IsSourceKnownOf(blocks) ? blocks : [AllAsSource];
    }
+
+   ///<summary>Whether it's what is between two lines of a row that goes on in the next line, which Markdig says is a paragraph beside the table.</summary>
+   bool IsPartOfATableShownAsSource(RenderedBlock block) =>
+      _tablesShownAsSource.Any(it => it != block && it.Source.Start <= block.Text.Source.Start && block.Text.Source.End <= it.Source.End);
 
    static bool IsSourceKnownOf(IReadOnlyList<RenderedBlock> blocks) =>
       blocks.All(it => it.Text.IsOfCharsInOrder) && blocks.Zip(blocks.Skip(1)).All(it => it.First.Text.Source.End <= it.Second.Text.Source.Start);
@@ -178,7 +185,10 @@ class MarkdownReader
    void ReadTable(MarkdigTable table, BlockContainers containers)
    {
       if(new TableReader(_markdown, containers, table, () => ReaderOfText(containers)).Read() is {} blocks)
+      {
          _blocks.AddRange(blocks);
+         _tablesShownAsSource.AddRange(blocks.OfType<SourceBlock>());
+      }
       else
          _isTheSourceOfATableUnknown = true;
    }

@@ -21,10 +21,10 @@ class TableMenuItems
 
    internal IEnumerable<Control> Create() =>
    [
-      InsertionOn(CellSide.Above, $"Insert {Rows} above"),
-      InsertionOn(CellSide.Below, $"Insert {Rows} below"),
-      InsertionOn(CellSide.Left, $"Insert {Columns} left"),
-      InsertionOn(CellSide.Right, $"Insert {Columns} right"),
+      CreateInsertCommand(CellSide.Above, $"Insert {Rows} above"),
+      CreateInsertCommand(CellSide.Below, $"Insert {Rows} below"),
+      CreateInsertCommand(CellSide.Left, $"Insert {Columns} left"),
+      CreateInsertCommand(CellSide.Right, $"Insert {Columns} right"),
       new Separator(),
       new MenuCommand($"Delete {Rows}", _editor.DeleteSelectedRows),
       new MenuCommand($"Delete {Columns}", _editor.DeleteSelectedColumns),
@@ -34,7 +34,7 @@ class TableMenuItems
    string Rows => _cells.RowCount == 1 ? "row" : $"{_cells.RowCount} rows";
    string Columns => _cells.ColumnCount == 1 ? "column" : $"{_cells.ColumnCount} columns";
 
-   MenuCommand InsertionOn(CellSide side, string header) => new(header, () => _editor.InsertBesideSelectedCells(side), GetGesture(side));
+   MenuCommand CreateInsertCommand(CellSide side, string header) => new(header, () => _editor.InsertBesideSelectedCells(side), GetGesture(side));
 
    ///<summary>None in the source view, where the keys select a rectangle, as in other text editors.</summary>
    KeyGesture? GetGesture(CellSide side) => _editor.ShowsSource ? null : new TableGestures(_editor).Get(side);

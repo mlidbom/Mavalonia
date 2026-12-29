@@ -14,7 +14,6 @@ using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Controls.Tables;
 using Mavalonia.Markdown.Editing;
-using Mavalonia.Markdown.Editing.Tables;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
@@ -215,58 +214,25 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    ///<summary>Whether each paragraph that is selected, or that the caret is in, is a task: <see cref="ToggleTaskList"/> then takes them out of their lists.</summary>
    internal bool IsInATaskList => ReadInEitherView(it => it.IsInATaskList);
 
-   ///<summary>The rows and columns of a table that are selected, or those that the caret is in, in either view. Null when what is selected isn't all in one table.</summary>
-   public SelectedCells? SelectedCells => ReadInEitherView(it => it.Tables.SelectedCells);
-
-   ///<summary>Inserts a row or a column on <paramref name="side"/> of the <see cref="SelectedCells"/>, or as many as are selected, and puts the caret in the first new cell beside them. Does nothing when there are none.</summary>
-   ///<remarks>The first row of a table is always its header in markdown. So a row that is inserted above that becomes the header.</remarks>
-   public void InsertBesideSelectedCells(CellSide side) => EditSelectedCells(it => it.InsertBeside(side));
-
-   ///<summary>Deletes the rows of the <see cref="SelectedCells"/>, and with all of its rows the table. Does nothing when there are none.</summary>
-   ///<remarks>The first row of a table is always its header in markdown. So the row after a header that is deleted becomes the header.</remarks>
-   public void DeleteSelectedRows() => EditSelectedCells(it => it.DeleteSelectedRows());
-
-   ///<summary>Deletes the columns of the <see cref="SelectedCells"/>, and with all of its columns the table. Does nothing when there are none.</summary>
-   public void DeleteSelectedColumns() => EditSelectedCells(it => it.DeleteSelectedColumns());
-
-   ///<summary>Deletes the table that the <see cref="SelectedCells"/> are in. Does nothing when there are none.</summary>
-   public void DeleteTable() => EditSelectedCells(it => it.Delete(it.SelectedCells!.Table));
-
-   void EditSelectedCells(Action<TableEditor> edit)
-   {
-      if(SelectedCells is null) return;
-
-      if(RenderedEditorShown is {} rendered) edit(rendered.Tables);
-      else EditInEitherView(it => edit(it.Tables));
-      BringTheCaretIntoView();
-   }
-
-   ///<summary>Puts an empty table in place of the selection, in a block of its own, and the caret in its first cell. Where there can't be one, such as in code or in another table, it goes after that.</summary>
-   ///<param name="columnCount">How many columns it has: one at least.</param>
-   ///<param name="rowCount">How many rows it has, with the header, which every table has: one at least.</param>
-   public void InsertTable(int columnCount, int rowCount)
-   {
-      ArgumentOutOfRangeException.ThrowIfLessThan(columnCount, 1);
-      ArgumentOutOfRangeException.ThrowIfLessThan(rowCount, 1);
-      if(RenderedEditorShown is {} rendered) rendered.AddTable(columnCount, rowCount);
-      else EditInEitherView(it => it.AddTable(columnCount, rowCount));
-      BringTheCaretIntoView();
-   }
-
    ///<summary>The block that the caret is in, in either view.</summary>
    internal RenderedBlock BlockAtCaret => ReadInEitherView(it => it.CaretPosition.Block);
 
-   ///<summary>Shows a person what they can do in the editor, and how, over the middle of it: what Help in its menu does. Only while the editor is in a window.</summary>
+   ///<summary>Shows a person what they can do in the editor, and how, over the middle of it: what Help in its menu does. Does nothing while the editor isn't in a window.</summary>
    public void ShowHelp() => Dispatcher.UIThread.Post(() => // Once the menu that it's chosen in has closed, which gives the focus back.
    {
-      OpenHelp?.Hide();
-      OpenHelp = new HelpFlyout(this);
-      OpenHelp.Closed += (_, _) => OpenHelp = null;
-      OpenHelp.ShowAt(this);
+      if(!this.IsAttachedToVisualTree()) return;
+
+      ShownHelp?.Hide();
+      ShownHelp = new HelpFlyout(this);
+      ShownHelp.Closed += (_, _) => ShownHelp = null;
+      ShownHelp.ShowAt(this);
    });
 
-   ///<summary>The help while it's shown. Null otherwise.</summary>
-   internal HelpFlyout? OpenHelp { get; private set; }
+   ///<summary>Null while none is shown.</summary>
+   internal HelpFlyout? ShownHelp { get; private set; }
+
+   ///<summary>Whether the right button and the menu key open our menu, and not another that the application has given the editor, or none.</summary>
+   internal bool HasOurMenu => ContextMenu is null && ContextFlyout is MenuOfAMarkdownEditor;
 
    internal bool IsTheCaretInATask => ReadInEitherView(it => it.TaskAtTheCaret is not null);
 
@@ -285,6 +251,19 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
 
       using var editor = RenderedEditorOf(Document, Selection);
       return read(editor);
+   }
+
+   ///<summary>Edits in the view that is shown, and scrolls to the caret.</summary>
+   void EditInViewShown(Action<RenderedEditor> edit)
+   {
+      if(RenderedEditorShown is not {} rendered)
+      {
+         EditInEitherView(edit);
+         return;
+      }
+
+      edit(rendered);
+      BringTheCaretIntoView();
    }
 
    ///<summary>Edits also while the source is shown, and while the control isn't.</summary>

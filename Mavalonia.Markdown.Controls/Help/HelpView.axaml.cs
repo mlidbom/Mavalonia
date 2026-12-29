@@ -21,9 +21,22 @@ sealed partial class HelpView : UserControl
    protected override void OnKeyDown(KeyEventArgs e)
    {
       base.OnKeyDown(e);
-      if(e.Handled || e.Key != Key.Escape) return;
+      if(e.Handled || FindAction(e.Key) is not {} action) return;
 
       e.Handled = true;
-      _close();
+      action();
    }
+
+   ///<summary>The keyboard focus is in no part of it that scrolls, so it scrolls itself.</summary>
+   Action? FindAction(Key key) => key switch
+   {
+      Key.Escape => _close,
+      Key.Up => Scroller.LineUp,
+      Key.Down => Scroller.LineDown,
+      Key.PageUp => Scroller.PageUp,
+      Key.PageDown => Scroller.PageDown,
+      Key.Home => Scroller.ScrollToHome,
+      Key.End => Scroller.ScrollToEnd,
+      _ => null
+   };
 }
