@@ -119,6 +119,24 @@ together with that.
     again.
   - Ctrl and a click on an image open its file as a link to it does: Rider shows it, and Visual Studio says that it isn't text.
 
+## The spelling
+
+Misspelled words are marked, and Alt+Enter in one, or its menu, corrects it or adds it to a dictionary. The editor finds the words
+and shows the menus, and the plugin has a spell checker for them: each IDE its own. Where Alt+Enter isn't in a misspelled word,
+it's the IDE's, as any key is that the editor doesn't use.
+
+- **The editor process asks the IDE with messages** (`Spelling.IdeSpellChecker`): `Protocol.MessageToIde.FindMisspelled`,
+  `GetSuggestions` and `AddToDictionary`. The IDE answers the first two with `Protocol.MessageFromIde.Words`, when it's ready to,
+  and says with `DictionariesChanged` that the editor is to ask about its words anew.
+- **An IDE whose plugin has no spell checker** doesn't say `ChecksSpelling` when it opens an editor. Nothing is asked then.
+- **In Rider, it's Rider's own** (`spelling.WordsOfADocument`): with the languages and dictionaries of Settings > Editor > Natural
+  Languages > Spelling. Rider adds the words that ReSharper's settings have, such as those in the `.DotSettings` file of the
+  solution. They come one by one while the solution loads, so the editor is told once no more have come for 0.3 s.
+- **Add to dictionary in Rider** uses the dictionary that the user has chosen for all words there, or else asks in which, as Rider's own
+  fix does. The solution's team-shared one is the `.DotSettings` file beside the solution.
+- **Rider's interface for that is internal to it** (`DictionaryLayersProvider`, and `SpellCheckerManager.acceptWordAsCorrect` with a
+  dictionary). When a new Rider changes it, adding a word fails until the plugin follows.
+
 ## The setting
 
 **"Wrap lines longer than 80 characters"** is about the text in the rendered view, in all the tabs. It's on with 80 characters
@@ -229,6 +247,8 @@ by hand:
 - **Keys:** Ctrl+Tab, Shift twice, a shortcut of two strokes whose second is a letter alone, Alt and a letter, Alt+F4.
 - **The focus:** it's back in the editor after Escape in a popup, in a tool window and in a dialog, and after another tab is
   closed.
+- **The spelling:** a misspelled word is marked, and one that's in the `.DotSettings` file of the solution isn't, also when the file is
+  open as Rider starts. Alt+Enter and 1 corrects a word, and Alt+Enter and A asks for a dictionary. The editor has the focus after both.
 - **Links:** one to a file, one to a program, which isn't opened, and Ctrl and a click on code that a line includes from a file
   that isn't open yet, with a region inside the code: Rider folds regions a while after it has opened a file.
 - **The rest:** a split, and the task manager's End task on

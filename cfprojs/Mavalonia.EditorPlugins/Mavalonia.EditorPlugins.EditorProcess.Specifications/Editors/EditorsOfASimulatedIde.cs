@@ -17,11 +17,11 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
    Action<bool> _focusChanged = _ => {};
    Control? _shown;
 
-   protected EditorsOfASimulatedIde(string text, string lineBreak = "\n", string? folder = null)
+   protected EditorsOfASimulatedIde(string text, string lineBreak = "\n", string? folder = null, bool checksSpelling = false)
    {
       Ide = new SimulatedIde(text);
       _editors = new EditorProcess.Editors(Ide.Send, this);
-      _editors.Handle(new MessageFromIde.Open(SimulatedIde.Editor, text, lineBreak, folder));
+      _editors.Handle(new MessageFromIde.Open(SimulatedIde.Editor, text, lineBreak, folder, checksSpelling));
       ShowTheEditor();
       Ide.Heard.Clear();
    }
@@ -73,10 +73,12 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
    ///<summary>Has the IDE and the editors take in what each has told the other, until neither has more to say.</summary>
    private protected void ExchangeMessages()
    {
+      HeadlessWindow.DoWhatIsPending();
       while(Ide.HasMessagesToTakeIn || Ide.HasMessagesToGive)
       {
          if(Ide.HasMessagesToTakeIn) Ide.TakeInTheNextMessage();
          if(Ide.HasMessagesToGive) _editors.Handle(Ide.NextMessage());
+         HeadlessWindow.DoWhatIsPending();
       }
    }
 

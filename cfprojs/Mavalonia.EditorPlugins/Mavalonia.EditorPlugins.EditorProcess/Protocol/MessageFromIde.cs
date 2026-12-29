@@ -15,6 +15,8 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(Change), "change")]
 [JsonDerivedType(typeof(Confirm), "confirm")]
 [JsonDerivedType(typeof(Reset), "reset")]
+[JsonDerivedType(typeof(Words), "words")]
+[JsonDerivedType(typeof(DictionariesChanged), "dictionariesChanged")]
 [JsonDerivedType(typeof(Appearance), "appearance")]
 [JsonDerivedType(typeof(MaxLineLength), "maxLineLength")]
 [JsonDerivedType(typeof(FirstStrokes), "firstStrokes")]
@@ -30,7 +32,8 @@ abstract record MessageFromIde
    ///<param name="Text">The text of the document.</param>
    ///<param name="LineBreak">The line break that edits are to write: <c>\n</c> or <c>\r\n</c>. Those that the document has stay as they are, also when they're others.</param>
    ///<param name="Folder">The full path of the folder that the document's file is in, which the paths in the document go on from, such as those of the files that it includes code from. Null when the file isn't in a folder of the file system.</param>
-   internal sealed record Open(int Editor, string Text, string LineBreak, string? Folder = null) : ToAnEditor(Editor);
+   ///<param name="ChecksSpelling">Whether the IDE answers <see cref="MessageToIde.FindMisspelled"/> and the like. When it doesn't, no spelling is checked.</param>
+   internal sealed record Open(int Editor, string Text, string LineBreak, string? Folder = null, bool ChecksSpelling = false) : ToAnEditor(Editor);
 
    ///<summary>Fill <paramref name="Window"/>, a window of the IDE.</summary>
    internal sealed record Show(int Editor, long Window) : ToAnEditor(Editor);
@@ -58,6 +61,15 @@ abstract record MessageFromIde
 
    ///<summary>The IDE can't make an edit in its document, such as in a file that can't be written. The text is to be <paramref name="Text"/>, that of the document. It counts as a <see cref="Change"/>.</summary>
    internal sealed record Reset(int Editor, string Text) : ToAnEditor(Editor);
+
+   ///<summary>Answers a <see cref="MessageToIde.FindMisspelled"/> or a <see cref="MessageToIde.GetSuggestions"/>. The IDE may answer later, and in another order than it was asked in.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Question">The number of the question.</param>
+   ///<param name="Answer">The misspelled words, or the suggestions, the most likely first.</param>
+   internal sealed record Words(int Editor, int Question, IReadOnlyList<string> Answer) : ToAnEditor(Editor);
+
+   ///<summary>Words that were misspelled may be right now, or the other way around, such as after a <see cref="MessageToIde.AddToDictionary"/>. The editor asks about its words anew.</summary>
+   internal sealed record DictionariesChanged(int Editor) : ToAnEditor(Editor);
 
    ///<summary>What the text editors of the IDE look like, for the editors to look like them. Until it's told, they look like nothing in particular.</summary>
    ///<param name="IsDark">Whether text is light on a dark background.</param>

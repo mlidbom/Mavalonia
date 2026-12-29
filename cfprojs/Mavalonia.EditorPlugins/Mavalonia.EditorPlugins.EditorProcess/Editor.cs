@@ -8,6 +8,7 @@ using Mavalonia.EditorPlugins.EditorProcess.Keys;
 using Mavalonia.EditorPlugins.EditorProcess.Images;
 using Mavalonia.EditorPlugins.EditorProcess.Links;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
+using Mavalonia.EditorPlugins.EditorProcess.Spelling;
 using Mavalonia.EditorPlugins.EditorProcess.Synchronization;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls;
@@ -25,6 +26,7 @@ sealed class Editor : IDisposable
    readonly DockPanel _around;
    readonly SynchronizedText _text;
    readonly KeysForTheIde _keysForTheIde;
+   readonly IdeSpellChecker _spellChecker;
 
    ///<summary>Null when the document's file isn't in a folder that others can be beside it in.</summary>
    readonly LocalCodeFiles? _codeFiles;
@@ -49,7 +51,8 @@ sealed class Editor : IDisposable
 
       _codeFiles = open.Folder is {} folder ? new LocalCodeFiles(folder) : null;
       _images = open.Folder is {} folderOfTheImages ? new LocalImages(folderOfTheImages) : null;
-      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
+      _spellChecker = new IdeSpellChecker(_number, tellTheIde);
+      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), SpellChecker = open.ChecksSpelling ? _spellChecker : null, ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
       _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.
@@ -110,6 +113,8 @@ sealed class Editor : IDisposable
          case MessageFromIde.Change change: TakeIn(change); break;
          case MessageFromIde.Confirm confirm: _text.Confirm(confirm.Edits); break;
          case MessageFromIde.Reset reset: _text.Reset(reset.Text); break;
+         case MessageFromIde.Words answer: _spellChecker.TakeIn(answer); break;
+         case MessageFromIde.DictionariesChanged: _spellChecker.TellThatTheDictionariesHaveChanged(); break;
          default: throw new ArgumentOutOfRangeException(nameof(message), message, "It isn't for an editor that is open.");
       }
    }
