@@ -46,6 +46,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
       _diagramWindows = new DiagramWindows(this, RenderedView);
+      _diagramWindows.UndecidedDiagrams.Changed += () => DiagramDraftsChanged?.Invoke(this, EventArgs.Empty);
       _ = new SpellingFixKey(this);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
@@ -371,16 +372,27 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _renderedEditor.CodeBlockTyped += AskForTheLanguageOf;
    }
 
-   ///<summary>Puts <paramref name="source"/> in place of that of <paramref name="diagram"/>, also while the source is shown, and while the control isn't.</summary>
-   internal DiagramReplacementOutcome Replace(EditedDiagram diagram, string source, bool evenIfChangedMeanwhile)
+   ///<summary>Has <paramref name="diagram"/> be the one that <paramref name="source"/> describes in the document, also while the source is shown, and while the control isn't.</summary>
+   internal DiagramWriteOutcome Write(EditedDiagram diagram, string source, bool evenIfChangedMeanwhile)
    {
-      if(_renderedEditor is {} rendered) return diagram.ReplaceIn(rendered, source, evenIfChangedMeanwhile);
-
-      using var editor = RenderedEditorOf(Document, Selection);
-      var outcome = diagram.ReplaceIn(editor, source, evenIfChangedMeanwhile);
-      Selection = editor.Selection;
+      var outcome = RenderedEditorShown is {} rendered ? diagram.WriteIn(rendered, source, evenIfChangedMeanwhile) : WriteWhereNothingIsRendered();
+      if(diagram.IsNew) BringTheCaretIntoView(); // It's beside the diagram now.
       return outcome;
+
+      DiagramWriteOutcome WriteWhereNothingIsRendered()
+      {
+         using var editor = RenderedEditorOf(Document, Selection);
+         var written = diagram.WriteIn(editor, source, evenIfChangedMeanwhile);
+         Selection = editor.Selection;
+         return written;
+      }
    }
+
+   ///<summary>Whether <see cref="InsertDiagram"/> can show a window.</summary>
+   internal bool CanInsertADiagram => _diagramWindows.CanOpenOne;
+
+   ///<summary>Has the person make a diagram in a window, starting from what <paramref name="example"/> describes. Once they accept it, it's put after what is selected.</summary>
+   internal void InsertDiagram(string example) => _diagramWindows.OpenForANewOne(example);
 
    void AskForTheLanguageOf(TypedCodeBlock code)
    {

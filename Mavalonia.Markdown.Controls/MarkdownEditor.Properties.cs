@@ -185,6 +185,27 @@ partial class MarkdownEditor
    [PublicAPI]
    public bool HasDiagramEditor { get => GetValue(HasDiagramEditorProperty); set => SetValue(HasDiagramEditorProperty, value); }
 
+   ///<summary>
+   /// What a person has changed in the windows in which they edit the diagrams of <see cref="Document"/>, and has neither accepted nor discarded: one for each such diagram.<br/>
+   /// <see cref="DiagramDraftsChanged"/> says when it's another.
+   ///</summary>
+   ///<remarks>
+   /// They aren't in the document, so an application that stores what is being written stores them beside that, to go on with <see cref="EditDiagram"/> later. Read them along with the text, as their <see cref="DiagramDraft.Position"/> is in that.<br/>
+   /// One goes away once the person accepts or discards it. It's still here after its window was closed otherwise, such as when the application ends, and when the person edits that diagram again, they go on with it.
+   ///</remarks>
+   [PublicAPI]
+   public IReadOnlyList<DiagramDraft> DiagramDrafts => _diagramWindows.UndecidedDiagrams.GetDrafts(Document);
+
+   ///<summary>Raised each time that <see cref="DiagramDrafts"/> is another as a person edits a diagram, which is with each key that they press.</summary>
+   [PublicAPI]
+   public event EventHandler? DiagramDraftsChanged;
+
+   ///<summary>Opens the window in which a person edits a diagram, for them to go on with <paramref name="draft"/>, as if they had just changed the diagram into that. When it's open already, it comes to the front as it is.</summary>
+   ///<returns>False, and nothing is opened, when no window can be shown, such as before the editor is in one, and when <see cref="Document"/> doesn't have the diagram with its <see cref="DiagramDraft.OriginalSource"/>, or has several and none at the <see cref="DiagramDraft.Position"/>. A new diagram needn't be there.</returns>
+   ///<remarks>The diagram of one that <see cref="DiagramDrafts"/> still has is found by its <see cref="DiagramDraft.Id"/>, also when <paramref name="draft"/> is older than that. The person goes on with <paramref name="draft"/> then, which that one becomes.</remarks>
+   [PublicAPI]
+   public bool EditDiagram(DiagramDraft draft) => _diagramWindows.TryOpen(draft);
+
    ///<summary>Creates the diagram editor for a window, where that can show one. The specifications set it, as theirs can't.</summary>
    internal Func<TopLevel, DiagramEditor?> CreateDiagramEditor { get; set; } = DiagramEditor.CreateFor;
 
