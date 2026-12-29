@@ -10,7 +10,6 @@ class MessagesTest : TestCase() {
     fun `test what is written`() {
         assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n","folder":"C:\\docs"}""", MessageToEditorProcess.Open(1, "one\ntwo", "\r\n", "C:\\docs"))
         assertWritten("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n"}""", MessageToEditorProcess.Open(1, "one", "\n", folder = null))
-        assertWritten("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n","checksSpelling":true}""", MessageToEditorProcess.Open(1, "one", "\n", folder = null, checksSpelling = true))
         assertWritten("""{"kind":"words","editor":1,"question":2,"answer":["the","ten"]}""", MessageToEditorProcess.Words(1, 2, listOf("the", "ten")))
         assertWritten("""{"kind":"dictionariesChanged","editor":1}""", MessageToEditorProcess.DictionariesChanged(1))
         assertWritten("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""", MessageToEditorProcess.Appearance(true, "#1E1F22", "#BCBEC4", 13.5))

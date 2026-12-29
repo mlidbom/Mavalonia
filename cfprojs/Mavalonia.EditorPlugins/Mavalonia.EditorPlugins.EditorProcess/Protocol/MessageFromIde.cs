@@ -32,8 +32,7 @@ abstract record MessageFromIde
    ///<param name="Text">The text of the document.</param>
    ///<param name="LineBreak">The line break that edits are to write: <c>\n</c> or <c>\r\n</c>. Those that the document has stay as they are, also when they're others.</param>
    ///<param name="Folder">The full path of the folder that the document's file is in, which the paths in the document go on from, such as those of the files that it includes code from. Null when the file isn't in a folder of the file system.</param>
-   ///<param name="ChecksSpelling">Whether the IDE answers <see cref="MessageToIde.FindMisspelled"/> and the like. When it doesn't, no spelling is checked.</param>
-   internal sealed record Open(int Editor, string Text, string LineBreak, string? Folder = null, bool ChecksSpelling = false) : ToAnEditor(Editor);
+   internal sealed record Open(int Editor, string Text, string LineBreak, string? Folder = null) : ToAnEditor(Editor);
 
    ///<summary>Fill <paramref name="Window"/>, a window of the IDE.</summary>
    internal sealed record Show(int Editor, long Window) : ToAnEditor(Editor);

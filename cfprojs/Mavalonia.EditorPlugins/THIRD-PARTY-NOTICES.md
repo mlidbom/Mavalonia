@@ -1447,6 +1447,82 @@ Studio Code and of others. These are the others whose themes or colors they are,
 | Dracula | [dracula/visual-studio-code](https://github.com/dracula/visual-studio-code) | Copyright (c) 2016 Dracula Theme |
 | some of those of Visual Studio Code | [Colorsublime/Colorsublime-Themes](https://github.com/Colorsublime/Colorsublime-Themes) | Copyright (c) 2015 Colorsublime.com |
 
+## WeCantSpell.Hunspell
+
+Only the extension for Visual Studio has this, in its own folder: `WeCantSpell.Hunspell.dll` is
+[WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) by aarondandy, which finds misspelled words. It's
+unchanged, and its source is there.
+
+```
+Note that this license is inherited from the original Hunspell project
+as this is derived from that work. Original license:
+
+Version: MPL 1.1/GPL 2.0/LGPL 2.1
+
+The contents of this file are subject to the Mozilla Public License Version
+1.1 (the "License"); you may not use this file except in compliance with
+the License. You may obtain a copy of the License at
+http://www.mozilla.org/MPL/
+
+Software distributed under the License is distributed on an "AS IS" basis,
+WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License
+for the specific language governing rights and limitations under the
+License.
+
+The Original Code is Hunspell, based on MySpell.
+
+The Initial Developers of the Original Code are
+Kevin Hendricks (MySpell) and Németh László (Hunspell).
+Portions created by the Initial Developers are Copyright (C) 2002-2005
+the Initial Developers. All Rights Reserved.
+
+Contributor(s):
+David Einstein 
+Davide Prina
+Giuseppe Modugno 
+Gianluca Turconi
+Simon Brouwer
+Noll János
+Bíró Árpád
+Goldman Eleonóra
+Sarlós Tamás
+Bencsáth Boldizsár
+Halácsy Péter
+Dvornik László
+Gefferth András
+Nagy Viktor
+Varga Dániel
+Chris Halls
+Rene Engelhard
+Bram Moolenaar
+Dafydd Jones
+Harri Pitkänen
+
+Alternatively, the contents of this file may be used under the terms of
+either the GNU General Public License Version 2 or later (the "GPL"), or
+the GNU Lesser General Public License Version 2.1 or later (the "LGPL"),
+in which case the provisions of the GPL or the LGPL are applicable instead
+of those above. If you wish to allow use of your version of this file only
+under the terms of either the GPL or the LGPL, and not to allow others to
+use your version of this file under the terms of the MPL, indicate your
+decision by deleting the provisions above and replace them with the notice
+and other provisions required by the GPL or the LGPL. If you do not delete
+the provisions above, a recipient may use your version of this file under
+the terms of any one of the MPL, the GPL or the LGPL.
+```
+
+## The dictionaries of the spell checker
+
+Only the extension for Visual Studio has these, in its folder `Spelling/Dictionaries`. They're
+[those of LibreOffice](https://github.com/LibreOffice/dictionaries), unchanged. Each can be replaced by another version of it.
+
+- **American English, `en_US`:** made from SCOWL, copyright 2000-2018 by Kevin Atkinson, and others. All the notices are in
+  `README_en_US.txt`.
+- **British English, `en_GB`:** by David Bartlett, Brian Kelk, Andrew Brown and Marco A.G. Pinto, from a word list by Kevin Atkinson. Under the GNU
+  Lesser General Public License, whose text is in `LGPL-2.1.txt`. More is in `README_en_GB.txt`.
+- **Swedish, `sv_SE`:** copyright © 2003-19 Göran Andersson. Under the GNU Lesser General Public License, version 3, as `LICENSE_sv_SE.txt` says. The text is in
+  `LGPL-3.0.txt`, and that of the license it adds to in `GPL-3.0.txt`.
+
 ## Polyfill
 
 Only in the plugin for Visual Studio: `Mavalonia.EditorPlugins.VisualStudio.dll`, in the root folder, contains code of

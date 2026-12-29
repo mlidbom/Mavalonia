@@ -52,7 +52,7 @@ sealed class Editor : IDisposable
       _codeFiles = open.Folder is {} folder ? new LocalCodeFiles(folder) : null;
       _images = open.Folder is {} folderOfTheImages ? new LocalImages(folderOfTheImages) : null;
       _spellChecker = new IdeSpellChecker(_number, tellTheIde);
-      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), SpellChecker = open.ChecksSpelling ? _spellChecker : null, ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
+      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), SpellChecker = _spellChecker, ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
       _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.

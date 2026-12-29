@@ -130,7 +130,6 @@ it's the IDE's, as any key is that the editor doesn't use.
 - **The editor process asks the IDE with messages** (`Spelling.IdeSpellChecker`): `Protocol.MessageToIde.FindMisspelled`,
   `GetSuggestions` and `AddToDictionary`. The IDE answers the first two with `Protocol.MessageFromIde.Words`, when it's ready to,
   and says with `DictionariesChanged` that the editor is to ask about its words anew.
-- **An IDE whose plugin has no spell checker** doesn't say `ChecksSpelling` when it opens an editor. Nothing is asked then.
 - **In Rider, it's Rider's own** (`spelling.WordsOfADocument`): with the languages and dictionaries of Settings > Editor > Natural
   Languages > Spelling. Rider adds the words that ReSharper's settings have, such as those in the `.DotSettings` file of the
   solution. They come one by one while the solution loads, so the editor is told once no more have come for 0.3 s.
@@ -138,17 +137,30 @@ it's the IDE's, as any key is that the editor doesn't use.
   fix does. The solution's team-shared one is the `.DotSettings` file beside the solution.
 - **Rider's interface for that is internal to it** (`DictionaryLayersProvider`, and `SpellCheckerManager.acceptWordAsCorrect` with a
   dictionary). When a new Rider changes it, adding a word fails until the plugin follows.
+- **In Visual Studio, it's the extension's own** (`Spelling.SpellChecker`), as neither Visual Studio's nor ReSharper's can be asked by
+  others. It's [WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) with the dictionaries of LibreOffice for
+  American English, British English and Swedish. A word is right when it is in any of the languages that are on in
+  [the settings](#the-settings). American English alone would mark "colour".
+- **The words that the user has added are ReSharper's in Visual Studio too** (`ReSharperSettings.SettingsFile`), with or without ReSharper
+  installed: those in the `.DotSettings` and `.DotSettings.user` files beside the solution, in those that these include, and in ReSharper's
+  settings for all solutions. The extension follows the files, so a word that is added in Rider is soon right in Visual Studio.
+- **Add to dictionary in Visual Studio** writes the word in the `.DotSettings` file beside the solution, and makes that when there is none.
+  The rest of the file stays as it is. For a file that is opened without a solution, the word goes to a file of the extension's own.
 
-## The setting
+## The settings
 
 **"Wrap lines longer than 80 characters"** is about the text in the rendered view, in all the tabs. It's on with 80 characters
 until the user changes it, and takes 20 to 500, as the same setting in Cloyt does. Off, a line is as long as the tab is wide. The
 lines of the source always are.
 
-- **In Rider:** Settings > Tools > Mavalonia Markdown Editor (`settings.SettingsPage`). Rider keeps it in
+**"Check spelling in American English", "… British English" and "… Swedish"** are in Visual Studio only, as Rider has languages of its own.
+Both kinds of English are on until the user changes that, and Swedish is off, as it takes 35 MB of memory. With all three off, the
+spelling isn't checked. A change shows at once in the files that are open.
+
+- **In Rider:** Settings > Tools > Mavalonia Markdown Editor (`settings.SettingsPage`). Rider keeps the length in
   `mavalonia-markdown-editor.xml`, among its own settings.
-- **In Visual Studio:** Tools > Options > Mavalonia Markdown Editor. `Settings/registration.json` declares it, and Visual
-  Studio shows it, checks it and keeps it in its `settings.json`. There, each setting has a row of its own, so the number is
+- **In Visual Studio:** Tools > Options > Mavalonia Markdown Editor. `Settings/registration.json` declares the settings, and Visual
+  Studio shows them, checks them and keeps them in its `settings.json`. There, each setting has a row of its own, so the number is
   below the checkbox.
 - **The editor process has no settings.** The plugin tells it how long a line may be when it starts, and at each change
   (`Protocol.MessageFromIde.MaxLineLength`). Until then, there is no limit.
@@ -229,7 +241,10 @@ opens Extensions > Manage Extensions, and asks before it installs them.
 - **Try the extension in a Visual Studio of its own:** `devenv /rootSuffix <name>` has settings and extensions apart from
   those of the ordinary one. Don't use `VSIXInstaller.exe` for it: it installs into that one, but then rebuilds the
   configuration of the ordinary one. Copy the content of the `.vsix` into a folder of its own in
-  `%LOCALAPPDATA%\Microsoft\VisualStudio\18.0_<instance><name>\Extensions` instead, and run
+  `%LOCALAPPDATA%\Microsoft\VisualStudio\18.0_<instance><name>\Extensions` instead. Then enable it: with that Visual Studio closed,
+  load its `privateregistry.bin` with `RegLoadAppKey`, and in
+  `Software\Microsoft\VisualStudio\18.0_<instance><name>\ExtensionManager\EnabledExtensions`, give the value
+  `Mavalonia.EditorPlugins.VisualStudio,0.1.0` the path of the folder, with a `\` at its end. Last, run
   `devenv /rootSuffix <name> /updateconfiguration`.
 - **When the editor process fails,** what it wrote is in Visual Studio's `ActivityLog.xml`, if Visual Studio was started
   with `/log`.

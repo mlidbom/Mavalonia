@@ -4,9 +4,9 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Editors;
 
-public class When_the_IDE_checks_the_spelling : EditorsOfASimulatedIde
+public class Checking_the_spelling : EditorsOfASimulatedIde
 {
-   public When_the_IDE_checks_the_spelling() : base("one teh two", checksSpelling: true) {}
+   public Checking_the_spelling() : base("one teh two") {}
 
    [XFOnUIThread] public void it_is_asked_about_the_words_of_the_document() => Ide.WordsAskedAbout.Must().SequenceEqual(["one", "teh", "two"]);
 
@@ -19,7 +19,7 @@ public class When_the_IDE_checks_the_spelling : EditorsOfASimulatedIde
       new { whileItIsTyped, afterwards = Ide.WordsAskedAbout.Contains("three") }.Must().Satisfy(it => !it.whileItIsTyped && it.afterwards);
    }
 
-   public class and_a_person_presses_Alt_Enter_in_a_misspelled_word : When_the_IDE_checks_the_spelling
+   public class and_a_person_presses_Alt_Enter_in_a_misspelled_word : Checking_the_spelling
    {
       public and_a_person_presses_Alt_Enter_in_a_misspelled_word()
       {
@@ -44,7 +44,7 @@ public class When_the_IDE_checks_the_spelling : EditorsOfASimulatedIde
       }
    }
 
-   public class and_a_person_presses_Alt_Enter_in_a_word_that_is_right : When_the_IDE_checks_the_spelling
+   public class and_a_person_presses_Alt_Enter_in_a_word_that_is_right : Checking_the_spelling
    {
       [XFOnUIThread] public void the_IDE_is_given_the_keys()
       {
@@ -52,14 +52,5 @@ public class When_the_IDE_checks_the_spelling : EditorsOfASimulatedIde
          Press(PhysicalKey.Enter, RawInputModifiers.Alt);
          KeysGivenToTheIde.Must().Contain("+Return");
       }
-   }
-}
-
-public class When_the_IDE_does_not_check_the_spelling() : EditorsOfASimulatedIde("one teh two")
-{
-   [XFOnUIThread] public void it_is_not_asked_about_any_words()
-   {
-      ExchangeMessages();
-      Ide.WordsAskedAbout.Must().BeEmpty();
    }
 }
