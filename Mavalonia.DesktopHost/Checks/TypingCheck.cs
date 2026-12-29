@@ -9,7 +9,7 @@ using AvaloniaEdit.Document;
 
 namespace Mavalonia.DesktopHost.Checks;
 
-///<summary>Types into the editor on the real desktop, also in the box that asks for the language of new code, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
+///<summary>Types into the editor on the real desktop, also in the box that asks for the language of new code, corrects a misspelled word, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
 /// The specifications run on the headless platform, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
@@ -19,7 +19,7 @@ class TypingCheck
 {
    internal const string Argument = "--check-typing";
 
-   const string Expected = "**bold** text\n\n- found\n- next one\n\n```csharp\nvar\n```";
+   const string Expected = "**bold** text the one\n\n- found\n- next one\n\n```csharp\nvar\n```";
    static readonly PixelPoint OffTheScreen = new(-30000, -30000);
    static readonly TimeSpan BetweenKeys = TimeSpan.FromMilliseconds(30); // So that the view is laid out and drawn between them, as when a person types.
 
@@ -60,7 +60,9 @@ class TypingCheck
       keyboard.FocusTheWindow();
 
       await InTheRenderedView();
-      await Type("**bold** text");
+      await Type("**bold** text teh");
+      await CorrectTheWordAtTheCaret();
+      await Type(" one");
       await Press(KeyboardKey.Enter);
       await Type("- item");
       await Press(KeyboardKey.Enter);
@@ -84,6 +86,18 @@ class TypingCheck
       var markdown = _window.Editor.Document.Text.ReplaceLineEndings("\n");
       if(markdown == Expected) End(exitCode: 0, "Typing works.");
       else End(exitCode: 1, $"Typing gave:\n{markdown}\n\nExpected:\n{Expected}");
+
+      // The text goes on in the editor only when it gets the focus back from the menu.
+      async Task CorrectTheWordAtTheCaret()
+      {
+         keyboard.HoldAlt();
+         await Task.Delay(BetweenKeys);
+         keyboard.PressWithAlt(KeyboardKey.Enter);
+         await Task.Delay(BetweenKeys);
+         keyboard.LetGoOfAlt();
+         await Task.Delay(BetweenKeys);
+         await Press(KeyboardKey.Enter);
+      }
 
       // The text ends up in the editor only when the match is selected, and the editor gets the focus as the bar closes.
       async Task TypeOverWhatIsFound(string textToFind, string text)

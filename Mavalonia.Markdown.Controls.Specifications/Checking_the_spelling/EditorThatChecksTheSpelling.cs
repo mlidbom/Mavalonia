@@ -1,0 +1,67 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Mavalonia.Markdown.CodeInclusions;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Specifications;
+
+namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
+
+///<summary>An <see cref="EditorInAWindow"/> with a <see cref="SpellCheckerTestDouble"/>.</summary>
+class EditorThatChecksTheSpelling
+{
+   ///<summary>The menu that was opened last, of whichever editor. It has no other place where it can be found.</summary>
+   static MenuFlyout? _latestMenu;
+
+   static EditorThatChecksTheSpelling() => FlyoutBase.IsOpenProperty.Changed.AddClassHandler<MenuFlyout>((menu, _) => _latestMenu = menu.IsOpen ? menu : _latestMenu);
+
+   readonly EditorInAWindow _editor;
+
+   internal EditorThatChecksTheSpelling(string markdown, bool inTheSource = false, bool readsFrontMatter = false, ICodeFiles? codeFiles = null)
+   {
+      _latestMenu = null;
+      _editor = new EditorInAWindow(markdown, readsFrontMatter, codeFiles);
+      if(inTheSource) _editor.ShowTheSourceOf(markdown);
+      _editor.Editor.SpellChecker = SpellChecker;
+      HeadlessWindow.DoWhatIsPending();
+   }
+
+   internal SpellCheckerTestDouble SpellChecker { get; } = new();
+   internal MarkdownEditor Editor => _editor.Editor;
+   internal HeadlessWindow Window => _editor.Window;
+   internal string Markdown => _editor.Markdown;
+
+   internal EditorThatChecksTheSpelling Type(string text) => Do(() => _editor.Type(text));
+   internal EditorThatChecksTheSpelling Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None) => Do(() => _editor.Press(key, modifiers));
+   internal EditorThatChecksTheSpelling PressAltEnter() => Press(PhysicalKey.Enter, RawInputModifiers.Alt);
+
+   ///<summary>Puts the caret, or the selection, where it is in <paramref name="markdown"/>, the text of the document.</summary>
+   internal EditorThatChecksTheSpelling GoTo(string markdown) => Do(() => Editor.Selection = MarkdownWithSelection.Parse(markdown).Selection);
+
+   internal EditorThatChecksTheSpelling Do(Action action)
+   {
+      action();
+      HeadlessWindow.DoWhatIsPending();
+      return this;
+   }
+
+   ///<summary>The menu that is open, as Alt+Enter and the menu key open one. Null when none is.</summary>
+   internal MenuOfAControl? Menu => _latestMenu?.IsOpen == true ? new MenuOfAControl(Editor, _latestMenu) : null;
+
+   ///<summary>Opens the menu with the keyboard, so that what is selected stays so.</summary>
+   internal MenuOfAControl OpenTheWholeMenu()
+   {
+      Press(PhysicalKey.ContextMenu);
+      return Menu!;
+   }
+
+   ///<summary>Those of <paramref name="words"/>, where each is first in the document, that are marked: that are drawn otherwise once the spelling isn't checked any more. It isn't afterwards.</summary>
+   internal IReadOnlyList<string> Marked(params string[] words)
+   {
+      var withMarks = Window.RenderFrame();
+      Editor.SpellChecker = null;
+      var withoutMarks = Window.RenderFrame();
+      return [..words.Where(it => withMarks.PixelsThatDifferFrom(withoutMarks, _editor.PixelsOf(it)).Any(count => count > 0))];
+   }
+}

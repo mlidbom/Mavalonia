@@ -11,17 +11,22 @@ namespace Mavalonia.Markdown.Controls;
 public class MenuOpeningEventArgs : RoutedEventArgs
 {
    ///<summary>Lays out the sections in the order that they are shown, leaving out those that are null.</summary>
-   internal MenuOpeningEventArgs(IEnumerable<Control> clipboard, IEnumerable<Control> selecting, IEnumerable<Control>? formats = null, IEnumerable<Control>? lists = null) : base(MarkdownView.MenuOpeningEvent)
+   internal MenuOpeningEventArgs(IEnumerable<Control> clipboard, IEnumerable<Control> selecting, IEnumerable<Control>? formats = null, IEnumerable<Control>? lists = null, IEnumerable<Control>? spelling = null) : base(MarkdownView.MenuOpeningEvent)
    {
       var items = new ItemsInSections();
       Items = items;
+      Spelling = spelling is null ? null : items.AddSection(spelling);
       Clipboard = items.AddSection(clipboard);
       Selecting = items.AddSection(selecting);
       Formats = formats is null ? null : items.AddSection(formats);
       Lists = lists is null ? null : items.AddSection(lists);
    }
 
-   ///<summary>The items that cut, copy and paste, first in the menu: such as Copy, and Copy link in a <see cref="MarkdownView"/> opened at a link.</summary>
+   ///<summary>What can be done about the misspelled word that the menu of a <see cref="MarkdownEditor"/> is opened at, first in the menu: the suggestions, and Add to dictionary.<br/>
+   ///Null when it's opened elsewhere, when the editor has no <see cref="MarkdownEditor.SpellChecker"/>, and in the menu of a <see cref="MarkdownView"/>.</summary>
+   public MenuSection? Spelling { get; }
+
+   ///<summary>The items that cut, copy and paste, after <see cref="Spelling"/>: such as Copy, and Copy link in a <see cref="MarkdownView"/> opened at a link.</summary>
    public MenuSection Clipboard { get; }
 
    ///<summary>The items that select, after <see cref="Clipboard"/>: Select all.</summary>

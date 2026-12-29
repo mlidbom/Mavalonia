@@ -8,6 +8,7 @@ using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.SpellChecking;
 
 namespace Mavalonia.Markdown.Controls;
 
@@ -50,6 +51,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<KeyGesture?> ToggleTaskGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleTaskGesture));
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownView.CopyAsMarkdownGestureProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteTextGesture), new KeyGesture(Key.V, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
+   public static readonly StyledProperty<ISpellChecker?> SpellCheckerProperty = AvaloniaProperty.Register<MarkdownEditor, ISpellChecker?>(nameof(SpellChecker));
+   public static readonly StyledProperty<KeyGesture?> FixSpellingGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(FixSpellingGesture), new KeyGesture(Key.Enter, KeyModifiers.Alt));
    public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteAsQuoteGesture), new KeyGesture(Key.Q, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
 
    [PublicAPI]
@@ -147,6 +150,16 @@ partial class MarkdownEditor
    public ObservableCollection<string> AddedCodeLanguages { get => GetValue(AddedCodeLanguagesProperty); set => SetValue(AddedCodeLanguagesProperty, value); }
 #pragma warning restore CA2227
 
+   ///<summary>
+   /// Knows which words are misspelled: the application's own, which can be that of any number of editors. Null, as it is unless it's set, to check no spelling.<br/>
+   /// Misspelled words are marked in both views, and corrected from the menu that the right button or the menu key opens on them, or from the one that <see cref="FixSpellingGesture"/> opens.
+   ///</summary>
+   ///<remarks>
+   /// Only the words of a language are checked: not code, addresses, paths, qualified names, HTML and front matter, nor words with a capital or a digit inside, nor text that isn't in Latin letters, nor what is shown as <see cref="Links"/>.<br/>
+   /// The word that a person is typing isn't marked before the caret leaves it.
+   ///</remarks>
+   public ISpellChecker? SpellChecker { get => GetValue(SpellCheckerProperty); set => SetValue(SpellCheckerProperty, value); }
+
    ///<summary>A person has clicked a link, or an image that is shown. The editor itself opens nothing.</summary>
    ///<remarks>
    /// A click puts the caret in the link too, to edit it, or beside the image. So an application may want to open only what is clicked with Ctrl pressed: see <see cref="LinkClickedEventArgs.KeyModifiers"/>.<br/>
@@ -228,6 +241,13 @@ partial class MarkdownEditor
 
    ///<summary>The keys that paste only the text of what is on the clipboard, when that is rich text. Null for none.</summary>
    public KeyGesture? PasteTextGesture { get => GetValue(PasteTextGestureProperty); set => SetValue(PasteTextGestureProperty, value); }
+
+   ///<summary>The keys that open a menu of what the misspelled word that the caret is in, or at an end of, may have been meant to be, in either view: Alt+Enter unless it's set. Null for none.</summary>
+   ///<remarks>
+   /// The first suggestion is selected, for Enter to put it in place of the word, and each is chosen by its number too. A word that is still being typed is checked then.<br/>
+   /// Where the caret is in no misspelled word, the keys go on to the application.
+   ///</remarks>
+   public KeyGesture? FixSpellingGesture { get => GetValue(FixSpellingGestureProperty); set => SetValue(FixSpellingGestureProperty, value); }
 
    ///<summary>The keys that paste what is on the clipboard as a quote. Null for none.</summary>
    public KeyGesture? PasteAsQuoteGesture { get => GetValue(PasteAsQuoteGestureProperty); set => SetValue(PasteAsQuoteGestureProperty, value); }

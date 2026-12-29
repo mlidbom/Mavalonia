@@ -1,5 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Media;
 
 namespace Mavalonia.Markdown.Controls.Menus;
 
@@ -22,6 +25,35 @@ class MenuCommand : MenuItem
       action();
       return Task.CompletedTask;
    }, gesture) {}
+
+   ///<summary>The digit or the capital letter whose key chooses it while the menu is open. The menu shows a digit before the header, and underlines a letter where the header starts with it. Null, as it is unless it's set, for none.</summary>
+   internal char? Mnemonic
+   {
+      get;
+      init
+      {
+         field = value;
+         if(value is {} mnemonic) HeaderTemplate = new FuncDataTemplate<string>((header, _) => HeaderWith(mnemonic, header));
+      }
+   }
+
+   ///<summary>Whether <paramref name="press"/> is of the key of its <see cref="Mnemonic"/>.</summary>
+   internal bool IsChosenBy(KeyEventArgs press) => IsEnabled && press.KeyModifiers == KeyModifiers.None && Mnemonic is {} mnemonic && CharOf(press.Key) == mnemonic;
+
+   static char? CharOf(Key key) => key switch
+   {
+      >= Key.D0 and <= Key.D9 => (char)('0' + (key - Key.D0)),
+      >= Key.NumPad0 and <= Key.NumPad9 => (char)('0' + (key - Key.NumPad0)),
+      >= Key.A and <= Key.Z => (char)('A' + (key - Key.A)),
+      _ => null
+   };
+
+   static TextBlock HeaderWith(char mnemonic, string header) => new()
+   {
+      Inlines = header.StartsWith(mnemonic, StringComparison.Ordinal)
+                   ? [new Run(header[..1]) { TextDecorations = TextDecorations.Underline }, new Run(header[1..])]
+                   : [new Run($"{mnemonic}  "), new Run(header)]
+   };
 
    protected override Type StyleKeyOverride => typeof(MenuItem);
 }

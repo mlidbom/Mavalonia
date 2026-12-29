@@ -7,6 +7,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **`MarkdownEditor.SpellChecker`:** the editor marks misspelled words in both views, and offers to correct them, where the application gives it an
+  `ISpellChecker`. Mavalonia has no spell checker or dictionary of its own.
+  - Alt+Enter in a misspelled word opens a menu of up to ten suggestions, which can be chosen by their numbers, and Add to dictionary.
+    The key is `MarkdownEditor.FixSpellingGesture`. The menu of the right button has the same at a misspelled word, in the new section
+    `MenuOpeningEventArgs.Spelling`.
+  - The word that is being typed isn't marked before the caret leaves it.
+  - Code, addresses, paths, names such as `GitHub` and `Type.Member`, and what the application shows with `Links` aren't checked.
+  - A corrected word stays bold, or in its link.
+
 ## [0.45.0] - 2026-12-29
 
 ### Changed

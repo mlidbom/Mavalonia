@@ -30,6 +30,12 @@ class AnEditorWithManyLinks
       Draw();
    }
 
+   internal void CheckTheSpelling()
+   {
+      _editor.SpellChecker = new ASpellCheckerOfFewWords();
+      Draw();
+   }
+
    internal int CountOfLinks => _editor.Links.Count;
 
    internal void TypeAChar()

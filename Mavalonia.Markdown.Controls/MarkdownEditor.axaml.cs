@@ -9,10 +9,12 @@ using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 using Mavalonia.Markdown.Controls.Source;
+using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
+using Mavalonia.Markdown.SpellChecking;
 
 namespace Mavalonia.Markdown.Controls;
 
@@ -32,14 +34,19 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>Asks for the language of the block of code that was typed last. Null before the first.</summary>
    AskingForTheLanguage? _askingForTheLanguage;
 
+   ///<summary>Checks the spelling while the control is in a window and has a <see cref="SpellChecker"/>. Null otherwise.</summary>
+   internal SpellingCheck? SpellingCheck { get; private set; }
+
    public MarkdownEditor()
    {
       InitializeComponent();
       SourceView.Options.AllowScrollBelowDocument = false;
       SourceView.TextArea.SelectionChanged += TellOfTheSelection;
+      SourceView.TextArea.Caret.PositionChanged += TellOfTheSelection;
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
       _diagramWindows = new DiagramWindows(this, RenderedView);
+      _ = new SpellingFixKey(this);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));
@@ -98,6 +105,17 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       {
          field = value;
          _shownOverTheText.DrawTheHighlights();
+      }
+   } = [];
+
+   ///<summary>The markdown of the words that the <see cref="SpellChecker"/> says are misspelled, which both views mark.</summary>
+   internal IReadOnlyList<SourceRange> MisspelledWords
+   {
+      get;
+      set
+      {
+         field = value;
+         _shownOverTheText.MarkTheMisspelledWords();
       }
    } = [];
 
@@ -266,7 +284,10 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    /// It's of what is shown now: when the text changes, get it anew.<br/>
    /// An image that is shown is one char in it, U+FFFC. So where <see cref="LoadImage"/> is set, it's another too once an image is loaded, and as the caret leaves the markup of one.
    ///</remarks>
-   public PlainText PlainText => (_renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect)).PlainText;
+   public PlainText PlainText => Rendered.PlainText;
+
+   ///<summary>What the rendered view shows, or would show while the source is shown.</summary>
+   internal RenderedMarkdown Rendered => _renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect);
 
    ///<summary>Tells that the rendered view shows an image where it showed its markup, or a diagram where it showed its code, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
    internal event Action? ShownOtherwise;
@@ -291,6 +312,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
       else if(change.Property == ShowDiagramWindowProperty) _diagramWindows.ShowWhetherOneCanBeOpened();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
+      else if(change.Property == SpellCheckerProperty && this.IsAttachedToVisualTree()) CheckTheSpelling();
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -298,6 +320,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       base.OnAttachedToVisualTree(e);
       EditAsRendered(Document, SourceView.TextSelection);
       _diagramWindows.ShowWhetherOneCanBeOpened();
+      CheckTheSpelling();
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -305,7 +328,29 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       base.OnDetachedFromVisualTree(e);
       SourceView.TextSelection = Selection;
+      StopCheckingTheSpelling();
       StopEditingAsRendered();
+   }
+
+   ///<summary>To be done when there is another <see cref="Document"/> or another <see cref="SpellChecker"/> than before, or the control is put in a window.</summary>
+   void CheckTheSpelling()
+   {
+      StopCheckingTheSpelling();
+      if(SpellChecker is {} spellChecker) SpellingCheck = new SpellingCheck(this, spellChecker);
+   }
+
+   void StopCheckingTheSpelling()
+   {
+      SpellingCheck?.Dispose();
+      SpellingCheck = null;
+   }
+
+   ///<summary>Puts <paramref name="correction"/> in place of <paramref name="word"/>, one of the words of what is <see cref="Rendered"/> now, and the caret after it, in either view. Only while the control is in a window.</summary>
+   internal void Correct(CheckableWord word, string correction)
+   {
+      _renderedEditor!.Correct(word, correction);
+      Selection = _renderedEditor.Selection;
+      BringTheCaretIntoView();
    }
 
    void Edit(TextDocument? before, TextDocument document)
@@ -314,6 +359,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       SourceView.CaretOffset = document.TextLength;
       if(this.IsAttachedToVisualTree()) EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
       _shownOverTheText.GoOnTo(document, before);
+      if(this.IsAttachedToVisualTree()) CheckTheSpelling();
    }
 
    void EditAsRendered(TextDocument document, TextSelection selection)

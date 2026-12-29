@@ -27,6 +27,8 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range), (rendered, range) => rendered.PartsToHighlight(range));
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range), (rendered, range) => rendered.PartsToLink(range));
 
+   readonly FoundInTheBlocks<SourceRange, SourceRange> _misspelledWordsInTheBlocks = new(it => (it, it), (rendered, range) => rendered.PartsShowing(range));
+
    ///<summary>Null while no document is shown.</summary>
    DiagramsBelowTheirCode? _diagrams;
 
@@ -116,6 +118,19 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          InvalidateVisual();
       }
    } = [];
+
+   ///<summary>What is marked as misspelled: see <see cref="MarkdownEditor.MisspelledWords"/>.</summary>
+   internal IReadOnlyList<SourceRange> MisspelledWords
+   {
+      get;
+      set
+      {
+         field = value;
+         InvalidateVisual();
+      }
+   } = [];
+
+   private protected override PartsByBlock<SourceRange> MisspelledWordsToMark => Editor is {} editor ? _misspelledWordsInTheBlocks.Of(MisspelledWords, editor.Rendered) : PartsByBlock<SourceRange>.None;
 
    ///<summary>Asks the application to open a block of code: see <see cref="MarkdownEditor.OpenCodeBlockRequested"/>. Null when it opens none.</summary>
    internal Action<CodeBlock>? OpenCodeBlock { get; set; }

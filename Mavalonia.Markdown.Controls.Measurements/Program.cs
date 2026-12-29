@@ -98,7 +98,7 @@ static (int Blocks, int Characters, int Links, int Labelled, List<double> Drawin
    static IReadOnlyList<TextLink> ButSome(IReadOnlyList<TextLink> links) => [..links.Where((_, number) => number % 10 != 0)];
 }
 
-// Typing in the middle of a document with links that the application has found, which move with each char: how much longer a char takes than without any.
+// Typing in the middle of a document with links that the application has found, which move with each char: how much longer a char takes than without any, and with the spelling checked too.
 static void MeasureTypingInAnEditorWithManyLinks()
 {
    foreach(var blocks in new[] { 100, 1200 })
@@ -111,7 +111,10 @@ static void MeasureTypingInAnEditorWithManyLinks()
          var count = editor.CountOfLinks;
          TimeTyping(editor);
          var with = TimeTyping(editor);
-         Console.WriteLine($"Typing in the {(showsSource ? "source" : "rendered")} view of an editor of {blocks} blocks: median {without[15]:0.0} ms a char, longest {without[^1]:0.0} ms; with {count} links {with[15]:0.0} ms, longest {with[^1]:0.0} ms");
+         editor.CheckTheSpelling();
+         TimeTyping(editor);
+         var withSpelling = TimeTyping(editor);
+         Console.WriteLine($"Typing in the {(showsSource ? "source" : "rendered")} view of an editor of {blocks} blocks: median {without[15]:0.0} ms a char, longest {without[^1]:0.0} ms; with {count} links {with[15]:0.0} ms, longest {with[^1]:0.0} ms; with the spelling checked too {withSpelling[15]:0.0} ms, longest {withSpelling[^1]:0.0} ms");
          editor.Close();
       }
 

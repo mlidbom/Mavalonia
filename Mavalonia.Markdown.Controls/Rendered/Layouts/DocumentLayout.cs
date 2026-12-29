@@ -42,8 +42,8 @@ class DocumentLayout
 
    internal bool IsOf(RenderedMarkdown rendered, double width) => _rendered == rendered && Size.Width.Equals(width);
 
-   ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows.</summary>
-   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<LinkOfTheApplication> links, Rect viewport)
+   ///<summary>Draws what is in <paramref name="viewport"/>, with the backgrounds of <paramref name="highlights"/>, and <paramref name="links"/>, the uppermost last of each, as they are in the blocks that it shows, and with <paramref name="misspelledWords"/> marked.</summary>
+   internal void Draw(DrawingContext context, SourceRange? selected, PartsByBlock<IBrush> highlights, PartsByBlock<LinkOfTheApplication> links, PartsByBlock<SourceRange> misspelledWords, Rect viewport)
    {
       var visible = _blocks.Where(it => it.BoundsWithWhatIsBelow.Intersects(viewport)).ToList();
 
@@ -56,6 +56,8 @@ class DocumentLayout
          foreach(var block in visible) block.DrawSelection(context, range);
 
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
+      foreach(var block in visible)
+         foreach(var (_, word) in misspelledWords.In(block.Block)) block.MarkAsMisspelled(context, word);
       if(selected is {} rangeOverImages)
          foreach(var block in visible) block.DrawSelectionOverImages(context, rangeOverImages);
 

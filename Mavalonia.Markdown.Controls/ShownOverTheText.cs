@@ -7,7 +7,7 @@ namespace Mavalonia.Markdown.Controls;
 
 ///<summary>
 /// What is shown over the text of a <see cref="MarkdownEditor"/>: has both views draw it.<br/>
-/// That is what the application shows, its <see cref="MarkdownEditor.Highlights"/> and <see cref="MarkdownEditor.Links"/>, which this moves with the edits of the document, and the <see cref="MarkdownEditor.HighlightedMatches"/> of a <see cref="FindBar"/>.
+/// That is what the application shows, its <see cref="MarkdownEditor.Highlights"/> and <see cref="MarkdownEditor.Links"/>, which this moves with the edits of the document, the <see cref="MarkdownEditor.HighlightedMatches"/> of a <see cref="FindBar"/>, and the marks of the <see cref="MarkdownEditor.MisspelledWords"/>.
 ///</summary>
 sealed class ShownOverTheText
 {
@@ -15,6 +15,7 @@ sealed class ShownOverTheText
    readonly RenderedEditorView _renderedView;
    readonly DrawnHighlights _highlightsInTheSource;
    readonly DrawnLinks _linksInTheSource;
+   readonly DrawnMisspellings _misspellingsInTheSource;
 
    internal ShownOverTheText(MarkdownEditor editor, RenderedEditorView renderedView, TextEditor sourceView)
    {
@@ -22,6 +23,7 @@ sealed class ShownOverTheText
       _renderedView = renderedView;
       _highlightsInTheSource = new DrawnHighlights(sourceView);
       _linksInTheSource = new DrawnLinks(sourceView, renderedView);
+      _misspellingsInTheSource = new DrawnMisspellings(sourceView, renderedView);
    }
 
    internal void DrawTheHighlights()
@@ -35,6 +37,12 @@ sealed class ShownOverTheText
    {
       _renderedView.Links = _editor.Links;
       _linksInTheSource.Show(_editor.Links);
+   }
+
+   internal void MarkTheMisspelledWords()
+   {
+      _renderedView.MisspelledWords = _editor.MisspelledWords;
+      _misspellingsInTheSource.Show(_editor.MisspelledWords);
    }
 
    ///<summary>To be done when the editor has another document: what the application shows is of the markdown of <paramref name="before"/>, and nothing is of that of <paramref name="document"/> yet.</summary>

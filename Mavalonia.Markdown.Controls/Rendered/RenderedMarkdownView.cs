@@ -225,7 +225,7 @@ public abstract partial class RenderedMarkdownView : Control
       if(Shown is not {} shown) return;
 
       LoadImagesShownAsMarkup();
-      Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, _drawn);
+      Layout.Draw(context, shown.Selection.IsEmpty ? null : shown.Selection.Range, HighlightsToDraw, LinksOfTheApplication, MisspelledWordsToMark, _drawn);
       DrawOver(context);
       ShownCaption?.Draw(context);
    }
@@ -249,6 +249,9 @@ public abstract partial class RenderedMarkdownView : Control
 
    ///<summary>The text that is shown as links where the markdown has none, the uppermost last, in the text that is rendered.</summary>
    private protected virtual PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => PartsByBlock<LinkOfTheApplication>.None;
+
+   ///<summary>The words that are marked as misspelled, in the text that is rendered.</summary>
+   private protected virtual PartsByBlock<SourceRange> MisspelledWordsToMark => PartsByBlock<SourceRange>.None;
 
    ///<summary>Where what a click with <paramref name="modifiers"/> at <paramref name="point"/> follows leads: a link, also in the caption of a diagram, or else an image, or, with the keys that links are followed with in an editor, first of all included code. Null when none is there.</summary>
    ///<remarks>Code needs those keys in a view too, as a click in it is otherwise the start of selecting, as in other text.</remarks>

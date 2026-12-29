@@ -40,6 +40,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 - **The application can add a quote** (`MarkdownEditor.Quote`), and a person can paste one. The caret goes after it, to write what there is to say about it.
 - **The application decides the keys** that start a new block and that break the line, and gets every key that the editor doesn't use, such as one that sends the message.
 - **A person finds text in it with a `FindBar`,** where the application adds one. It finds in the text that the rendered view shows (`MarkdownEditor.PlainText`), or in the markdown in the source view, finds anew as the text changes, and goes to a match by selecting it. An application can search by itself too, and highlight what it finds in the markdown (`MarkdownEditor.Highlights`). Those highlights move with the edits.
+- **Misspelled words are marked where the application has a spell checker** (`MarkdownEditor.SpellChecker`), and corrected from a menu. Mavalonia has no dictionary: it finds the words to check, leaving out code, paths, names and such (`SpellChecking.CheckableText`), and asks the application's `ISpellChecker` about them. A correction changes only the letters that differ, so that the word keeps its formatting.
 - **The application shows links in it where the markdown has none** (`MarkdownEditor.Links`), such as the paths that it finds in the text, in both views. They move with the edits, and one whose text is changed goes away until the application finds links anew, so that a click never opens what the text no longer says.
 
 ## Working with it
@@ -52,7 +53,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 - **See the warnings, all or of some rules:** `pwsh the-warnings-of-every-sproj.ps1 [-Rule CA2000] [-Counts]` builds every sproj anew and tells how many there are of each rule and in each sproj, then each warning. To fix a rule that `.editorconfig` turns off only until it's fixed, delete its line there and run this with `-Rule` and that rule.
 - **Measure how fast the controls are:** `dotnet run -c Release --project Mavalonia.Markdown.Controls.Measurements`, with how many messages of a chat as arguments, `links` for one view of a long document with 6,000 links, and `typing` for typing in an editor of such a document, or none for 100 and 1,000 messages, the links and the typing
 - **Make the picture above again:** `dotnet run --project Mavalonia.DesktopHost -- --screenshot images/desktop-host.png`. It draws the window off the screen, at twice its size.
-- **Check that typing, the language of new code, and finding with the find bar work on the real desktop:** `dotnet run --project Mavalonia.DesktopHost -- --check-typing`. The specifications run on the headless platform, which has no input methods. The window is off the screen and doesn't take the focus. The exit code is 0 when it works.
+- **Check that typing, the language of new code, correcting a misspelled word, and finding with the find bar work on the real desktop:** `dotnet run --project Mavalonia.DesktopHost -- --check-typing`. The specifications run on the headless platform, which has no input methods. The window is off the screen and doesn't take the focus. The exit code is 0 when it works.
 
 ## Specifications that use controls
 

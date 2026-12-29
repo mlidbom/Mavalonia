@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -16,6 +17,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
    private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
    private protected override MenuOpeningEventArgs MakeOurItems() => new(
+      spelling: ItemsOfTheMisspelledWord(),
       clipboard: ItemsOfTheClipboard(),
       selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
       formats:
@@ -31,6 +33,10 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
          ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture),
          new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
       ]);
+
+   ///<summary>Null when the caret isn't in a misspelled word.</summary>
+   IEnumerable<Control>? ItemsOfTheMisspelledWord() =>
+      _editor.SpellingCheck is {} check && check.MisspelledWordAtTheCaret is {} word ? new SpellingFixes(check, word.Text).ItemsFor(this) : null;
 
    IEnumerable<Control> ItemsOfTheClipboard()
    {
