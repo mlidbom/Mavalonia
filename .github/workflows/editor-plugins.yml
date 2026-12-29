@@ -53,6 +53,11 @@ jobs:
       - name: Build, with warnings as errors
         run: dotnet build Mavalonia.EditorPlugins.slnx -warnaserror
 
+      # As an administrator, which all is run as here, Microsoft Edge WebView2 Runtime ignores the environment variable that the
+      # specifications have it by: https://github.com/MicrosoftEdge/WebView2Feedback/issues/5640. It takes the same from a policy.
+      - name: Let the specifications command the engine that shows the diagram editor
+        run: New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name Mavalonia.EditorPlugins.EditorProcess.exe -Value '--remote-debugging-port=0'
+
       - name: Run the specifications
         run: dotnet test --solution Mavalonia.EditorPlugins.slnx --no-build
 

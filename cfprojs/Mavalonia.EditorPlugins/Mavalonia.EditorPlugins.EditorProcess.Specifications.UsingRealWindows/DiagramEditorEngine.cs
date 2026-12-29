@@ -28,6 +28,7 @@ sealed class DiagramEditorEngine : IDisposable
    internal bool EndsSoon() => SpinWait.SpinUntil(TryDeleteFolder, LongEnough);
 
    ///<summary>The environment variables that the editor process has it by. The engine chooses the port on which it takes commands.</summary>
+   ///<remarks>The engine ignores the arguments in a process that runs as an administrator, and takes them from a policy there: see <c>editor-plugins.yml</c>.</remarks>
    internal IReadOnlyDictionary<string, string> Environment { get; }
 
    ///<summary>What <see cref="WaitForPage"/> has waited for.</summary>
