@@ -22,6 +22,16 @@ partial class FormattedText
    ///<summary>The text, with all of its punctuation escaped, so that no <see cref="PathOnWindows"/> is read as one.</summary>
    internal FormattedText WithPunctuationEscaped => Select((it, index) => IsABackslashThatWouldStartAPathIfEscaped(index) ? it.WrittenAsItIs : it.WrittenEscapedIfPunctuation);
 
+   ///<summary>As <see cref="WithPunctuationEscaped"/>, but with markup that is shown as its source, such as <c>&lt;b&gt;</c>, as it is: escaped, it would be other text that looks like it.</summary>
+   internal FormattedText WithPunctuationOutsideSourceEscaped
+   {
+      get
+      {
+         var escaped = WithPunctuationEscaped;
+         return Select((it, index) => it.Formatting.IsShownAsSource ? it : escaped.Chars[index]);
+      }
+   }
+
    ///<summary>Such as that of <c>\alpha_1</c>: in <c>\\alpha\_1</c>, <c>alpha</c> would be a server.</summary>
    bool IsABackslashThatWouldStartAPathIfEscaped(int index) =>
       Paths.IsABackslashAloneAt(index) && (index == 0 || !char.IsLetterOrDigit(Chars[index - 1].Value)) && index + 1 < Chars.Count && char.IsLetterOrDigit(Chars[index + 1].Value) && Chars[index].Formatting == Chars[index + 1].Formatting;

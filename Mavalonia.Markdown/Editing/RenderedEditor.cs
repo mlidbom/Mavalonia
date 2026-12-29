@@ -6,6 +6,7 @@ using Mavalonia.Markdown.Editing.Edits.Deletion;
 using Mavalonia.Markdown.Editing.Edits.Nesting;
 using Mavalonia.Markdown.Editing.Edits.NewBlocks;
 using Mavalonia.Markdown.Editing.Edits.Tables;
+using Mavalonia.Markdown.Editing.Tables;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -45,6 +46,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _blankLinesBeforeEmptyItems = new BlankLinesBeforeEmptyItems(document);
       _imagesBeingWritten = new ImagesBeingWritten(_document);
       _diagramsBeingWritten = new DiagramsBeingWritten(_document);
+      Tables = new TableEditor(this, make: change => AsOneUndo(() => Make(change)));
       Selection = WhereItIsShown(selection);
       _document.ChangedByOthers += FollowTheChange;
    }
@@ -54,6 +56,9 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public void Dispose() => _document.Dispose();
 
    public override RenderedMarkdown Rendered => _document.Rendered;
+
+   ///<summary>Edits the rows and columns of the tables in the document.</summary>
+   public TableEditor Tables { get; }
 
    ///<summary>The formatting that text typed now gets.</summary>
    TextFormatting FormattingToType => _formattingToType ?? FormattingOfTheSelection;
@@ -229,7 +234,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Goes from a cell of a table to the next. From the last, that is in a row that is added.</summary>
    public void GoToTheNextCell()
    {
-      if(Caret.Block is TableCell { Table: var table } cell && cell == table.LastCell) AsOneUndo(() => Make(new AddingARow(Rendered, table).Change()));
+      if(Caret.Block is TableCell { Table: var table } cell && cell == table.LastCell) Tables.InsertRows(table, table.RowCount);
       else Move(CaretMovement.ToTheBlockAfter);
    }
 
@@ -275,6 +280,16 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       _diagramsBeingWritten.IsTypedAtTheCaret = false;
       return AddBlocks(string.Join('\n', MarkdownOfCode.Lines(code, CodeBlock.LanguageOfDiagrams)), it => it.WithTheCaretAtTheirEnd());
+   });
+
+   ///<summary>Puts an empty table in place of the selection, in a block of its own, and the caret in its first cell.</summary>
+   ///<param name="columnCount">How many columns it has: one at least.</param>
+   ///<param name="rowCount">How many rows it has, with the header: one at least.</param>
+   public void AddTable(int columnCount, int rowCount) => AddBlocks(MarkdownOfATable.WithEmptyCells(columnCount, rowCount), it =>
+   {
+      var insertion = it.WithTheCaretAtTheirEnd();
+      var lastCell = (TableCell)insertion.After.PositionAt(insertion.Caret).Block;
+      return insertion.WithTheCaretAt(RenderedPosition.AtTheStartOf(lastCell.Table.FirstCell).Offset);
    });
 
    SourceRange AddBlocks(string markdown, Func<InsertingBlocks, SourceChange> insert) => AsOneUndo(() =>

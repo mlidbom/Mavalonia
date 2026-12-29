@@ -41,7 +41,7 @@ class TableReader
    {
       if(!IsWhereMarkdigSays) return null;
 
-      var table = new Table(new SourceRange(StartOfTable(), EndOfTable()));
+      var table = new Table(new SourceRange(StartOfTable(), EndOfTable()), _rows.Count);
       foreach(var (number, row) in _rows.Index()) ReadRow(table, row, number);
 
       return table.Cells.Count > 0 && AreOneAfterTheOther(table.Cells) ? table.Cells : [new SourceBlock(_containers, _readerOfText().ReadAsSource(table.Source))];

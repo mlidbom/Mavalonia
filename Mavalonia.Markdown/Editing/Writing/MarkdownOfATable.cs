@@ -22,9 +22,15 @@ class MarkdownOfATable
       _rows = [..rows.Select(row => (IReadOnlyList<FormattedText>)[..row, ..Enumerable.Repeat(FormattedText.Empty, _columnCount - row.Count)])];
    }
 
+   internal static string WithEmptyCells(int columnCount, int rowCount)
+   {
+      IReadOnlyList<FormattedText> row = [..Enumerable.Repeat(FormattedText.Empty, columnCount)];
+      return string.Join('\n', new MarkdownOfATable([..Enumerable.Repeat(row, rowCount)], MarkdownDialect.ForEditing).Lines);
+   }
+
    internal IReadOnlyList<string> Lines => WaysToWriteACell.Select(LinesWithCells).FirstOrDefault(LooksRight) ?? LinesWithCells(WithoutFormatting);
 
-   IEnumerable<Func<FormattedText, string>> WaysToWriteACell => [it => MarkdownOfText.InACell(it, _dialect), it => InlineMarkdownWriter.PreferredWayToWrite(it.WithPunctuationEscaped)];
+   IEnumerable<Func<FormattedText, string>> WaysToWriteACell => [it => MarkdownOfText.InACell(it, _dialect), it => InlineMarkdownWriter.PreferredWayToWrite(it.WithPunctuationOutsideSourceEscaped)];
 
    static string WithoutFormatting(FormattedText cell) => cell.WithoutFormatting.WithPunctuationEscaped.MarkdownWithoutFormatting;
 
