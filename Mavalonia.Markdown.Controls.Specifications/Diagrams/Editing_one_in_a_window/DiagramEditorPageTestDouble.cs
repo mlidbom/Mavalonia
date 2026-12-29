@@ -38,7 +38,12 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
       if(Responds) FinishLoading();
    }
 
-   internal void FinishLoading() => Send(new { kind = "loaded" });
+   ///<summary>Also when a person has it loaded again.</summary>
+   internal void FinishLoading()
+   {
+      _edits = 0;
+      Send(new { kind = "loaded" });
+   }
 
    public void Run(string script)
    {
@@ -86,10 +91,8 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
    ///<summary>As when the source is changed while an edit of the one before, <paramref name="previous"/>, is on its way.</summary>
    internal void ChangeOutdated(string previous, Func<string, string> change)
    {
-      var source = Source;
       _edits++;
       SendEdit(previous, change);
-      Source = source;
    }
 
    void SendEdit(string previous, Func<string, string> change)

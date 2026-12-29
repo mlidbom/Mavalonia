@@ -197,12 +197,29 @@ public class An_editor_process : IDisposable
 
          [XF] public async Task has_the_keyboard_focus_in_the_editor_once_it_is_closed_from_the_diagram()
          {
-            IsSoon(() => _window.HasTheFocus).Must().BeTrue();
-            WaitFor(() => _window.FindPart("Chrome_RenderWidgetHostHWND")).Click(new Point(5, 200));
-            IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
+            ClickInTheDiagram();
             await Page.PressEscape();
             IsSoon(() => !_window.Exists).Must().BeTrue();
             IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
+         }
+
+         [XF] public async Task takes_the_keyboard_focus_from_the_diagram_to_ask_whether_to_discard_the_changes()
+         {
+            _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+            _window.Type("c");
+            await Page.WaitForLabel("abc");
+            ClickInTheDiagram();
+            await Page.PressEscape();
+            IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+            _window.PressTogether(VirtualKey.Enter);
+            IsSoon(() => !_window.Exists).Must().BeTrue();
+         }
+
+         void ClickInTheDiagram()
+         {
+            IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+            WaitFor(() => _window.FindPart("Chrome_RenderWidgetHostHWND")).Click(new Point(5, 200));
+            IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
          }
       }
 

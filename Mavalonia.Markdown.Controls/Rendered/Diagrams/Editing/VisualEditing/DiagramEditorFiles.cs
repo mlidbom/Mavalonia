@@ -10,10 +10,9 @@ static class DiagramEditorFiles
    const string ResourcePrefix = "DiagramEditor/"; // As in Mavalonia.Markdown.Controls.csproj.
 
    static readonly Assembly Assembly = typeof(DiagramEditorFiles).Assembly;
-   static readonly Lazy<Uri> LazyPageAddress = new(() => new Uri(Path.Combine(EnsureWritten(), "diagram-editor.html")));
 
-   ///<summary>The address of the page. The files are written first, unless a program has done so before.</summary>
-   internal static Uri PageAddress => LazyPageAddress.Value;
+   ///<summary>The address of the page. Those of the files that aren't in the folder are written first, each time: writing them may have failed before, or somebody may have deleted them.</summary>
+   internal static Uri GetPageAddress() => new(Path.Combine(EnsureWritten(), "diagram-editor.html"));
 
    static IReadOnlyList<(string Name, byte[] Content)> Files => [..Assembly.GetManifestResourceNames().Where(it => it.StartsWith(ResourcePrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(it => (it[ResourcePrefix.Length..], Read(it)))];
 

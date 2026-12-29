@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Styling;
 using Compze.Must;
@@ -54,6 +55,17 @@ public class In_the_diagram_itself
       _page.Source.Must().BeNull();
    }
 
+   [XFOnUIThread] public void it_is_still_there_after_the_application_has_hidden_the_window_and_shown_it_again()
+   {
+      Window? shown = null;
+      _editor.InAWindow.Editor.ShowDiagramWindow = window => _editor.InAWindow.Window.ShowOwned(shown = window);
+      _ = Window;
+      shown!.Hide();
+      shown.Show();
+      _page.Change(Rename);
+      Window.Source.Must().Be(Renamed);
+   }
+
    public class a_change : In_the_diagram_itself
    {
       public a_change() => _ = Window;
@@ -71,11 +83,11 @@ public class In_the_diagram_itself
          Window.Type("x").Source.Must().Be($"{ADiagram.Description.Replace("classDiagram", "classDiagram\n    direction LR", StringComparison.Ordinal)}x");
       }
 
-      [XFOnUIThread] public void that_was_made_in_an_older_source_is_ignored()
+      [XFOnUIThread] public void that_was_made_in_an_older_source_is_ignored_and_the_diagram_is_that_of_the_source_again()
       {
          Window.TypeAtTheEnd("x");
          _page.ChangeOutdated(ADiagram.Description, Rename);
-         Window.Source.Must().Be($"{ADiagram.Description}x");
+         (Window.Source, _page.Source).Must().Be(($"{ADiagram.Description}x", $"{ADiagram.Description}x"));
       }
 
       [XFOnUIThread] public void is_in_the_document_once_it_is_accepted_there()
@@ -91,6 +103,15 @@ public class In_the_diagram_itself
          _page.Change(Rename);
          _page.Request("cancel");
          (Window.Says, _editor.IsOpen).Must().Be(("Discard your changes?", true));
+      }
+
+      [XFOnUIThread] public void before_the_page_is_loaded_again_and_one_after_that_are_undone_one_by_one()
+      {
+         _page.Change(Rename);
+         _page.FinishLoading();
+         _page.Change(it => $"{it}\nPurchase --> Product");
+         _page.Request("undo");
+         (Window.Source, _page.Source).Must().Be((Renamed, Renamed));
       }
 
       public class of_several_steps_and_another_one : a_change
@@ -196,6 +217,12 @@ public class In_the_diagram_itself
 
          [XFOnUIThread] public void that_is_said() => Window.DiagramEditorFailureText.Must().Be(
             $"The diagram editor has stopped\nWhat you have changed in the diagram is in the source to the left. To edit the diagram here again, click OK, and open this window again.\nDetails\nBrowserProcessExited\n{SourceCanBeEdited}");
+
+         [XFOnUIThread] public void that_is_still_said_when_a_message_that_it_has_sent_before_arrives()
+         {
+            _page.Request("undo");
+            Window.DiagramEditorFailureText.Must().NotBeNull();
+         }
 
          [XFOnUIThread] public void what_was_changed_can_still_be_accepted()
          {

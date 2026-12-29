@@ -34,13 +34,18 @@ sealed class DiagramEditorEngine : IDisposable
    internal DiagramEditorPage Page => _page!;
 
    ///<summary>Waits until the engine shows the page.</summary>
-   internal async Task WaitForPage()
+   internal async Task WaitForPage() => _page = await DiagramEditorPage.Connect(await WaitForPageAddress());
+
+   async Task<Uri> WaitForPageAddress()
    {
       using var timeout = new CancellationTokenSource(LongEnough);
       using var http = new HttpClient();
-      Uri? address;
-      while((address = FindPort() is {} port ? await FindPageAddress(http, port, timeout.Token) : null) is null) await Task.Delay(50, timeout.Token);
-      _page = await DiagramEditorPage.Connect(address);
+      while(true)
+      {
+         if(FindPort() is {} port && await FindPageAddress(http, port, timeout.Token) is {} address) return address;
+
+         await Task.Delay(50, timeout.Token);
+      }
    }
 
    int? FindPort()

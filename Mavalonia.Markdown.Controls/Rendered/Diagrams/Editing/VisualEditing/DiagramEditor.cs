@@ -38,7 +38,7 @@ sealed class DiagramEditor : Panel
    }
 
    ///<summary>Null where <paramref name="window"/> can't show the page.</summary>
-   internal static DiagramEditor? CreateFor(TopLevel window) => DiagramEditorWebView.IsSupportedIn(window) ? new DiagramEditor(new DiagramEditorWebView()) : null;
+   internal static DiagramEditor? CreateFor(TopLevel window) => DiagramEditorWebView.IsSupportedIn(window) ? new DiagramEditor(new DiagramEditorWebView(window)) : null;
 
    ///<summary>How long the page may take to be loaded, or to respond, before that is a failure.</summary>
    internal TimeSpan ResponseTimeout { get; init; } = DefaultResponseTimeout;
@@ -52,6 +52,9 @@ sealed class DiagramEditor : Panel
    internal event Action? CancelRequested { add => _protocol.CancelRequested += value; remove => _protocol.CancelRequested -= value; }
 
    bool HasFailed => _failureView.IsVisible;
+
+   ///<summary>Whether the page is out of the window for good, since what shows it has ended.</summary>
+   bool HasStopped => !Children.Contains(_page.Control);
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {
@@ -126,10 +129,15 @@ sealed class DiagramEditor : Panel
       _protocol.SetHistory(_history.CanUndo, _history.CanRedo);
    }
 
-   ///<summary>Not one that was made in another source than there is by now, which is on its way to the page: what was typed in that would be lost.</summary>
+   ///<summary>Ignores an edit that was made in another source than there is by now: what was typed in that would be lost.<br/>
+   /// The page gets the source again then. It may show another one for good otherwise, as when somebody types and deletes a character in the source while an edit is on its way.</summary>
    void HandleEdit(DiagramEdit edit)
    {
-      if(edit.PreviousSource != _source) return;
+      if(edit.PreviousSource != _source)
+      {
+         if(_isLoaded) _protocol.SetSource(_source);
+         return;
+      }
 
       _source = edit.Source;
       Edited?.Invoke(edit);
@@ -146,7 +154,7 @@ sealed class DiagramEditor : Panel
 
    void HideFailure()
    {
-      if(HasFailed) SetHasFailed(false);
+      if(HasFailed && !HasStopped) SetHasFailed(false); // A message may arrive after its sender has stopped.
    }
 
    ///<summary>The web view is drawn over all that Avalonia draws, so it's hidden while there is a failure to show.</summary>

@@ -41,7 +41,7 @@ sealed class DiagramEditorPage : IDisposable
       foreach(var type in new[] { "mousePressed", "mouseReleased" })
          await Do("Input.dispatchMouseEvent", new { type, x = center.X, y = center.Y, button = "left", clickCount = clicks });
 
-      await Evaluate("new Promise(done => { const look = () => document.activeElement.isContentEditable ? done(true) : setTimeout(look, 10); look() })");
+      await WaitFor("document.activeElement.isContentEditable");
       await Evaluate("document.execCommand('selectAll')");
       await Do("Input.insertText", new { text });
    }
@@ -49,21 +49,29 @@ sealed class DiagramEditorPage : IDisposable
    internal Task PressCtrlAndEnter() => Press("Enter", virtualKey: 13, modifiers: 2);
    internal Task PressEscape() => Press("Escape", virtualKey: 27);
 
-   async Task Press(string key, int virtualKey, int modifiers = 0) => await Do("Input.dispatchKeyEvent", new { type = "rawKeyDown", key, code = key, windowsVirtualKeyCode = virtualKey, modifiers });
+   Task Press(string key, int virtualKey, int modifiers = 0) => Do("Input.dispatchKeyEvent", new { type = "rawKeyDown", key, code = key, windowsVirtualKeyCode = virtualKey, modifiers });
 
    async Task<(double X, double Y)> FindCenter(string label)
    {
-      var center = await Evaluate($$"""
-                                    new Promise(done => {
-                                      const look = () => {
-                                        const found = [...document.querySelectorAll('#canvas svg *')].filter(it => !it.children.length && it.textContent.trim() === {{JsonSerializer.Serialize(label)}}).at(-1)?.getBoundingClientRect()
-                                        found?.width ? done([found.x + found.width / 2, found.y + found.height / 2]) : setTimeout(look, 10)
-                                      }
-                                      look()
-                                    })
-                                    """);
+      var center = await WaitFor($$"""
+                                   (() => {
+                                     const found = [...document.querySelectorAll('#canvas svg *')].filter(it => !it.children.length && it.textContent.trim() === {{JsonSerializer.Serialize(label)}}).at(-1)?.getBoundingClientRect()
+                                     return found?.width && [found.x + found.width / 2, found.y + found.height / 2]
+                                   })()
+                                   """);
       return (center[0].GetDouble(), center[1].GetDouble());
    }
+
+   ///<summary>Waits until JavaScript takes the value of <paramref name="expression"/> as true, and returns it.</summary>
+   Task<JsonElement> WaitFor(string expression) => Evaluate($$"""
+                                                              new Promise(done => {
+                                                                const look = () => {
+                                                                  const value = {{expression}}
+                                                                  value ? done(value) : setTimeout(look, 10)
+                                                                }
+                                                                look()
+                                                              })
+                                                              """);
 
    ///<summary>The value of <paramref name="expression"/>, or what it promises.</summary>
    async Task<JsonElement> Evaluate(string expression)

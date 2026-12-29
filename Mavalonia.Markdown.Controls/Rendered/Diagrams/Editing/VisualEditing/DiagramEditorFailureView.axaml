@@ -3,7 +3,7 @@
              x:Class="Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing.DiagramEditorFailureView">
    <Border x:Name="Box" CornerRadius="4" Padding="24">
       <ScrollViewer>
-         <StackPanel Spacing="12" MaxWidth="520" HorizontalAlignment="Left">
+         <StackPanel x:Name="FailureTexts" Spacing="12" MaxWidth="520" HorizontalAlignment="Left">
             <TextBlock x:Name="FailureTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
             <TextBlock x:Name="Explanation" TextWrapping="Wrap" />
             <HyperlinkButton x:Name="Download" Content="Get it from Microsoft" NavigateUri="https://developer.microsoft.com/microsoft-edge/webview2/consumer" Padding="0" MinWidth="0" />

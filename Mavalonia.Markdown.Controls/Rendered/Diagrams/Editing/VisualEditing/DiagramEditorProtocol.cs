@@ -7,6 +7,9 @@ sealed class DiagramEditorProtocol
 {
    readonly IDiagramEditorPage _page;
 
+   ///<summary>The <see cref="DiagramEdit.Number"/> of the last edit, and of the last before the page was loaded: that numbers its edits from 1 again each time it's loaded.</summary>
+   int _lastEdit, _lastEditBeforeLoading;
+
    internal DiagramEditorProtocol(IDiagramEditorPage page)
    {
       _page = page;
@@ -43,13 +46,23 @@ sealed class DiagramEditorProtocol
    {
       switch(message.GetProperty("kind").GetString())
       {
-         case "loaded": Loaded?.Invoke(); break;
-         case "edited": Edited?.Invoke(new DiagramEdit(message.GetProperty("source").GetString()!, message.GetProperty("previous").GetString()!, message.GetProperty("edit").GetInt32())); break;
+         case "loaded":
+            _lastEditBeforeLoading = _lastEdit;
+            Loaded?.Invoke();
+            break;
+         case "edited": Edited?.Invoke(ReadEdit(message)); break;
          case "finished": LabelFinished?.Invoke(message.GetProperty("isWritten").GetBoolean()); break;
          case "undo": UndoRequested?.Invoke(); break;
          case "redo": RedoRequested?.Invoke(); break;
          case "accept": AcceptRequested?.Invoke(); break;
          case "cancel": CancelRequested?.Invoke(); break;
+         case "drawn": break; // The page itself says when the source can't be drawn.
       }
+   }
+
+   DiagramEdit ReadEdit(JsonElement message)
+   {
+      _lastEdit = _lastEditBeforeLoading + message.GetProperty("edit").GetInt32();
+      return new DiagramEdit(message.GetProperty("source").GetString()!, message.GetProperty("previous").GetString()!, _lastEdit);
    }
 }

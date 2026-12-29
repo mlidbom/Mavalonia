@@ -76,14 +76,14 @@ partial class DiagramWindow : Window
    protected override void OnOpened(EventArgs e)
    {
       base.OnOpened(e);
-      _diagramEditor = CreateDiagramEditor(this);
-      if(_diagramEditor is not null) UseDiagramEditor(_diagramEditor);
+      if(_diagramEditor is null && CreateDiagramEditor(this) is {} diagramEditor) UseDiagramEditor(diagramEditor); // It has one already when the application has hidden it, and shows it again.
       ShowTheDiagram();
       Source.TextArea.Focus();
    }
 
    void UseDiagramEditor(DiagramEditor diagramEditor)
    {
+      _diagramEditor = diagramEditor;
       diagramEditor.Edited += edit => Source.Document.Apply(edit);
       diagramEditor.UndoRequested += () => Source.Undo();
       diagramEditor.RedoRequested += () => Source.Redo();
@@ -138,10 +138,11 @@ partial class DiagramWindow : Window
 
    void Accept() => FinishLabelAndAccept().SurfaceExceptions();
 
-   ///<summary>The person may still be typing a label in the diagram, or have closed the window before that has become a part of the source.</summary>
+   ///<summary>The person may still be typing a label in the diagram, which is to be a part of the source first.</summary>
    async Task FinishLabelAndAccept()
    {
-      if((_diagramEditor is null || await _diagramEditor.TryFinishLabel()) && IsVisible) Accept(evenIfChangedMeanwhile: false);
+      var isLabelFinished = _diagramEditor is null || await _diagramEditor.TryFinishLabel();
+      if(isLabelFinished && IsVisible) Accept(evenIfChangedMeanwhile: false); // They may have closed the window meanwhile.
    }
 
    void Accept(bool evenIfChangedMeanwhile)

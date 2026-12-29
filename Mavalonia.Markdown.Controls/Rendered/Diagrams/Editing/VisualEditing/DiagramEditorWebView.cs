@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform;
@@ -11,7 +12,8 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
 {
    readonly NativeWebView _webView = new() { AdapterPreference = [WebViewAdapterType.WebView2] }; // Without it, the web view would take the engine of the old Edge, which can't run the page.
 
-   internal DiagramEditorWebView()
+   ///<param name="window">The one that it's to be in. It <see cref="IsSupportedIn"/> that.</param>
+   internal DiagramEditorWebView(TopLevel window)
    {
       _webView.EnvironmentRequested += (_, environment) => ((WindowsWebView2EnvironmentRequestedEventArgs)environment).UserDataFolder = DiagramEditorFolders.EngineData;
       _webView.WebMessageReceived += (_, message) => MessageReceived?.Invoke(message.Body!);
@@ -20,10 +22,12 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
          if(!navigation.IsSuccess) Fail(DiagramEditorFailureKind.NotShown, $"{navigation.Request} couldn’t be loaded.");
       };
       _webView.ProcessTerminated += (_, termination) => Fail(DiagramEditorFailureKind.Stopped, termination.Reason);
+      _webView.NewWindowRequested += (_, request) => request.Handled = true; // So none opens. A middle click on a link in the diagram requests one, which would load what is there from the network.
       _webView.PropertyChanged += (_, change) =>
       {
          if(change.Property == NativeWebView.AdapterInfoProperty) ReportUnavailability();
       };
+      window.AddHandler(InputElement.GotFocusEvent, (_, focus) => ReleaseKeyboardFocus(window, focus), handledEventsToo: true); // AvaloniaEdit handles that of the source.
    }
 
    ///<summary>Whether <paramref name="window"/> can show a web page. One that exists only in memory can't.</summary>
@@ -41,7 +45,7 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
    {
       try
       {
-         _webView.Source = DiagramEditorFiles.PageAddress;
+         _webView.Source = DiagramEditorFiles.GetPageAddress();
       }
       catch(Exception exception) when(exception is IOException or UnauthorizedAccessException)
       {
@@ -59,6 +63,12 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
       {
          Fail(DiagramEditorFailureKind.Stopped, exception.Message);
       }
+   }
+
+   ///<summary>Avalonia's web view keeps the keyboard focus of Windows, and so gets all the keys, when another control in the window gets the focus, such as a button that asks something.</summary>
+   void ReleaseKeyboardFocus(TopLevel window, FocusChangedEventArgs focus)
+   {
+      if(!ReferenceEquals(focus.Source, _webView)) NativeKeyboardFocus.ReclaimFor(window);
    }
 
    void ReportUnavailability()
