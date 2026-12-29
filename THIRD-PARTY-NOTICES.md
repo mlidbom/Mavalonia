@@ -1,6 +1,6 @@
 # Third-party notices
 
-The package Mavalonia holds assemblies of the following projects. Mavalonia itself is under the Apache License 2.0.
+The package Mavalonia holds code of the following projects. Mavalonia itself is under the Apache License 2.0.
 
 ## Mermaider
 
@@ -112,3 +112,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## Visimer and Mermaid
+
+`Mavalonia.Markdown.Controls.dll` has the diagram editor in it: a web page built from [our fork](https://github.com/mlidbom/visimer) of
+[Visimer](https://github.com/inkeep/visimer), copyright (c) 2026 Inkeep, which edits diagrams, and [Mermaid](https://github.com/mermaid-js/mermaid),
+copyright (c) 2014 - 2026 Knut Sveidqvist, which draws them. Both are under the MIT license. Their licenses, and those of all that they hold of
+others, are in `Visimer.THIRD-PARTY-NOTICES.md`, beside this file.

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing.DiagramEditorFailureView">
+   <Border x:Name="Box" CornerRadius="4" Padding="24">
+      <ScrollViewer>
+         <StackPanel x:Name="FailureTexts" Spacing="12" MaxWidth="520" HorizontalAlignment="Left">
+            <TextBlock x:Name="FailureTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock x:Name="Explanation" TextWrapping="Wrap" />
+            <HyperlinkButton x:Name="Download" Content="Get it from Microsoft" NavigateUri="https://developer.microsoft.com/microsoft-edge/webview2/consumer" Padding="0" MinWidth="0" />
+            <StackPanel x:Name="DetailsBox" Spacing="4">
+               <TextBlock Text="Details" FontWeight="SemiBold" />
+               <SelectableTextBlock x:Name="Details" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="You can still edit the source to the left." TextWrapping="Wrap" />
+         </StackPanel>
+      </ScrollViewer>
+   </Border>
+</UserControl>

@@ -4,11 +4,12 @@ using System.Runtime.InteropServices;
 namespace Mavalonia.EditorPlugins.HiddenDesktops;
 
 ///<summary>A desktop of Windows that is never shown. What runs on it can't take the keyboard focus from the desktop that a person uses.</summary>
-///<remarks>All that was started on it ends when it's disposed, and when the process that made it ends.</remarks>
+///<remarks>All that was started on it ends when it's disposed, and when the process that made it ends.<br/>
+/// The environment variable <c>SPECIFICATIONS_DESKTOP</c> names one to use instead, such as <c>Default</c>, the ordinary one, for a computer that nobody looks at: see <c>editor-plugins.yml</c>.</remarks>
 public sealed partial class HiddenDesktop : IDisposable
 {
    readonly nint _desktop;
-   readonly string _name = $"mavalonia-hidden-{Guid.NewGuid():N}";
+   readonly string _name = Environment.GetEnvironmentVariable("SPECIFICATIONS_DESKTOP") ?? $"mavalonia-hidden-{Guid.NewGuid():N}";
    readonly ProcessGroup _processes = new();
 
    public HiddenDesktop()

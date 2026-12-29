@@ -4,6 +4,7 @@ using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 using Mavalonia.EditorPlugins.HiddenDesktops;
+using Xunit;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
 
@@ -12,13 +13,14 @@ public class An_editor_process : IDisposable
    const int Editor = 3;
 
    readonly HiddenDesktop _desktop = new();
+   readonly DiagramEditorEngine _engine = new();
    readonly WindowOfAnIde _ide;
    readonly RunningEditorProcess _process;
 
    public An_editor_process()
    {
       _ide = new WindowOfAnIde(_desktop);
-      _process = new RunningEditorProcess(_desktop);
+      _process = new RunningEditorProcess(_desktop, _engine);
       _process.Tell(new MessageFromIde.Open(Editor, "[a link that is long enough to be clicked](other.md)", "\n"));
    }
 
@@ -27,6 +29,7 @@ public class An_editor_process : IDisposable
       _process.Dispose();
       _ide.Dispose();
       _desktop.Dispose();
+      _engine.Dispose(); // After the desktop, which ends all that runs on it.
       GC.SuppressFinalize(this);
    }
 
@@ -149,6 +152,74 @@ public class An_editor_process : IDisposable
          {
             _window.PressTogether(VirtualKey.Escape);
             return !_window.Exists;
+         }
+      }
+
+      ///<summary>That the page and Mavalonia fit together. What a person can do in the diagram is specified in our fork of Visimer.</summary>
+      public class with_the_diagram_editor_in_it : that_shows_the_window_in_which_a_diagram_is_edited, IAsyncLifetime
+      {
+         DiagramEditorPage Page => _engine.Page;
+
+         public async ValueTask InitializeAsync()
+         {
+            await _engine.WaitForPage();
+            await Page.WaitForLabel("ab");
+         }
+
+         public ValueTask DisposeAsync()
+         {
+            Dispose();
+            return ValueTask.CompletedTask;
+         }
+
+         [XF] public async Task tells_the_IDE_what_is_changed_in_the_diagram_once_that_is_accepted()
+         {
+            await Page.ReplaceLabel("ab", "cd");
+            await Page.PressCtrlAndEnter();
+            _process.Next<MessageToIde.Edit>().Replacements.Single().Inserted.Must().Be("[cd]");
+         }
+
+         [XF] public async Task lets_it_load_nothing_from_the_network() => (await Page.FindBlockingPolicy(new Uri("http://127.0.0.1:9/image.png"))).Must().Be("img-src");
+
+         [XF] public async Task ends_the_engine_once_it_is_closed()
+         {
+            await Page.PressEscape();
+            IsSoon(() => !_window.Exists).Must().BeTrue();
+            _engine.EndsSoon().Must().BeTrue();
+         }
+
+         [XF] public void ends_the_engine_when_the_IDE_ends()
+         {
+            _process.CloseTheConnection();
+            _process.EndsSoon().Must().BeTrue();
+            _engine.EndsSoon().Must().BeTrue();
+         }
+
+         [XF] public async Task has_the_keyboard_focus_in_the_editor_once_it_is_closed_from_the_diagram()
+         {
+            ClickInTheDiagram();
+            await Page.PressEscape();
+            IsSoon(() => !_window.Exists).Must().BeTrue();
+            IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
+         }
+
+         [XF] public async Task takes_the_keyboard_focus_from_the_diagram_to_ask_whether_to_discard_the_changes()
+         {
+            _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+            _window.Type("c");
+            await Page.WaitForLabel("abc");
+            ClickInTheDiagram();
+            await Page.PressEscape();
+            IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+            _window.PressTogether(VirtualKey.Enter);
+            IsSoon(() => !_window.Exists).Must().BeTrue();
+         }
+
+         void ClickInTheDiagram()
+         {
+            IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+            WaitFor(() => _window.FindPart("Chrome_RenderWidgetHostHWND")).Click(new Point(5, 200));
+            IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
          }
       }
 

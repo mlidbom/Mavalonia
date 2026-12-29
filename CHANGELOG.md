@@ -18,6 +18,27 @@ here: see [releasing](dev_docs/releasing.md).
   - Code, addresses, paths, names such as `GitHub` and `Type.Member`, and what the application shows with `Links` aren't checked.
   - A corrected word stays bold, or in its link.
 
+## [0.46.0] - 2026-12-29
+
+### Added
+
+- **A diagram is edited in the diagram itself too,** in the window that the Edit link in a `MarkdownEditor` opens, on Windows. There was only a
+  picture of it to the right of its source. A person adds, renames, connects and deletes what is in it by clicking, dragging and typing, and
+  the source follows, as the diagram follows the source. Undo and redo are the same for both.
+  - It's a web page, built from [our fork](https://github.com/mlidbom/visimer) of [Visimer](https://github.com/inkeep/visimer) with
+    [Mermaid](https://mermaid.js.org/intro/), and is inside the package. Microsoft Edge WebView2 Runtime shows it, which Windows 11 has. It
+    loads nothing from the network.
+  - When it can't be shown, or stops, the window says why in its place, and the source can still be edited.
+- **`MarkdownEditor.HasDiagramEditor`,** true unless it's set. False has the picture there instead.
+
+### Changed
+
+- **An application on Windows with a `MarkdownEditor` must say in its manifest which versions of Windows it supports.** Without that, an
+  `InvalidOperationException` is thrown when a person clicks the Edit link of a diagram, unless `MarkdownEditor.HasDiagramEditor` is false. What
+  to put in the manifest is in
+  [using the controls in an application](dev_docs/using-the-controls-in-an-application.md#editing-a-diagram).
+- **The package depends on `Avalonia.Controls.WebView` 12.1.2,** and is 1.1 MB larger.
+
 ## [0.45.0] - 2026-12-29
 
 ### Changed

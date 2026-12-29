@@ -3,16 +3,21 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 
-///<summary>A window in which a person edits the source of a diagram, with the diagram to the right of it, which follows what they type.</summary>
+///<summary>A window in which a person edits the source of a diagram, with the diagram to the right of it, which follows what they type.<br/>
+/// With a <see cref="DiagramEditor"/>, they can edit the diagram there too, and the source follows that.</summary>
 ///<remarks>It knows nothing of the document that the diagram is in: whoever shows it puts what the person accepts there.</remarks>
 partial class DiagramWindow : Window
 {
    ///<summary>Whether the window may close without asking: the person has accepted the source, or discarded it.</summary>
    bool _isDone;
+
+   ///<summary>Null when there is none, and the diagram can only be looked at.</summary>
+   DiagramEditor? _diagramEditor;
 
    public DiagramWindow()
    {
@@ -44,6 +49,9 @@ partial class DiagramWindow : Window
    ///<summary>Puts a source in place of that of the diagram in the document. The second argument says whether to do so even if somebody else has changed that meanwhile.</summary>
    internal required Func<string, bool, DiagramReplacementOutcome> Replace { private get; init; }
 
+   ///<summary>Gives the window its <see cref="DiagramEditor"/>, or null for none.</summary>
+   internal required Func<TopLevel, DiagramEditor?> CreateDiagramEditor { private get; init; }
+
    string EditedSource => Source.Text.ReplaceLineEndings("\n");
 
    bool IsChanged => EditedSource != OriginalSource;
@@ -68,8 +76,21 @@ partial class DiagramWindow : Window
    protected override void OnOpened(EventArgs e)
    {
       base.OnOpened(e);
+      if(_diagramEditor is null && CreateDiagramEditor(this) is {} diagramEditor) UseDiagramEditor(diagramEditor); // It has one already when the application has hidden it, and shows it again.
       ShowTheDiagram();
       Source.TextArea.Focus();
+   }
+
+   void UseDiagramEditor(DiagramEditor diagramEditor)
+   {
+      _diagramEditor = diagramEditor;
+      diagramEditor.Edited += edit => Source.Document.Apply(edit);
+      diagramEditor.UndoRequested += () => Source.Undo();
+      diagramEditor.RedoRequested += () => Source.Redo();
+      diagramEditor.AcceptRequested += Accept;
+      diagramEditor.CancelRequested += GoBackOneStep;
+      Source.Document.UndoStack.PropertyChanged += (_, _) => diagramEditor.ShowHistory(Source.CanUndo, Source.CanRedo);
+      DiagramHost.Child = diagramEditor;
    }
 
    void FollowTheSource()
@@ -85,7 +106,8 @@ partial class DiagramWindow : Window
       var appearance = GetAppearance();
       Source.FontFamily = appearance.MonospaceFontFamily;
       Source.FontSize = appearance.FontSize;
-      Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
+      if(_diagramEditor is null) Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
+      else _diagramEditor.Show(EditedSource, appearance);
    }
 
    void Press(object? sender, KeyEventArgs e)
@@ -101,14 +123,27 @@ partial class DiagramWindow : Window
    {
       (Key.Enter, var modifiers) when modifiers == PlatformKeys.ControlOrCommand => Accept,
       (Key.Escape, KeyModifiers.None) when Source is { SearchPanel.IsOpened: true, IsKeyboardFocusWithin: true } => null,
-      (Key.Escape, KeyModifiers.None) => Message.IsVisible ? KeepEditing : Close,
+      (Key.Escape, KeyModifiers.None) => GoBackOneStep,
       _ => null
    };
+
+   void GoBackOneStep()
+   {
+      if(Message.IsVisible) KeepEditing();
+      else Close();
+   }
 
    void ClickOk(object? sender, RoutedEventArgs e) => Accept();
    void ClickCancel(object? sender, RoutedEventArgs e) => Close();
 
-   void Accept() => Accept(evenIfChangedMeanwhile: false);
+   void Accept() => FinishLabelAndAccept().SurfaceExceptions();
+
+   ///<summary>The person may still be typing a label in the diagram, which is to be a part of the source first.</summary>
+   async Task FinishLabelAndAccept()
+   {
+      var isLabelFinished = _diagramEditor is null || await _diagramEditor.TryFinishLabel();
+      if(isLabelFinished && IsVisible) Accept(evenIfChangedMeanwhile: false); // They may have closed the window meanwhile.
+   }
 
    void Accept(bool evenIfChangedMeanwhile)
    {

@@ -8,6 +8,7 @@ using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Controls.SpellChecking;
 
 namespace Mavalonia.Markdown.Controls;
@@ -27,6 +28,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<IReadOnlyList<SourceLink>> LinksProperty =
       AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceLink>>([]));
    public static readonly StyledProperty<Func<Window, Task>?> ShowDiagramWindowProperty = AvaloniaProperty.Register<MarkdownEditor, Func<Window, Task>?>(nameof(ShowDiagramWindow));
+   [PublicAPI]
+   public static readonly StyledProperty<bool> HasDiagramEditorProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(HasDiagramEditor), defaultValue: true);
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
@@ -173,6 +176,17 @@ partial class MarkdownEditor
    ///</summary>
    ///<remarks>The editor puts the source that the person accepts in the document, as one step to undo, also when others have changed the document meanwhile. So the window needn't keep the person from doing anything else.</remarks>
    public Func<Window, Task>? ShowDiagramWindow { get => GetValue(ShowDiagramWindowProperty); set => SetValue(ShowDiagramWindowProperty, value); }
+
+   ///<summary>
+   /// Whether a person can edit a diagram itself, by clicking, dragging and typing in it, in the window that the Edit link at the diagram opens. True unless it's set.<br/>
+   /// When it's false, and where it isn't Windows, the window has only a picture of the diagram beside its source.
+   ///</summary>
+   ///<remarks>It takes effect in the windows that are opened after it's set. The diagram editor is a web page, which Microsoft Edge WebView2 Runtime shows. It loads nothing from the network.</remarks>
+   [PublicAPI]
+   public bool HasDiagramEditor { get => GetValue(HasDiagramEditorProperty); set => SetValue(HasDiagramEditorProperty, value); }
+
+   ///<summary>Creates the diagram editor for a window, where that can show one. The specifications set it, as theirs can't.</summary>
+   internal Func<TopLevel, DiagramEditor?> CreateDiagramEditor { get; set; } = DiagramEditor.CreateFor;
 
    ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is.<br/>
    /// The editor itself opens nothing: a <see cref="MarkdownView"/> of the block in a wider place shows the diagram larger.</summary>

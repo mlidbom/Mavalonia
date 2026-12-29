@@ -17,9 +17,9 @@ sealed class RunningEditorProcess : IDisposable
    readonly BlockingCollection<MessageToIde> _received = [];
    readonly Task<string> _errors;
 
-   internal RunningEditorProcess(HiddenDesktop desktop)
+   internal RunningEditorProcess(HiddenDesktop desktop, DiagramEditorEngine engine)
    {
-      _process = desktop.Start($"\"{Path.Combine(AppContext.BaseDirectory, "Mavalonia.EditorPlugins.EditorProcess.exe")}\"");
+      _process = desktop.Start($"\"{Path.Combine(AppContext.BaseDirectory, "Mavalonia.EditorPlugins.EditorProcess.exe")}\"", engine.Environment);
       _input = new StreamWriter(_process.Input, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true, NewLine = "\n" };
       _errors = Task.Run(ReadTheErrors);
       new Thread(ReceiveAll) { IsBackground = true }.Start();

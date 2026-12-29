@@ -31,6 +31,20 @@ sealed partial class NativeEditorWindow
       return owned != 0 && owned != ide.Handle && IsWindowVisible(owned) ? new NativeEditorWindow(ide, owned) : null;
    }
 
+   ///<summary>The window in it whose class Windows knows as <paramref name="windowClass"/>, however deep it is, such as one that the engine shows a page in. Null when there is none.</summary>
+   internal NativeEditorWindow? FindPart(string windowClass)
+   {
+      return FindIn(_handle) is var part and not 0 ? new NativeEditorWindow(_ide, part) : null;
+
+      nint FindIn(nint window)
+      {
+         const uint firstChild = 5, next = 2;
+         var found = FindWindowEx(window, 0, windowClass, null);
+         for(var child = GetWindow(window, firstChild); found == 0 && child != 0; child = GetWindow(child, next)) found = FindIn(child);
+         return found;
+      }
+   }
+
    internal bool Exists => IsWindow(_handle);
 
    internal int Process
@@ -147,6 +161,10 @@ sealed partial class NativeEditorWindow
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    private static partial nint GetWindow(nint window, uint which);
+
+   [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial nint FindWindowEx(nint parent, nint after, string windowClass, string? title);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
