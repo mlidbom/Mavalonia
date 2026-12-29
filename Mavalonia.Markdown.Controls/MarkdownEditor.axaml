@@ -40,6 +40,10 @@
                                         ToggleNumberedListGesture="{Binding #Root.ToggleNumberedListGesture}"
                                         ToggleTaskListGesture="{Binding #Root.ToggleTaskListGesture}"
                                         ToggleTaskGesture="{Binding #Root.ToggleTaskGesture}"
+                                        InsertRowAboveGesture="{Binding #Root.InsertRowAboveGesture}"
+                                        InsertRowBelowGesture="{Binding #Root.InsertRowBelowGesture}"
+                                        InsertColumnLeftGesture="{Binding #Root.InsertColumnLeftGesture}"
+                                        InsertColumnRightGesture="{Binding #Root.InsertColumnRightGesture}"
                                         CopyAsMarkdownGesture="{Binding #Root.CopyAsMarkdownGesture}"
                                         PasteTextGesture="{Binding #Root.PasteTextGesture}"
                                         PasteAsQuoteGesture="{Binding #Root.PasteAsQuoteGesture}" />

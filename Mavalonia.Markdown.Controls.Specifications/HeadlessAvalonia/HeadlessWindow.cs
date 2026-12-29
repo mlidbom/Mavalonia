@@ -24,6 +24,9 @@ class HeadlessWindow
 
    HeadlessWindow(Window shown) => _window = shown;
 
+   ///<summary>The window that <paramref name="control"/> is in. Our menus and popups are in that of what they are shown over.</summary>
+   public static HeadlessWindow Around(Control control) => new((Window)TopLevel.GetTopLevel(control)!);
+
    ///<summary>The windows that belong to this one, such as a dialog.</summary>
    public IReadOnlyList<HeadlessWindow> OwnedWindows => [.._window.OwnedWindows.Select(it => new HeadlessWindow(it))];
 

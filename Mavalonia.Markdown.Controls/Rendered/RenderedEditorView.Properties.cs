@@ -17,6 +17,10 @@ partial class RenderedEditorView
    public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = MarkdownEditor.ToggleNumberedListGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> ToggleTaskListGestureProperty = MarkdownEditor.ToggleTaskListGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> ToggleTaskGestureProperty = MarkdownEditor.ToggleTaskGestureProperty.AddOwner<RenderedEditorView>();
+   public static readonly StyledProperty<KeyGesture?> InsertRowAboveGestureProperty = MarkdownEditor.InsertRowAboveGestureProperty.AddOwner<RenderedEditorView>();
+   public static readonly StyledProperty<KeyGesture?> InsertRowBelowGestureProperty = MarkdownEditor.InsertRowBelowGestureProperty.AddOwner<RenderedEditorView>();
+   public static readonly StyledProperty<KeyGesture?> InsertColumnLeftGestureProperty = MarkdownEditor.InsertColumnLeftGestureProperty.AddOwner<RenderedEditorView>();
+   public static readonly StyledProperty<KeyGesture?> InsertColumnRightGestureProperty = MarkdownEditor.InsertColumnRightGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownEditor.CopyAsMarkdownGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = MarkdownEditor.PasteTextGestureProperty.AddOwner<RenderedEditorView>();
    public static readonly StyledProperty<KeyGesture?> PasteAsQuoteGestureProperty = MarkdownEditor.PasteAsQuoteGestureProperty.AddOwner<RenderedEditorView>();
@@ -63,6 +67,22 @@ partial class RenderedEditorView
    ///<inheritdoc cref="MarkdownEditor.ToggleTaskGesture"/>
    [PublicAPI]
    public KeyGesture? ToggleTaskGesture { get => GetValue(ToggleTaskGestureProperty); set => SetValue(ToggleTaskGestureProperty, value); }
+
+   ///<inheritdoc cref="MarkdownEditor.InsertRowAboveGesture"/>
+   [PublicAPI]
+   public KeyGesture? InsertRowAboveGesture { get => GetValue(InsertRowAboveGestureProperty); set => SetValue(InsertRowAboveGestureProperty, value); }
+
+   ///<inheritdoc cref="MarkdownEditor.InsertRowBelowGesture"/>
+   [PublicAPI]
+   public KeyGesture? InsertRowBelowGesture { get => GetValue(InsertRowBelowGestureProperty); set => SetValue(InsertRowBelowGestureProperty, value); }
+
+   ///<inheritdoc cref="MarkdownEditor.InsertColumnLeftGesture"/>
+   [PublicAPI]
+   public KeyGesture? InsertColumnLeftGesture { get => GetValue(InsertColumnLeftGestureProperty); set => SetValue(InsertColumnLeftGestureProperty, value); }
+
+   ///<inheritdoc cref="MarkdownEditor.InsertColumnRightGesture"/>
+   [PublicAPI]
+   public KeyGesture? InsertColumnRightGesture { get => GetValue(InsertColumnRightGestureProperty); set => SetValue(InsertColumnRightGestureProperty, value); }
 
    ///<inheritdoc cref="MarkdownEditor.CopyAsMarkdownGesture"/>
    [PublicAPI]

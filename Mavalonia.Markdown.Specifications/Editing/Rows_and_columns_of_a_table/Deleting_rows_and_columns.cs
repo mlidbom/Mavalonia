@@ -11,7 +11,7 @@ public class Deleting_rows_and_columns
    static string Table(string markdown) => Of(markdown, it => it.Tables.Delete(it.Tables.SelectedCells!.Table));
 
    [XF] public void deletes_the_row_that_the_caret_is_in_and_puts_the_caret_in_the_one_that_comes_there() => Rows("| a | b |\n|---|---|\n| 1 | 2‸ |\n| 3 | 4 |").Must().Be("| a | b |\n|---|---|\n| 3 | 4‸ |");
-   [XF] public void deletes_the_last_row_and_puts_the_caret_in_the_one_before_it() => Rows("| a | b |\n|---|---|\n| 1‸ | 2 |").Must().Be("| a | b‸ |\n|---|---|");
+   [XF] public void deletes_the_last_row_and_puts_the_caret_in_the_same_column_of_the_one_before_it() => Rows("| a | b |\n|---|---|\n| 1‸ | 2 |").Must().Be("| a‸ | b |\n|---|---|");
    [XF] public void deletes_all_rows_that_are_selected() => Rows("| a |\n|---|\n| 1⟦2 |\n| 3⟧ |\n| 4 |").Must().Be("| a |\n|---|\n| 4‸ |");
    [XF] public void deletes_the_header_and_makes_the_next_row_that() => Rows("| a‸ | b |\n|:--|---|\n| 1 | 2 |\n| 3 | 4 |").Must().Be("| 1‸ | 2 |\n|:--|---|\n| 3 | 4 |");
    [XF] public void deletes_the_header_and_gives_the_next_row_all_cells_as_a_header_needs_them() => Rows("| a‸ | b |\n|---|---|\n| 1 |").Must().Be("| 1‸ |  |\n|---|---|");

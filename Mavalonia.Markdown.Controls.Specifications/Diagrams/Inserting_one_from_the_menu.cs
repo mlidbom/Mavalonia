@@ -133,7 +133,7 @@ public abstract class Inserting_one_from_the_menu
       [XFOnUIThread] public void with_something_selected_puts_it_after_that() => After("⟦one⟧ two").Must().Be($"one\n\n{WithTheCaretBesideIt}\n\ntwo");
       [XFOnUIThread] public void in_a_list_item_puts_it_in_that() => After("- one‸\n- two").Must().Be($"- one\n\n  {WithTheCaretBesideIt.Replace("\n", "\n  ", StringComparison.Ordinal)}\n\n- two");
       [XFOnUIThread] public void in_code_puts_it_after_that() => After("```cs\none‸\n```\n\ntwo").Must().Be($"```cs\none\n```\n\n{WithTheCaretBesideIt}\n\ntwo");
-      [XFOnUIThread] public void in_a_table_puts_it_after_that() => After("| a‸ | b |\n| --- | --- |\n| c | d |").Must().Be($"| a | b |\n| --- | --- |\n| c | d |\n\n{WithTheCaretBesideIt}");
+      [XFOnUIThread] public void with_something_selected_that_ends_in_a_table_puts_it_after_that() => After("⟦one\n\n| a⟧ | b |\n| --- | --- |\n| c | d |").Must().Be($"one\n\n| a | b |\n| --- | --- |\n| c | d |\n\n{WithTheCaretBesideIt}");
       [XFOnUIThread] public void beside_a_diagram_puts_it_after_that() => After($"{ADiagram.InMarkdown($"{ADiagram.Description}‸")}\n\ntwo").Must().Be($"{ADiagram.Markdown}\n\n{WithTheCaretBesideIt}\n\ntwo");
       [XFOnUIThread] public void in_the_source_view_does_the_same() => After("one‸ two", inTheSource: true).Must().Be($"one\n\n{WithTheCaretBesideIt}\n\ntwo");
 

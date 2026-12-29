@@ -17,6 +17,7 @@ class DocumentLayoutBuilder
    readonly List<BlockLayout> _blocks = [];
    readonly List<ContainerDecoration> _decorations = [];
    readonly List<BoxLayout> _boxes = [];
+   readonly List<TableLayout> _tables = [];
 
    ///<summary>Where the next block starts.</summary>
    double _top;
@@ -38,7 +39,7 @@ class DocumentLayoutBuilder
       var builder = new DocumentLayoutBuilder(rendered, appearance, texts, width, padding);
       builder.LayOutBlocks();
       builder.EndTheBoxesOfCode();
-      return new DocumentLayout(rendered, builder._blocks, builder._decorations, builder._boxes, new Size(width, builder._top + padding.Bottom), widthOfTheBlocks: builder.RightOfTheBlocks + padding.Right, widthForTheButtons: builder.RightOfTheButtons + padding.Right);
+      return new DocumentLayout(rendered, builder._blocks, builder._decorations, builder._boxes, builder._tables, new Size(width, builder._top + padding.Bottom), widthOfTheBlocks: builder.RightOfTheBlocks + padding.Right, widthForTheButtons: builder.RightOfTheButtons + padding.Right);
    }
 
    double RightOfTheBlocks => _blocks.SelectMany(it => it.Below.Prepend(it)).Select(it => it.RightOfWhatItShows).DefaultIfEmpty(_area.Left).Max();
@@ -190,6 +191,7 @@ class DocumentLayoutBuilder
       var topLeft = new Point(LeftOf(table.FirstCell), _top);
       var tableLayout = new TableLayout(table, _appearance, _texts, topLeft, _area.Right - topLeft.X);
 
+      _tables.Add(tableLayout);
       _blocks.AddRange(tableLayout.Cells);
       _top = tableLayout.Bottom;
       DecorateContainersOf(table.FirstCell, topLeft.Y, baseline: tableLayout.BaselineOfTheFirstRow);

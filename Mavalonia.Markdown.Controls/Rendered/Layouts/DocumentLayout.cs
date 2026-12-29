@@ -17,13 +17,15 @@ class DocumentLayout
    readonly IReadOnlyList<BlockLayout> _blocks;
    readonly IReadOnlyList<ContainerDecoration> _decorations;
    readonly IReadOnlyList<BoxLayout> _boxes;
+   readonly IReadOnlyList<TableLayout> _tables;
 
-   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, IReadOnlyList<BoxLayout> boxes, Size size, double widthOfTheBlocks, double widthForTheButtons)
+   internal DocumentLayout(RenderedMarkdown rendered, IReadOnlyList<BlockLayout> blocks, IReadOnlyList<ContainerDecoration> decorations, IReadOnlyList<BoxLayout> boxes, IReadOnlyList<TableLayout> tables, Size size, double widthOfTheBlocks, double widthForTheButtons)
    {
       _rendered = rendered;
       _blocks = blocks;
       _decorations = decorations;
       _boxes = boxes;
+      _tables = tables;
       Size = size;
       WidthForTheButtons = widthForTheButtons;
       WidthOfWhatItShows = Math.Min(size.Width, Math.Max(widthOfTheBlocks, widthForTheButtons));
@@ -118,6 +120,15 @@ class DocumentLayout
 
    ///<summary>The task whose box is at <paramref name="point"/>. Null when none is.</summary>
    internal TaskParagraph? TaskWhoseBoxIsAt(Point point) => _boxes.FirstOrDefault(it => it.Bounds.Contains(point))?.Task;
+
+   ///<summary>The table at <paramref name="point"/>, or that has <paramref name="point"/> no more than <paramref name="margin"/> above it or to the left of it. Null when none does.</summary>
+   internal TableLayout? FindTable(Point point, double margin) => _tables.FirstOrDefault(it => it.Bounds.Inflate(new Thickness(margin, margin, 0, 0)).Contains(point));
+
+   ///<summary>Whether <paramref name="table"/> is one of those that it lays out.</summary>
+   internal bool Shows(TableLayout table) => _tables.Contains(table);
+
+   ///<summary>The cell of a table at <paramref name="point"/>. Null when none is there.</summary>
+   internal TableCell? FindTableCell(Point point) => _blocks.FirstOrDefault(it => it.Block is TableCell && it.Bounds.Contains(point))?.Block as TableCell;
 
    ///<summary>What is to the left or right of a point is nearer to it than what is above or below, however far away: tuples are compared by what comes first in them first.</summary>
    static (double Vertical, double Horizontal) DistanceBetween(Rect bounds, Point point) =>

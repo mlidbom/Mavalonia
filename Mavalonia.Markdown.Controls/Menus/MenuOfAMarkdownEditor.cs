@@ -18,24 +18,38 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
 
    private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
-   private protected override MenuOpeningEventArgs MakeOurItems() => new(
-      spelling: CreateSpellingItems(),
-      clipboard: ItemsOfTheClipboard(),
-      selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
-      formats:
-      [
-         ToggleOf("Bold", TextFormats.Bold, _editor.ToggleBoldGesture),
-         ToggleOf("Italic", TextFormats.Italic, _editor.ToggleItalicGesture),
-         ToggleOf("Code", TextFormats.Code, _editor.ToggleCodeGesture),
-         ToggleOf("Strikethrough", TextFormats.Strikethrough, _editor.ToggleStrikethroughGesture)
-      ],
-      lists:
-      [
-         ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture),
-         ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture),
-         new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
-      ],
-      inserting: [new MenuItem { Header = "Insert diagram", IsEnabled = _editor.CanInsertADiagram, ItemsSource = ItemsOfTheTypesOfDiagrams() }]);
+   private protected override MenuOpeningEventArgs MakeOurItems()
+   {
+      var selectedCells = _editor.SelectedCells;
+      return new MenuOpeningEventArgs(
+         spelling: CreateSpellingItems(),
+         table: selectedCells is null ? null : new TableMenuItems(_editor, selectedCells).Create(),
+         clipboard: ItemsOfTheClipboard(),
+         selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
+         formats:
+         [
+            ToggleOf("Bold", TextFormats.Bold, _editor.ToggleBoldGesture),
+            ToggleOf("Italic", TextFormats.Italic, _editor.ToggleItalicGesture),
+            ToggleOf("Code", TextFormats.Code, _editor.ToggleCodeGesture),
+            ToggleOf("Strikethrough", TextFormats.Strikethrough, _editor.ToggleStrikethroughGesture)
+         ],
+         lists: selectedCells is null ? ItemsOfTheLists() : [],
+         inserting: selectedCells is null ? ItemsThatInsert() : [],
+         help: [new MenuCommand("Help", _editor.ShowHelp)]);
+   }
+
+   IEnumerable<Control> ItemsOfTheLists() =>
+   [
+      ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture),
+      ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture),
+      new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
+   ];
+
+   IEnumerable<Control> ItemsThatInsert() =>
+   [
+      new MenuItem { Header = "Insert table", ItemsSource = new[] { new TableSizePicker(_editor.InsertTable) } },
+      new MenuItem { Header = "Insert diagram", IsEnabled = _editor.CanInsertADiagram, ItemsSource = ItemsOfTheTypesOfDiagrams() }
+   ];
 
    IReadOnlyList<Control> ItemsOfTheTypesOfDiagrams() =>
    [

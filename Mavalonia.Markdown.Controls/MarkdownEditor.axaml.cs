@@ -1,17 +1,22 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.CodeLanguages;
 using Mavalonia.Markdown.Controls.Formatting;
+using Mavalonia.Markdown.Controls.Help;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Controls.SpellChecking;
+using Mavalonia.Markdown.Controls.Tables;
 using Mavalonia.Markdown.Editing;
+using Mavalonia.Markdown.Editing.Tables;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 using Mavalonia.Markdown.SpellChecking;
@@ -20,7 +25,7 @@ namespace Mavalonia.Markdown.Controls;
 
 ///<summary>A control in which a person edits a markdown document, as it is rendered or as its source.</summary>
 #pragma warning disable CA1001 //review: A control is never disposed: its life in a window ends as it is detached from the visual tree. It makes its _renderedEditor only while attached, and disposes it as it is detached (OnDetachedFromVisualTree), so the document stops keeping the control alive.
-public partial class MarkdownEditor : UserControl, IHasFormattingKeys
+public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTableGestures
 #pragma warning restore CA1001
 {
    readonly SourceInput _source;
@@ -209,6 +214,44 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
 
    ///<summary>Whether each paragraph that is selected, or that the caret is in, is a task: <see cref="ToggleTaskList"/> then takes them out of their lists.</summary>
    internal bool IsInATaskList => ReadInEitherView(it => it.IsInATaskList);
+
+   ///<summary>The cells that are selected, or the one that the caret is in, in either view. Null when what is selected isn't all in one table.</summary>
+   internal SelectedCells? SelectedCells => ReadInEitherView(it => it.Tables.SelectedCells);
+
+   ///<summary>Edits a table by <paramref name="edit"/>, in either view.</summary>
+   internal void EditTable(Action<TableEditor> edit)
+   {
+      if(RenderedEditorShown is {} rendered) edit(rendered.Tables);
+      else EditInEitherView(it => edit(it.Tables));
+      BringTheCaretIntoView();
+   }
+
+   ///<summary>Puts an empty table in place of the selection, in a block of its own, and the caret in its first cell. Where there can't be one, such as in code or in another table, it goes after that.</summary>
+   ///<param name="columnCount">How many columns it has: one at least.</param>
+   ///<param name="rowCount">How many rows it has, with the header, which every table has: one at least.</param>
+   public void InsertTable(int columnCount, int rowCount)
+   {
+      ArgumentOutOfRangeException.ThrowIfLessThan(columnCount, 1);
+      ArgumentOutOfRangeException.ThrowIfLessThan(rowCount, 1);
+      if(RenderedEditorShown is {} rendered) rendered.AddTable(columnCount, rowCount);
+      else EditInEitherView(it => it.AddTable(columnCount, rowCount));
+      BringTheCaretIntoView();
+   }
+
+   ///<summary>The block that the caret is in, in either view.</summary>
+   internal RenderedBlock BlockAtCaret => ReadInEitherView(it => it.CaretPosition.Block);
+
+   ///<summary>Shows a person what they can do in the editor, and how, over the middle of it: what Help in its menu does. Only while the editor is in a window.</summary>
+   public void ShowHelp() => Dispatcher.UIThread.Post(() => // Once the menu that it's chosen in has closed, which gives the focus back.
+   {
+      OpenHelp?.Hide();
+      OpenHelp = new HelpFlyout(this);
+      OpenHelp.Closed += (_, _) => OpenHelp = null;
+      OpenHelp.ShowAt(this);
+   });
+
+   ///<summary>The help while it's shown. Null otherwise.</summary>
+   internal HelpFlyout? OpenHelp { get; private set; }
 
    internal bool IsTheCaretInATask => ReadInEitherView(it => it.TaskAtTheCaret is not null);
 

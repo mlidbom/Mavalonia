@@ -11,6 +11,8 @@ using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
+using Mavalonia.Markdown.Controls.Rendered.Tables;
+using Mavalonia.Markdown.Controls.Tables;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -19,11 +21,13 @@ using Mavalonia.Markdown.Rendering.Texts;
 namespace Mavalonia.Markdown.Controls.Rendered;
 
 ///<summary>Shows a markdown document as it is rendered, and lets a person edit it there.</summary>
-public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKeys
+public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKeys, IHasTableGestures
 {
    readonly BlinkingCaret _blinkingCaret;
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
+   readonly TableHandlesView _tableHandles;
+   readonly TableTips _tableTips;
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range), (rendered, range) => rendered.PartsToHighlight(range));
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range), (rendered, range) => rendered.PartsToLink(range));
 
@@ -51,6 +55,10 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       ClipboardInput = new ClipboardInput(this);
       _keyboard = new KeyboardInput(this);
       _inputMethod = new InputMethodClient(this);
+      _tableTips = new TableTips(this);
+      _tableHandles = new TableHandlesView(this);
+      LogicalChildren.Add(_tableHandles);
+      VisualChildren.Add(_tableHandles);
    }
 
    ///<summary>Edits the document that is shown. Null while none is.</summary>
@@ -215,14 +223,58 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
       base.ShowWhatIsAt(point, modifiers, layout);
+      _tableHandles.PointAt(layout, point);
+      _tableTips.PointAt(_tableHandles.Pointed, layout.FindTableCell(point), point);
 
       var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : CaptionLinkAt(point) is not null || DiagramToOpenAt(point, layout) is not null;
       if(layout.TaskWhoseBoxIsAt(point) is not null) Cursor = Cursors.OfAButton;
       else Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }
 
-   protected override void OnTextInput(TextInputEventArgs e) => _keyboard.Type(e);
-   protected override void OnKeyDown(KeyEventArgs e) => _keyboard.Press(e);
+   private protected override void PointAtNothing()
+   {
+      base.PointAtNothing();
+      _tableHandles.Hide();
+      _tableTips.PointAtNothing();
+   }
+
+   ///<summary>Hides the tooltip until the pointer moves on: to be done when a person does something.</summary>
+   internal void HideTheTip() => _tableTips.Hide();
+
+   protected override void OnPointerPressed(PointerPressedEventArgs e)
+   {
+      _tableTips.Hide();
+      base.OnPointerPressed(e);
+   }
+
+   protected override Size MeasureOverride(Size availableSize)
+   {
+      _tableHandles.Measure(availableSize);
+      return base.MeasureOverride(availableSize);
+   }
+
+   protected override Size ArrangeOverride(Size finalSize)
+   {
+      _tableHandles.Arrange(new Rect(finalSize));
+      return base.ArrangeOverride(finalSize);
+   }
+
+   protected override void OnTextInput(TextInputEventArgs e)
+   {
+      _tableTips.Hide();
+      _keyboard.Type(e);
+   }
+
+   protected override void OnKeyDown(KeyEventArgs e)
+   {
+      _tableTips.Hide();
+      if(e.Key == Key.Escape && _tableHandles.IsDragging)
+      {
+         e.Handled = true;
+         _tableHandles.CancelDragging();
+      }
+      else _keyboard.Press(e);
+   }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
    {

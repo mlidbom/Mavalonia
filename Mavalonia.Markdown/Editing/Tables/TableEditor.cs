@@ -62,8 +62,9 @@ public sealed class TableEditor
 
    void Delete(SelectedCells cells, Func<TableArrangement, TableArrangement> delete)
    {
-      if(delete(TableArrangement.Of(cells.Table)).IsEmpty) Delete(cells.Table);
-      else _make(Rearrange(cells.Table, delete).PuttingTheCaretIn(cells.FirstRow, cells.FirstColumn));
+      var left = delete(TableArrangement.Of(cells.Table));
+      if(left.IsEmpty) Delete(cells.Table);
+      else _make(Rearrange(cells.Table, delete).PuttingTheCaretIn(Math.Min(cells.FirstRow, left.Rows.Count - 1), Math.Min(cells.FirstColumn, left.Columns.Count - 1)));
    }
 
    ///<summary>Deletes all of <paramref name="table"/>. The caret goes to what was after it, or else to the end of what was before.</summary>

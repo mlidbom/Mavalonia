@@ -52,6 +52,10 @@ partial class MarkdownEditor
    public static readonly StyledProperty<KeyGesture?> ToggleNumberedListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleNumberedListGesture), new KeyGesture(Key.D7, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleTaskListGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleTaskListGesture), new KeyGesture(Key.D9, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<KeyGesture?> ToggleTaskGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(ToggleTaskGesture));
+   public static readonly StyledProperty<KeyGesture?> InsertRowAboveGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(InsertRowAboveGesture), new KeyGesture(Key.Up, PlatformKeys.InsertInTable));
+   public static readonly StyledProperty<KeyGesture?> InsertRowBelowGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(InsertRowBelowGesture), new KeyGesture(Key.Down, PlatformKeys.InsertInTable));
+   public static readonly StyledProperty<KeyGesture?> InsertColumnLeftGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(InsertColumnLeftGesture), new KeyGesture(Key.Left, PlatformKeys.InsertInTable));
+   public static readonly StyledProperty<KeyGesture?> InsertColumnRightGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(InsertColumnRightGesture), new KeyGesture(Key.Right, PlatformKeys.InsertInTable));
    public static readonly StyledProperty<KeyGesture?> CopyAsMarkdownGestureProperty = MarkdownView.CopyAsMarkdownGestureProperty.AddOwner<MarkdownEditor>();
    public static readonly StyledProperty<KeyGesture?> PasteTextGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(PasteTextGesture), new KeyGesture(Key.V, PlatformKeys.ControlOrCommand | KeyModifiers.Shift));
    public static readonly StyledProperty<ISpellChecker?> SpellCheckerProperty = AvaloniaProperty.Register<MarkdownEditor, ISpellChecker?>(nameof(SpellChecker));
@@ -270,6 +274,18 @@ partial class MarkdownEditor
    ///<summary>The keys that tick the task that the caret is in, or take the tick away, in either view, as a click on its box does in the rendered one. The caret stays where it is. Null, as it is unless it's set, for none.</summary>
    ///<remarks>Where the caret is in no task, the keys go on to the application. So with Ctrl+Enter here, an application that sends what is written with that gets it everywhere but in a task.</remarks>
    public KeyGesture? ToggleTaskGesture { get => GetValue(ToggleTaskGestureProperty); set => SetValue(ToggleTaskGestureProperty, value); }
+
+   ///<summary>The keys that insert a row above the one that the caret is in, in the table that it's in, in the rendered view, or as many as are selected: Shift, Alt and the up arrow key unless it's set. Null for none.</summary>
+   public KeyGesture? InsertRowAboveGesture { get => GetValue(InsertRowAboveGestureProperty); set => SetValue(InsertRowAboveGestureProperty, value); }
+
+   ///<summary>The keys that insert a row below the one that the caret is in, in the table that it's in, in the rendered view, or as many as are selected: Shift, Alt and the down arrow key unless it's set. Null for none.</summary>
+   public KeyGesture? InsertRowBelowGesture { get => GetValue(InsertRowBelowGestureProperty); set => SetValue(InsertRowBelowGestureProperty, value); }
+
+   ///<summary>The keys that insert a column to the left of the one that the caret is in, in the table that it's in, in the rendered view, or as many as are selected: Shift, Alt and the left arrow key unless it's set. Null for none.</summary>
+   public KeyGesture? InsertColumnLeftGesture { get => GetValue(InsertColumnLeftGestureProperty); set => SetValue(InsertColumnLeftGestureProperty, value); }
+
+   ///<summary>The keys that insert a column to the right of the one that the caret is in, in the table that it's in, in the rendered view, or as many as are selected: Shift, Alt and the right arrow key unless it's set. Null for none.</summary>
+   public KeyGesture? InsertColumnRightGesture { get => GetValue(InsertColumnRightGestureProperty); set => SetValue(InsertColumnRightGestureProperty, value); }
 
    ///<summary>The keys that copy what is selected with its markdown as the text, in either view: see <see cref="CopyAsMarkdown"/>. Null for none.</summary>
    public KeyGesture? CopyAsMarkdownGesture { get => GetValue(CopyAsMarkdownGestureProperty); set => SetValue(CopyAsMarkdownGestureProperty, value); }

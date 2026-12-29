@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:help="using:Mavalonia.Markdown.Controls.Help"
+             x:Class="Mavalonia.Markdown.Controls.Help.HelpView"
+             x:DataType="help:HelpSection"
+             AutomationProperties.Name="Help"
+             Focusable="True"
+             Width="520"
+             MaxHeight="560">
+   <UserControl.Resources>
+      <ResourceDictionary>
+         <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+               <SolidColorBrush x:Key="HelpBackground" Color="#FFFFFF" />
+               <SolidColorBrush x:Key="HelpTitleBackground" Color="#F0F2F5" />
+               <SolidColorBrush x:Key="HelpBorderBrush" Color="#C4C4C4" />
+               <SolidColorBrush x:Key="HelpForeground" Color="#1B1B1B" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+               <SolidColorBrush x:Key="HelpBackground" Color="#2B2B2B" />
+               <SolidColorBrush x:Key="HelpTitleBackground" Color="#363636" />
+               <SolidColorBrush x:Key="HelpBorderBrush" Color="#565656" />
+               <SolidColorBrush x:Key="HelpForeground" Color="#F0F0F0" />
+            </ResourceDictionary>
+         </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+   </UserControl.Resources>
+   <Border Background="{DynamicResource HelpBackground}" BorderBrush="{DynamicResource HelpBorderBrush}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+      <DockPanel TextElement.Foreground="{DynamicResource HelpForeground}">
+         <Border DockPanel.Dock="Top" Background="{DynamicResource HelpTitleBackground}" Padding="14,4,4,4">
+            <DockPanel>
+               <Button DockPanel.Dock="Right" x:Name="CloseButton" AutomationProperties.Name="Close" ToolTip.Tip="Esc" Background="Transparent" Padding="8">
+                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource HelpForeground}" StrokeThickness="1.2" />
+               </Button>
+               <TextBlock Text="Help" VerticalAlignment="Center" />
+            </DockPanel>
+         </Border>
+         <ScrollViewer>
+            <ItemsControl x:Name="Sections" Margin="18,2,18,14">
+               <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="help:HelpSection">
+                     <StackPanel Margin="0,12,0,0">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4" AutomationProperties.HeadingLevel="2" />
+                        <ItemsControl ItemsSource="{Binding Entries}">
+                           <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="help:HelpEntry">
+                                 <Grid ColumnDefinitions="175,*" Margin="0,3">
+                                    <TextBlock Text="{Binding Action}" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Way}" TextWrapping="Wrap" />
+                                 </Grid>
+                              </DataTemplate>
+                           </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                     </StackPanel>
+                  </DataTemplate>
+               </ItemsControl.ItemTemplate>
+            </ItemsControl>
+         </ScrollViewer>
+      </DockPanel>
+   </Border>
+</UserControl>

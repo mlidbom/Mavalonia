@@ -18,6 +18,9 @@ public sealed class MenuSection
    ///<summary>Where in <see cref="MenuOpeningEventArgs.Items"/> an item added to it goes: just after its last item.</summary>
    internal int End { get; set; }
 
+   ///<summary>Whether there is to be a separator before it once it has an item.</summary>
+   internal bool LacksItsSeparator { get; set; }
+
    ///<summary>Shows <paramref name="item"/> at the end of this section, after the items added to it before, and before the separator after it.</summary>
    public void Add(Control item) => _items.AddTo(this, item);
 }

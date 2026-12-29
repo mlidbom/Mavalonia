@@ -29,7 +29,7 @@ public abstract class Using_the_menu
    static readonly string[] TheItemsWithTheKeysThatDoTheSame =
    [
       "Cut (Ctrl+X)", "Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Paste (Ctrl+V)", "Paste as text (Ctrl+Shift+V)", "Paste as quote (Ctrl+Shift+Q)", "Select all (Ctrl+A)",
-      "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)", "Task list (Ctrl+Shift+9)", "Insert diagram"
+      "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Code (Ctrl+E)", "Strikethrough (Ctrl+Shift+X)", "Bulleted list (Ctrl+Shift+8)", "Numbered list (Ctrl+Shift+7)", "Task list (Ctrl+Shift+9)", "Insert table", "Insert diagram", "Help"
    ];
 
    ///<summary>Where what is seen is the markdown, so that Copy copies that.</summary>
@@ -58,16 +58,16 @@ public abstract class Using_the_menu
 
       [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard()
       {
-         var editor = Editor("one\n\ntwo\n\n‸three");
+         var editor = Editor("one\n\n‸two");
          var place = OpenMenuOf(editor).Place;
-         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 2 * (17 + 14) + 17)) < 8);
+         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 17 + 14 + 17)) < 8);
       }
 
       [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard_in_the_source_view()
       {
-         var editor = Editor("one\n\ntwo\n\n‸three", inTheSource: true);
+         var editor = Editor("one\n\n‸two", inTheSource: true);
          var place = OpenMenuOf(editor).Place;
-         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 5 * 19)) < 8);
+         place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 3 * 19)) < 8);
       }
 
       [XFOnUIThread] public void opens_the_menu_of_the_application_instead_when_there_is_one()
@@ -131,9 +131,9 @@ public abstract class Using_the_menu
          OpenMenuOf(editor).Shown.Must().Satisfy(it => it.Contains("Paste as text") && it.Contains("Paste as quote (F2)"));
       }
 
-      [XFOnUIThread] public void can_all_be_chosen_when_something_is_selected() => OpenMenuOf(Editor("⟦one⟧")).Choices.Must().HaveCount(15);
-      [XFOnUIThread] public void can_not_cut_or_copy_when_nothing_is_selected() => OpenMenuOf(Editor("one‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Copy as markdown") && it.Count == 12);
-      [XFOnUIThread] public void can_not_cut_copy_or_select_all_when_the_document_is_empty() => OpenMenuOf(Editor("‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Select all") && it.Count == 11);
+      [XFOnUIThread] public void can_all_be_chosen_when_something_is_selected() => OpenMenuOf(Editor("⟦one⟧")).Choices.Must().HaveCount(17);
+      [XFOnUIThread] public void can_not_cut_or_copy_when_nothing_is_selected() => OpenMenuOf(Editor("one‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Copy as markdown") && it.Count == 14);
+      [XFOnUIThread] public void can_not_cut_copy_or_select_all_when_the_document_is_empty() => OpenMenuOf(Editor("‸")).Choices.Must().Satisfy(it => !it.Contains("Cut") && !it.Contains("Copy") && !it.Contains("Select all") && it.Count == 13);
       [XFOnUIThread] public void can_not_format_in_the_source_view_when_nothing_is_selected() => OpenMenuOf(Editor("one‸", inTheSource: true)).Choices.Must().Satisfy(it => !it.Contains("Bold") && !it.Contains("Code") && it.Contains("Bulleted list"));
       [XFOnUIThread] public void can_not_make_a_list_of_a_code_block() => OpenMenuOf(Editor("```\none‸\n```")).Choices.Must().Satisfy(it => !it.Contains("Bulleted list") && !it.Contains("Numbered list") && !it.Contains("Task list"));
       [XFOnUIThread] public void can_make_a_list_but_no_task_of_a_heading() => OpenMenuOf(Editor("# one‸")).Choices.Must().Satisfy(it => it.Contains("Bulleted list") && !it.Contains("Task list"));
@@ -192,27 +192,30 @@ public abstract class Using_the_menu
       const string Selecting = "Select all";
       const string Formats = "Bold, Italic, Code, Strikethrough";
       const string Lists = "Bulleted list, Numbered list, Task list";
-      const string Inserting = "Insert diagram";
+      const string Inserting = "Insert table, Insert diagram";
+      const string Help = "Help";
 
       readonly EditorInAWindow _editor = Editor("⟦one⟧");
 
-      [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard() => SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual([$"{Clipboard}, Quote", Selecting, Formats, Lists, Inserting]);
-      [XFOnUIThread] public void are_shown_at_the_end_of_selecting() => SectionsWhenTheApplication(it => it.Selecting.Add(Item("Select the paragraph"))).Must().SequenceEqual([Clipboard, $"{Selecting}, Select the paragraph", Formats, Lists, Inserting]);
-      [XFOnUIThread] public void are_shown_at_the_end_of_the_formats() => SectionsWhenTheApplication(it => it.Formats!.Add(Item("Highlight"))).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight", Lists, Inserting]);
-      [XFOnUIThread] public void are_shown_at_the_end_of_the_lists() => SectionsWhenTheApplication(it => it.Lists!.Add(Item("Definition list"))).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list", Inserting]);
-      [XFOnUIThread] public void are_shown_after_what_can_be_inserted() => SectionsWhenTheApplication(it => it.Inserting!.Add(Item("Insert date"))).Must().SequenceEqual([Clipboard, Selecting, Formats, Lists, $"{Inserting}, Insert date"]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard() => SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual([$"{Clipboard}, Quote", Selecting, Formats, Lists, Inserting, Help]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_selecting() => SectionsWhenTheApplication(it => it.Selecting.Add(Item("Select the paragraph"))).Must().SequenceEqual([Clipboard, $"{Selecting}, Select the paragraph", Formats, Lists, Inserting, Help]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_formats() => SectionsWhenTheApplication(it => it.Formats!.Add(Item("Highlight"))).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight", Lists, Inserting, Help]);
+      [XFOnUIThread] public void are_shown_at_the_end_of_the_lists() => SectionsWhenTheApplication(it => it.Lists!.Add(Item("Definition list"))).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list", Inserting, Help]);
+      [XFOnUIThread] public void are_shown_after_what_can_be_inserted() => SectionsWhenTheApplication(it => it.Inserting!.Add(Item("Insert date"))).Must().SequenceEqual([Clipboard, Selecting, Formats, Lists, $"{Inserting}, Insert date", Help]);
+
+      [XFOnUIThread] public void are_shown_after_the_help() => SectionsWhenTheApplication(it => it.Help!.Add(Item("About"))).Must().SequenceEqual([Clipboard, Selecting, Formats, Lists, Inserting, $"{Help}, About"]);
 
       [XFOnUIThread] public void are_shown_at_the_end_of_the_clipboard_in_the_source_view()
       {
          _editor.Editor.ShowsSource = true;
-         SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual(["Cut, Copy, Paste, Paste as text, Paste as quote, Quote", Selecting, Formats, Lists, Inserting]);
+         SectionsWhenTheApplication(it => it.Clipboard.Add(Item("Quote"))).Must().SequenceEqual(["Cut, Copy, Paste, Paste as text, Paste as quote, Quote", Selecting, Formats, Lists, Inserting, Help]);
       }
 
       [XFOnUIThread] public void are_shown_in_the_order_that_they_are_added() => SectionsWhenTheApplication(it =>
       {
          it.Formats!.Add(Item("Highlight"));
          it.Formats.Add(Item("Underline"));
-      }).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight, Underline", Lists, Inserting]);
+      }).Must().SequenceEqual([Clipboard, Selecting, $"{Formats}, Highlight, Underline", Lists, Inserting, Help]);
 
       [XFOnUIThread] public void are_shown_at_the_end_of_the_section_also_when_the_application_inserts_and_removes_items_anywhere_in_Items() => SectionsWhenTheApplication(it =>
       {
@@ -220,21 +223,21 @@ public abstract class Using_the_menu
          it.Items.Remove(it.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Paste as text"));
          it.Clipboard.Add(Item("Quote"));
          it.Formats!.Add(Item("Highlight"));
-      }).Must().SequenceEqual(["First, Cut, Copy, Copy as markdown, Paste, Paste as quote, Quote", Selecting, $"{Formats}, Highlight", Lists, Inserting]);
+      }).Must().SequenceEqual(["First, Cut, Copy, Copy as markdown, Paste, Paste as quote, Quote", Selecting, $"{Formats}, Highlight", Lists, Inserting, Help]);
 
       [XFOnUIThread] public void are_shown_before_what_the_application_adds_after_ours_with_Items() => SectionsWhenTheApplication(it =>
       {
          it.Items.Add(new Separator());
          it.Items.Add(Item("Edit in a window"));
          it.Lists!.Add(Item("Definition list"));
-      }).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list", Inserting, "Edit in a window"]);
+      }).Must().SequenceEqual([Clipboard, Selecting, Formats, $"{Lists}, Definition list", Inserting, Help, "Edit in a window"]);
 
       ///<summary>The section ends just after its last item: what <see cref="MenuOpeningEventArgs.Items"/> puts after that is after the section, also when it's before the separator.</summary>
       [XFOnUIThread] public void are_shown_before_what_the_application_inserts_with_Items_between_the_section_and_its_separator() => SectionsWhenTheApplication(it =>
       {
          it.Items.Insert(it.Items.IndexOf(it.Items.OfType<Separator>().First()), Item("Quote"));
          it.Clipboard.Add(Item("Quote all"));
-      }).Must().SequenceEqual([$"{Clipboard}, Quote all, Quote", Selecting, Formats, Lists, Inserting]);
+      }).Must().SequenceEqual([$"{Clipboard}, Quote all, Quote", Selecting, Formats, Lists, Inserting, Help]);
 
       IReadOnlyList<string> SectionsWhenTheApplication(Action<MenuOpeningEventArgs> addsItsItems)
       {

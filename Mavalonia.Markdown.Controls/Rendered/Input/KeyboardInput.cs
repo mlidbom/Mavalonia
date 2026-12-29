@@ -1,6 +1,7 @@
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Mavalonia.Markdown.Controls.Formatting;
+using Mavalonia.Markdown.Controls.Tables;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
 
@@ -12,12 +13,14 @@ class KeyboardInput
    readonly RenderedEditorView _view;
    readonly MovementKeys _movement;
    readonly FormattingKeys _formattingKeys;
+   readonly TableGestures _tableGestures;
 
    internal KeyboardInput(RenderedEditorView view)
    {
       _view = view;
       _movement = new MovementKeys(view);
       _formattingKeys = new FormattingKeys(view);
+      _tableGestures = new TableGestures(view);
    }
 
    PlatformHotkeyConfiguration Hotkeys => _view.Hotkeys;
@@ -52,6 +55,8 @@ class KeyboardInput
       if(_formattingKeys.ListToggledBy(e) is {} kind) return () => editor.ToggleList(kind);
       if(_formattingKeys.IsATaskListToggledBy(e)) return editor.ToggleTaskList;
       if(_formattingKeys.IsATaskToggledBy(e) && editor.TaskAtTheCaret is {} task) return () => editor.ToggleTask(task);
+
+      if(_tableGestures.FindSide(e) is {} side && editor.Tables.SelectedCells is not null) return () => editor.Tables.InsertBeside(side);
 
       var isForWords = e.KeyModifiers == Hotkeys.WholeWordTextActionModifiers;
       return (e.Key, e.KeyModifiers) switch
