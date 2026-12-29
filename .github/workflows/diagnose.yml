@@ -1,15 +1,15 @@
-# Temporary: what the engine of the diagram editor does on GitHub's machines. Removed once that is known.
+# Temporary: how the specifications with the real diagram editor can run on GitHub's machines. Removed once that is known.
 name: Diagnose
 on:
   push:
     branches: [wysiwyg-diagram-editor]
 jobs:
   diagnose:
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022]
+        way: [ordinary-desktop, basic-user]
     timeout-minutes: 12
     defaults:
       run:
@@ -20,20 +20,19 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet build Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows
-      - run: New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name Mavalonia.EditorPlugins.EditorProcess.exe -Value '--remote-debugging-port=0'
-      - name: Watch
+      - name: On the ordinary desktop
+        if: matrix.way == 'ordinary-desktop'
+        env:
+          MAVALONIA_DESKTOP: Default
         run: |
-          whoami /groups | Select-String 'Label|Administrators'
-          (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
-          $run = Start-Process dotnet -ArgumentList 'test','--project','Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows','--no-build','--filter-class','*with_the_diagram_editor_in_it*' -PassThru -NoNewWindow
-          $seen = @{}
-          for ($i = 0; $i -lt 160 -and -not $run.HasExited; $i++) {
-            $t = (Get-Date).ToString('HH:mm:ss.f')
-            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' or Name='Mavalonia.EditorPlugins.EditorProcess.exe'" | Where-Object { -not $seen["$($_.ProcessId)"] } | ForEach-Object {
-              $seen["$($_.ProcessId)"] = 1; "$t started $($_.ProcessId) parent $($_.ParentProcessId): $($_.CommandLine.Substring(0, [Math]::Min(700, $_.CommandLine.Length)))" }
-            $alive = @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Id
-            foreach ($id in @($seen.Keys)) { if ($seen[$id] -eq 1 -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { $seen[$id] = 2; "$t ended $id" } }
-            Get-ChildItem $env:TEMP -Directory -Filter 'mavalonia-engine-*' | ForEach-Object { $f = Join-Path $_.FullName 'EBWebView\DevToolsActivePort'; if (Test-Path $f) { $port = (Get-Content $f -TotalCount 1); $l = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue; $key = "$f $port $($l.OwningProcess) $($l.LocalAddress)"; if (-not $seen[$key]) { $seen[$key] = 3; "$t port $key" } } }
-            Start-Sleep -Milliseconds 400
-          }
-          if (-not $run.HasExited) { $run.Kill($true) }
+          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name Mavalonia.EditorPlugins.EditorProcess.exe -Value '--remote-debugging-port=0' | Out-Null
+          dotnet test --project Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows --no-build
+      - name: As a basic user
+        if: matrix.way == 'basic-user'
+        run: |
+          Set-Content run.cmd "whoami /groups > groups.txt`r`ndotnet test --project Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows --no-build > run.txt 2>&1`r`necho %ERRORLEVEL% > ended.txt"
+          runas /trustlevel:0x20000 "cmd /c `"$PWD\run.cmd`""
+          for ($i = 0; $i -lt 400 -and -not (Test-Path ended.txt); $i++) { Start-Sleep 1 }
+          Get-Content groups.txt | Select-String 'Label|S-1-5-32-544'
+          Get-Content run.txt | Select-Object -Last 60
+          Get-Content ended.txt

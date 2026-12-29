@@ -8,7 +8,7 @@ namespace Mavalonia.EditorPlugins.HiddenDesktops;
 public sealed partial class HiddenDesktop : IDisposable
 {
    readonly nint _desktop;
-   readonly string _name = $"mavalonia-hidden-{Guid.NewGuid():N}";
+   readonly string _name = Environment.GetEnvironmentVariable("MAVALONIA_DESKTOP") ?? $"mavalonia-hidden-{Guid.NewGuid():N}";
    readonly ProcessGroup _processes = new();
 
    public HiddenDesktop()
