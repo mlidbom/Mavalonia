@@ -86,6 +86,7 @@ public class Starting_a_new_block
    [XF] public void after_a_header_and_the_line_under_it_makes_a_table_with_an_empty_row() => Of("‸", Type("| a | b |"), it => it.BreakLine(), Type("|---|---|"), it => it.StartNewBlock()).Must().Be("| a | b |\n|---|---|\n| ‸ |  |");
    [XF] public void after_all_the_lines_of_a_table_makes_a_table_with_an_empty_row_after_them() => Of("‸", Type("| a | b |"), it => it.BreakLine(), Type("| :-- | - |"), it => it.BreakLine(), Type("| 1 | 2 |"), it => it.StartNewBlock()).Must().Be("| a | b |\n|---|---|\n| 1 | 2 |\n| ‸ |  |");
    [XF] public void that_makes_a_table_keeps_the_formatting_of_the_cells() => From("| **a** | `b` [c](d) |‸").Must().Be("| **a** | `b` [c](d) |\n|---|---|\n| ‸ |  |");
+   [XF] public void that_makes_a_table_with_HTML_and_with_cells_that_would_be_markup_together_keeps_the_formatting() => From("| \\[ | \\](x) | <b> | **c** |‸").Must().Be("| \\[ | \\]\\(x\\) | <b> | **c** |\n|---|---|---|---|\n| ‸ |  |  |  |");
    [XF] public void that_makes_a_table_in_a_quote_makes_it_there() => From("> | a | b |‸").Must().Be("> | a | b |\n> |---|---|\n> | ‸ |  |");
    [XF] public void that_makes_a_table_in_a_list_item_makes_it_there() => From("- | a | b |‸").Must().Be("- | a | b |\n  |---|---|\n  | ‸ |  |");
    [XF] public void that_makes_a_table_before_a_list_leaves_the_list_after_it() => From("| a | b |‸\n- c").Must().Be("| a | b |\n|---|---|\n| ‸ |  |\n\n- c");

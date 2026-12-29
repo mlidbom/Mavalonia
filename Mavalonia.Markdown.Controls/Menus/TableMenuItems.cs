@@ -26,15 +26,15 @@ class TableMenuItems
       InsertionOn(CellSide.Left, $"Insert {Columns} left"),
       InsertionOn(CellSide.Right, $"Insert {Columns} right"),
       new Separator(),
-      new MenuCommand($"Delete {Rows}", () => _editor.EditTable(it => it.DeleteSelectedRows())),
-      new MenuCommand($"Delete {Columns}", () => _editor.EditTable(it => it.DeleteSelectedColumns())),
-      new MenuCommand("Delete table", () => _editor.EditTable(it => it.Delete(it.SelectedCells!.Table)))
+      new MenuCommand($"Delete {Rows}", _editor.DeleteSelectedRows),
+      new MenuCommand($"Delete {Columns}", _editor.DeleteSelectedColumns),
+      new MenuCommand("Delete table", _editor.DeleteTable)
    ];
 
    string Rows => _cells.RowCount == 1 ? "row" : $"{_cells.RowCount} rows";
    string Columns => _cells.ColumnCount == 1 ? "column" : $"{_cells.ColumnCount} columns";
 
-   MenuCommand InsertionOn(CellSide side, string header) => new(header, () => _editor.EditTable(it => it.InsertBeside(side)), GetGesture(side));
+   MenuCommand InsertionOn(CellSide side, string header) => new(header, () => _editor.InsertBesideSelectedCells(side), GetGesture(side));
 
    ///<summary>None in the source view, where the keys select a rectangle, as in other text editors.</summary>
    KeyGesture? GetGesture(CellSide side) => _editor.ShowsSource ? null : new TableGestures(_editor).Get(side);

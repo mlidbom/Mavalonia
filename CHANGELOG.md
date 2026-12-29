@@ -5,6 +5,33 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
+## [Unreleased]
+
+### Added
+
+- **What can be done with a table in a `MarkdownEditor` can be seen where the person is,** and rows and columns are inserted, deleted and moved without editing the
+  source. Until now, a row could be added at the end, with Tab in the last cell, and nothing else.
+  - **The menu in a cell** has Insert row above, Insert row below, Insert column left, Insert column right, Delete row, Delete column and
+    Delete table first, in the new section `MenuOpeningEventArgs.Table`. With several rows or columns selected, it's for as many. What can't
+    be in a cell isn't in the menu there: the lists, Insert table and Insert diagram.
+  - **Shift+Alt+arrow key** inserts a row or a column on that side. On macOS it's Shift+Control+arrow key. The keys are
+    `MarkdownEditor.InsertRowAboveGesture`, `InsertRowBelowGesture`, `InsertColumnLeftGesture` and `InsertColumnRightGesture`.
+  - **While the pointer is over a table in the rendered view,** dots at its left and upper edge show where a row or a column can be inserted.
+    A click on one inserts it there. The handle beside a row or above a column moves that as it's dragged.
+  - **Tooltips** say what the dots and the handles do, and, once the pointer has rested on a cell for a second, which keys there are.
+  - `MarkdownEditor.SelectedCells`, `InsertBesideSelectedCells`, `DeleteSelectedRows`, `DeleteSelectedColumns` and `DeleteTable` do the same for
+    an application's own buttons.
+- **The menu of `MarkdownEditor` has Insert table,** with a grid of squares to choose the number of columns and rows in, by the pointer or the
+  arrow keys. `MarkdownEditor.InsertTable` does the same.
+- **The menu of `MarkdownEditor` has Help,** which says what a person can do in the editor and how, with the keys that the application has set.
+  What the caret is in, such as a table or a list, is first. `MarkdownEditor.ShowHelp` does the same, and `MenuOpeningEventArgs.Help` is the
+  new section.
+
+### Fixed
+
+- **Making a table of a line with HTML in it no longer takes the formatting of its cells away** when the text of two cells would be markup
+  together, such as a `[` in one and `](x)` in the next.
+
 ## [0.48.0] - 2026-12-29
 
 ### Added

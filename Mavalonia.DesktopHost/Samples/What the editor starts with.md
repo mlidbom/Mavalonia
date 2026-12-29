@@ -53,6 +53,8 @@ public static int Answer(string question) => question.Length > 0 ? 42 : 0;
 | a row of cells | and then | Enter |
 | Tab goes to | the next cell, | or a new row |
 
+Point at the table for what else can be done with it, or right-click in it. Insert table and Help are in the menu too.
+
 ---
 
 ![A sample image](sample-image.png)

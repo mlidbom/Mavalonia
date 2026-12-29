@@ -215,12 +215,27 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    ///<summary>Whether each paragraph that is selected, or that the caret is in, is a task: <see cref="ToggleTaskList"/> then takes them out of their lists.</summary>
    internal bool IsInATaskList => ReadInEitherView(it => it.IsInATaskList);
 
-   ///<summary>The cells that are selected, or the one that the caret is in, in either view. Null when what is selected isn't all in one table.</summary>
-   internal SelectedCells? SelectedCells => ReadInEitherView(it => it.Tables.SelectedCells);
+   ///<summary>The rows and columns of a table that are selected, or those that the caret is in, in either view. Null when what is selected isn't all in one table.</summary>
+   public SelectedCells? SelectedCells => ReadInEitherView(it => it.Tables.SelectedCells);
 
-   ///<summary>Edits a table by <paramref name="edit"/>, in either view.</summary>
-   internal void EditTable(Action<TableEditor> edit)
+   ///<summary>Inserts a row or a column on <paramref name="side"/> of the <see cref="SelectedCells"/>, or as many as are selected, and puts the caret in the first new cell beside them. Does nothing when there are none.</summary>
+   ///<remarks>The first row of a table is always its header in markdown. So a row that is inserted above that becomes the header.</remarks>
+   public void InsertBesideSelectedCells(CellSide side) => EditSelectedCells(it => it.InsertBeside(side));
+
+   ///<summary>Deletes the rows of the <see cref="SelectedCells"/>, and with all of its rows the table. Does nothing when there are none.</summary>
+   ///<remarks>The first row of a table is always its header in markdown. So the row after a header that is deleted becomes the header.</remarks>
+   public void DeleteSelectedRows() => EditSelectedCells(it => it.DeleteSelectedRows());
+
+   ///<summary>Deletes the columns of the <see cref="SelectedCells"/>, and with all of its columns the table. Does nothing when there are none.</summary>
+   public void DeleteSelectedColumns() => EditSelectedCells(it => it.DeleteSelectedColumns());
+
+   ///<summary>Deletes the table that the <see cref="SelectedCells"/> are in. Does nothing when there are none.</summary>
+   public void DeleteTable() => EditSelectedCells(it => it.Delete(it.SelectedCells!.Table));
+
+   void EditSelectedCells(Action<TableEditor> edit)
    {
+      if(SelectedCells is null) return;
+
       if(RenderedEditorShown is {} rendered) edit(rendered.Tables);
       else EditInEitherView(it => edit(it.Tables));
       BringTheCaretIntoView();
