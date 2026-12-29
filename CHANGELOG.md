@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-29
+
 ### Changed
 
 - **`MaxLineLength` limits how long each line of text is, rather than where all lines end, in both controls.** Text in lists and quotes, and in
