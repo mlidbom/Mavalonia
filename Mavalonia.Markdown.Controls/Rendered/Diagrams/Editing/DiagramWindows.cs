@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
 
@@ -26,6 +27,8 @@ sealed class DiagramWindows
 
    ///<summary>The way that the application says, or else as a dialog of the window that the editor is in. Null when there's neither.</summary>
    Func<Window, Task>? WayToShowOne => _editor.ShowDiagramWindow ?? (TopLevel.GetTopLevel(_editor) is Window ? ShowAsADialog : null);
+
+   DiagramEditor? CreateDiagramEditor(TopLevel window) => _editor.HasDiagramEditor ? _editor.CreateDiagramEditor(window) : null;
 
    Task ShowAsADialog(Window window)
    {
@@ -67,6 +70,7 @@ sealed class DiagramWindows
       {
          OriginalSource = diagram.Code,
          GetAppearance = () => Appearance,
+         CreateDiagramEditor = CreateDiagramEditor,
          Replace = (source, evenIfChangedMeanwhile) => _editor.Replace(diagram, source, evenIfChangedMeanwhile),
          Icon = (windowOfTheEditor as Window)?.Icon,
          RequestedThemeVariant = _view.ActualThemeVariant

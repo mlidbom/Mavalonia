@@ -3,20 +3,21 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 
 ///<summary>A window in which a person edits the source of a diagram, with the diagram to the right of it, which follows what they type.<br/>
-/// Where a web page can be shown, they can edit the diagram there too, and the source follows that.</summary>
+/// With a <see cref="DiagramEditor"/>, they can edit the diagram there too, and the source follows that.</summary>
 ///<remarks>It knows nothing of the document that the diagram is in: whoever shows it puts what the person accepts there.</remarks>
 partial class DiagramWindow : Window
 {
    ///<summary>Whether the window may close without asking: the person has accepted the source, or discarded it.</summary>
    bool _isDone;
 
-   ///<summary>Null where no web page can be shown. The diagram can only be looked at then.</summary>
-   DiagramCanvas? _canvas;
+   ///<summary>Null when there is none, and the diagram can only be looked at.</summary>
+   DiagramEditor? _diagramEditor;
 
    public DiagramWindow()
    {
@@ -48,6 +49,9 @@ partial class DiagramWindow : Window
    ///<summary>Puts a source in place of that of the diagram in the document. The second argument says whether to do so even if somebody else has changed that meanwhile.</summary>
    internal required Func<string, bool, DiagramReplacementOutcome> Replace { private get; init; }
 
+   ///<summary>Gives the window its <see cref="DiagramEditor"/>, or null for none.</summary>
+   internal required Func<TopLevel, DiagramEditor?> CreateDiagramEditor { private get; init; }
+
    string EditedSource => Source.Text.ReplaceLineEndings("\n");
 
    bool IsChanged => EditedSource != OriginalSource;
@@ -72,37 +76,21 @@ partial class DiagramWindow : Window
    protected override void OnOpened(EventArgs e)
    {
       base.OnOpened(e);
-      if(DiagramCanvas.IsSupportedIn(this)) UseACanvas();
+      _diagramEditor = CreateDiagramEditor(this);
+      if(_diagramEditor is not null) UseTheDiagramEditor(_diagramEditor);
       ShowTheDiagram();
       Source.TextArea.Focus();
    }
 
-   void UseACanvas()
+   void UseTheDiagramEditor(DiagramEditor diagramEditor)
    {
-      _canvas = new DiagramCanvas();
-      _canvas.SourceEdited += FollowTheCanvas;
-      _canvas.UndoRequested += () => Source.Undo();
-      _canvas.RedoRequested += () => Source.Redo();
-      _canvas.AcceptRequested += Accept;
-      _canvas.CancelRequested += GoBackOneStep;
-      Source.Document.UndoStack.PropertyChanged += (_, _) => _canvas.ShowHistory(Source.CanUndo, Source.CanRedo);
-      _canvas.ShowHistory(Source.CanUndo, Source.CanRedo);
-      PlaceOfTheDiagram.Child = _canvas;
-   }
-
-   ///<summary>Changes only the part of the source that differs. All the changes of one edit are one step to undo.</summary>
-   void FollowTheCanvas(string source, int edit)
-   {
-      var old = Source.Text;
-      var start = old.Zip(source).TakeWhile(it => it.First == it.Second).Count();
-      var most = Math.Min(old.Length, source.Length) - start;
-      var end = old.Reverse().Zip(source.Reverse()).Take(most).TakeWhile(it => it.First == it.Second).Count();
-
-      var history = Source.Document.UndoStack;
-      if(edit.Equals(history.LastGroupDescriptor)) history.StartContinuedUndoGroup(edit);
-      else history.StartUndoGroup(edit);
-      Source.Document.Replace(start, old.Length - start - end, source[start..^end]);
-      history.EndUndoGroup();
+      diagramEditor.Edited += edit => Source.Document.Apply(edit);
+      diagramEditor.UndoRequested += () => Source.Undo();
+      diagramEditor.RedoRequested += () => Source.Redo();
+      diagramEditor.AcceptRequested += Accept;
+      diagramEditor.CancelRequested += GoBackOneStep;
+      Source.Document.UndoStack.PropertyChanged += (_, _) => diagramEditor.ShowHistory(Source.CanUndo, Source.CanRedo);
+      PlaceOfTheDiagram.Child = diagramEditor;
    }
 
    void FollowTheSource()
@@ -118,8 +106,8 @@ partial class DiagramWindow : Window
       var appearance = GetAppearance();
       Source.FontFamily = appearance.MonospaceFontFamily;
       Source.FontSize = appearance.FontSize;
-      if(_canvas is null) Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
-      else _canvas.Show(EditedSource, appearance);
+      if(_diagramEditor is null) Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
+      else _diagramEditor.Show(EditedSource, appearance);
    }
 
    void Press(object? sender, KeyEventArgs e)
@@ -150,9 +138,10 @@ partial class DiagramWindow : Window
 
    void Accept() => AcceptWithTheLabelBeingTyped().SurfaceExceptions();
 
+   ///<summary>The person may still be typing a label in the diagram, or have closed the window before that has become a part of the source.</summary>
    async Task AcceptWithTheLabelBeingTyped()
    {
-      if(_canvas is null || await _canvas.TryFinishLabel()) Accept(evenIfChangedMeanwhile: false);
+      if((_diagramEditor is null || await _diagramEditor.TryFinishLabel()) && IsVisible) Accept(evenIfChangedMeanwhile: false);
    }
 
    void Accept(bool evenIfChangedMeanwhile)
