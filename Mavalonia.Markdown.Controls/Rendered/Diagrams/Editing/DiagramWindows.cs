@@ -38,15 +38,24 @@ sealed class DiagramWindows
       return window.ShowDialog((Window)TopLevel.GetTopLevel(_editor)!);
    }
 
+   ///<summary>Whether one can be shown, and the editor is in a window itself.</summary>
+   internal bool CanOpenOne => WayToShowOne is not null && _view.Editor is not null;
+
    ///<summary>Has the view show a link to edit a diagram, or none where no window can be shown. To be done when that may have changed.</summary>
-   internal void ShowWhetherOneCanBeOpened() => _view.EditDiagram = WayToShowOne is null ? null : diagram => Open(diagram).SurfaceExceptions();
+   internal void ShowWhetherOneCanBeOpened() => _view.EditDiagram = WayToShowOne is null ? null : diagram => OpenFor(diagram);
+
+   ///<inheritdoc cref="MarkdownEditor.InsertDiagram"/>
+   internal void OpenForANewOne(string example) => Open(new NewDiagram(_editor.Document, _editor.Selection.End, example)).SurfaceExceptions();
 
    ///<inheritdoc cref="MarkdownEditor.EditDiagram"/>
    internal bool TryOpen(DiagramDraft draft)
    {
-      if(WayToShowOne is null || _view.Editor is not {} editor || EditedDiagram.Find(editor, draft.Position, draft.OriginalSource) is not {} block) return false;
+      if(!CanOpenOne) return false;
 
-      Open(block, draft.Source).SurfaceExceptions();
+      if(draft.OriginalSource is null) Open(new NewDiagram(_editor.Document, draft.Position ?? _editor.Document.TextLength, code: ""), draft.Source).SurfaceExceptions();
+      else if(ExistingDiagram.Find(_view.Editor!, draft.Position, draft.OriginalSource) is {} block) OpenFor(block, draft.Source);
+      else return false;
+
       return true;
    }
 
@@ -54,7 +63,7 @@ sealed class DiagramWindows
    /// Has the person edit <paramref name="block"/>, a diagram as it's rendered now, in a window. The one that they edit it in already, if there is one, comes to the front instead.<br/>
    /// They go on with <paramref name="draft"/>, or, when that's null, with what they had changed it into when a window for it was last closed by somebody else.
    ///</summary>
-   async Task Open(CodeBlock block, string? draft = null)
+   void OpenFor(CodeBlock block, string? draft = null)
    {
       if(_open.Find(it => it.Diagram.FindIn(_view.Editor!)?.Source == block.Source).Window is {} already)
       {
@@ -63,10 +72,14 @@ sealed class DiagramWindows
       }
 
       var undecided = UndecidedDiagrams.Find(block, _view.Editor!);
-      var diagram = undecided?.Diagram ?? new EditedDiagram(_editor.Document, block);
+      Open(undecided?.Diagram ?? new ExistingDiagram(_editor.Document, block), draft ?? undecided?.Source).SurfaceExceptions();
+   }
+
+   async Task Open(EditedDiagram diagram, string? draft = null)
+   {
       var window = WindowFor(diagram);
       window.DraftChanged += source => UndecidedDiagrams.Set(diagram, source);
-      if((draft ?? undecided?.Source) is {} source) window.GoOnWith(source);
+      if(draft is not null) window.GoOnWith(draft);
       _open.Add((diagram, window));
       try
       {
@@ -86,9 +99,10 @@ sealed class DiagramWindows
       var window = new DiagramWindow
       {
          OriginalSource = diagram.Code,
+         IsNew = diagram.IsNew,
          GetAppearance = () => Appearance,
          CreateDiagramEditor = CreateDiagramEditor,
-         Replace = (source, evenIfChangedMeanwhile) => _editor.Replace(diagram, source, evenIfChangedMeanwhile),
+         Write = (source, evenIfChangedMeanwhile) => _editor.Write(diagram, source, evenIfChangedMeanwhile),
          Icon = (windowOfTheEditor as Window)?.Icon,
          RequestedThemeVariant = _view.ActualThemeVariant
       };

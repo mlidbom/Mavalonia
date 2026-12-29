@@ -46,8 +46,19 @@ partial class DiagramWindow : Window
    ///<summary>The looks that the diagram has where it's shown in the document, as they are now.</summary>
    internal required Func<MarkdownAppearance> GetAppearance { private get; init; }
 
-   ///<summary>Puts a source in place of that of the diagram in the document. The second argument says whether to do so even if somebody else has changed that meanwhile.</summary>
-   internal required Func<string, bool, DiagramReplacementOutcome> Replace { private get; init; }
+   ///<summary>Whether the document gets the diagram only once the person accepts it, also when they haven't changed it.</summary>
+   internal required bool IsNew
+   {
+      private get;
+      init
+      {
+         field = value;
+         if(value) Title = "New diagram";
+      }
+   }
+
+   ///<summary>Has the diagram in the document be the one that a source describes. The second argument says whether to do so even if somebody else has changed it meanwhile.</summary>
+   internal required Func<string, bool, DiagramWriteOutcome> Write { private get; init; }
 
    ///<summary>Gives the window its <see cref="DiagramEditor"/>, or null for none.</summary>
    internal required Func<TopLevel, DiagramEditor?> CreateDiagramEditor { private get; init; }
@@ -154,11 +165,12 @@ partial class DiagramWindow : Window
 
    void Accept(bool evenIfChangedMeanwhile)
    {
-      switch(IsChanged ? Replace(EditedSource, evenIfChangedMeanwhile) : DiagramReplacementOutcome.Replaced)
+      switch(IsNew || IsChanged ? Write(EditedSource, evenIfChangedMeanwhile) : DiagramWriteOutcome.Written)
       {
-         case DiagramReplacementOutcome.Replaced: CloseWithoutAsking(); break;
-         case DiagramReplacementOutcome.ChangedMeanwhile: Message.Ask("The source has been changed in the text since you opened this window. Replace that with yours?", yes: "Replace", () => Accept(evenIfChangedMeanwhile: true)); break;
-         case DiagramReplacementOutcome.Gone: Message.Say("The diagram is no longer in the text, so your changes can’t be put there. Copy the source if you want to keep it."); break;
+         case DiagramWriteOutcome.Written: CloseWithoutAsking(); break;
+         case DiagramWriteOutcome.ChangedMeanwhile: Message.Ask("The source has been changed in the text since you opened this window. Replace that with yours?", yes: "Replace", () => Accept(evenIfChangedMeanwhile: true)); break;
+         case DiagramWriteOutcome.Gone when IsNew: Message.Say("The text that the diagram is for is gone, so it can’t be put there. Copy the source if you want to keep it."); break;
+         case DiagramWriteOutcome.Gone: Message.Say("The diagram is no longer in the text, so your changes can’t be put there. Copy the source if you want to keep it."); break;
       }
    }
 

@@ -9,11 +9,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 ### Added
 
+- **The menu of `MarkdownEditor` has Insert diagram,** with the types of diagrams in a menu beside it. Choosing one opens the window for editing
+  a diagram with a small example of that type, to change. OK puts it in the text, in a block of its own where the caret was, as one step to undo.
+  Cancel leaves the text as it was. Until now, a person had to write the first lines of Mermaid themselves.
+  - Class, sequence, state and ER diagrams and flowcharts are first. The 19 others that both the text and the window can draw are under More types.
+  - `MenuOpeningEventArgs.Inserting` is the new section of the menu, for the application's own items.
 - **An application can store what a person has changed in the window for editing a diagram, before they accept it,** and have them go on with
   that later, such as after a restart. Until now it was lost when the application ended, and the application knew nothing of it.
   - `MarkdownEditor.DiagramDrafts` has a `DiagramDraft` for each diagram that is changed and neither accepted nor discarded, and
     `MarkdownEditor.DiagramDraftsChanged` is raised when that changes.
   - `MarkdownEditor.EditDiagram` opens the window with such a draft.
+  - That goes for a new diagram too, which the text doesn't have yet: its `DiagramDraft.OriginalSource` is null.
 
 ### Changed
 

@@ -188,7 +188,7 @@ partial class MarkdownEditor
    public event EventHandler? DiagramDraftsChanged;
 
    ///<summary>Opens the window in which a person edits a diagram, for them to go on with <paramref name="draft"/>, as if they had just changed the diagram into that. When it's open already, it comes to the front as it is.</summary>
-   ///<returns>False, and nothing is opened, when <see cref="Document"/> doesn't have the diagram with its <see cref="DiagramDraft.OriginalSource"/>, or has several and none at the <see cref="DiagramDraft.Position"/>, and when no window can be shown, such as before the editor is in one.</returns>
+   ///<returns>False, and nothing is opened, when no window can be shown, such as before the editor is in one, and when <see cref="Document"/> doesn't have the diagram with its <see cref="DiagramDraft.OriginalSource"/>, or has several and none at the <see cref="DiagramDraft.Position"/>. A new diagram needn't be there.</returns>
    [PublicAPI]
    public bool EditDiagram(DiagramDraft draft) => _diagramWindows.TryOpen(draft);
 

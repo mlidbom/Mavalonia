@@ -13,7 +13,7 @@ sealed class UndecidedDiagrams
    ///<summary>Raised when there is another diagram, one less, or another source of one.</summary>
    internal event Action? Changed;
 
-   internal IReadOnlyList<DiagramDraft> GetDrafts(TextDocument document) => [.._diagrams.Where(it => it.Diagram.IsIn(document)).Select(it => new DiagramDraft(it.Diagram.Position, it.Diagram.Code, it.Source))];
+   internal IReadOnlyList<DiagramDraft> GetDrafts(TextDocument document) => [.._diagrams.Where(it => it.Diagram.IsIn(document)).Select(it => new DiagramDraft(it.Diagram.Position, it.Diagram.IsNew ? null : it.Diagram.Code, it.Source))];
 
    internal (EditedDiagram Diagram, string Source)? Find(CodeBlock block, RenderedEditor editor) => _diagrams.Where(it => it.Diagram.FindIn(editor)?.Source == block.Source).Select(it => ((EditedDiagram, string)?)it).FirstOrDefault();
 

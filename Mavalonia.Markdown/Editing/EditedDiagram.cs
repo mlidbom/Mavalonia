@@ -3,61 +3,38 @@ using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Editing;
 
-///<summary>A diagram whose code is edited apart from its document, such as in a window of its own. The document may be changed meanwhile, so the diagram is found in it again.</summary>
-class EditedDiagram
+///<summary>A diagram whose code is edited apart from its document, such as in a window of its own. The document may be changed meanwhile.</summary>
+abstract class EditedDiagram
 {
    readonly TextDocument _document;
 
-   ///<summary>
-   /// Inside the fence that the code starts with, so that it's gone once that fence is, such as when all of the document is replaced.<br/>
-   /// One at the start of the fence would stay when what is replaced, or removed, starts there too, and another diagram may be there then.
-   ///</summary>
-   readonly TextAnchor _insideTheFence;
-
-   ///<param name="document">The document.</param>
-   ///<param name="block">The diagram, as it's rendered of the document now.</param>
-   internal EditedDiagram(TextDocument document, CodeBlock block)
+   private protected EditedDiagram(TextDocument document, string code)
    {
       _document = document;
-      _insideTheFence = document.CreateAnchor(block.Source.Start + 1);
-      Code = block.Text.Value;
+      Code = code;
    }
 
    ///<summary>The code, as it was when the diagram began to be edited.</summary>
    internal string Code { get; }
 
-   ///<summary>Where the block of the diagram starts in the document. Null once its fence is gone.</summary>
-   internal int? Position => _insideTheFence.IsDeleted ? null : _insideTheFence.Offset - 1;
+   ///<summary>Whether the document gets it only once what is edited is written there.</summary>
+   internal abstract bool IsNew { get; }
+
+   ///<summary>Where its block starts in the document, or is to be put. Null when that isn't known any more.</summary>
+   internal abstract int? Position { get; }
 
    internal bool IsIn(TextDocument document) => _document == document;
 
-   ///<summary>The block of the diagram that has <paramref name="code"/> and starts at <paramref name="position"/>. When none does, it's the one that has the code, if there is just one.</summary>
-   internal static CodeBlock? Find(RenderedEditor editor, int? position, string code)
-   {
-      var diagrams = DiagramsIn(editor).Where(it => it.Text.Value == code).ToList();
-      return diagrams.Find(it => it.Source.Start == position) ?? (diagrams is [var only] ? only : null);
-   }
-
-   static IEnumerable<CodeBlock> DiagramsIn(RenderedEditor editor) => editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.IsInTheLanguageOfDiagrams);
-
-   ///<summary>Puts <paramref name="code"/> in place of that of the diagram.</summary>
+   ///<summary>Has the diagram in the document be the one that <paramref name="code"/> describes.</summary>
    ///<param name="editor">An editor, which may be of another document by now.</param>
    ///<param name="code">The code.</param>
    ///<param name="evenIfChangedMeanwhile">Whether to replace also what somebody else has changed the code into since.</param>
-   internal DiagramReplacementOutcome ReplaceIn(RenderedEditor editor, string code, bool evenIfChangedMeanwhile)
-   {
-      if(FindIn(editor) is not {} block) return DiagramReplacementOutcome.Gone;
-      if(block.Text.Value != Code && !evenIfChangedMeanwhile) return DiagramReplacementOutcome.ChangedMeanwhile;
+   internal DiagramWriteOutcome WriteIn(RenderedEditor editor, string code, bool evenIfChangedMeanwhile) => IsIn(editor.Document) ? WriteInTheDocumentOf(editor, code, evenIfChangedMeanwhile) : DiagramWriteOutcome.Gone;
 
-      editor.ReplaceCode(block, code);
-      return DiagramReplacementOutcome.Replaced;
-   }
+   private protected abstract DiagramWriteOutcome WriteInTheDocumentOf(RenderedEditor editor, string code, bool evenIfChangedMeanwhile);
 
-   ///<summary>The block that the diagram is in <paramref name="editor"/> now. Once its fence is gone, it's the one diagram that has the same code, if there is just one. Null when it's none, or when another document is edited.</summary>
-   internal CodeBlock? FindIn(RenderedEditor editor)
-   {
-      if(!IsIn(editor.Document)) return null;
+   ///<summary>The block that the diagram is in <paramref name="editor"/> now. Null when it's none, or when another document is edited.</summary>
+   internal CodeBlock? FindIn(RenderedEditor editor) => IsIn(editor.Document) ? FindInTheDocumentOf(editor) : null;
 
-      return _insideTheFence.IsDeleted ? Find(editor, position: null, Code) : DiagramsIn(editor).FirstOrDefault(it => it.Source.Contains(_insideTheFence.Offset));
-   }
+   private protected abstract CodeBlock? FindInTheDocumentOf(RenderedEditor editor);
 }
