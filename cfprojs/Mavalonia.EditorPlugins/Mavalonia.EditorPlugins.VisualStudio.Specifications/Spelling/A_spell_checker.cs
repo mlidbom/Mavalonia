@@ -16,7 +16,7 @@ public class A_spell_checker : IDisposable
    {
       _folder.WriteWords("Sample.slnx.DotSettings", "Tevent", "compze");
       _folder.WriteWords("Sample.slnx.DotSettings.user", "personalword");
-      _spellChecker = new SpellChecker(onChanged => AddedWords.ForSolution(_folder.Solution, onChanged, unreadable => throw unreadable)) { Languages = [SpellingLanguage.AmericanEnglish] };
+      _spellChecker = new SpellChecker(onChanged => AddedWords.ForSolution(_folder.Solution, onChanged, warning => throw new InvalidOperationException(warning))) { Languages = [SpellingLanguage.AmericanEnglish] };
       _spellChecker.Changed += () => Interlocked.Increment(ref _changes);
    }
 

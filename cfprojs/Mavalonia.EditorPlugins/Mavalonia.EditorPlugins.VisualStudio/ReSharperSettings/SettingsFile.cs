@@ -49,12 +49,25 @@ sealed class SettingsFile
 
    IEnumerable<string> ReadOwnWords() => ReadEntries().Where(it => it.Value == "True").Select(it => WordKey.Match(it.Key)).Where(it => it.Success).Select(it => Unescape(it.Groups["word"].Value));
 
-   ///<summary>By their relative paths where those lead to a file: the absolute ones are those of the machine and the checkout that they were added in.</summary>
+   ///<summary>By their relative paths where those lead to a file: the absolute ones are those of the machine and the checkout that they were added in. Without those that can't be paths.</summary>
    IEnumerable<SettingsFile> ReadIncludedFiles()
    {
       var paths = ReadEntries().Select(it => (Match: IncludedFileKey.Match(it.Key), it.Value)).Where(it => it.Match.Success).ToLookup(it => it.Match.Groups["kind"].Value, it => it.Value);
-      var relative = paths["RelativePath"].Select(it => System.IO.Path.GetFullPath(System.IO.Path.Combine(Path, it))).Where(File.Exists).ToList(); // ReSharper has them go on from the file, as if that were a folder.
-      return (relative.Count > 0 ? relative : [..paths["AbsolutePath"]]).Select(it => new SettingsFile(it));
+      var relative = paths["RelativePath"].Select(it => FindFullPath($@"{Path}\{it}")).OfType<string>().Where(File.Exists).ToList(); // ReSharper has them go on from the file, as if that were a folder.
+      return (relative.Count > 0 ? relative : paths["AbsolutePath"].Select(FindFullPath).OfType<string>()).Select(it => new SettingsFile(it));
+   }
+
+   ///<summary>Null when <paramref name="path"/> can't be one, which others have written: .NET Framework throws for more of those than later versions of .NET do.</summary>
+   static string? FindFullPath(string path)
+   {
+      try
+      {
+         return System.IO.Path.GetFullPath(path);
+      }
+      catch(Exception invalid) when(invalid is ArgumentException or NotSupportedException or PathTooLongException)
+      {
+         return null;
+      }
    }
 
    IReadOnlyList<(string Key, string Value)> ReadEntries()

@@ -1,3 +1,6 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
+
 namespace Mavalonia.EditorPlugins.VisualStudio.Specifications;
 
 ///<summary>A folder for a solution and the files of settings beside it. It's gone once it's disposed.</summary>
@@ -5,11 +8,34 @@ sealed class SolutionFolder : IDisposable
 {
    readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("mavalonia-");
 
-   public void Dispose() => _folder.Delete(recursive: true);
+   ///<summary>Null unless the folder can't be watched.</summary>
+   FileSystemAccessRule? _denial;
+
+   public void Dispose()
+   {
+      if(_denial is not null) Change(it => it.RemoveAccessRule(_denial));
+      _folder.Delete(recursive: true);
+   }
+
+   internal string Path => _folder.FullName;
+
+   ///<summary>Files whose names are known can still be read and written, as on a share that doesn't tell of changes.</summary>
+   internal void PreventWatching()
+   {
+      _denial = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+      Change(it => it.AddAccessRule(_denial));
+   }
+
+   void Change(Action<DirectorySecurity> change)
+   {
+      var security = _folder.GetAccessControl();
+      change(security);
+      _folder.SetAccessControl(security);
+   }
 
    internal string Solution => GetPath("Sample.slnx");
 
-   internal string GetPath(string name) => Path.Combine(_folder.FullName, name);
+   internal string GetPath(string name) => System.IO.Path.Combine(_folder.FullName, name);
 
    ///<summary>Writes a file as ReSharper does, with a byte order mark.</summary>
    ///<param name="name">Its name.</param>

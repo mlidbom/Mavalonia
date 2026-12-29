@@ -61,10 +61,10 @@ public sealed class MavaloniaPackage : AsyncPackage
    {
       ErrorHandler.ThrowOnFailure(solution.GetSolutionInfo(out _, out var solutionFile, out _));
       return string.IsNullOrEmpty(solutionFile)
-                ? AddedWords.ForNoSolution(Path.Combine(UserLocalDataPath, "Mavalonia", "Added words.DotSettings"), onChanged, LogUnreadableWords)
-                : AddedWords.ForSolution(solutionFile, onChanged, LogUnreadableWords);
+                ? AddedWords.ForNoSolution(Path.Combine(UserLocalDataPath, "Mavalonia", "Added words.DotSettings"), onChanged, LogWarning)
+                : AddedWords.ForSolution(solutionFile, onChanged, LogWarning);
 
-      static void LogUnreadableWords(Exception reason) => ActivityLog.TryLogWarning("Mavalonia's spelling", $"The words that were added to the dictionary can't be read: {reason.Message}");
+      static void LogWarning(string message) => ActivityLog.TryLogWarning("Mavalonia's spelling", message);
    }
 
    void ReloadAddedWords(object sender, EventArgs e) => _spellChecker!.ReloadAddedWords();

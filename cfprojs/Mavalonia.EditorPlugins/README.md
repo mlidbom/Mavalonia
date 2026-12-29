@@ -144,6 +144,7 @@ it's the IDE's, as any key is that the editor doesn't use.
 - **The words that the user has added are ReSharper's in Visual Studio too** (`ReSharperSettings.SettingsFile`), with or without ReSharper
   installed: those in the `.DotSettings` and `.DotSettings.user` files beside the solution, in those that these include, and in ReSharper's
   settings for all solutions. The extension follows the files, so a word that is added in Rider is soon right in Visual Studio.
+  In a folder that Windows can't watch, as may be on a share, that takes until the solution is opened again.
 - **Add to dictionary in Visual Studio** writes the word in the `.DotSettings` file beside the solution, and makes that when there is none.
   The rest of the file stays as it is. For a file that is opened without a solution, the word goes to a file of the extension's own.
 
