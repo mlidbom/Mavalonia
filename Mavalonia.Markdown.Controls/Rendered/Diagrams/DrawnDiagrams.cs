@@ -23,7 +23,8 @@ sealed class DrawnDiagrams
    ///<summary>What to do once the diagram that is being drawn is. What asked for another meanwhile is here too: it asks again then, if it still wants it, so that of a description that is being written, only what it has become is drawn.</summary>
    readonly HashSet<Action> _waiting = [];
 
-   bool _isDrawing;
+   ///<summary>Whether one is being drawn. Once none is, each that was asked for is drawn, or can't be.</summary>
+   internal bool IsDrawing { get; private set; }
 
    DrawnDiagrams(IDiagramRenderer renderer) => _renderer = renderer;
 
@@ -32,7 +33,7 @@ sealed class DrawnDiagrams
    {
       if(_drawn.Of((description, looks)) is {} drawn) return drawn;
 
-      if(!_isDrawing)
+      if(!IsDrawing)
       {
          var drawing = OnAThreadOfItsOwn(() => _renderer.Draw(description, looks));
          if(IsDrawnInAMoment(drawing))
@@ -41,7 +42,7 @@ sealed class DrawnDiagrams
             return drawing.Result;
          }
 
-         _isDrawing = true;
+         IsDrawing = true;
          KeepOnceItIsDrawn((description, looks), drawing).SurfaceExceptions();
       }
 
@@ -69,7 +70,7 @@ sealed class DrawnDiagrams
       }
       finally
       {
-         _isDrawing = false;
+         IsDrawing = false;
          TellWhatWaits();
       }
    }

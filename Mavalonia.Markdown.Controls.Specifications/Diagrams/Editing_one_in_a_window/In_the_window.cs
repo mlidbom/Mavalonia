@@ -77,6 +77,7 @@ public class In_the_window
 
       [XFOnUIThread] public void shows_the_new_diagram_in_place_of_its_code_at_once()
       {
+         _window.Window.RenderFramesUntilDiagramsAreDrawn(); // As the window shows it, it needn't be drawn again for the document.
          _window.Click("OK");
          _editor.Blocks[1].Must().Be($"diagram \"{ADiagram.Description}{Added}\"");
       }

@@ -12,8 +12,7 @@ public class Finding_in_their_code
    static EditorWithAFindBar EditorWithTheDiagram()
    {
       var editor = new EditorWithAFindBar($"‸a shop\n\n{Diagram}\n\nthe shop");
-      var highOnce = 0.0;
-      editor.Window.RenderFramesUntil(() => highOnce.Equals(highOnce = editor.Editor.CaretRectangle.Top) && editor.Highlighted("graph").Count == 0);
+      editor.Window.RenderFramesUntilDiagramsAreDrawn();
       return editor;
    }
 
