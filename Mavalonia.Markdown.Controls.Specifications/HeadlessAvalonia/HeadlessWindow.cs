@@ -238,7 +238,7 @@ class HeadlessWindow
       if(released.IsAlive && Environment.GetEnvironmentVariable("DUMP_FOLDER") is {} folder)
       {
          Directory.CreateDirectory(folder);
-         using var dump = System.Diagnostics.Process.Start("dotnet-dump", ["collect", "--process-id", $"{Environment.ProcessId}", "--type", "Heap", "--output", Path.Combine(folder, "kept-alive.dmp")]);
+         using var dump = System.Diagnostics.Process.Start("dotnet-dump", ["collect", "--process-id", $"{Environment.ProcessId}", "--type", "Full", "--output", Path.Combine(folder, "kept-alive.dmp")]);
          dump.WaitForExit();
       }
 

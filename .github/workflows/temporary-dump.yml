@@ -5,13 +5,6 @@ on:
     branches: [spell-checker-with-support-for-a-custom-dictionary]
 jobs:
   dump:
-    strategy:
-      fail-fast: false
-      matrix:
-        filter: ['--filter-class "*An_editor_that_is_released"', '--filter-namespace "*Checking_the_spelling*"']
-        include:
-          - { filter: '--filter-class "*An_editor_that_is_released"', name: class }
-          - { filter: '--filter-namespace "*Checking_the_spelling*"', name: namespace }
     runs-on: windows-latest
     timeout-minutes: 15
     env:
@@ -23,7 +16,7 @@ jobs:
         with: { dotnet-version: 11.0.x }
       - run: dotnet tool install -g dotnet-dump
       - run: dotnet build Mavalonia.Markdown.Controls.Specifications
-      - run: dotnet test --project Mavalonia.Markdown.Controls.Specifications --no-build ${{ matrix.filter }}
+      - run: dotnet test --project Mavalonia.Markdown.Controls.Specifications --no-build --filter-namespace "*Checking_the_spelling*"
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: 'dump-${{ matrix.name }}', path: dump, if-no-files-found: ignore }
+        with: { name: dump, path: dump, compression-level: 3, if-no-files-found: ignore }
