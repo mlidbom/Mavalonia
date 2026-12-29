@@ -234,6 +234,14 @@ class HeadlessWindow
          GC.WaitForPendingFinalizers();
       }
 
+      //wip: temporary, for .github/workflows/temporary-dump.yml
+      if(released.IsAlive && Environment.GetEnvironmentVariable("DUMP_FOLDER") is {} folder)
+      {
+         Directory.CreateDirectory(folder);
+         using var dump = System.Diagnostics.Process.Start("dotnet-dump", ["collect", "--process-id", $"{Environment.ProcessId}", "--type", "Heap", "--output", Path.Combine(folder, "kept-alive.dmp")]);
+         dump.WaitForExit();
+      }
+
       return released.IsAlive;
    }
 
