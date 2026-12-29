@@ -5,7 +5,26 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
-## [Unreleased]
+## [0.47.0] - 2026-12-29
+
+### Added
+
+- **The menu of `MarkdownEditor` has Insert diagram,** with the types of diagrams in a menu beside it. Choosing one opens the window for editing
+  a diagram with a small example of that type, to change. OK puts it in the text, in a block of its own where the caret was, as one step to undo.
+  Cancel leaves the text as it was. Until now, a person had to write the first lines of Mermaid themselves.
+  - Class, sequence, state and ER diagrams and flowcharts are first. The 19 others that both the text and the window can draw are under More types.
+  - `MenuOpeningEventArgs.Inserting` is the new section of the menu, for the application's own items.
+- **An application can store what a person has changed in the window for editing a diagram, before they accept it,** and have them go on with
+  that later, such as after a restart. Until now it was lost when the application ended, and the application knew nothing of it.
+  - `MarkdownEditor.DiagramDrafts` has a `DiagramDraft` for each diagram that is changed and neither accepted nor discarded, and
+    `MarkdownEditor.DiagramDraftsChanged` is raised when that changes.
+  - `MarkdownEditor.EditDiagram` opens the window with such a draft. `DiagramDraft.Id` tells it from the others until the person decides on it.
+  - That goes for a new diagram too, which the text doesn't have yet: its `DiagramDraft.OriginalSource` is null.
+
+### Changed
+
+- **When the window for editing a diagram was closed by somebody else than the person,** such as by an IDE, the Edit link goes on with what they
+  had changed there, rather than with the diagram as it is in the document.
 
 ## [0.46.0] - 2026-12-29
 

@@ -6,6 +6,7 @@ using Mavalonia.Markdown.Editing.Edits.Deletion;
 using Mavalonia.Markdown.Editing.Edits.Nesting;
 using Mavalonia.Markdown.Editing.Edits.NewBlocks;
 using Mavalonia.Markdown.Editing.Edits.Tables;
+using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
@@ -247,12 +248,21 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    ///<summary>Puts a quote of markdown in place of the selection, and the caret in a paragraph after it.</summary>
    ///<returns>The stretch of the markdown afterwards that the quote wrote.</returns>
-   public SourceRange Quote(string markdown) => AsOneUndo(() =>
+   public SourceRange Quote(string markdown) => AddBlocks(MarkdownOfAQuote.Of(markdown), it => it.WithTheCaretAfterThem());
+
+   ///<summary>Puts the diagram that <paramref name="code"/> describes in place of the selection, in a block of its own, and the caret beside it. What is typed there goes in a paragraph after it.</summary>
+   internal void AddDiagram(string code) => AsOneUndo(() =>
+   {
+      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      return AddBlocks(string.Join('\n', MarkdownOfCode.Lines(code, CodeBlock.LanguageOfDiagrams)), it => it.WithTheCaretAtTheirEnd());
+   });
+
+   SourceRange AddBlocks(string markdown, Func<InsertingBlocks, SourceChange> insert) => AsOneUndo(() =>
    {
       DeleteTheSelection();
       SeparateTheCaretFromTheMarkerBeforeIt();
-      if(new Quoting(Caret) is { IsPossible: false } elsewhere) Make(elsewhere.GoToWhereItIsPossible());
-      return Make(new Quoting(Caret).Of(markdown));
+      if(new AddingBlocks(Caret) is { IsPossible: false } elsewhere) Make(elsewhere.GoToWhereItIsPossible());
+      return Make(insert(new AddingBlocks(Caret).Of(markdown)));
    });
 
    ///<summary>Formats the selected text, or takes the format away when all of it has it. With nothing selected, it's the text typed next that gets or loses the format.</summary>

@@ -65,6 +65,31 @@ class MenuOfAControl
    ///<summary>What a person can choose now.</summary>
    internal IReadOnlyList<string> Choices => [..Items.Where(it => it.IsEnabled).Select(it => $"{it.Header}")];
 
+   ///<summary>What a person sees in the menu that the item opens beside it, once that is opened by each of <paramref name="path"/> in turn.</summary>
+   internal IReadOnlyList<string> ShownIn(params string[] path) => [..OpenSubmenu(path).Items.OfType<MenuItem>().Select(it => $"{it.Header}")];
+
+   ///<summary>Does what a click on an item does that is in the menu that the items of <paramref name="path"/> open beside them.</summary>
+   internal void ChooseIn(string[] path, string header)
+   {
+      OpenSubmenu(path).Items.OfType<MenuItem>().Single(it => it.IsEnabled && (string?)it.Header == header).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+      Close();
+      HeadlessWindow.DoWhatIsPending();
+   }
+
+   MenuItem OpenSubmenu(string[] path)
+   {
+      ItemsControl? items = null;
+      foreach(var header in path)
+      {
+         var item = (items?.Items.OfType<MenuItem>() ?? Items).Single(it => it.IsEnabled && (string?)it.Header == header);
+         item.IsSubMenuOpen = true;
+         HeadlessWindow.DoWhatIsPending();
+         items = item;
+      }
+
+      return (MenuItem)items!;
+   }
+
    ///<summary>Does what a click on the item does: what the item is for, and closes the menu.</summary>
    internal async Task Choose(string header)
    {

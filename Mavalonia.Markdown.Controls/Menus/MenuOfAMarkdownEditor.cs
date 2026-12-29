@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -30,7 +32,18 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
          ToggleOf("Bulleted list", ListKind.Bulleted, _editor.ToggleBulletedListGesture),
          ToggleOf("Numbered list", ListKind.Numbered, _editor.ToggleNumberedListGesture),
          new MenuToggle("Task list", _editor.ToggleTaskList, _editor.ToggleTaskListGesture, _editor.IsInATaskList) { IsEnabled = _editor.CanToggleATaskList }
-      ]);
+      ],
+      inserting: [new MenuItem { Header = "Insert diagram", IsEnabled = _editor.CanInsertADiagram, ItemsSource = ItemsOfTheTypesOfDiagrams() }]);
+
+   IReadOnlyList<Control> ItemsOfTheTypesOfDiagrams() =>
+   [
+      ..DiagramExamples.WithButtons.Select(InsertionOf),
+      new Separator(),
+      new MenuItem { Header = "More types", ItemsSource = DiagramExamples.Others.Select(InsertionOf).ToList() }
+   ];
+
+   ///<summary>An item with the name of the type of <paramref name="example"/>.</summary>
+   MenuCommand InsertionOf(string example) => new(MermaidDiagramTypes.Of(example)!.Name, () => _editor.InsertDiagram(example.ReplaceLineEndings("\n")));
 
    IEnumerable<Control> ItemsOfTheClipboard()
    {
