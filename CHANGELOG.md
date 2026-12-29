@@ -5,7 +5,7 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
-## [Unreleased]
+## [0.47.0] - 2026-12-29
 
 ### Added
 
@@ -18,7 +18,7 @@ here: see [releasing](dev_docs/releasing.md).
   that later, such as after a restart. Until now it was lost when the application ended, and the application knew nothing of it.
   - `MarkdownEditor.DiagramDrafts` has a `DiagramDraft` for each diagram that is changed and neither accepted nor discarded, and
     `MarkdownEditor.DiagramDraftsChanged` is raised when that changes.
-  - `MarkdownEditor.EditDiagram` opens the window with such a draft.
+  - `MarkdownEditor.EditDiagram` opens the window with such a draft. `DiagramDraft.Id` tells it from the others until the person decides on it.
   - That goes for a new diagram too, which the text doesn't have yet: its `DiagramDraft.OriginalSource` is null.
 
 ### Changed

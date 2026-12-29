@@ -42,40 +42,46 @@ sealed class DiagramWindows
    internal bool CanOpenOne => WayToShowOne is not null && _view.Editor is not null;
 
    ///<summary>Has the view show a link to edit a diagram, or none where no window can be shown. To be done when that may have changed.</summary>
-   internal void ShowWhetherOneCanBeOpened() => _view.EditDiagram = WayToShowOne is null ? null : diagram => OpenFor(diagram);
+   internal void ShowWhetherOneCanBeOpened() => _view.EditDiagram = WayToShowOne is null ? null : block => OpenFor(FindUnfinished(block) ?? new ExistingDiagram(Guid.NewGuid(), _editor.Document, block));
 
    ///<inheritdoc cref="MarkdownEditor.InsertDiagram"/>
-   internal void OpenForANewOne(string example) => Open(new NewDiagram(_editor.Document, _editor.Selection.End, example)).SurfaceExceptions();
+   internal void OpenForANewOne(string example) => OpenFor(new NewDiagram(Guid.NewGuid(), _editor.Document, _editor.Selection.End, example));
 
    ///<inheritdoc cref="MarkdownEditor.EditDiagram"/>
    internal bool TryOpen(DiagramDraft draft)
    {
-      if(!CanOpenOne) return false;
+      if(!CanOpenOne || FindDiagramOf(draft) is not {} diagram) return false;
 
-      if(draft.OriginalSource is null) Open(new NewDiagram(_editor.Document, draft.Position ?? _editor.Document.TextLength, code: ""), draft.Source).SurfaceExceptions();
-      else if(ExistingDiagram.Find(_view.Editor!, draft.Position, draft.OriginalSource) is {} block) OpenFor(block, draft.Source);
-      else return false;
-
+      OpenFor(diagram, draft.Source);
       return true;
    }
 
-   ///<summary>
-   /// Has the person edit <paramref name="block"/>, a diagram as it's rendered now, in a window. The one that they edit it in already, if there is one, comes to the front instead.<br/>
-   /// They go on with <paramref name="draft"/>, or, when that's null, with what they had changed it into when a window for it was last closed by somebody else.
-   ///</summary>
-   void OpenFor(CodeBlock block, string? draft = null)
-   {
-      if(_open.Find(it => it.Diagram.FindIn(_view.Editor!)?.Source == block.Source).Window is {} already)
-      {
-         already.ComeToTheFront();
-         return;
-      }
+   ///<summary>The diagrams that the person edits in a window now, or has changed in one that somebody else has closed.</summary>
+   IEnumerable<EditedDiagram> Unfinished => [.._open.Select(it => it.Diagram), ..UndecidedDiagrams.All];
 
-      var undecided = UndecidedDiagrams.Find(block, _view.Editor!);
-      Open(undecided?.Diagram ?? new ExistingDiagram(_editor.Document, block), draft ?? undecided?.Source).SurfaceExceptions();
+   ///<param name="block">A diagram, as it's rendered now.</param>
+   EditedDiagram? FindUnfinished(CodeBlock block) => Unfinished.FirstOrDefault(it => it.FindIn(_view.Editor!)?.Source == block.Source);
+
+   ///<summary>Null when the document doesn't have it.</summary>
+   EditedDiagram? FindDiagramOf(DiagramDraft draft)
+   {
+      if(Unfinished.FirstOrDefault(it => it.Id == draft.Id && !it.IsGoneFrom(_view.Editor!)) is {} unfinished) return unfinished;
+      if(draft.OriginalSource is null) return new NewDiagram(draft.Id, _editor.Document, draft.Position ?? _editor.Document.TextLength, code: "");
+
+      return ExistingDiagram.Find(_view.Editor!, draft.Position, draft.OriginalSource) is {} block ? FindUnfinished(block) ?? new ExistingDiagram(draft.Id, _editor.Document, block) : null;
    }
 
-   async Task Open(EditedDiagram diagram, string? draft = null)
+   ///<summary>
+   /// Has the person edit <paramref name="diagram"/> in a window. The one that they edit it in already, if there is one, comes to the front instead.<br/>
+   /// They go on with <paramref name="draft"/>, or, when that's null, with what they had changed it into when a window for it was last closed by somebody else.
+   ///</summary>
+   void OpenFor(EditedDiagram diagram, string? draft = null)
+   {
+      if(_open.Find(it => it.Diagram == diagram).Window is {} already) already.ComeToTheFront();
+      else Open(diagram, draft ?? UndecidedDiagrams.FindSourceOf(diagram)).SurfaceExceptions();
+   }
+
+   async Task Open(EditedDiagram diagram, string? draft)
    {
       var window = WindowFor(diagram);
       window.DraftChanged += source => UndecidedDiagrams.Set(diagram, source);

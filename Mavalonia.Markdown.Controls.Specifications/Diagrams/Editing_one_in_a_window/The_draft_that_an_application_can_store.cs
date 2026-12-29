@@ -11,7 +11,7 @@ public class The_draft_that_an_application_can_store
 {
    static readonly string Markdown = $"before\n\n{ADiagram.Markdown}\n\nafter";
    static readonly int Position = Markdown.IndexOf("```", StringComparison.Ordinal);
-   static readonly DiagramDraft Changed = new(Position, ADiagram.Description, $"{ADiagram.Description}x");
+   static readonly DiagramDraft Changed = new(Guid.NewGuid(), Position, ADiagram.Description, $"{ADiagram.Description}x");
 
    readonly EditorWithADiagram _editor = new($"‸{Markdown}", ADiagram.Description);
    int _changes;
@@ -20,8 +20,9 @@ public class The_draft_that_an_application_can_store
 
    MarkdownEditor Editor => _editor.InAWindow.Editor;
 
+   ///<summary>All that is in them except <see cref="DiagramDraft.Id"/>, which is another each time that a person begins to edit a diagram.</summary>
    string Drafts => Describe([..Editor.DiagramDrafts]);
-   static string Describe(params DiagramDraft[] drafts) => string.Join('\n', drafts.AsEnumerable());
+   static string Describe(params DiagramDraft[] drafts) => string.Join('\n', drafts.Select(it => it with { Id = Guid.Empty }));
 
    public class while_a_person_edits : The_draft_that_an_application_can_store
    {
@@ -40,6 +41,13 @@ public class The_draft_that_an_application_can_store
          {
             _window.Type("yz");
             (Drafts, _changes).Must().Be((Describe(Changed with { Source = $"{ADiagram.Description}xyz" }), 3));
+         }
+
+         [XFOnUIThread] public void it_has_the_same_id_after_each_change()
+         {
+            var before = Editor.DiagramDrafts.Single();
+            _window.Type("y");
+            Editor.DiagramDrafts.Single().Must().Be(before with { Source = $"{before.Source}y" });
          }
 
          [XFOnUIThread] public void it_is_gone_once_the_source_is_as_it_was()
@@ -105,6 +113,12 @@ public class The_draft_that_an_application_can_store
       }
 
       [XFOnUIThread] public void opens_the_window_as_it_was() => (GoOnWith(Changed), Window.Source, Drafts).Must().Be((true, Changed.Source, Describe(Changed)));
+
+      [XFOnUIThread] public void leaves_it_its_id()
+      {
+         GoOnWith(Changed);
+         Editor.DiagramDrafts.Must().SequenceEqual([Changed]);
+      }
 
       [XFOnUIThread] public void has_the_person_accept_it_as_any_change()
       {
@@ -180,6 +194,24 @@ public class The_draft_that_an_application_can_store
       {
          var closed = (_shown!.IsVisible, Drafts);
          (closed, _editor.ClickEdit().Source, Drafts).Must().Be(((false, Describe(Changed)), Changed.Source, Describe(Changed)));
+      }
+
+      [XFOnUIThread] public void is_gone_once_the_application_has_them_go_on_with_it_and_they_accept_it()
+      {
+         Editor.EditDiagram(Editor.DiagramDrafts.Single());
+         HeadlessWindow.DoWhatIsPending();
+         _editor.Opened!.Click("OK");
+         (Editor.Document.Text, Drafts).Must().Be((Markdown.Replace(ADiagram.Description, Changed.Source, StringComparison.Ordinal), ""));
+      }
+
+      [XFOnUIThread] public void is_of_the_same_diagram_when_there_are_others_alike_before_it_by_now()
+      {
+         var stored = Editor.DiagramDrafts.Single();
+         Editor.Document.Insert(0, $"{ADiagram.Markdown}\n\n");
+         Editor.EditDiagram(stored);
+         HeadlessWindow.DoWhatIsPending();
+         _editor.Opened!.Click("OK");
+         Editor.Document.Text.Must().Be($"{ADiagram.Markdown}\n\n{Markdown.Replace(ADiagram.Description, Changed.Source, StringComparison.Ordinal)}");
       }
    }
 }

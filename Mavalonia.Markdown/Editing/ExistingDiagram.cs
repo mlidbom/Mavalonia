@@ -12,9 +12,10 @@ class ExistingDiagram : EditedDiagram
    ///</summary>
    readonly TextAnchor _insideTheFence;
 
+   ///<param name="id">Its <see cref="EditedDiagram.Id"/>.</param>
    ///<param name="document">The document.</param>
    ///<param name="block">The diagram, as it's rendered of the document now.</param>
-   internal ExistingDiagram(TextDocument document, CodeBlock block) : base(document, block.Text.Value) => _insideTheFence = document.CreateAnchor(block.Source.Start + 1);
+   internal ExistingDiagram(Guid id, TextDocument document, CodeBlock block) : base(id, document, block.Text.Value) => _insideTheFence = document.CreateAnchor(block.Source.Start + 1);
 
    internal override bool IsNew => false;
    internal override int? Position => _insideTheFence.IsDeleted ? null : _insideTheFence.Offset - 1;

@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Diagrams.Editing_one_in_a_window;
@@ -164,28 +165,117 @@ public abstract class Inserting_one_from_the_menu
    {
       readonly EditorInAWindow _editor = new("one‸\n\ntwo");
 
-      string Drafts => string.Join('\n', _editor.Editor.DiagramDrafts);
+      IReadOnlyList<DiagramDraft> Drafts => _editor.Editor.DiagramDrafts;
+
+      static DiagramDraft NewOne(string source, Guid id) => new(id, Position: 3, OriginalSource: null, source);
+
+      DiagramWindowAsSeen Opened => new(_editor.Window.OwnedWindows.Single());
+
+      bool GoOnWith(DiagramDraft draft)
+      {
+         var isOpened = _editor.Editor.EditDiagram(draft);
+         HeadlessWindow.DoWhatIsPending();
+         return isOpened;
+      }
 
       [XFOnUIThread] public void is_none_before_the_person_has_changed_the_example()
       {
          Insert(_editor);
-         Drafts.Must().Be("");
+         Drafts.Must().HaveCount(0);
       }
 
       [XFOnUIThread] public void says_where_it_is_to_be_put_and_that_it_is_new()
       {
          Insert(_editor).TypeAtTheEnd("x");
-         Drafts.Must().Be(new DiagramDraft(3, null, $"{Example}x").ToString());
+         Drafts.Must().SequenceEqual([NewOne($"{Example}x", Drafts.Single().Id)]);
       }
 
       [XFOnUIThread] public void can_be_gone_on_with_later()
       {
-         var isOpened = _editor.Editor.EditDiagram(new DiagramDraft(3, null, $"{Example}x"));
-         HeadlessWindow.DoWhatIsPending();
-         var window = new DiagramWindowAsSeen(_editor.Window.OwnedWindows.Single());
-         var opened = (isOpened, window.Window.Title, window.Source, Drafts);
-         window.Click("OK");
-         (opened, _editor.Editor.Document.Text, Drafts).Must().Be(((true, "New diagram", $"{Example}x", new DiagramDraft(3, null, $"{Example}x").ToString()), $"one\n\n{ADiagram.InMarkdown($"{Example}x")}\n\ntwo", ""));
+         var stored = NewOne($"{Example}x", Guid.NewGuid());
+         var opened = (GoOnWith(stored), Opened.Window.Title, Opened.Source, Drafts.Single());
+         Opened.Click("OK");
+         (opened, _editor.Editor.Document.Text, Drafts.Count).Must().Be(((true, "New diagram", $"{Example}x", stored), $"one\n\n{ADiagram.InMarkdown($"{Example}x")}\n\ntwo", 0));
+      }
+
+      ///<summary>As when an IDE destroys the window that it's in front of, while the tab of the editor stays.</summary>
+      public class of_a_window_that_somebody_else_has_closed : the_draft_of_it
+      {
+         readonly DiagramDraft _stored;
+
+         public of_a_window_that_somebody_else_has_closed()
+         {
+            InsertAndHaveSomebodyElseCloseTheWindow();
+            _stored = Drafts.Single();
+         }
+
+         void InsertAndHaveSomebodyElseCloseTheWindow()
+         {
+            HeadlessWindow? other = null;
+            _editor.Editor.ShowDiagramWindow = window => (other = new HeadlessWindow(new Panel())).ShowOwned(window);
+            OpenMenuOf(_editor).ChooseIn(Types, "State diagram");
+            new DiagramWindowAsSeen(other!.OwnedWindows.Single()).TypeAtTheEnd("x");
+            other.Close();
+            _editor.Editor.ShowDiagramWindow = null;
+         }
+
+         [XFOnUIThread] public void is_still_the_only_one_while_the_person_goes_on_with_it()
+         {
+            GoOnWith(_stored);
+            Drafts.Must().SequenceEqual([_stored]);
+         }
+
+         [XFOnUIThread] public void is_gone_once_they_go_on_with_it_and_accept_it()
+         {
+            GoOnWith(_stored);
+            Opened.Click("OK");
+            Drafts.Must().HaveCount(0);
+         }
+
+         [XFOnUIThread] public void is_gone_once_they_go_on_with_it_and_discard_it()
+         {
+            GoOnWith(_stored);
+            Opened.Click("Cancel").Click("Discard");
+            Drafts.Must().HaveCount(0);
+         }
+
+         [XFOnUIThread] public void is_gone_also_when_the_application_has_stored_an_older_one_of_an_older_text()
+         {
+            _editor.Editor.Document.Insert(0, "zero\n\n");
+            GoOnWith(_stored with { Source = Example[..^1] });
+            var source = Opened.Source;
+            Opened.Click("OK");
+            (source, _editor.Editor.Document.Text, Drafts.Count).Must().Be((Example[..^1], $"zero\n\none\n\n{ADiagram.InMarkdown(Example[..^1])}\n\ntwo", 0));
+         }
+
+         [XFOnUIThread] public void is_told_from_another_that_is_alike()
+         {
+            InsertAndHaveSomebodyElseCloseTheWindow();
+            var other = Drafts.Single(it => it.Id != _stored.Id);
+            GoOnWith(_stored);
+            Opened.Click("OK");
+            Drafts.Select(it => it.Id).Must().SequenceEqual([other.Id]);
+         }
+      }
+
+      ///<summary>As where the application shows the window as one that is no dialog, such as a plugin for an IDE does.</summary>
+      public class while_its_window_is_open_and_the_editor_can_be_used : the_draft_of_it
+      {
+         [XFOnUIThread] public void brings_that_window_to_the_front_as_it_is_rather_than_opening_another()
+         {
+            var shown = new List<Window>();
+            _editor.Editor.ShowDiagramWindow = window =>
+            {
+               shown.Add(window);
+               return _editor.Window.ShowOwned(window);
+            };
+            var opened = Insert(_editor).TypeAtTheEnd("x");
+            var stored = Drafts.Single();
+            opened.Type("y");
+            shown[0].WindowState = WindowState.Minimized;
+
+            (GoOnWith(stored), shown.Count, shown[0].WindowState, opened.Source).Must().Be((true, 1, WindowState.Normal, $"{Example}xy"));
+         }
       }
    }
 }
