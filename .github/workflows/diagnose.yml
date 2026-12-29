@@ -1,0 +1,39 @@
+# Temporary: what the engine of the diagram editor does on GitHub's machines. Removed once that is known.
+name: Diagnose
+on:
+  push:
+    branches: [wysiwyg-diagram-editor]
+jobs:
+  diagnose:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: cfprojs/Mavalonia.EditorPlugins
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows
+      - run: New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name Mavalonia.EditorPlugins.EditorProcess.exe -Value '--remote-debugging-port=0'
+      - name: Watch
+        run: |
+          whoami /groups | Select-String 'Label|Administrators'
+          (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
+          $run = Start-Process dotnet -ArgumentList 'test','--project','Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows','--no-build','--filter-class','*with_the_diagram_editor_in_it*' -PassThru -NoNewWindow
+          $seen = @{}
+          for ($i = 0; $i -lt 160 -and -not $run.HasExited; $i++) {
+            $t = (Get-Date).ToString('HH:mm:ss.f')
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' or Name='Mavalonia.EditorPlugins.EditorProcess.exe'" | Where-Object { -not $seen["$($_.ProcessId)"] } | ForEach-Object {
+              $seen["$($_.ProcessId)"] = 1; "$t started $($_.ProcessId) parent $($_.ParentProcessId): $($_.CommandLine.Substring(0, [Math]::Min(700, $_.CommandLine.Length)))" }
+            $alive = @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Id
+            foreach ($id in @($seen.Keys)) { if ($seen[$id] -eq 1 -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { $seen[$id] = 2; "$t ended $id" } }
+            Get-ChildItem $env:TEMP -Directory -Filter 'mavalonia-engine-*' | ForEach-Object { $f = Join-Path $_.FullName 'EBWebView\DevToolsActivePort'; if (Test-Path $f) { $port = (Get-Content $f -TotalCount 1); $l = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue; $key = "$f $port $($l.OwningProcess) $($l.LocalAddress)"; if (-not $seen[$key]) { $seen[$key] = 3; "$t port $key" } } }
+            Start-Sleep -Milliseconds 400
+          }
+          if (-not $run.HasExited) { $run.Kill($true) }

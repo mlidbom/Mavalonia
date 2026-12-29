@@ -61,8 +61,15 @@ sealed class DiagramEditorEngine : IDisposable
    static async Task<Uri?> FindPageAddress(HttpClient http, int port, CancellationToken timeout)
    {
       const string pageTitle = "Diagram"; // It has that only once it's loaded.
-      var pages = await http.GetFromJsonAsync<JsonElement>(new Uri($"http://127.0.0.1:{port}/json"), timeout);
-      return pages.EnumerateArray().Where(it => it.GetProperty("title").GetString() == pageTitle).Select(it => new Uri(it.GetProperty("webSocketDebuggerUrl").GetString()!)).FirstOrDefault();
+      try
+      {
+         var pages = await http.GetFromJsonAsync<JsonElement>(new Uri($"http://127.0.0.1:{port}/json"), timeout);
+         return pages.EnumerateArray().Where(it => it.GetProperty("title").GetString() == pageTitle).Select(it => new Uri(it.GetProperty("webSocketDebuggerUrl").GetString()!)).FirstOrDefault();
+      }
+      catch(HttpRequestException exception) when(exception.HttpRequestError == HttpRequestError.ConnectionError) // Nothing listens on the port yet.
+      {
+         return null;
+      }
    }
 
    bool TryDeleteFolder()
