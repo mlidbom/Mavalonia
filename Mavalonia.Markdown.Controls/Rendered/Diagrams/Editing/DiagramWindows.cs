@@ -15,6 +15,8 @@ sealed class DiagramWindows
    ///<summary>Usually one at most, as a dialog keeps the person from opening another. An application may show them otherwise: see <see cref="MarkdownEditor.ShowDiagramWindow"/>.</summary>
    readonly List<(EditedDiagram Diagram, DiagramWindow Window)> _open = [];
 
+   internal UndecidedDiagrams UndecidedDiagrams { get; } = new();
+
    ///<param name="editor">The editor.</param>
    ///<param name="view">The view of it that shows the diagrams.</param>
    internal DiagramWindows(MarkdownEditor editor, RenderedEditorView view)
@@ -39,8 +41,20 @@ sealed class DiagramWindows
    ///<summary>Has the view show a link to edit a diagram, or none where no window can be shown. To be done when that may have changed.</summary>
    internal void ShowWhetherOneCanBeOpened() => _view.EditDiagram = WayToShowOne is null ? null : diagram => Open(diagram).SurfaceExceptions();
 
-   ///<summary>Has the person edit <paramref name="block"/>, a diagram as it's rendered now, in a window. The one that they edit it in already, if there is one, comes to the front instead.</summary>
-   async Task Open(CodeBlock block)
+   ///<inheritdoc cref="MarkdownEditor.EditDiagram"/>
+   internal bool TryOpen(DiagramDraft draft)
+   {
+      if(WayToShowOne is null || _view.Editor is not {} editor || EditedDiagram.Find(editor, draft.Position, draft.OriginalSource) is not {} block) return false;
+
+      Open(block, draft.Source).SurfaceExceptions();
+      return true;
+   }
+
+   ///<summary>
+   /// Has the person edit <paramref name="block"/>, a diagram as it's rendered now, in a window. The one that they edit it in already, if there is one, comes to the front instead.<br/>
+   /// They go on with <paramref name="draft"/>, or, when that's null, with what they had changed it into when a window for it was last closed by somebody else.
+   ///</summary>
+   async Task Open(CodeBlock block, string? draft = null)
    {
       if(_open.Find(it => it.Diagram.FindIn(_view.Editor!)?.Source == block.Source).Window is {} already)
       {
@@ -48,8 +62,11 @@ sealed class DiagramWindows
          return;
       }
 
-      var diagram = new EditedDiagram(_editor.Document, block);
+      var undecided = UndecidedDiagrams.Find(block, _view.Editor!);
+      var diagram = undecided?.Diagram ?? new EditedDiagram(_editor.Document, block);
       var window = WindowFor(diagram);
+      window.DraftChanged += source => UndecidedDiagrams.Set(diagram, source);
+      if((draft ?? undecided?.Source) is {} source) window.GoOnWith(source);
       _open.Add((diagram, window));
       try
       {

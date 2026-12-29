@@ -52,6 +52,12 @@ partial class DiagramWindow : Window
    ///<summary>Gives the window its <see cref="DiagramEditor"/>, or null for none.</summary>
    internal required Func<TopLevel, DiagramEditor?> CreateDiagramEditor { private get; init; }
 
+   ///<summary>Raised when the source is changed, with what it is now, and with null when it's the original one again, or the person has accepted or discarded it.</summary>
+   internal event Action<string?>? DraftChanged;
+
+   ///<summary>Has <paramref name="draft"/> in place of the source, as if the person had just written that.</summary>
+   internal void GoOnWith(string draft) => Source.Document.Text = draft;
+
    string EditedSource => Source.Text.ReplaceLineEndings("\n");
 
    bool IsChanged => EditedSource != OriginalSource;
@@ -95,6 +101,7 @@ partial class DiagramWindow : Window
 
    void FollowTheSource()
    {
+      DraftChanged?.Invoke(IsChanged ? EditedSource : null);
       Message.Hide();
       ShowTheDiagram();
    }
@@ -168,6 +175,7 @@ partial class DiagramWindow : Window
    void CloseWithoutAsking()
    {
       _isDone = true;
+      DraftChanged?.Invoke(null);
       Close();
    }
 

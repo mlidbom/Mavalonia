@@ -40,6 +40,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       _source = new SourceInput(this, SourceView);
       _shownOverTheText = new ShownOverTheText(this, RenderedView, SourceView);
       _diagramWindows = new DiagramWindows(this, RenderedView);
+      _diagramWindows.UndecidedDiagrams.Changed += () => DiagramDraftsChanged?.Invoke(this, EventArgs.Empty);
       RenderedView.AddHandler(MarkdownView.LinkClickedEvent, TellOfALinkClickedInTheRenderedView);
       RenderedView.AddHandler(PastedEvent, TellOfAPasteInTheRenderedView);
       SetCurrentValue(ContextFlyoutProperty, new MenuOfAMarkdownEditor(this));

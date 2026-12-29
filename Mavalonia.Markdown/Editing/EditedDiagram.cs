@@ -26,6 +26,20 @@ class EditedDiagram
    ///<summary>The code, as it was when the diagram began to be edited.</summary>
    internal string Code { get; }
 
+   ///<summary>Where the block of the diagram starts in the document. Null once its fence is gone.</summary>
+   internal int? Position => _insideTheFence.IsDeleted ? null : _insideTheFence.Offset - 1;
+
+   internal bool IsIn(TextDocument document) => _document == document;
+
+   ///<summary>The block of the diagram that has <paramref name="code"/> and starts at <paramref name="position"/>. When none does, it's the one that has the code, if there is just one.</summary>
+   internal static CodeBlock? Find(RenderedEditor editor, int? position, string code)
+   {
+      var diagrams = DiagramsIn(editor).Where(it => it.Text.Value == code).ToList();
+      return diagrams.Find(it => it.Source.Start == position) ?? (diagrams is [var only] ? only : null);
+   }
+
+   static IEnumerable<CodeBlock> DiagramsIn(RenderedEditor editor) => editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.IsInTheLanguageOfDiagrams);
+
    ///<summary>Puts <paramref name="code"/> in place of that of the diagram.</summary>
    ///<param name="editor">An editor, which may be of another document by now.</param>
    ///<param name="code">The code.</param>
@@ -42,11 +56,8 @@ class EditedDiagram
    ///<summary>The block that the diagram is in <paramref name="editor"/> now. Once its fence is gone, it's the one diagram that has the same code, if there is just one. Null when it's none, or when another document is edited.</summary>
    internal CodeBlock? FindIn(RenderedEditor editor)
    {
-      if(editor.Document != _document) return null;
+      if(!IsIn(editor.Document)) return null;
 
-      var diagrams = editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.IsInTheLanguageOfDiagrams).ToList();
-      if(!_insideTheFence.IsDeleted) return diagrams.Find(it => it.Source.Contains(_insideTheFence.Offset));
-
-      return diagrams.Where(it => it.Text.Value == Code).Take(2).ToList() is [var only] ? only : null;
+      return _insideTheFence.IsDeleted ? Find(editor, position: null, Code) : DiagramsIn(editor).FirstOrDefault(it => it.Source.Contains(_insideTheFence.Offset));
    }
 }

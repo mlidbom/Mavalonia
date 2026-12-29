@@ -7,6 +7,19 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **An application can store what a person has changed in the window for editing a diagram, before they accept it,** and have them go on with
+  that later, such as after a restart. Until now it was lost when the application ended, and the application knew nothing of it.
+  - `MarkdownEditor.DiagramDrafts` has a `DiagramDraft` for each diagram that is changed and neither accepted nor discarded, and
+    `MarkdownEditor.DiagramDraftsChanged` is raised when that changes.
+  - `MarkdownEditor.EditDiagram` opens the window with such a draft.
+
+### Changed
+
+- **When the window for editing a diagram was closed by somebody else than the person,** such as by an IDE, the Edit link goes on with what they
+  had changed there, rather than with the diagram as it is in the document.
+
 ## [0.46.0] - 2026-12-29
 
 ### Added

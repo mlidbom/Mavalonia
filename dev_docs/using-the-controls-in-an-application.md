@@ -139,6 +139,7 @@ In the window that the Edit link opens, a person changes the source or the diagr
   ```
 
 - **The computer needs Microsoft Edge WebView2 Runtime.** Windows 11 has it. Where it's missing, the window says so, with a link to get it, and the source can still be edited. The same goes for anything else that keeps the page from being shown.
+- **What a person has changed there isn't in the document before they accept it,** and is lost when the application ends. An application that stores what is being written stores `DiagramDrafts` of the `MarkdownEditor` too, each time that `DiagramDraftsChanged` is raised. Later, once the editor has its document and is in a window, `EditDiagram` opens the window with such a draft for the person to go on. It returns false when the diagram isn't in the document any more.
 - **To have only the picture there,** set `HasDiagramEditor` of the `MarkdownEditor` to false. Neither the manifest nor the runtime is needed then.
 - **It has files on the computer,** in `Mavalonia\DiagramEditor` in the person's local application data: 3 MB of its own, for each version, and what the engine stores, about 10 MB, for each program. The environment variable `WEBVIEW2_USER_DATA_FOLDER` gives the engine another folder.
 - **The engine runs only while a window is open,** in processes of its own, with about 200 MB of memory.
