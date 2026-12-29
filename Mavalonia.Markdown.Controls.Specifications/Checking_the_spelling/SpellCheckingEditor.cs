@@ -11,16 +11,16 @@ namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 ///<summary>An <see cref="EditorInAWindow"/> with a <see cref="SpellCheckerTestDouble"/>.</summary>
 class SpellCheckingEditor
 {
-   ///<summary>The menu that was opened last, of whichever editor. It has no other place where it can be found.</summary>
-   static MenuFlyout? _latestMenu;
+   ///<summary>The menu that is open, of whichever editor. It has no other place where it can be found. A closed one isn't kept here, as it would keep its editor alive.</summary>
+   static MenuFlyout? _openMenu;
 
-   static SpellCheckingEditor() => FlyoutBase.IsOpenProperty.Changed.AddClassHandler<MenuFlyout>((menu, _) => _latestMenu = menu.IsOpen ? menu : _latestMenu);
+   static SpellCheckingEditor() => FlyoutBase.IsOpenProperty.Changed.AddClassHandler<MenuFlyout>((menu, _) => _openMenu = menu.IsOpen ? menu : _openMenu == menu ? null : _openMenu);
 
    readonly EditorInAWindow _editor;
 
    internal SpellCheckingEditor(string markdown, bool inTheSource = false, bool readsFrontMatter = false, ICodeFiles? codeFiles = null)
    {
-      _latestMenu = null;
+      _openMenu = null;
       _editor = new EditorInAWindow(markdown, readsFrontMatter, codeFiles);
       if(inTheSource) _editor.ShowTheSourceOf(markdown);
       _editor.Editor.SpellChecker = SpellChecker;
@@ -57,7 +57,7 @@ class SpellCheckingEditor
    }
 
    ///<summary>The menu that is open, as Alt+Enter and the menu key open one. Null when none is.</summary>
-   internal MenuOfAControl? Menu => _latestMenu?.IsOpen == true ? new MenuOfAControl(Editor, _latestMenu) : null;
+   internal MenuOfAControl? Menu => _openMenu is null ? null : new MenuOfAControl(Editor, _openMenu);
 
    ///<summary>For what is asserted: a failure shows all of its subject, and <see cref="Menu"/> is a whole window.</summary>
    internal bool IsMenuOpen => Menu is not null;
