@@ -29,7 +29,7 @@ import mavalonia.editorplugins.rider.process.MessageToEditorProcess
  *
  * To be used on Rider's UI thread, where it sends the answers too: once the editor is closed, or another process has it, none may follow.
  */
-internal class WordsOfADocument(private val project: Project, private val editor: Int, private val send: (MessageToEditorProcess) -> Unit, parent: Disposable) {
+internal class SpellingResponder(private val project: Project, private val editor: Int, private val send: (MessageToEditorProcess) -> Unit, parent: Disposable) {
     /** One question at a time, off the UI thread: the first may have to wait until the dictionaries are loaded. */
     private val answering = AppExecutorUtil.createBoundedApplicationPoolExecutor("Checking the spelling for Mavalonia's editor", 1)
 
@@ -43,12 +43,12 @@ internal class WordsOfADocument(private val project: Project, private val editor
         if (project.hasSolution) project.solution.spellCheckerModel.engineUpdated.advise(parent.createLifetime()) { onTheUIThread(::tellOfAChangeSoon) }
         Disposer.register(parent) {
             tellingOfAChange?.cancel(false)
-            forgetTheQuestions()
+            dropPendingQuestions()
         }
     }
 
     /** To be done when the editor is closed, or is shown by another process than the one that has asked. */
-    fun forgetTheQuestions() {
+    fun dropPendingQuestions() {
         asker = Any()
     }
 

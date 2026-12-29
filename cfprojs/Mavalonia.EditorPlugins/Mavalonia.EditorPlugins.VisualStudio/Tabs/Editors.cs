@@ -30,12 +30,12 @@ sealed class Editors : IDisposable
       _keyBindings = new KeyBindings(Send);
       _appearance.Changed += TellTheAppearance;
       SpellChecker = spellChecker;
-      SpellChecker.Changed += TellThatTheDictionariesHaveChanged;
+      SpellChecker.Changed += NotifyDictionariesChanged;
    }
 
    public void Dispose()
    {
-      SpellChecker.Changed -= TellThatTheDictionariesHaveChanged;
+      SpellChecker.Changed -= NotifyDictionariesChanged;
       _appearance.Changed -= TellTheAppearance;
       _process?.End();
       _process = null;
@@ -44,10 +44,10 @@ sealed class Editors : IDisposable
    internal SpellChecker SpellChecker { get; }
 
    ///<summary>On whatever thread the spell checker says so.</summary>
-   void TellThatTheDictionariesHaveChanged() => _joinableTaskFactory.RunAsync(async () =>
+   void NotifyDictionariesChanged() => _joinableTaskFactory.RunAsync(async () =>
    {
       await _joinableTaskFactory.SwitchToMainThreadAsync();
-      foreach(var tab in _tabs.Values) tab.TellThatTheDictionariesHaveChanged();
+      foreach(var tab in _tabs.Values) tab.NotifyDictionariesChanged();
    }).FileAndForget("mavalonia/spelling/changed");
 
    ///<summary>That of the text editors, which the editors have too.</summary>

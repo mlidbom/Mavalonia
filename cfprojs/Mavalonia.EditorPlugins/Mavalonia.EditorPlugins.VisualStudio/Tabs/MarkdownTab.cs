@@ -105,28 +105,28 @@ sealed class MarkdownTab : WindowPane, IOleCommandTarget
          case MessageToIde.MouseButton button: KeyBindings.Click(button); break;
          case MessageToIde.OpenFile file: new LinkedFile(file, PathOfTheDocument).Show(this); break;
          case MessageToIde.OpenWebPage page: VsShellUtilities.OpenBrowser(page.Address); break;
-         case MessageToIde.FindMisspelled question: _editing!.Words.AnswerAsync(question).FileAndForget("mavalonia/spelling/find"); break;
-         case MessageToIde.GetSuggestions question: _editing!.Words.AnswerAsync(question).FileAndForget("mavalonia/spelling/suggest"); break;
+         case MessageToIde.FindMisspelled question: _editing!.Words.RespondAsync(question).FileAndForget("mavalonia/spelling/find"); break;
+         case MessageToIde.GetSuggestions question: _editing!.Words.RespondAsync(question).FileAndForget("mavalonia/spelling/suggest"); break;
          case MessageToIde.AddToDictionary added: AddToDictionary(added.Word); break;
          default: throw new ArgumentOutOfRangeException(nameof(message), message, "Nothing takes it in.");
       }
    }
 
-   ///<summary>The file that has the words may be one that can't be written, such as one that is read-only.</summary>
+   ///<summary>The file that has the words may be one that can't be written, such as one that is read-only, or one that isn't of ReSharper's settings in spite of its name.</summary>
    void AddToDictionary(string word)
    {
       try
       {
          _editing!.Words.AddToDictionary(word);
       }
-      catch(Exception refused) when(refused is IOException or UnauthorizedAccessException)
+      catch(Exception refused) when(refused is IOException or UnauthorizedAccessException or InvalidDataException)
       {
          VsShellUtilities.ShowMessageBox(this, refused.Message, $"\"{word}\" can't be added to the dictionary", OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
       }
    }
 
    ///<summary>Does nothing while Visual Studio hasn't read the file yet.</summary>
-   internal void TellThatTheDictionariesHaveChanged() => _editing?.Words.TellThatTheDictionariesHaveChanged();
+   internal void NotifyDictionariesChanged() => _editing?.Words.NotifyDictionariesChanged();
 
    ///<summary>Has Visual Studio take the tab for the one that the user works in, which it doesn't notice by itself when the user clicks in the editor.</summary>
    void Activate()
@@ -198,16 +198,16 @@ sealed class MarkdownTab : WindowPane, IOleCommandTarget
          _synchronizedDocument = new SynchronizedDocument(_document, _number, tab._editors.Send);
          Host = new EditorHost(_number, tab._editors.Send) { Background = tab._editors.Background };
          _unclaimedFocus = new UnclaimedFocus(Host, tab.TakeTheFocusIfActive);
-         Words = new WordsOfADocument(tab._editors.SpellChecker, _number, tab._editors.Send);
+         Words = new SpellingResponder(tab._editors.SpellChecker, _number, tab._editors.Send);
       }
 
-      internal WordsOfADocument Words { get; }
+      internal SpellingResponder Words { get; }
 
       internal EditorHost Host { get; }
 
       internal void Open()
       {
-         Words.ForgetTheQuestions();
+         Words.DropPendingQuestions();
          _synchronizedDocument.Open();
       }
 
@@ -215,7 +215,7 @@ sealed class MarkdownTab : WindowPane, IOleCommandTarget
 
       public void Dispose()
       {
-         Words.ForgetTheQuestions();
+         Words.DropPendingQuestions();
          _unclaimedFocus.Dispose();
          _synchronizedDocument.Dispose();
          _document.Dispose();

@@ -8,7 +8,7 @@ namespace Mavalonia.EditorPlugins.VisualStudio.Specifications.Spelling;
 ///<summary>With the dictionaries that the extension brings, and the words that are added for a solution.</summary>
 public class A_spell_checker : IDisposable
 {
-   readonly FolderOfASolution _folder = new();
+   readonly SolutionFolder _folder = new();
    readonly SpellChecker _spellChecker;
    int _changes;
 
@@ -16,7 +16,7 @@ public class A_spell_checker : IDisposable
    {
       _folder.WriteWords("Sample.slnx.DotSettings", "Tevent", "compze");
       _folder.WriteWords("Sample.slnx.DotSettings.user", "personalword");
-      _spellChecker = new SpellChecker(whenChanged => AddedWords.OfSolution(_folder.Solution, whenChanged, unreadable => throw unreadable)) { Languages = [SpellingLanguage.AmericanEnglish] };
+      _spellChecker = new SpellChecker(onChanged => AddedWords.ForSolution(_folder.Solution, onChanged, unreadable => throw unreadable)) { Languages = [SpellingLanguage.AmericanEnglish] };
       _spellChecker.Changed += () => Interlocked.Increment(ref _changes);
    }
 
@@ -57,7 +57,7 @@ public class A_spell_checker : IDisposable
 
       [XF] public void takes_it_for_right() => Misspelled("saigent", "Saigent", "saigent's").Must().BeEmpty();
       [XF] public void tells_of_it() => _changes.Must().BeGreaterThan(0);
-      [XF] public void has_it_in_the_file_that_the_team_shares_in_lower_case() => File.ReadAllText(_folder.PathOf("Sample.slnx.DotSettings")).Must().Contain("/Words/=saigent/");
+      [XF] public void has_it_in_the_file_that_the_team_shares_in_lower_case() => File.ReadAllText(_folder.GetPath("Sample.slnx.DotSettings")).Must().Contain("/Words/=saigent/");
    }
 
    public class when_somebody_else_adds_a_word_to_the_file : A_spell_checker
@@ -70,12 +70,23 @@ public class A_spell_checker : IDisposable
       }
    }
 
+   public class that_is_disposed_just_after_a_file_has_changed : A_spell_checker
+   {
+      [XF] public async Task tells_of_nothing()
+      {
+         _folder.WriteWords("Sample.slnx.DotSettings", "saigent");
+         _spellChecker.Dispose();
+         await Task.Delay(500);
+         _changes.Must().Be(0);
+      }
+   }
+
    public class when_another_solution_is_opened : A_spell_checker
    {
       [XF] public void has_the_words_of_that_one()
       {
          _folder.WriteWords("Sample.slnx.DotSettings", "another");
-         _spellChecker.ReadTheAddedWordsAnew();
+         _spellChecker.ReloadAddedWords();
          Misspelled("another", "compze").Must().SequenceEqual(["compze"]);
       }
    }

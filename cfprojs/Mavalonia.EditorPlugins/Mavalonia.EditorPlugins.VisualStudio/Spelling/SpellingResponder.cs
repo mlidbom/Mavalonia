@@ -4,7 +4,7 @@ using Task = System.Threading.Tasks.Task;
 namespace Mavalonia.EditorPlugins.VisualStudio.Spelling;
 
 ///<summary>Answers what the editor process asks about the words of one document. For use on the UI thread, where the answers are sent too: none may follow once the editor is closed, or another process has it.</summary>
-sealed class WordsOfADocument
+sealed class SpellingResponder
 {
    readonly SpellChecker _spellChecker;
    readonly int _editor;
@@ -16,7 +16,7 @@ sealed class WordsOfADocument
    ///<param name="spellChecker">The spell checker.</param>
    ///<param name="editor">The number of the editor.</param>
    ///<param name="send">Sends a message to the editor process.</param>
-   internal WordsOfADocument(SpellChecker spellChecker, int editor, Action<MessageFromIde> send)
+   internal SpellingResponder(SpellChecker spellChecker, int editor, Action<MessageFromIde> send)
    {
       _spellChecker = spellChecker;
       _editor = editor;
@@ -24,13 +24,13 @@ sealed class WordsOfADocument
    }
 
    ///<summary>To be done when the editor is closed, or is shown by another process than the one that has asked.</summary>
-   internal void ForgetTheQuestions() => _asker = new object();
+   internal void DropPendingQuestions() => _asker = new object();
 
-   internal Task AnswerAsync(MessageToIde.FindMisspelled question) => AnswerAsync(question.Question, () => [..question.Words.Where(_spellChecker.IsMisspelled)]);
-   internal Task AnswerAsync(MessageToIde.GetSuggestions question) => AnswerAsync(question.Question, () => _spellChecker.GetSuggestions(question.Word));
+   internal Task RespondAsync(MessageToIde.FindMisspelled question) => RespondAsync(question.Question, () => [..question.Words.Where(_spellChecker.IsMisspelled)]);
+   internal Task RespondAsync(MessageToIde.GetSuggestions question) => RespondAsync(question.Question, () => _spellChecker.GetSuggestions(question.Word));
 
    ///<summary>Finds the answer off the UI thread: the first has to wait until the dictionaries are loaded.</summary>
-   async Task AnswerAsync(int question, Func<IReadOnlyList<string>> find)
+   async Task RespondAsync(int question, Func<IReadOnlyList<string>> find)
    {
       var asker = _asker;
       var answer = await Task.Run(find);
@@ -39,5 +39,5 @@ sealed class WordsOfADocument
 
    internal void AddToDictionary(string word) => _spellChecker.AddToDictionary(word);
 
-   internal void TellThatTheDictionariesHaveChanged() => _send(new MessageFromIde.DictionariesChanged(_editor));
+   internal void NotifyDictionariesChanged() => _send(new MessageFromIde.DictionariesChanged(_editor));
 }

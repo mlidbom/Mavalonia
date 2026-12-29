@@ -45,9 +45,9 @@ public sealed class MavaloniaPackage : AsyncPackage
       await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
       var components = await this.GetServiceAsync<SComponentModel, IComponentModel>();
       var solution = await this.GetServiceAsync<SVsSolution, IVsSolution>();
-      _spellChecker = new SpellChecker(whenChanged => ReadTheAddedWords(solution, whenChanged));
-      SolutionEvents.OnAfterOpenSolution += ReadTheAddedWordsAnew;
-      SolutionEvents.OnAfterCloseSolution += ReadTheAddedWordsAnew;
+      _spellChecker = new SpellChecker(onChanged => LoadAddedWords(solution, onChanged));
+      SolutionEvents.OnAfterOpenSolution += ReloadAddedWords;
+      SolutionEvents.OnAfterCloseSolution += ReloadAddedWords;
       _editors = new Editors(JoinableTaskFactory, new TextEditorAppearance(components.GetService<IClassificationFormatMapService>(), components.GetService<IEditorFormatMapService>()), _spellChecker);
       RegisterEditorFactory(new MarkdownEditorFactory(_editors));
 
@@ -57,17 +57,17 @@ public sealed class MavaloniaPackage : AsyncPackage
    }
 
    ///<summary>Those of the solution that is open, or, when none is, those that were added without one.</summary>
-   AddedWords ReadTheAddedWords(IVsSolution solution, Action whenChanged)
+   AddedWords LoadAddedWords(IVsSolution solution, Action onChanged)
    {
       ErrorHandler.ThrowOnFailure(solution.GetSolutionInfo(out _, out var solutionFile, out _));
       return string.IsNullOrEmpty(solutionFile)
-                ? AddedWords.WithoutASolution(Path.Combine(UserLocalDataPath, "Mavalonia", "Added words.DotSettings"), whenChanged, TellThatWordsAreUnreadable)
-                : AddedWords.OfSolution(solutionFile, whenChanged, TellThatWordsAreUnreadable);
+                ? AddedWords.ForNoSolution(Path.Combine(UserLocalDataPath, "Mavalonia", "Added words.DotSettings"), onChanged, LogUnreadableWords)
+                : AddedWords.ForSolution(solutionFile, onChanged, LogUnreadableWords);
 
-      static void TellThatWordsAreUnreadable(Exception reason) => ActivityLog.TryLogWarning("Mavalonia's spelling", $"The words that were added to the dictionary can't be read: {reason.Message}");
+      static void LogUnreadableWords(Exception reason) => ActivityLog.TryLogWarning("Mavalonia's spelling", $"The words that were added to the dictionary can't be read: {reason.Message}");
    }
 
-   void ReadTheAddedWordsAnew(object sender, EventArgs e) => _spellChecker!.ReadTheAddedWordsAnew();
+   void ReloadAddedWords(object sender, EventArgs e) => _spellChecker!.ReloadAddedWords();
 
    ///<summary>Visual Studio calls it once the package is initialized.</summary>
    protected override Task<object?> CreateSettingsObserverAsync(Type observerType, SettingsObserverArguments args, CancellationToken token) =>
@@ -77,8 +77,8 @@ public sealed class MavaloniaPackage : AsyncPackage
    {
       if(disposing)
       {
-         SolutionEvents.OnAfterOpenSolution -= ReadTheAddedWordsAnew;
-         SolutionEvents.OnAfterCloseSolution -= ReadTheAddedWordsAnew;
+         SolutionEvents.OnAfterOpenSolution -= ReloadAddedWords;
+         SolutionEvents.OnAfterCloseSolution -= ReloadAddedWords;
          _editors?.Dispose();
          _spellChecker?.Dispose();
          _updater?.InstallWhatIsDownloaded();

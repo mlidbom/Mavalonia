@@ -15,7 +15,7 @@ import java.beans.PropertyChangeListener
 import javax.swing.JComponent
 import mavalonia.editorplugins.rider.keys.Shortcuts
 import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
-import mavalonia.editorplugins.rider.spelling.WordsOfADocument
+import mavalonia.editorplugins.rider.spelling.SpellingResponder
 import mavalonia.editorplugins.rider.text.DocumentOfRider
 import mavalonia.editorplugins.rider.text.SavingADocument
 import mavalonia.editorplugins.rider.text.SynchronizedDocument
@@ -27,7 +27,7 @@ internal class MarkdownFileEditor(private val project: Project, private val file
     private val synchronizedDocument = SynchronizedDocument(DocumentOfRider(document, project, this), number, editors::send)
     private val canvas = EditorCanvas(number, editors::send)
     private val panel = PanelAround(canvas)
-    private val words = WordsOfADocument(project, number, editors::send, this)
+    private val words = SpellingResponder(project, number, editors::send, this)
 
     init {
         SavingADocument(document).registerIn(panel, this)
@@ -36,7 +36,7 @@ internal class MarkdownFileEditor(private val project: Project, private val file
 
     /** Goes on in another editor process, after the one that showed the editor has ended. */
     fun openAgain() {
-        words.forgetTheQuestions()
+        words.dropPendingQuestions()
         synchronizedDocument.open()
         panel.showTheEditor()
     }

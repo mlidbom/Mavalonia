@@ -11,15 +11,15 @@ sealed class SpellChecker : IDisposable
 
    static readonly Regex Possessive = new("'s$", RegexOptions.IgnoreCase);
 
-   readonly Func<Action, AddedWords> _readAddedWords;
-   AddedWords _addedWords;
+   readonly Func<Action, AddedWords> _loadAddedWords;
+   volatile AddedWords _addedWords;
    volatile IReadOnlyList<SpellingLanguage> _languages = [];
 
-   ///<param name="readAddedWords">Reads the words that the user has added, and tells when they change.</param>
-   internal SpellChecker(Func<Action, AddedWords> readAddedWords)
+   ///<param name="loadAddedWords">Reads the words that the user has added, and tells when they change.</param>
+   internal SpellChecker(Func<Action, AddedWords> loadAddedWords)
    {
-      _readAddedWords = readAddedWords;
-      _addedWords = readAddedWords(TellOfAChange);
+      _loadAddedWords = loadAddedWords;
+      _addedWords = loadAddedWords(RaiseChanged);
    }
 
    public void Dispose() => _addedWords.Dispose();
@@ -34,39 +34,39 @@ sealed class SpellChecker : IDisposable
       set
       {
          _languages = value;
-         TellOfAChange();
+         RaiseChanged();
       }
    }
 
    ///<summary>To be done when another solution is open than before, or none.</summary>
-   internal void ReadTheAddedWordsAnew()
+   internal void ReloadAddedWords()
    {
       _addedWords.Dispose();
-      _addedWords = _readAddedWords(TellOfAChange);
-      TellOfAChange();
+      _addedWords = _loadAddedWords(RaiseChanged);
+      RaiseChanged();
    }
 
    internal bool IsMisspelled(string word)
    {
       var languages = _languages;
-      var written = WithAPlainApostrophe(word);
+      var written = NormalizeApostrophe(word);
       return languages.Count > 0 && !languages.Any(it => it.Has(written)) && !_addedWords.Contains(written) && !_addedWords.Contains(Possessive.Replace(written, ""));
    }
 
    ///<summary>What the languages suggest in place of <paramref name="misspelledWord"/>: the first of each, then the second of each, and so on.</summary>
    internal IReadOnlyList<string> GetSuggestions(string misspelledWord) =>
    [
-      .._languages.SelectMany(language => language.GetSuggestions(WithAPlainApostrophe(misspelledWord)).Select((word, index) => (word, index)))
+      .._languages.SelectMany(language => language.GetSuggestions(NormalizeApostrophe(misspelledWord)).Select((word, index) => (word, index)))
                   .OrderBy(it => it.index)
                   .Select(it => it.word)
                   .Distinct()
                   .Take(MaxSuggestions)
    ];
 
-   internal void AddToDictionary(string word) => _addedWords.Add(WithAPlainApostrophe(word));
+   internal void AddToDictionary(string word) => _addedWords.Add(NormalizeApostrophe(word));
 
    ///<summary>The dictionaries have no other.</summary>
-   static string WithAPlainApostrophe(string word) => word.Replace('’', '\'');
+   static string NormalizeApostrophe(string word) => word.Replace('’', '\'');
 
-   void TellOfAChange() => Changed?.Invoke();
+   void RaiseChanged() => Changed?.Invoke();
 }

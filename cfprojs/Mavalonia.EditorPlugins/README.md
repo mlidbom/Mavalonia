@@ -130,7 +130,7 @@ it's the IDE's, as any key is that the editor doesn't use.
 - **The editor process asks the IDE with messages** (`Spelling.IdeSpellChecker`): `Protocol.MessageToIde.FindMisspelled`,
   `GetSuggestions` and `AddToDictionary`. The IDE answers the first two with `Protocol.MessageFromIde.Words`, when it's ready to,
   and says with `DictionariesChanged` that the editor is to ask about its words anew.
-- **In Rider, it's Rider's own** (`spelling.WordsOfADocument`): with the languages and dictionaries of Settings > Editor > Natural
+- **In Rider, it's Rider's own** (`spelling.SpellingResponder`): with the languages and dictionaries of Settings > Editor > Natural
   Languages > Spelling. Rider adds the words that ReSharper's settings have, such as those in the `.DotSettings` file of the
   solution. They come one by one while the solution loads, so the editor is told once no more have come for 0.3 s.
 - **Add to dictionary in Rider** uses the dictionary that the user has chosen for all words there, or else asks in which, as Rider's own
