@@ -61,10 +61,13 @@ class DocumentLayoutBuilder
    double SpaceAboveWhatIsBelowABlock => _appearance.Scaled(4);
    double NarrowestText => _appearance.Scaled(40);
 
-   ///<summary>Where the lines of text end, unless what they're in leaves them no room before it. Code, images and tables go on to where the area ends.</summary>
-   double RightOfText => Math.Min(_area.Right, _area.Left + _texts.MaxLineWidth);
+   ///<summary>
+   /// Where the lines of a text that starts at <paramref name="left"/> end, unless there's no room before it for <see cref="NarrowestText"/>.<br/>
+   /// They may be as long as those of any other text, so text that is indented ends as much further to the right. Code, images and tables go on to where the area ends.
+   ///</summary>
+   double RightOfTextStartingAt(double left) => Math.Min(_area.Right, left + _texts.MaxLineWidth);
 
-   double RightOfTheWidestText => _blocks.Where(it => it.Block is not (CodeBlock or TableCell)).Select(it => it.RightOfItsLinesWithin(RightOfText)).DefaultIfEmpty(_area.Left).Max();
+   double RightOfTheWidestText => _blocks.Where(it => it.Block is not (CodeBlock or TableCell)).Select(it => it.RightOfItsLinesWithin(RightOfTextStartingAt(it.Bounds.Left))).DefaultIfEmpty(_area.Left).Max();
 
    void LayOutBlocks()
    {
@@ -171,9 +174,10 @@ class DocumentLayoutBuilder
    {
       var left = topLeft.X;
       var padding = PaddingOf(block);
-      var rightOfLines = block is CodeBlock ? _area.Right : RightOfText;
+      var rightOfText = RightOfTextStartingAt(left);
+      var rightOfLines = block is CodeBlock ? _area.Right : rightOfText;
       var text = _texts.Of(block, new WidthLimits(OfLines: rightOfLines - left - 2 * padding, OfImages: _area.Right - left - 2 * padding).AtLeast(NarrowestText));
-      var right = Math.Min(_area.Right, Math.Max(RightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
+      var right = Math.Min(_area.Right, Math.Max(rightOfText, left + text.WidthIncludingTrailingWhitespace + 2 * padding));
       var bounds = new Rect(topLeft, new Size(Math.Max(0, right - left), text.Height + 2 * padding));
 
       return new BlockLayout(block, bounds, text, originOfText: bounds.TopLeft + new Point(padding, padding), _appearance);

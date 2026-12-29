@@ -27,6 +27,14 @@ public class When_a_line_of_text_may_be_40_characters_long
       return view;
    }
 
+   ///<summary>Of <see cref="LongText"/> in <paramref name="markdown"/>, in a view so narrow that its lines are shorter than they may be.</summary>
+   static IReadOnlyList<Rect> LinesInANarrowViewOf(string markdown, int? maxLineLength)
+   {
+      var view = new ViewInAWindow(markdown) { View = { MaxLineLength = maxLineLength, Width = 200 } };
+      view.Window.RenderFrame();
+      return LinesOf(view, LongText);
+   }
+
    static IReadOnlyList<Rect> LinesOf(ViewInAWindow view, string text) => view.View.BoundsOf(view.RangeOf(text));
 
    static double RightOf(string markdown) => LinesOf(Show(markdown), LongText).Max(it => it.Right);
@@ -53,17 +61,7 @@ public class When_a_line_of_text_may_be_40_characters_long
          LinesOf(view, LongText).Must().SequenceEqual(LinesOf(Show(LongText, maxLineLength: null), LongText));
       }
 
-      [XFOnUIThread] public void has_lines_as_long_as_a_view_is_wide_that_is_narrower_than_that()
-      {
-         LinesInAViewOf(200, MaxLineLength).Must().SequenceEqual(LinesInAViewOf(200, null));
-
-         static IReadOnlyList<Rect> LinesInAViewOf(double width, int? maxLineLength)
-         {
-            var view = new ViewInAWindow(LongText) { View = { MaxLineLength = maxLineLength, Width = width } };
-            view.Window.RenderFrame();
-            return LinesOf(view, LongText);
-         }
-      }
+      [XFOnUIThread] public void has_lines_as_long_as_a_view_is_wide_that_is_narrower_than_that() => LinesInANarrowViewOf(LongText, MaxLineLength).Must().SequenceEqual(LinesInANarrowViewOf(LongText, null));
 
       [XFOnUIThread] public void ends_its_lines_in_the_same_places_in_a_view_aligned_to_a_side()
       {
@@ -75,16 +73,41 @@ public class When_a_line_of_text_may_be_40_characters_long
       }
    }
 
-   public class the_lines_of_what_else_is_text_end_no_further_to_the_right_than_those_of_a_paragraph : When_a_line_of_text_may_be_40_characters_long
+   [XFOnUIThread] public void a_heading_has_lines_that_end_no_further_to_the_right_than_those_of_a_paragraph()
    {
-      ///<summary>Lines end at the last word that fits, so they may end a word earlier or later than those of another text.</summary>
-      const double AWord = 45;
+      const double aWord = 45; // Lines end at the last word that fits, so they may end a word earlier or later than those of another text.
+      RightOf($"# {LongText}").Must().Satisfy(it => it <= RightOf(LongText) + aWord);
+   }
 
-      static readonly Func<double, bool> IsNoFurtherToTheRightThanThatOfAParagraph = it => it <= RightOf(LongText) + AWord;
+   public class the_lines_are_as_long_as_those_of_a_paragraph : When_a_line_of_text_may_be_40_characters_long
+   {
+      static IReadOnlyList<double> LengthsOfTheLinesIn(string markdown) => [..LinesOf(Show(markdown), LongText).Select(it => Math.Round(it.Width, 3))];
 
-      [XFOnUIThread] public void in_a_heading() => RightOf($"# {LongText}").Must().Satisfy(IsNoFurtherToTheRightThanThatOfAParagraph);
-      [XFOnUIThread] public void in_a_list() => RightOf($"- {LongText}").Must().Satisfy(IsNoFurtherToTheRightThanThatOfAParagraph);
-      [XFOnUIThread] public void in_a_list_inside_a_quote() => RightOf($"> - {LongText}").Must().Satisfy(IsNoFurtherToTheRightThanThatOfAParagraph);
+      static readonly IReadOnlyList<double> ThoseOfAParagraph = LengthsOfTheLinesIn(LongText);
+
+      [XFOnUIThread] public void in_a_list() => LengthsOfTheLinesIn($"- {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_list_inside_three_others() => LengthsOfTheLinesIn($"- a\n  - b\n    - c\n      - {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_numbered_list() => LengthsOfTheLinesIn($"1000. {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_task() => LengthsOfTheLinesIn($"- [ ] {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_quote() => LengthsOfTheLinesIn($"> {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_quote_inside_three_others() => LengthsOfTheLinesIn($"> > > > {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+      [XFOnUIThread] public void in_a_list_inside_a_quote() => LengthsOfTheLinesIn($"> - {LongText}").Must().SequenceEqual(ThoseOfAParagraph);
+   }
+
+   public class a_list_inside_three_others : When_a_line_of_text_may_be_40_characters_long
+   {
+      const string Lists = "- a\n  - b\n    - c\n      - ";
+
+      [XFOnUIThread] public void has_lines_that_end_where_the_view_does_when_that_is_too_narrow_for_them() => LinesInANarrowViewOf($"{Lists}{LongText}", MaxLineLength).Must().SequenceEqual(LinesInANarrowViewOf($"{Lists}{LongText}", null));
+
+      [XFOnUIThread] public void ends_its_lines_in_the_same_places_in_a_view_aligned_to_a_side()
+      {
+         var view = Show($"{Lists}{LongText}");
+         var stretched = LinesOf(view, LongText);
+         view.View.HorizontalAlignment = HorizontalAlignment.Right;
+         view.Window.RenderFrame();
+         LinesOf(view, LongText).Must().SequenceEqual(stretched);
+      }
    }
 
    [XFOnUIThread] public void code_has_lines_as_long_as_the_view_is_wide()
