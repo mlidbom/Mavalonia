@@ -30,6 +30,7 @@ public class Putting_it_in_the_document
    {
       var editor = new EditorWithADiagram($"‸{ADiagram.InMarkdown(ADiagram.DescriptionWithAnError)}", "classDiagram");
       editor.ClickEdit().Write(ADiagram.Description).Click("OK");
+      editor.InAWindow.Window.RenderFramesUntilDiagramsAreDrawn();
       editor.Blocks.Must().SequenceEqual([$"diagram \"{ADiagram.Description}\""]);
    }
 

@@ -25,13 +25,10 @@ class EditorWithADiagram
    {
       get
       {
-         Rect? link = null;
-         InAWindow.Window.RenderFramesUntil(() => !HasADiagramToDraw && (link = FindTheLink()) is not null);
-         return link!.Value;
+         InAWindow.Window.RenderFramesUntilDiagramsAreDrawn();
+         return FindTheLink() ?? throw new InvalidOperationException("There is no link to edit the diagram.");
       }
    }
-
-   bool HasADiagramToDraw => Blocks.Any(it => it.Contains("code mermaid", StringComparison.Ordinal) && !it.Contains(ADiagram.DescriptionWithAnError, StringComparison.Ordinal));
 
    Rect? FindTheLink()
    {
@@ -43,7 +40,7 @@ class EditorWithADiagram
    internal DiagramWindowAsSeen OpenWindow()
    {
       InAWindow.Window.Click(Link.Center);
-      return Opened!;
+      return Opened ?? throw new InvalidOperationException("The click on the link to edit the diagram opened no window.");
    }
 
    ///<summary>Opens the window, and waits for the picture of the diagram in that, or for why there is none.</summary>
