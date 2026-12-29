@@ -5,7 +5,7 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
-## [Unreleased]
+## [0.49.0] - 2026-12-29
 
 ### Added
 
