@@ -49,13 +49,22 @@ sealed class DiagramEditorEngine : IDisposable
       }
    }
 
+   ///<summary>Null until the engine has written it.</summary>
    int? FindPort()
    {
+      const int sharingViolation = unchecked((int)0x80070020);
       var file = new FileInfo(Path.Combine(_folder.FullName, "EBWebView", "DevToolsActivePort"));
       if(!file.Exists) return null;
 
-      using var text = new StreamReader(file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-      return int.TryParse(text.ReadLine(), out var port) ? port : null;
+      try
+      {
+         using var text = new StreamReader(file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+         return int.TryParse(text.ReadLine(), out var port) ? port : null;
+      }
+      catch(IOException exception) when(exception.HResult == sharingViolation) // The engine is writing it.
+      {
+         return null;
+      }
    }
 
    static async Task<Uri?> FindPageAddress(HttpClient http, int port, CancellationToken timeout)
