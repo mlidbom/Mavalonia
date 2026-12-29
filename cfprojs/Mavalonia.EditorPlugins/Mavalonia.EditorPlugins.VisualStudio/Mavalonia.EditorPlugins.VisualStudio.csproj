@@ -24,6 +24,7 @@
       <PackageReference Include="Polyfill" PrivateAssets="all" />
       <PackageReference Include="System.Text.Json" ExcludeAssets="runtime" />
       <PackageReference Include="System.Threading.Channels" ExcludeAssets="runtime" />
+      <PackageReference Include="WeCantSpell.Hunspell" />
    </ItemGroup>
    <ItemGroup>
       <InternalsVisibleTo Include="Mavalonia.EditorPlugins.VisualStudio.Specifications" />
@@ -44,6 +45,10 @@
    <ItemGroup>
       <!-- Declares the settings in Tools > Options to Visual Studio. -->
       <Content Include="Settings\registration.json" IncludeInVSIX="true" />
+   </ItemGroup>
+   <ItemGroup>
+      <!-- The dictionaries of LibreOffice, https://github.com/LibreOffice/dictionaries, as they are there: en and sv_SE/dictionaries. -->
+      <Content Include="Spelling\Dictionaries\*" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
    </ItemGroup>
    <ItemGroup>
       <!-- Our license, which source.extension.vsixmanifest names, and those of the others whose code is in the .vsix. Visual Studio shows a license only from a file whose name ends in .txt or .rtf. -->

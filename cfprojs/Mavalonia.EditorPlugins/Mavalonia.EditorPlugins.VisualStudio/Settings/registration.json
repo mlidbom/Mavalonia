@@ -20,6 +20,24 @@
       "maximum": 500,
       "enableWhen": "${config:mavaloniaMarkdownEditor.wrapLongLines}==true",
       "order": 2
+    },
+    "mavaloniaMarkdownEditor.checkAmericanEnglish": {
+      "type": "boolean",
+      "title": "Check spelling in American English",
+      "default": true,
+      "order": 3
+    },
+    "mavaloniaMarkdownEditor.checkBritishEnglish": {
+      "type": "boolean",
+      "title": "Check spelling in British English",
+      "default": true,
+      "order": 4
+    },
+    "mavaloniaMarkdownEditor.checkSwedish": {
+      "type": "boolean",
+      "title": "Check spelling in Swedish",
+      "default": false,
+      "order": 5
     }
   }
 }

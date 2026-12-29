@@ -3,6 +3,7 @@ using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 using Mavalonia.EditorPlugins.VisualStudio.Appearance;
 using Mavalonia.EditorPlugins.VisualStudio.EditorProcess;
 using Mavalonia.EditorPlugins.VisualStudio.Shortcuts;
+using Mavalonia.EditorPlugins.VisualStudio.Spelling;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Threading;
 using Task = System.Threading.Tasks.Task;
@@ -22,20 +23,32 @@ sealed class Editors : IDisposable
    RunningEditorProcess? _process;
    int _lastNumber;
 
-   internal Editors(JoinableTaskFactory joinableTaskFactory, TextEditorAppearance appearance)
+   internal Editors(JoinableTaskFactory joinableTaskFactory, TextEditorAppearance appearance, SpellChecker spellChecker)
    {
       _joinableTaskFactory = joinableTaskFactory;
       _appearance = appearance;
       _keyBindings = new KeyBindings(Send);
       _appearance.Changed += TellTheAppearance;
+      SpellChecker = spellChecker;
+      SpellChecker.Changed += TellThatTheDictionariesHaveChanged;
    }
 
    public void Dispose()
    {
+      SpellChecker.Changed -= TellThatTheDictionariesHaveChanged;
       _appearance.Changed -= TellTheAppearance;
       _process?.End();
       _process = null;
    }
+
+   internal SpellChecker SpellChecker { get; }
+
+   ///<summary>On whatever thread the spell checker says so.</summary>
+   void TellThatTheDictionariesHaveChanged() => _joinableTaskFactory.RunAsync(async () =>
+   {
+      await _joinableTaskFactory.SwitchToMainThreadAsync();
+      foreach(var tab in _tabs.Values) tab.TellThatTheDictionariesHaveChanged();
+   }).FileAndForget("mavalonia/spelling/changed");
 
    ///<summary>That of the text editors, which the editors have too.</summary>
    internal Color Background => _appearance.Background;

@@ -14,3 +14,6 @@
 
 # The index of the memory its aigents share: each line stands alone (Cloyt's dev_docs/raigents.md, in C:\Dev\Cloyt).
 /.aigents/memory/MEMORY.md merge=union
+
+# Others' dictionaries, as they publish them.
+/cfprojs/**/Dictionaries/* -text -diff

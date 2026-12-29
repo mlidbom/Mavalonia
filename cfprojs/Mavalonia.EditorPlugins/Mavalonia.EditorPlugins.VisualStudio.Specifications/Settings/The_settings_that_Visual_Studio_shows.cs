@@ -19,7 +19,8 @@ public class The_settings_that_Visual_Studio_shows
       return JsonSerializer.Deserialize<JsonElement>(file);
    }
 
-   [XF] public void are_those_that_the_editors_follow() => Properties.EnumerateObject().Select(it => it.Name).Must().SequenceEqual([LineLengthObserver.WrapLongLines, LineLengthObserver.MaxLineLength]);
+   [XF] public void are_those_that_the_editors_follow() => Properties.EnumerateObject().Select(it => it.Name).Must().SequenceEqual([LineLengthObserver.WrapLongLines, LineLengthObserver.MaxLineLength, ..SpellingSettings.LanguagesByMoniker.Keys]);
+   [XF] public void check_the_spelling_in_both_kinds_of_English_but_not_in_Swedish_unless_the_user_has_set_them() => SpellingSettings.LanguagesByMoniker.Keys.Select(it => Properties.GetProperty(it).GetProperty("default").GetBoolean()).Must().SequenceEqual([true, true, false]);
    [XF] public void say_wrap_lines_longer_than_a_number_of_characters() => $"{WrapLongLines.GetProperty("title")} [] {MaxLineLength.GetProperty("title")}".Must().Be("Wrap lines longer than [] Characters");
    [XF] public void are_on_with_80_characters_unless_the_user_has_set_them() => (WrapLongLines.GetProperty("default").GetBoolean(), MaxLineLength.GetProperty("default").GetInt32()).Must().Be((true, 80));
    [XF] public void allow_20_to_500_characters() => (MaxLineLength.GetProperty("minimum").GetInt32(), MaxLineLength.GetProperty("maximum").GetInt32()).Must().Be((20, 500));
