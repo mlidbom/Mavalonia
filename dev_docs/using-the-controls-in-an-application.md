@@ -157,6 +157,7 @@ The menu is in sections, which Mavalonia lays out with a separator between each 
 
 | Section | In `MarkdownView` | In `MarkdownEditor` |
 | --- | --- | --- |
+| `Spelling` | null: there is none | At a misspelled word: the suggestions, then Add to dictionary. Null elsewhere. |
 | `Clipboard` | Copy, Copy as markdown, Copy link | Cut, Copy, Copy as markdown, Paste, Paste as text, Paste as quote |
 | `Selecting` | Select all | Select all |
 | `Formats` | null: there is none | Bold, Italic, Code, Strikethrough |
@@ -202,7 +203,7 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
   - **In `PlainText` an image that is shown is one char, U+FFFC.** So `PlainText` changes also as an image is loaded and as the caret leaves the markup of one, though the text of `Document` doesn't. A `FindBar` finds anew then. `RenderedMarkdown.Of(Document.Text, EffectiveDialect)` has the same `PlainText`, when both are read at once: `EffectiveDialect` says which images are shown.
 - **Copying** puts the text that is seen in the rendered view on the clipboard, and its markdown beside it, as in `MarkdownView`; `CopyAsMarkdown()` puts the markdown as the text. In the source view, what is seen is the markdown, and both copy that.
 - **Paste as text** (`PasteText()`) pastes the text of what is on the clipboard as it is: in the rendered view, what would be markup in it is escaped, so that `a*b*c` stays as it is; in the source view, it goes into the markdown as it is.
-- **Keys that the application chooses,** for each editor, null for none. In both views: `CopyAsMarkdownGesture` (Ctrl+Shift+C), `PasteTextGesture` (Ctrl+Shift+V), `PasteAsQuoteGesture` (Ctrl+Shift+Q), `ToggleBoldGesture` (Ctrl+B), `ToggleItalicGesture` (Ctrl+I), `ToggleCodeGesture` (Ctrl+E), `ToggleStrikethroughGesture` (Ctrl+Shift+X), `ToggleBulletedListGesture` (Ctrl+Shift+8), `ToggleNumberedListGesture` (Ctrl+Shift+7), `ToggleTaskListGesture` (Ctrl+Shift+9), `ToggleTaskGesture` (none). In the rendered view: `StartNewBlockGesture` (Enter), `BreakLineGesture` (Shift+Enter). In the source view, the keys for formats do nothing when nothing is selected, nor those for lists and tasks in code: the application gets them then. The keys of the lists are the keys of the digits, whatever Shift and a digit type on the keyboard's layout.
+- **Keys that the application chooses,** for each editor, null for none. In both views: `CopyAsMarkdownGesture` (Ctrl+Shift+C), `PasteTextGesture` (Ctrl+Shift+V), `PasteAsQuoteGesture` (Ctrl+Shift+Q), `ToggleBoldGesture` (Ctrl+B), `ToggleItalicGesture` (Ctrl+I), `ToggleCodeGesture` (Ctrl+E), `ToggleStrikethroughGesture` (Ctrl+Shift+X), `ToggleBulletedListGesture` (Ctrl+Shift+8), `ToggleNumberedListGesture` (Ctrl+Shift+7), `ToggleTaskListGesture` (Ctrl+Shift+9), `ToggleTaskGesture` (none), `FixSpellingGesture` (Alt+Enter, at a misspelled word). In the rendered view: `StartNewBlockGesture` (Enter), `BreakLineGesture` (Shift+Enter). In the source view, the keys for formats do nothing when nothing is selected, nor those for lists and tasks in code: the application gets them then. The keys of the lists are the keys of the digits, whatever Shift and a digit type on the keyboard's layout.
 - **Keys that are Avalonia's,** for the whole application: those to copy, cut, paste, undo, redo and select all are those of `PlatformHotkeyConfiguration`, as are the modifier keys for moving and deleting by word and for going to the start or end. Other keys, such as the arrows, are fixed. In the source view, the keys that aren't named here are AvaloniaEdit's own.
 - **A key it doesn't use goes on to the application,** such as Ctrl+Enter to send. To have one that it does use, handle it in the tunnel phase.
 - **Tab and Shift+Tab stay in the editor,** in both views: they indent and outdent, go from cell to cell in the rendered view, and do nothing where there is nothing to do. So Tab and then Enter never presses a button after the editor. **Ctrl+Tab and Ctrl+Shift+Tab are the application's,** such as to switch the tabs that its documents are in. Where it doesn't use them, Avalonia moves the focus with them, as it does with Tab and Shift+Tab from other controls. To use them, add them to the window's `KeyBindings`, or handle `KeyDown` on a control that the editor is in, such as the `TabControl`. A handler of the window's own `KeyDown` gets them only in the tunnel phase: in the bubble phase, Avalonia has moved the focus and handled the key, so it isn't called.
@@ -214,6 +215,7 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **`Quote(markdown)`** adds a quote where the caret is and puts the caret after it. It works while the control isn't shown. It returns the stretch of `Document` that it wrote.
 - **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyt, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
 - **When a person types a fence,** in the rendered view, a small box asks for the language of the code: see [The language of new code](#the-language-of-new-code-addedcodelanguages).
+- **Misspelled words are marked** where the application has a spell checker: see [Checking the spelling](#checking-the-spelling-spellchecker).
 - **Pasting images** is the application's. The editor takes Ctrl+V also when there's only an image on the clipboard, and then inserts nothing: handle the key before it does, in the tunnel phase. To show what was pasted, save it, insert the markup of an image with its address into `Document`, and have `LoadImage` load it.
 - **An exception while using the clipboard,** such as when another program holds it, surfaces on the dispatcher as any other does.
 
@@ -257,6 +259,47 @@ Save and restore each as it is, in their order: the list sorts them itself. Put 
 - **It opens below the line, or above it where the screen has no room below,** as for an editor at the bottom of a window. It's a window of its own, as a menu is, so the editor may be lower than it. It follows the code as the editor moves, and closes when that is scrolled out of sight.
 - **The language is never written in the wrong place:** when the block is gone, or its fence says a language by then, as another editor of the document may do, the box closes. So it does when `Document` or `ShowsSource` is set.
 - **Its font** is that of the editor, `FontFamily` and `FontSize`, and its colours suit the theme, light or dark.
+
+## Checking the spelling: `SpellChecker`
+
+A `MarkdownEditor` marks misspelled words and offers to correct them, in both views, where the application gives it a spell checker. Mavalonia has none itself, and no dictionary:
+
+```csharp
+Editor.SpellChecker = spellChecker; // The application's ISpellChecker, which can be that of all of its editors.
+```
+
+**What the application's `ISpellChecker` does,** always called on the UI thread:
+
+| Member | What it's for |
+| --- | --- |
+| `FindMisspelled(words)` | Returns those of the words that are misspelled. The editor asks about each word once, and about many at a time. |
+| `GetSuggestions(misspelledWord)` | Returns what the word may have been meant to be, the most likely first. The editor offers the first ten. |
+| `AddToDictionary(word)` | Has the word be right from now on, and saves it, so that it's right the next time too |
+| `Changed` | Tells that words that were misspelled may be right, or the other way around, on any thread: such as after `AddToDictionary`, or once another language is chosen. The editors then ask about all of their words anew. **Without it, a word that is added stays marked.** |
+
+They return tasks, so they can ask another process, such as an IDE. While the answers take their time, a person can go on typing. An exception in one surfaces on the dispatcher.
+
+**What a person does with it:**
+
+| What they do | What comes of it |
+| --- | --- |
+| Alt+Enter in a misspelled word, or at either end of it | A menu of the suggestions and Add to dictionary, with the first suggestion selected |
+| A right-click on it, or the menu key in it | The same, first in the editor's menu |
+| Enter, a click, or the number before a suggestion | The suggestion is put in place of the word, as one step to undo, and the caret after it. The tenth has the number 0. The word stays bold, or in its link. |
+| A in the menu | Add to dictionary |
+
+- **The word that is being typed isn't marked** before the caret leaves it. Alt+Enter checks it at once.
+- **Only words of a language are checked.** The editor leaves these out, so that what is written about code isn't marked all over:
+  - code, HTML, front matter and the markup of images
+  - web and mail addresses, paths, mentions such as `@name`, options such as `--help`, and qualified names such as `Type.Member` or `file.cs:12`
+  - words with a capital inside, such as `GitHub` and `HTML`, or with a digit
+  - what the application shows with `Links`, as that's often names of code
+  - single letters, and text that isn't in Latin letters
+- **The words are as they're written,** with their capitals, and with either kind of apostrophe, `'` or `’`. Whether `Word` is right when `word` is, and `word's`, is the spell checker's to say.
+- **`FixSpellingGesture`** is the key, Alt+Enter unless it's set, and null for none. Where the caret is in no misspelled word, it goes on to the application. The exception is a word that the spell checker hasn't said yet that it's right, such as one that was just typed: the key goes on there only when the spell checker answers at once, with a task that is completed already.
+- **Its cost:** the words are looked for once what is typed is drawn, and only in the blocks that have changed. That takes 1 to 2 ms a character in an ordinary document, and about 20 ms in one of 1,200 blocks.
+
+The desktop host's `SampleSpellChecker` is a small one that knows a few words. A real one can be made with the dictionaries of Hunspell, such as with the package WeCantSpell.Hunspell.
 
 ## Finding text: `FindBar`
 

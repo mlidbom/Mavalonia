@@ -12,9 +12,13 @@ class WindowsKeyboard
    const uint KeyDown = 0x0100;
    const uint KeyUp = 0x0101;
    const uint Char = 0x0102;
+   const uint KeyDownWithAlt = 0x0104;
+   const uint KeyUpWithAlt = 0x0105;
 
    const int IsDown = 1;
    const int IsReleased = 1 | (1 << 30) | (1 << 31);
+   const int IsWithAlt = 1 << 29;
+   const byte IsHeld = 0x80;
 
    readonly WindowHandle _window;
 
@@ -41,6 +45,35 @@ class WindowsKeyboard
       GoUp(key);
    }
 
+   ///<summary>Until <see cref="ReleaseAlt"/>.</summary>
+   internal void HoldAlt()
+   {
+      SetAltState(IsHeld);
+      Send(KeyDownWithAlt, (int)KeyboardKey.Alt, IsDown | IsWithAlt);
+   }
+
+   ///<summary>Presses <paramref name="key"/> while Alt is held.</summary>
+   internal void PressWithAlt(KeyboardKey key)
+   {
+      Send(KeyDownWithAlt, (int)key, IsDown | IsWithAlt);
+      Send(KeyUpWithAlt, (int)key, IsReleased | IsWithAlt);
+   }
+
+   internal void ReleaseAlt()
+   {
+      SetAltState(0);
+      Send(KeyUp, (int)KeyboardKey.Alt, IsReleased);
+   }
+
+   ///<summary>Only for this thread, which Avalonia asks which modifier keys are held on: a message doesn't say so.</summary>
+   static void SetAltState(byte state)
+   {
+      var states = new byte[256];
+      if(!GetKeyboardState(states)) throw new System.ComponentModel.Win32Exception();
+      states[(int)KeyboardKey.Alt] = states[(int)KeyboardKey.LeftAlt] = state; // Windows has a state for each of the two and one for both, and Avalonia asks for that of each.
+      if(!SetKeyboardState(states)) throw new System.ComponentModel.Win32Exception();
+   }
+
    void GoDown(KeyboardKey key) => Send(KeyDown, (int)key, IsDown);
    void GoUp(KeyboardKey key) => Send(KeyUp, (int)key, IsReleased);
 
@@ -57,6 +90,16 @@ class WindowsKeyboard
    [DllImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    static extern nint SetFocus(nint window);
+
+   [DllImport("user32.dll", SetLastError = true)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   static extern bool GetKeyboardState([Out] byte[] states);
+
+   [DllImport("user32.dll", SetLastError = true)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   static extern bool SetKeyboardState(byte[] states);
 
    readonly record struct WindowHandle(nint Value);
 }

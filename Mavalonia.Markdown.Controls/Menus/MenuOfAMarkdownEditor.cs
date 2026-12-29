@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
+using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -18,6 +19,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
    private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
    private protected override MenuOpeningEventArgs MakeOurItems() => new(
+      spelling: CreateSpellingItems(),
       clipboard: ItemsOfTheClipboard(),
       selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
       formats:
@@ -44,6 +46,10 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
 
    ///<summary>An item with the name of the type of <paramref name="example"/>.</summary>
    MenuCommand InsertionOf(string example) => new(MermaidDiagramTypes.Of(example)!.Name, () => _editor.InsertDiagram(example.ReplaceLineEndings("\n")));
+
+   ///<summary>Null when the caret isn't in a misspelled word.</summary>
+   IEnumerable<Control>? CreateSpellingItems() =>
+      _editor.SpellingCheck is {} check && check.MisspelledWordAtCaret is {} word ? new SpellingFixes(check, word.Text).CreateItems(this) : null;
 
    IEnumerable<Control> ItemsOfTheClipboard()
    {

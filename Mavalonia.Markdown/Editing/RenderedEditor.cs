@@ -11,6 +11,7 @@ using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
+using Mavalonia.Markdown.SpellChecking;
 
 namespace Mavalonia.Markdown.Editing;
 
@@ -182,6 +183,25 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _diagramsBeingWritten.EndTheWriting();
       Selection = selection;
    });
+
+   ///<summary>Puts <paramref name="correction"/> in place of <paramref name="word"/>, one of the words of what is <see cref="Rendered"/> now, and the caret after it. The letters that are right already keep their formatting, and the others get that of those that they replace.</summary>
+   internal void Correct(CheckableWord word, string correction) => AsOneUndo(() =>
+   {
+      var (block, start) = (word.Part.Block, word.Part.Start);
+      var blockNumber = Rendered.NumberOf(block);
+      var difference = new WordDifference(word.Text, correction);
+
+      Selection = new TextSelection(block.Text.OffsetAt(start + difference.Start), block.Text.OffsetAt(start + difference.End));
+      if(difference.NewText.Length == 0) DeleteTheSelection();
+      else ReplaceSelection(difference.NewText);
+      PutTheCaretAt(Rendered.PositionNearestTo(new PositionByNumbers(blockNumber, start + correction.Length)).Offset);
+   });
+
+   void ReplaceSelection(string text)
+   {
+      var formatting = FormattingToType;
+      Make(new Typing(PrepareToInsertText(), formatting).Of(text));
+   }
 
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>
    public void StartNewBlock() => Edit(() => new StartingANewBlock(Caret).Change());

@@ -15,6 +15,7 @@ public class Messages_as_lines_of_JSON
 
    [XF] public void open_is_read() => Read("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n"}""").Must().Be(new MessageFromIde.Open(1, "one\ntwo", "\r\n"));
    [XF] public void open_with_a_folder_is_read() => Read("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n","folder":"C:\\docs"}""").Must().Be(new MessageFromIde.Open(1, "one", "\n", @"C:\docs"));
+   [XF] public void open_in_an_IDE_that_checks_the_spelling_is_read() => Read("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n","checksSpelling":true}""").Must().Be(new MessageFromIde.Open(1, "one", "\n", ChecksSpelling: true));
    [XF] public void show_is_read() => Read("""{"kind":"show","editor":1,"window":123456}""").Must().Be(new MessageFromIde.Show(1, 123456));
    [XF] public void hide_is_read() => Read("""{"kind":"hide","editor":1}""").Must().Be(new MessageFromIde.Hide(1));
    [XF] public void fit_is_read() => Read("""{"kind":"fit","editor":1}""").Must().Be(new MessageFromIde.Fit(1));
@@ -22,6 +23,8 @@ public class Messages_as_lines_of_JSON
    [XF] public void close_is_read() => Read("""{"kind":"close","editor":1}""").Must().Be(new MessageFromIde.Close(1));
    [XF] public void confirm_is_read() => Read("""{"kind":"confirm","editor":1,"edits":5}""").Must().Be(new MessageFromIde.Confirm(1, 5));
    [XF] public void reset_is_read() => Read("""{"kind":"reset","editor":1,"text":"one"}""").Must().Be(new MessageFromIde.Reset(1, "one"));
+   [XF] public void dictionariesChanged_is_read() => Read("""{"kind":"dictionariesChanged","editor":1}""").Must().Be(new MessageFromIde.DictionariesChanged(1));
+   [XF] public void words_is_read() => Read("""{"kind":"words","editor":1,"question":2,"answer":["the","ten"]}""").Must().Satisfy(it => it is MessageFromIde.Words { Editor: 1, Question: 2, Answer: ["the", "ten"] });
    [XF] public void awaitSecondStroke_is_read() => Read("""{"kind":"awaitSecondStroke","isAwaited":true}""").Must().Be(new MessageFromIde.AwaitSecondStroke(true));
 
    [XF] public void appearance_is_read() =>
@@ -52,6 +55,10 @@ public class Messages_as_lines_of_JSON
    [XF] public void openFile_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", 12, 16)).Must().Be("""{"kind":"openFile","path":"a.md","line":12,"lastLine":16,"editor":1}""");
    [XF] public void openFile_without_a_line_is_written() => Written(new MessageToIde.OpenFile(1, "a.md", null, null)).Must().Be("""{"kind":"openFile","path":"a.md","line":null,"lastLine":null,"editor":1}""");
    [XF] public void openWebPage_is_written() => Written(new MessageToIde.OpenWebPage(1, "https://example.org/")).Must().Be("""{"kind":"openWebPage","address":"https://example.org/","editor":1}""");
+
+   [XF] public void findMisspelled_is_written() => Written(new MessageToIde.FindMisspelled(1, 2, ["teh", "one"])).Must().Be("""{"kind":"findMisspelled","question":2,"words":["teh","one"],"editor":1}""");
+   [XF] public void getSuggestions_is_written() => Written(new MessageToIde.GetSuggestions(1, 2, "teh")).Must().Be("""{"kind":"getSuggestions","question":2,"word":"teh","editor":1}""");
+   [XF] public void addToDictionary_is_written() => Written(new MessageToIde.AddToDictionary(1, "teh")).Must().Be("""{"kind":"addToDictionary","word":"teh","editor":1}""");
 
    ///<summary>Each half of an emoji is a character of its own, and what is typed may be sent as two edits, of a half each.</summary>
    public class with_half_an_emoji

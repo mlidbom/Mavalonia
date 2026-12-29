@@ -19,7 +19,7 @@ internal data class FirstStroke(val virtualKey: Int? = null, val character: Stri
 
 @Serializable
 internal sealed interface MessageToEditorProcess {
-    @Serializable @SerialName("open") data class Open(val editor: Int, val text: String, val lineBreak: String, val folder: String?) : MessageToEditorProcess
+    @Serializable @SerialName("open") data class Open(val editor: Int, val text: String, val lineBreak: String, val folder: String?, val checksSpelling: Boolean = false) : MessageToEditorProcess
     @Serializable @SerialName("show") data class Show(val editor: Int, val window: Long) : MessageToEditorProcess
     @Serializable @SerialName("hide") data class Hide(val editor: Int) : MessageToEditorProcess
     @Serializable @SerialName("fit") data class Fit(val editor: Int) : MessageToEditorProcess
@@ -28,6 +28,8 @@ internal sealed interface MessageToEditorProcess {
     @Serializable @SerialName("change") data class Change(val editor: Int, val editsBefore: Int, val replacements: List<Replacement>, val isUndo: Boolean) : MessageToEditorProcess
     @Serializable @SerialName("confirm") data class Confirm(val editor: Int, val edits: Int) : MessageToEditorProcess
     @Serializable @SerialName("reset") data class Reset(val editor: Int, val text: String) : MessageToEditorProcess
+    @Serializable @SerialName("words") data class Words(val editor: Int, val question: Int, val answer: List<String>) : MessageToEditorProcess
+    @Serializable @SerialName("dictionariesChanged") data class DictionariesChanged(val editor: Int) : MessageToEditorProcess
     @Serializable @SerialName("appearance") data class Appearance(val isDark: Boolean, val background: String, val foreground: String, val fontSize: Double) : MessageToEditorProcess
     @Serializable @SerialName("maxLineLength") data class MaxLineLength(val characters: Int?) : MessageToEditorProcess
     @Serializable @SerialName("firstStrokes") data class FirstStrokes(val strokes: List<FirstStroke>) : MessageToEditorProcess
@@ -58,6 +60,9 @@ internal sealed interface MessageFromEditorProcess {
     @Serializable @SerialName("mouseButton") data class MouseButton(override val editor: Int, val button: Int) : MessageFromEditorProcess
     @Serializable @SerialName("openFile") data class OpenFile(override val editor: Int, val path: String, val line: Int?, val lastLine: Int?) : MessageFromEditorProcess
     @Serializable @SerialName("openWebPage") data class OpenWebPage(override val editor: Int, val address: String) : MessageFromEditorProcess
+    @Serializable @SerialName("findMisspelled") data class FindMisspelled(override val editor: Int, val question: Int, val words: List<String>) : MessageFromEditorProcess
+    @Serializable @SerialName("getSuggestions") data class GetSuggestions(override val editor: Int, val question: Int, val word: String) : MessageFromEditorProcess
+    @Serializable @SerialName("addToDictionary") data class AddToDictionary(override val editor: Int, val word: String) : MessageFromEditorProcess
 
     companion object {
         fun ofLine(line: String): MessageFromEditorProcess = json.decodeFromString(serializer(), line)

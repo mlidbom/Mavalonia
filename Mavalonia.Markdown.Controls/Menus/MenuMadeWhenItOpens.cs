@@ -1,14 +1,13 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace Mavalonia.Markdown.Controls.Menus;
 
 ///<summary>A menu of a control whose items are made each time that it opens, for what is selected and pointed at then. It opens at the pointer, or, when it's opened with the keyboard, below the caret.</summary>
-abstract class MenuMadeWhenItOpens : MenuFlyout
+abstract class MenuMadeWhenItOpens : PointAnchoredMenu
 {
    readonly Control _control;
 
@@ -19,11 +18,6 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
    {
       _control = control;
       _control.AddHandler(InputElement.ContextRequestedEvent, RememberWhereItIsRequested, RoutingStrategies.Tunnel); // Before it opens.
-
-      Placement = PlacementMode.AnchorAndGravity;
-      PlacementAnchor = PopupAnchor.TopLeft;
-      PlacementGravity = PopupGravity.BottomRight;
-      PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.SlideX | PopupPositionerConstraintAdjustment.SlideY;
    }
 
    ///<summary>Our items, in their sections, as the application is told of them.</summary>
@@ -48,7 +42,7 @@ abstract class MenuMadeWhenItOpens : MenuFlyout
    {
       if(!_itemsAreMadeForThisOpening) MakeItemsAnew();
       _itemsAreMadeForThisOpening = false;
-      (HorizontalOffset, VerticalOffset) = RequestedAt is null ? PlaceBelowTheCaret : default;
+      Corner = RequestedAt is null ? PlaceBelowTheCaret : default;
       base.OnOpening(args);
    }
 

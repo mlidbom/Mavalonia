@@ -21,6 +21,8 @@ dependencies {
         val localIdePath = providers.gradleProperty("localIdePath").orNull
         if (localIdePath.isNullOrBlank()) rider(providers.gradleProperty("platformVersion").get()) else local(localIdePath)
         bundledPlugin("com.intellij.modules.jna")
+        bundledModule("intellij.rider.rdclient.dotnet")
+        bundledModule("intellij.spellchecker")
     }
     testImplementation("junit:junit:4.13.2")
 }

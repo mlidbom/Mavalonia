@@ -12,6 +12,9 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(MouseButton), "mouseButton")]
 [JsonDerivedType(typeof(OpenFile), "openFile")]
 [JsonDerivedType(typeof(OpenWebPage), "openWebPage")]
+[JsonDerivedType(typeof(FindMisspelled), "findMisspelled")]
+[JsonDerivedType(typeof(GetSuggestions), "getSuggestions")]
+[JsonDerivedType(typeof(AddToDictionary), "addToDictionary")]
 abstract record MessageToIde(int Editor)
 {
    ///<summary>The user has edited the text. The IDE makes the edit in its document, but only when <paramref name="ChangesBefore"/> is how many changes it has told the editor of. Otherwise it ignores the edit, which comes again once the editor has the change that it lacks.</summary>
@@ -51,4 +54,19 @@ abstract record MessageToIde(int Editor)
    ///<param name="Editor">The number that the IDE has given the editor.</param>
    ///<param name="Address">Starts with <c>http:</c> or <c>https:</c>.</param>
    internal sealed record OpenWebPage(int Editor, string Address) : MessageToIde(Editor);
+
+   ///<summary>Asks which of <paramref name="Words"/> are misspelled. <see cref="MessageFromIde.Words"/> answers it.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Question">The number of the question, which the answer has too. Each question of an editor has another.</param>
+   ///<param name="Words">The words, as they're written in the document.</param>
+   internal sealed record FindMisspelled(int Editor, int Question, IReadOnlyList<string> Words) : MessageToIde(Editor);
+
+   ///<summary>Asks what <paramref name="Word"/>, which is misspelled, may have been meant to be. <see cref="MessageFromIde.Words"/> answers it.</summary>
+   ///<param name="Editor">The number that the IDE has given the editor.</param>
+   ///<param name="Question">The number of the question, which the answer has too.</param>
+   ///<param name="Word">The word, as it's written in the document.</param>
+   internal sealed record GetSuggestions(int Editor, int Question, string Word) : MessageToIde(Editor);
+
+   ///<summary>The user has said that <paramref name="Word"/> is right. The IDE puts it in the dictionary that it's configured to, or asks the user in which, and tells of it with <see cref="MessageFromIde.DictionariesChanged"/>.</summary>
+   internal sealed record AddToDictionary(int Editor, string Word) : MessageToIde(Editor);
 }

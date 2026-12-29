@@ -20,7 +20,13 @@ sealed class SimulatedIde
    ///<summary>The text of its document.</summary>
    internal string Text { get; private set; }
 
-   ///<summary>All that it was told, but for edits.</summary>
+   ///<summary>The words that its spell checker takes for misspelled, each with what it suggests.</summary>
+   internal Dictionary<string, IReadOnlyList<string>> Misspelled { get; } = new() { ["teh"] = ["the", "ten"] };
+
+   ///<summary>The words that it was asked about.</summary>
+   internal List<string> WordsAskedAbout { get; } = [];
+
+   ///<summary>All that it was told, but for edits and questions about words.</summary>
    internal List<MessageToIde> Heard { get; } = [];
 
    ///<summary>The undo step of each edit that it has made in its document.</summary>
@@ -45,8 +51,26 @@ sealed class SimulatedIde
    {
       var message = _toIt.Dequeue();
       message.Editor.Must().Be(Editor);
-      if(message is MessageToIde.Edit edit) Make(edit);
-      else Heard.Add(message);
+      switch(message)
+      {
+         case MessageToIde.Edit edit: Make(edit); break;
+         case MessageToIde.FindMisspelled question: _fromIt.Enqueue(FindMisspelled(question)); break;
+         case MessageToIde.GetSuggestions question: _fromIt.Enqueue(new MessageFromIde.Words(Editor, question.Question, Misspelled[question.Word])); break;
+         case MessageToIde.AddToDictionary added: AddToDictionary(added.Word); break;
+         default: Heard.Add(message); break;
+      }
+   }
+
+   MessageFromIde.Words FindMisspelled(MessageToIde.FindMisspelled question)
+   {
+      WordsAskedAbout.AddRange(question.Words);
+      return new MessageFromIde.Words(Editor, question.Question, [..question.Words.Where(Misspelled.ContainsKey)]);
+   }
+
+   void AddToDictionary(string word)
+   {
+      Misspelled.Remove(word);
+      _fromIt.Enqueue(new MessageFromIde.DictionariesChanged(Editor));
    }
 
    void Make(MessageToIde.Edit edit)

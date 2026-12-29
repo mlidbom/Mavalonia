@@ -9,16 +9,20 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
-///<summary>The menu that one of our controls has when the application gives it no other.</summary>
+///<summary>A menu of one of our controls: the one that it has when the application gives it no other, unless another is given.</summary>
 class MenuOfAControl
 {
    readonly Control _control;
    readonly MenuFlyout _menu;
 
-   internal MenuOfAControl(Control control)
+   internal MenuOfAControl(Control control) : this(control, (MenuFlyout)control.ContextFlyout!) {}
+
+   ///<param name="control">The control.</param>
+   ///<param name="menu">Another menu of it than the one that the right button opens.</param>
+   internal MenuOfAControl(Control control, MenuFlyout menu)
    {
       _control = control;
-      _menu = (MenuFlyout)control.ContextFlyout!;
+      _menu = menu;
    }
 
    internal bool IsOpen => _menu.IsOpen;

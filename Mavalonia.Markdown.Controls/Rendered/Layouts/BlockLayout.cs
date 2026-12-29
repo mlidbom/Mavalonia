@@ -4,6 +4,7 @@ using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
+using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -188,6 +189,11 @@ class BlockLayout
    internal void DrawHighlight(DrawingContext context, PartOfABlock part, IBrush background)
    {
       foreach(var rectangle in BoundsOf(part)) context.DrawRectangle(background, null, rectangle, _appearance.Scaled(2), _appearance.Scaled(2));
+   }
+
+   internal void MarkAsMisspelled(DrawingContext context, PartOfABlock word)
+   {
+      foreach(var rectangle in BoundsOf(word)) WavyUnderline.Draw(context, rectangle, _appearance.FontSize, _appearance.BrushOfErrors);
    }
 
    ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links.</summary>

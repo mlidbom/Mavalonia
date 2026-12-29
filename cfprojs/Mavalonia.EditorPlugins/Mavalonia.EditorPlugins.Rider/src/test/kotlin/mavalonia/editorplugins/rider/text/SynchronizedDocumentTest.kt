@@ -42,7 +42,7 @@ class SynchronizedDocumentTest : TestCase() {
 
     fun `test it's opened with the text, whose line breaks are line feeds, and with the folder of its file`() {
         synchronized.open()
-        assertEquals(listOf(MessageToEditorProcess.Open(1, "one two", "\n", "C:\\docs")), sent)
+        assertEquals(listOf(MessageToEditorProcess.Open(1, "one two", "\n", "C:\\docs", checksSpelling = true)), sent)
     }
 
     fun `test an edit is made in the document and confirmed, and is not told of as a change`() {

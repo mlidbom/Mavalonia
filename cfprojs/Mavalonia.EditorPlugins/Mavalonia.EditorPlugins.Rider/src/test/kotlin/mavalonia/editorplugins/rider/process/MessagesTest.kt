@@ -10,6 +10,9 @@ class MessagesTest : TestCase() {
     fun `test what is written`() {
         assertWritten("""{"kind":"open","editor":1,"text":"one\ntwo","lineBreak":"\r\n","folder":"C:\\docs"}""", MessageToEditorProcess.Open(1, "one\ntwo", "\r\n", "C:\\docs"))
         assertWritten("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n"}""", MessageToEditorProcess.Open(1, "one", "\n", folder = null))
+        assertWritten("""{"kind":"open","editor":1,"text":"one","lineBreak":"\n","checksSpelling":true}""", MessageToEditorProcess.Open(1, "one", "\n", folder = null, checksSpelling = true))
+        assertWritten("""{"kind":"words","editor":1,"question":2,"answer":["the","ten"]}""", MessageToEditorProcess.Words(1, 2, listOf("the", "ten")))
+        assertWritten("""{"kind":"dictionariesChanged","editor":1}""", MessageToEditorProcess.DictionariesChanged(1))
         assertWritten("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""", MessageToEditorProcess.Appearance(true, "#1E1F22", "#BCBEC4", 13.5))
         assertWritten("""{"kind":"show","editor":1,"window":123456}""", MessageToEditorProcess.Show(1, 123456))
         assertWritten("""{"kind":"hide","editor":1}""", MessageToEditorProcess.Hide(1))
@@ -41,6 +44,9 @@ class MessagesTest : TestCase() {
         assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", 12, 16), """{"kind":"openFile","path":"a.md","line":12,"lastLine":16,"editor":1}""")
         assertRead(MessageFromEditorProcess.OpenFile(1, "a.md", null, null), """{"kind":"openFile","path":"a.md","line":null,"lastLine":null,"editor":1}""")
         assertRead(MessageFromEditorProcess.OpenWebPage(1, "https://example.org/"), """{"kind":"openWebPage","address":"https://example.org/","editor":1}""")
+        assertRead(MessageFromEditorProcess.FindMisspelled(1, 2, listOf("teh", "one")), """{"kind":"findMisspelled","question":2,"words":["teh","one"],"editor":1}""")
+        assertRead(MessageFromEditorProcess.GetSuggestions(1, 2, "teh"), """{"kind":"getSuggestions","question":2,"word":"teh","editor":1}""")
+        assertRead(MessageFromEditorProcess.AddToDictionary(1, "teh"), """{"kind":"addToDictionary","word":"teh","editor":1}""")
         assertRead(
             MessageFromEditorProcess.Key(1, true, 83, "S", control = true, alt = false, shift = false, time = 1798203600000),
             """{"kind":"key","isPressed":true,"virtualKey":83,"character":"S","control":true,"alt":false,"shift":false,"time":1798203600000,"editor":1}""",
