@@ -329,12 +329,17 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    ///<summary>Has <paramref name="diagram"/> be the one that <paramref name="source"/> describes in the document, also while the source is shown, and while the control isn't.</summary>
    internal DiagramWriteOutcome Write(EditedDiagram diagram, string source, bool evenIfChangedMeanwhile)
    {
-      if(RenderedEditorShown is {} rendered) return diagram.WriteIn(rendered, source, evenIfChangedMeanwhile);
-
-      using var editor = RenderedEditorOf(Document, Selection);
-      var outcome = diagram.WriteIn(editor, source, evenIfChangedMeanwhile);
-      Selection = editor.Selection;
+      var outcome = RenderedEditorShown is {} rendered ? diagram.WriteIn(rendered, source, evenIfChangedMeanwhile) : WriteWhereNothingIsRendered();
+      if(diagram.IsNew) BringTheCaretIntoView(); // It's beside the diagram now.
       return outcome;
+
+      DiagramWriteOutcome WriteWhereNothingIsRendered()
+      {
+         using var editor = RenderedEditorOf(Document, Selection);
+         var written = diagram.WriteIn(editor, source, evenIfChangedMeanwhile);
+         Selection = editor.Selection;
+         return written;
+      }
    }
 
    ///<summary>Whether <see cref="InsertDiagram"/> can show a window.</summary>
