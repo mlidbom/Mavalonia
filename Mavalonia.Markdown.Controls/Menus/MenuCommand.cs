@@ -33,14 +33,14 @@ class MenuCommand : MenuItem
       init
       {
          field = value;
-         if(value is {} mnemonic) HeaderTemplate = new FuncDataTemplate<string>((header, _) => HeaderWith(mnemonic, header));
+         if(value is {} mnemonic) HeaderTemplate = new FuncDataTemplate<string>((header, _) => CreateHeader(mnemonic, header));
       }
    }
 
    ///<summary>Whether <paramref name="press"/> is of the key of its <see cref="Mnemonic"/>.</summary>
-   internal bool IsChosenBy(KeyEventArgs press) => IsEnabled && press.KeyModifiers == KeyModifiers.None && Mnemonic is {} mnemonic && CharOf(press.Key) == mnemonic;
+   internal bool IsChosenBy(KeyEventArgs press) => IsEnabled && press.KeyModifiers == KeyModifiers.None && Mnemonic is {} mnemonic && GetChar(press.Key) == mnemonic;
 
-   static char? CharOf(Key key) => key switch
+   static char? GetChar(Key key) => key switch
    {
       >= Key.D0 and <= Key.D9 => (char)('0' + (key - Key.D0)),
       >= Key.NumPad0 and <= Key.NumPad9 => (char)('0' + (key - Key.NumPad0)),
@@ -48,7 +48,7 @@ class MenuCommand : MenuItem
       _ => null
    };
 
-   static TextBlock HeaderWith(char mnemonic, string header) => new()
+   static TextBlock CreateHeader(char mnemonic, string header) => new()
    {
       Inlines = header.StartsWith(mnemonic, StringComparison.Ordinal)
                    ? [new Run(header[..1]) { TextDecorations = TextDecorations.Underline }, new Run(header[1..])]

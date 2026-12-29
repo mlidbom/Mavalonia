@@ -245,7 +245,7 @@ partial class MarkdownEditor
    ///<summary>The keys that open a menu of what the misspelled word that the caret is in, or at an end of, may have been meant to be, in either view: Alt+Enter unless it's set. Null for none.</summary>
    ///<remarks>
    /// The first suggestion is selected, for Enter to put it in place of the word, and each is chosen by its number too. A word that is still being typed is checked then.<br/>
-   /// Where the caret is in no misspelled word, the keys go on to the application.
+   /// Where the caret is in no misspelled word, the keys go on to the application. The exception is a word that the <see cref="SpellChecker"/> hasn't said yet that it's right, unless it says so at once.
    ///</remarks>
    public KeyGesture? FixSpellingGesture { get => GetValue(FixSpellingGestureProperty); set => SetValue(FixSpellingGestureProperty, value); }
 

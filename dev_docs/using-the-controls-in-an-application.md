@@ -269,7 +269,7 @@ They return tasks, so they can ask another process, such as an IDE. While the an
   - what the application shows with `Links`, as that's often names of code
   - single letters, and text that isn't in Latin letters
 - **The words are as they're written,** with their capitals, and with either kind of apostrophe, `'` or `’`. Whether `Word` is right when `word` is, and `word's`, is the spell checker's to say.
-- **`FixSpellingGesture`** is the key, Alt+Enter unless it's set, and null for none. Where the caret is in no misspelled word, it goes on to the application.
+- **`FixSpellingGesture`** is the key, Alt+Enter unless it's set, and null for none. Where the caret is in no misspelled word, it goes on to the application. The exception is a word that the spell checker hasn't said yet that it's right, such as one that was just typed: the key goes on there only when the spell checker answers at once, with a task that is completed already.
 - **Its cost:** the words are looked for once what is typed is drawn, and only in the blocks that have changed. That takes 1 to 2 ms a character in an ordinary document, and about 20 ms in one of 1,200 blocks.
 
 The desktop host's `SampleSpellChecker` is a small one that knows a few words. A real one can be made with the dictionaries of Hunspell, such as with the package WeCantSpell.Hunspell.

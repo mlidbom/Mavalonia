@@ -8,34 +8,34 @@ sealed class SpellingFixKey
 {
    readonly MarkdownEditor _editor;
 
-   ///<summary>The one that was opened last. Null before the first.</summary>
-   SpellingFixMenu? _menu;
-
    internal SpellingFixKey(MarkdownEditor editor)
    {
       _editor = editor;
       _editor.AddHandler(InputElement.KeyDownEvent, Press, RoutingStrategies.Tunnel); // Before the views, which would start a new block or line with some keys.
    }
 
-   ///<summary>Where there is no word that may be misspelled, the keys go on to the application.</summary>
+   ///<summary>Where there is no word that may be misspelled, the keys go on to the application. So they do in a word that is being typed, when the spell checker says at once that it's right.</summary>
    void Press(object? sender, KeyEventArgs e)
    {
-      if(_editor.FixSpellingGesture?.Matches(e) != true || _editor.SpellingCheck is not {} check || check.WordAtTheCaretThatMayBeMisspelled is not {} word) return;
+      if(_editor.FixSpellingGesture?.Matches(e) != true || _editor.SpellingCheck is not {} check || check.PossiblyMisspelledWordAtCaret is not {} word) return;
+
+      var isMisspelled = check.CheckNow(word.Text);
+      if(isMisspelled is { IsCompletedSuccessfully: true, Result: false }) return;
 
       e.Handled = true;
-      OfferToFix(word.Text, check).SurfaceExceptions();
+      OfferFixes(word.Text, isMisspelled, check).SurfaceExceptions();
    }
 
-   async Task OfferToFix(string word, SpellingCheck check)
+   async Task OfferFixes(string word, Task<bool> isMisspelled, SpellingCheck check)
    {
-      if(!await check.FindOutWhetherIsMisspelled(word)) return;
+      if(!await isMisspelled) return;
 
-      var suggestions = await check.GetSuggestions(word);
-      if(_menu?.IsOpen == true || HasThePersonGoneOn()) return;
+      var suggestions = await check.SpellChecker.GetSuggestions(word);
+      if(HasPersonMovedOn()) return;
 
-      _menu = new SpellingFixMenu(new SpellingFixes(check, word).ItemsOffering(suggestions));
-      _menu.ShowBelowTheCaretOf(_editor);
+      new SpellingFixMenu(_editor, new SpellingFixes(check, word).CreateItems(suggestions)).Show();
 
-      bool HasThePersonGoneOn() => _editor.SpellingCheck != check || check.MisspelledWordAtTheCaret?.Text != word;
+      // The focus is elsewhere also when a menu is open, such as this one for an earlier press of the keys.
+      bool HasPersonMovedOn() => !_editor.IsKeyboardFocusWithin || _editor.SpellingCheck != check || check.MisspelledWordAtCaret?.Text != word;
    }
 }

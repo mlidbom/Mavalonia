@@ -7,7 +7,7 @@ namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 public abstract class The_words_that_are_checked
 {
    ///<summary>The words that the spell checker is asked about when an editor of <paramref name="markdown"/> is shown, with the caret at its end.</summary>
-   static IReadOnlyList<string> In(string markdown, bool inTheSource = false) => new EditorThatChecksTheSpelling($"{markdown}‸", inTheSource).SpellChecker.Asked;
+   static IReadOnlyList<string> In(string markdown, bool inTheSource = false) => new SpellCheckingEditor($"{markdown}‸", inTheSource).SpellChecker.Asked;
 
    public class are_those_of : The_words_that_are_checked
    {
@@ -41,15 +41,16 @@ public abstract class The_words_that_are_checked
       [XFOnUIThread] public void addresses() => In("one https://example.com/two someone@example.com three").Must().SequenceEqual(["one", "three"]);
       [XFOnUIThread] public void paths_and_files() => In(@"one docs/two C:\Dev\three four.md Five.cs:12 six").Must().SequenceEqual(["one", "six"]);
       [XFOnUIThread] public void mentions_options_and_variables() => In("one @two --three four_five $six seven").Must().SequenceEqual(["one", "seven"]);
+      [XFOnUIThread] public void options_in_parentheses_or_quotes() => In("one (--two) \"-three\" four").Must().SequenceEqual(["one", "four"]);
       [XFOnUIThread] public void words_with_a_capital_inside() => In("one GitHub HTML MarkdownEditor two").Must().SequenceEqual(["one", "two"]);
       [XFOnUIThread] public void words_with_a_digit() => In("one x64 2nd two").Must().SequenceEqual(["one", "two"]);
       [XFOnUIThread] public void single_letters() => In("I am a").Must().SequenceEqual(["am"]);
       [XFOnUIThread] public void text_that_is_not_in_Latin_letters() => In("one 日本語 привет two").Must().SequenceEqual(["one", "two"]);
-      [XFOnUIThread] public void front_matter() => new EditorThatChecksTheSpelling("---\nname: one\n---\n\ntwo‸", readsFrontMatter: true).SpellChecker.Asked.Must().SequenceEqual(["two"]);
+      [XFOnUIThread] public void front_matter() => new SpellCheckingEditor("---\nname: one\n---\n\ntwo‸", readsFrontMatter: true).SpellChecker.Asked.Must().SequenceEqual(["two"]);
 
       [XFOnUIThread] public void what_the_application_shows_as_links()
       {
-         var editor = new EditorThatChecksTheSpelling("one teh recieve two‸");
+         var editor = new SpellCheckingEditor("one teh recieve two‸");
          editor.Do(() => editor.Editor.Links = [new SourceLink(new SourceRange(4, 7), "a target")]);
          editor.Marked("teh", "recieve").Must().SequenceEqual(["recieve"]);
       }

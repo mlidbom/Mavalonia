@@ -2,8 +2,8 @@ using Mavalonia.Markdown.Controls.SpellChecking;
 
 namespace Mavalonia.Markdown.Controls.Measurements;
 
-///<summary>Says that a word of <see cref="ADocumentWithManyLinks"/> is misspelled, so that it's marked all through the document.</summary>
-sealed class ASpellCheckerOfFewWords : ISpellChecker
+///<summary>Says that two words of <see cref="ADocumentWithManyLinks"/> are misspelled, which are then marked all through the document.</summary>
+sealed class TwoWordSpellChecker : ISpellChecker
 {
    event EventHandler? ISpellChecker.Changed { add {} remove {} }
 

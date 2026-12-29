@@ -17,7 +17,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
    private protected override Point PlaceBelowTheCaret => _editor.CaretRectangle.BottomLeft;
 
    private protected override MenuOpeningEventArgs MakeOurItems() => new(
-      spelling: ItemsOfTheMisspelledWord(),
+      spelling: CreateSpellingItems(),
       clipboard: ItemsOfTheClipboard(),
       selecting: [new MenuCommand("Select all", _editor.SelectAll, _editor.Hotkeys.SelectAll.FirstOrDefault()) { IsEnabled = _editor.Document.TextLength > 0 }],
       formats:
@@ -35,8 +35,8 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       ]);
 
    ///<summary>Null when the caret isn't in a misspelled word.</summary>
-   IEnumerable<Control>? ItemsOfTheMisspelledWord() =>
-      _editor.SpellingCheck is {} check && check.MisspelledWordAtTheCaret is {} word ? new SpellingFixes(check, word.Text).ItemsFor(this) : null;
+   IEnumerable<Control>? CreateSpellingItems() =>
+      _editor.SpellingCheck is {} check && check.MisspelledWordAtCaret is {} word ? new SpellingFixes(check, word.Text).CreateItems(this) : null;
 
    IEnumerable<Control> ItemsOfTheClipboard()
    {

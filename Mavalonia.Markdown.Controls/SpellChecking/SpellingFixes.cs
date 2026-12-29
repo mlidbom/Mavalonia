@@ -18,35 +18,36 @@ sealed class SpellingFixes
    }
 
    ///<summary>The items for <paramref name="menu"/>, which is about to open. Where the suggestions take their time, they come in place of an item that says so.</summary>
-   internal IEnumerable<Control> ItemsFor(MenuFlyout menu)
+   internal IEnumerable<Control> CreateItems(MenuFlyout menu)
    {
-      var suggestions = _check.GetSuggestions(_word);
-      if(suggestions.IsCompletedSuccessfully) return ItemsOffering(suggestions.Result);
+      var suggestions = _check.SpellChecker.GetSuggestions(_word);
+      if(suggestions.IsCompletedSuccessfully) return CreateItems(suggestions.Result);
 
-      var waiting = Notice("Looking for suggestions…");
-      ReplaceOnceKnown(waiting, suggestions, menu).SurfaceExceptions();
-      return ItemsWith([waiting]);
+      var placeholder = CreateNotice("Looking for suggestions…");
+      ReplaceOnceKnown(placeholder, suggestions, menu).SurfaceExceptions();
+      return AppendAddingToDictionary([placeholder]);
    }
 
-   internal IEnumerable<Control> ItemsOffering(IReadOnlyList<string> suggestions) => ItemsWith(ItemsOf(suggestions));
+   internal IEnumerable<Control> CreateItems(IReadOnlyList<string> suggestions) => AppendAddingToDictionary(CreateSuggestionItems(suggestions));
 
-   IEnumerable<Control> ItemsWith(IEnumerable<Control> suggestions) => [..suggestions, new Separator(), new MenuCommand("Add to dictionary", () => _check.AddToDictionary(_word)) { Mnemonic = 'A' }];
+   IEnumerable<Control> AppendAddingToDictionary(IEnumerable<Control> suggestions) =>
+      [..suggestions, new Separator(), new MenuCommand("Add to dictionary", () => _check.SpellChecker.AddToDictionary(_word)) { Mnemonic = 'A' }];
 
-   IEnumerable<Control> ItemsOf(IReadOnlyList<string> suggestions) =>
+   IEnumerable<Control> CreateSuggestionItems(IReadOnlyList<string> suggestions) =>
       suggestions.Count == 0
-         ? [Notice("No suggestions")]
-         : suggestions.Take(MaxSuggestions).Select((suggestion, index) => new MenuCommand(suggestion, () => _check.Correct(_word, suggestion)) { Mnemonic = DigitOf(index + 1) });
+         ? [CreateNotice("No suggestions")]
+         : suggestions.Take(MaxSuggestions).Select((suggestion, index) => new MenuCommand(suggestion, () => _check.Correct(_word, suggestion)) { Mnemonic = GetDigit(index + 1) });
 
    ///<summary>The tenth has 0, which is after 9 on a keyboard.</summary>
-   static char DigitOf(int number) => (char)('0' + number % 10);
+   static char GetDigit(int number) => (char)('0' + number % 10);
 
-   static MenuItem Notice(string text) => new() { Header = text, IsEnabled = false };
+   static MenuItem CreateNotice(string text) => new() { Header = text, IsEnabled = false };
 
    ///<summary>Does nothing when the menu has been opened anew meanwhile, with other items.</summary>
-   async Task ReplaceOnceKnown(MenuItem waiting, Task<IReadOnlyList<string>> suggestions, MenuFlyout menu)
+   async Task ReplaceOnceKnown(MenuItem placeholder, Task<IReadOnlyList<string>> suggestions, MenuFlyout menu)
    {
-      var items = ItemsOf(await suggestions);
-      var index = menu.Items.IndexOf(waiting);
+      var items = CreateSuggestionItems(await suggestions);
+      var index = menu.Items.IndexOf(placeholder);
       if(index < 0) return;
 
       menu.Items.RemoveAt(index);

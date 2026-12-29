@@ -32,7 +32,7 @@ class AnEditorWithManyLinks
 
    internal void CheckTheSpelling()
    {
-      _editor.SpellChecker = new ASpellCheckerOfFewWords();
+      _editor.SpellChecker = new TwoWordSpellChecker();
       Draw();
    }
 

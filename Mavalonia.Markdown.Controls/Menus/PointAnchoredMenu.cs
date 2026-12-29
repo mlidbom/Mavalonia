@@ -7,9 +7,9 @@ using Avalonia.Interactivity;
 namespace Mavalonia.Markdown.Controls.Menus;
 
 ///<summary>A menu that opens with a corner of it at a point of its control, and in which a <see cref="MenuCommand"/> can be chosen by its <see cref="MenuCommand.Mnemonic"/>.</summary>
-abstract class MenuAtAPoint : MenuFlyout
+abstract class PointAnchoredMenu : MenuFlyout
 {
-   private protected MenuAtAPoint()
+   private protected PointAnchoredMenu()
    {
       Placement = PlacementMode.AnchorAndGravity;
       PlacementAnchor = PopupAnchor.TopLeft;

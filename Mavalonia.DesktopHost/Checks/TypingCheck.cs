@@ -61,7 +61,7 @@ class TypingCheck
 
       await InTheRenderedView();
       await Type("**bold** text teh");
-      await CorrectTheWordAtTheCaret();
+      await CorrectWordAtCaret();
       await Type(" one");
       await Press(KeyboardKey.Enter);
       await Type("- item");
@@ -88,13 +88,13 @@ class TypingCheck
       else End(exitCode: 1, $"Typing gave:\n{markdown}\n\nExpected:\n{Expected}");
 
       // The text goes on in the editor only when it gets the focus back from the menu.
-      async Task CorrectTheWordAtTheCaret()
+      async Task CorrectWordAtCaret()
       {
          keyboard.HoldAlt();
          await Task.Delay(BetweenKeys);
          keyboard.PressWithAlt(KeyboardKey.Enter);
          await Task.Delay(BetweenKeys);
-         keyboard.LetGoOfAlt();
+         keyboard.ReleaseAlt();
          await Task.Delay(BetweenKeys);
          await Press(KeyboardKey.Enter);
       }

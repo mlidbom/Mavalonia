@@ -192,11 +192,11 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
       Selection = new TextSelection(block.Text.OffsetAt(start + difference.Start), block.Text.OffsetAt(start + difference.End));
       if(difference.NewText.Length == 0) DeleteTheSelection();
-      else TypeOverTheSelection(difference.NewText);
+      else ReplaceSelection(difference.NewText);
       PutTheCaretAt(Rendered.PositionNearestTo(new PositionByNumbers(blockNumber, start + correction.Length)).Offset);
    });
 
-   void TypeOverTheSelection(string text)
+   void ReplaceSelection(string text)
    {
       var formatting = FormattingToType;
       Make(new Typing(PrepareToInsertText(), formatting).Of(text));

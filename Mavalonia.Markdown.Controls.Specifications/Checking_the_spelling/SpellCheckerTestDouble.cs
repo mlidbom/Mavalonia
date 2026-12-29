@@ -25,7 +25,7 @@ sealed class SpellCheckerTestDouble : ISpellChecker
 
    public event EventHandler? Changed;
 
-   internal bool IsFollowed => Changed is not null;
+   internal bool HasSubscribers => Changed is not null;
 
    public async Task<IReadOnlyCollection<string>> FindMisspelled(IReadOnlyCollection<string> words)
    {
@@ -47,10 +47,10 @@ sealed class SpellCheckerTestDouble : ISpellChecker
       return Task.CompletedTask;
    }
 
-   ///<summary>From now on, no answer comes before <see cref="GiveTheAnswers"/>, as from a spell checker in another process.</summary>
-   internal void HoldTheAnswers() => _heldAnswers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+   ///<summary>From now on, no answer comes before <see cref="ReleaseAnswers"/>, as from a spell checker in another process.</summary>
+   internal void HoldAnswers() => _heldAnswers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-   internal void GiveTheAnswers()
+   internal void ReleaseAnswers()
    {
       var held = _heldAnswers!;
       _heldAnswers = null;

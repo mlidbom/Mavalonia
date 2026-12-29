@@ -7,7 +7,7 @@ using Avalonia.Interactivity;
 namespace Mavalonia.Markdown.Controls.Menus;
 
 ///<summary>A menu of a control whose items are made each time that it opens, for what is selected and pointed at then. It opens at the pointer, or, when it's opened with the keyboard, below the caret.</summary>
-abstract class MenuMadeWhenItOpens : MenuAtAPoint
+abstract class MenuMadeWhenItOpens : PointAnchoredMenu
 {
    readonly Control _control;
 

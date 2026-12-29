@@ -7,7 +7,7 @@ namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 public class Correcting_a_misspelled_word
 {
    ///<summary>What is written once the first suggestion is chosen, with Alt+Enter and Enter.</summary>
-   static string Corrected(string markdown, bool inTheSource = false) => new EditorThatChecksTheSpelling(markdown, inTheSource).PressAltEnter().Press(PhysicalKey.Enter).Markdown;
+   static string Corrected(string markdown, bool inTheSource = false) => new SpellCheckingEditor(markdown, inTheSource).PressAltEnter().Press(PhysicalKey.Enter).Markdown;
 
    public class Puts : Correcting_a_misspelled_word
    {
@@ -33,7 +33,7 @@ public class Correcting_a_misspelled_word
    public class is_undone : Correcting_a_misspelled_word
    {
       static string Undone(string typed, bool inTheSource) =>
-         new EditorThatChecksTheSpelling("‸", inTheSource).Type(typed).PressAltEnter().Press(PhysicalKey.Enter).Press(PhysicalKey.Z, RawInputModifiers.Control).Editor.Document.Text;
+         new SpellCheckingEditor("‸", inTheSource).Type(typed).PressAltEnter().Press(PhysicalKey.Enter).Press(PhysicalKey.Z, RawInputModifiers.Control).Editor.Document.Text;
 
       [XFOnUIThread] public void as_one_step_apart_from_the_typing_before_it() => Undone("one teh", inTheSource: false).Must().Be("one teh");
       [XFOnUIThread] public void as_one_step_apart_from_the_typing_before_it_in_the_source_view() => Undone("one teh", inTheSource: true).Must().Be("one teh");
@@ -41,14 +41,14 @@ public class Correcting_a_misspelled_word
 
    public class lets_the_person_go_on : Correcting_a_misspelled_word
    {
-      [XFOnUIThread] public void typing() => new EditorThatChecksTheSpelling("teh‸").PressAltEnter().Press(PhysicalKey.Enter).Type(" one").Markdown.Must().Be("the one‸");
-      [XFOnUIThread] public void typing_in_the_source_view() => new EditorThatChecksTheSpelling("teh‸", inTheSource: true).PressAltEnter().Press(PhysicalKey.Enter).Type(" one").Markdown.Must().Be("the one‸");
-      [XFOnUIThread] public void typing_when_they_leave_the_menu_with_Escape() => new EditorThatChecksTheSpelling("teh‸").PressAltEnter().Press(PhysicalKey.Escape).Type(" one").Markdown.Must().Be("teh one‸");
+      [XFOnUIThread] public void typing() => new SpellCheckingEditor("teh‸").PressAltEnter().Press(PhysicalKey.Enter).Type(" one").Markdown.Must().Be("the one‸");
+      [XFOnUIThread] public void typing_in_the_source_view() => new SpellCheckingEditor("teh‸", inTheSource: true).PressAltEnter().Press(PhysicalKey.Enter).Type(" one").Markdown.Must().Be("the one‸");
+      [XFOnUIThread] public void typing_when_they_leave_the_menu_with_Escape() => new SpellCheckingEditor("teh‸").PressAltEnter().Press(PhysicalKey.Escape).Type(" one").Markdown.Must().Be("teh one‸");
    }
 
    [XFOnUIThread] public void does_nothing_when_somebody_else_has_changed_the_word_meanwhile()
    {
-      var editor = new EditorThatChecksTheSpelling("one t‸eh two").PressAltEnter();
+      var editor = new SpellCheckingEditor("one t‸eh two").PressAltEnter();
       editor.Do(() => editor.Editor.Document.Replace(4, 3, "tech")).Press(PhysicalKey.Enter).Editor.Document.Text.Must().Be("one tech two");
    }
 }

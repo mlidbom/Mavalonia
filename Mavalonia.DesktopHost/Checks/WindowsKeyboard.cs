@@ -45,10 +45,10 @@ class WindowsKeyboard
       GoUp(key);
    }
 
-   ///<summary>Until <see cref="LetGoOfAlt"/>.</summary>
+   ///<summary>Until <see cref="ReleaseAlt"/>.</summary>
    internal void HoldAlt()
    {
-      SetWhetherAltIsHeld(IsHeld);
+      SetAltState(IsHeld);
       Send(KeyDownWithAlt, (int)KeyboardKey.Alt, IsDown | IsWithAlt);
    }
 
@@ -59,14 +59,14 @@ class WindowsKeyboard
       Send(KeyUpWithAlt, (int)key, IsReleased | IsWithAlt);
    }
 
-   internal void LetGoOfAlt()
+   internal void ReleaseAlt()
    {
-      SetWhetherAltIsHeld(0);
+      SetAltState(0);
       Send(KeyUp, (int)KeyboardKey.Alt, IsReleased);
    }
 
    ///<summary>Only for this thread, which Avalonia asks which modifier keys are held on: a message doesn't say so.</summary>
-   static void SetWhetherAltIsHeld(byte state)
+   static void SetAltState(byte state)
    {
       var states = new byte[256];
       if(!GetKeyboardState(states)) throw new System.ComponentModel.Win32Exception();

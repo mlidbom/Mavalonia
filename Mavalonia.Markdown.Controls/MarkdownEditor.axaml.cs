@@ -312,7 +312,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       else if(change.Property == HighlightsProperty) _shownOverTheText.DrawTheHighlights();
       else if(change.Property == ShowDiagramWindowProperty) _diagramWindows.ShowWhetherOneCanBeOpened();
       else if(change.Property == LinksProperty) _shownOverTheText.DrawTheLinks();
-      else if(change.Property == SpellCheckerProperty && this.IsAttachedToVisualTree()) CheckTheSpelling();
+      else if(change.Property == SpellCheckerProperty && this.IsAttachedToVisualTree()) StartSpellingCheck();
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -320,7 +320,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       base.OnAttachedToVisualTree(e);
       EditAsRendered(Document, SourceView.TextSelection);
       _diagramWindows.ShowWhetherOneCanBeOpened();
-      CheckTheSpelling();
+      StartSpellingCheck();
    }
 
    ///<summary>The document may outlive the control, and must not keep it alive.</summary>
@@ -328,18 +328,18 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
    {
       base.OnDetachedFromVisualTree(e);
       SourceView.TextSelection = Selection;
-      StopCheckingTheSpelling();
+      StopSpellingCheck();
       StopEditingAsRendered();
    }
 
    ///<summary>To be done when there is another <see cref="Document"/> or another <see cref="SpellChecker"/> than before, or the control is put in a window.</summary>
-   void CheckTheSpelling()
+   void StartSpellingCheck()
    {
-      StopCheckingTheSpelling();
+      StopSpellingCheck();
       if(SpellChecker is {} spellChecker) SpellingCheck = new SpellingCheck(this, spellChecker);
    }
 
-   void StopCheckingTheSpelling()
+   void StopSpellingCheck()
    {
       SpellingCheck?.Dispose();
       SpellingCheck = null;
@@ -359,7 +359,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys
       SourceView.CaretOffset = document.TextLength;
       if(this.IsAttachedToVisualTree()) EditAsRendered(document, TextSelection.CaretAt(document.TextLength));
       _shownOverTheText.GoOnTo(document, before);
-      if(this.IsAttachedToVisualTree()) CheckTheSpelling();
+      if(this.IsAttachedToVisualTree()) StartSpellingCheck();
    }
 
    void EditAsRendered(TextDocument document, TextSelection selection)

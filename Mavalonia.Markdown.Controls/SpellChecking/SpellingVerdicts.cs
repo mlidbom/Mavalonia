@@ -10,11 +10,15 @@ sealed class SpellingVerdicts
 
    internal SpellingVerdicts(ISpellChecker spellChecker) => _spellChecker = spellChecker;
 
+   ///<summary>Whether <paramref name="word"/> is known to be misspelled.</summary>
    internal bool IsMisspelled(string word) => _misspelled.Contains(word);
+
+   ///<summary>Whether <paramref name="word"/> is known to be right.</summary>
    internal bool IsRight(string word) => _right.Contains(word);
 
-   ///<summary>Whether <paramref name="word"/> is misspelled. Asked now when that isn't known, also when it has been asked and not said yet.</summary>
-   internal async Task<bool> FindOutWhetherIsMisspelled(string word)
+   ///<summary>Asks about <paramref name="word"/> when it isn't known whether it's misspelled, also when that has been asked and not answered yet.</summary>
+   ///<returns>Whether it's misspelled.</returns>
+   internal async Task<bool> Check(string word)
    {
       if(!IsRight(word) && !IsMisspelled(word)) await Ask([word]);
       return IsMisspelled(word);
