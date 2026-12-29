@@ -10,6 +10,9 @@ public class CodeBlock : RenderedBlock
    ///<summary>The fence that we write. A person may write another.</summary>
    internal const string Fence = "```";
 
+   ///<summary>As we write it. A fence may say it in any case.</summary>
+   internal const string LanguageOfDiagrams = "mermaid";
+
    internal CodeBlock(BlockContainers containers, RenderedText text, SourceRange source, string language, bool hasNoLine) : base(containers, text, source)
    {
       Language = language;
@@ -36,7 +39,7 @@ public class CodeBlock : RenderedBlock
    internal bool IsEndedByAFence { get; init; }
 
    ///<summary>Whether it's in the language that diagrams are described in, whatever it says.</summary>
-   internal bool IsInTheLanguageOfDiagrams => NameOfTheLanguage == "MERMAID";
+   internal bool IsInTheLanguageOfDiagrams => NameOfTheLanguage.Equals(LanguageOfDiagrams, StringComparison.OrdinalIgnoreCase);
 
    ///<summary>Whether it's to be shown as a diagram, if what it describes can be drawn. Not while it's still being written, when each new line would be another diagram.</summary>
    internal bool DescribesADiagram => IsInTheLanguageOfDiagrams && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);

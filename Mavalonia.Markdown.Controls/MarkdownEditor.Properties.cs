@@ -8,6 +8,7 @@ using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Controls.SpellChecking;
 
 namespace Mavalonia.Markdown.Controls;
@@ -27,6 +28,8 @@ partial class MarkdownEditor
    public static readonly StyledProperty<IReadOnlyList<SourceLink>> LinksProperty =
       AvaloniaProperty.Register<MarkdownEditor, IReadOnlyList<SourceLink>>(nameof(Links), [], coerce: Coercion.InsteadOfNull<IReadOnlyList<SourceLink>>([]));
    public static readonly StyledProperty<Func<Window, Task>?> ShowDiagramWindowProperty = AvaloniaProperty.Register<MarkdownEditor, Func<Window, Task>?>(nameof(ShowDiagramWindow));
+   [PublicAPI]
+   public static readonly StyledProperty<bool> HasDiagramEditorProperty = AvaloniaProperty.Register<MarkdownEditor, bool>(nameof(HasDiagramEditor), defaultValue: true);
    public static readonly StyledProperty<string?> WatermarkProperty = AvaloniaProperty.Register<MarkdownEditor, string?>(nameof(Watermark));
    [PublicAPI]
    public static readonly StyledProperty<bool> ReadsFrontMatterProperty = MarkdownView.ReadsFrontMatterProperty.AddOwner<MarkdownEditor>();
@@ -173,6 +176,38 @@ partial class MarkdownEditor
    ///</summary>
    ///<remarks>The editor puts the source that the person accepts in the document, as one step to undo, also when others have changed the document meanwhile. So the window needn't keep the person from doing anything else.</remarks>
    public Func<Window, Task>? ShowDiagramWindow { get => GetValue(ShowDiagramWindowProperty); set => SetValue(ShowDiagramWindowProperty, value); }
+
+   ///<summary>
+   /// Whether a person can edit a diagram itself, by clicking, dragging and typing in it, in the window that the Edit link at the diagram opens. True unless it's set.<br/>
+   /// When it's false, and where it isn't Windows, the window has only a picture of the diagram beside its source.
+   ///</summary>
+   ///<remarks>It takes effect in the windows that are opened after it's set. The diagram editor is a web page, which Microsoft Edge WebView2 Runtime shows. It loads nothing from the network.</remarks>
+   [PublicAPI]
+   public bool HasDiagramEditor { get => GetValue(HasDiagramEditorProperty); set => SetValue(HasDiagramEditorProperty, value); }
+
+   ///<summary>
+   /// What a person has changed in the windows in which they edit the diagrams of <see cref="Document"/>, and has neither accepted nor discarded: one for each such diagram.<br/>
+   /// <see cref="DiagramDraftsChanged"/> says when it's another.
+   ///</summary>
+   ///<remarks>
+   /// They aren't in the document, so an application that stores what is being written stores them beside that, to go on with <see cref="EditDiagram"/> later. Read them along with the text, as their <see cref="DiagramDraft.Position"/> is in that.<br/>
+   /// One goes away once the person accepts or discards it. It's still here after its window was closed otherwise, such as when the application ends, and when the person edits that diagram again, they go on with it.
+   ///</remarks>
+   [PublicAPI]
+   public IReadOnlyList<DiagramDraft> DiagramDrafts => _diagramWindows.UndecidedDiagrams.GetDrafts(Document);
+
+   ///<summary>Raised each time that <see cref="DiagramDrafts"/> is another as a person edits a diagram, which is with each key that they press.</summary>
+   [PublicAPI]
+   public event EventHandler? DiagramDraftsChanged;
+
+   ///<summary>Opens the window in which a person edits a diagram, for them to go on with <paramref name="draft"/>, as if they had just changed the diagram into that. When it's open already, it comes to the front as it is.</summary>
+   ///<returns>False, and nothing is opened, when no window can be shown, such as before the editor is in one, and when <see cref="Document"/> doesn't have the diagram with its <see cref="DiagramDraft.OriginalSource"/>, or has several and none at the <see cref="DiagramDraft.Position"/>. A new diagram needn't be there.</returns>
+   ///<remarks>The diagram of one that <see cref="DiagramDrafts"/> still has is found by its <see cref="DiagramDraft.Id"/>, also when <paramref name="draft"/> is older than that. The person goes on with <paramref name="draft"/> then, which that one becomes.</remarks>
+   [PublicAPI]
+   public bool EditDiagram(DiagramDraft draft) => _diagramWindows.TryOpen(draft);
+
+   ///<summary>Creates the diagram editor for a window, where that can show one. The specifications set it, as theirs can't.</summary>
+   internal Func<TopLevel, DiagramEditor?> CreateDiagramEditor { get; set; } = DiagramEditor.CreateFor;
 
    ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is.<br/>
    /// The editor itself opens nothing: a <see cref="MarkdownView"/> of the block in a wider place shows the diagram larger.</summary>

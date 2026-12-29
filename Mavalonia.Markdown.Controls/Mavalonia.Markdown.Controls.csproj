@@ -17,6 +17,9 @@
    <ItemGroup>
       <PackageReference Include="Avalonia" />
       <PackageReference Include="Avalonia.AvaloniaEdit" />
+      <!-- The diagram editor: what shows a web page, and Visimer, our own fork, which has the files of the page. Private, as nuget.org doesn't have it, and the assembly holds the files. -->
+      <PackageReference Include="Avalonia.Controls.WebView" />
+      <PackageReference Include="Visimer" PrivateAssets="all" GeneratePathProperty="true" />
       <!-- What Svg.Controls.Skia.Avalonia draws with. Referenced here so that it's of the same version as Avalonia: that package alone would settle for an older one. -->
       <PackageReference Include="Avalonia.Skia" />
       <PackageReference Include="TextMateSharp.Grammars" />
@@ -35,9 +38,18 @@
            that reference this one either: those that use its types reference it themselves. -->
       <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" PrivateAssets="all" />
    </ItemGroup>
+   <!-- In the assembly, so that an application gets them with it, however it's built and published. Rendered.Diagrams.Editing.VisualEditing.DiagramEditorFiles writes them to a folder for the web view. -->
+   <ItemGroup>
+      <EmbeddedResource Include="$(PkgVisimer)\diagram-editor.*;$(PkgVisimer)\visimer.min.js" LogicalName="DiagramEditor/%(Filename)%(Extension)" />
+   </ItemGroup>
+   <ItemGroup>
+      <InternalsVisibleTo Include="Mavalonia.Markdown.Controls.Specifications" />
+   </ItemGroup>
    <ItemGroup>
       <None Include="..\README.md" Pack="true" PackagePath="\" />
       <None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+      <!-- Of what is in the files of the diagram editor. Also beside the assembly, for what is built with that rather than with the package, such as the plugins. -->
+      <None Include="$(PkgVisimer)\THIRD-PARTY-NOTICES.md" Link="Visimer.THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="\Visimer.THIRD-PARTY-NOTICES.md" />
    </ItemGroup>
    <!-- Puts Mavalonia.Markdown's assembly and its documentation in the package, beside the controls'. -->
    <Target Name="PutMavaloniaMarkdownInThePackage" DependsOnTargets="ResolveReferences">

@@ -39,11 +39,17 @@ class EditorWithADiagram
       return ShownLink.ToEdit(InAWindow, new Rect(diagram.Left, diagram.Top - 8, 500, 38));
    }
 
-   ///<summary>Clicks the link, which opens the window, and waits for the diagram in that, or for why there is none.</summary>
-   internal DiagramWindowAsSeen ClickEdit()
+   ///<summary>Clicks the link, which opens the window.</summary>
+   internal DiagramWindowAsSeen OpenWindow()
    {
       InAWindow.Window.Click(Link.Center);
-      var window = Opened!;
+      return Opened!;
+   }
+
+   ///<summary>Opens the window, and waits for the picture of the diagram in that, or for why there is none.</summary>
+   internal DiagramWindowAsSeen ClickEdit()
+   {
+      var window = OpenWindow();
       window.Window.RenderFramesUntil(() => window.SizeOfTheDiagram is not null || window.Error is not null);
       return window;
    }

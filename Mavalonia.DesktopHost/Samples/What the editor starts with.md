@@ -60,3 +60,20 @@ public static int Answer(string question) => question.Length > 0 ? 42 : 0;
 ## Copying and pasting
 
 Select in the tabs to the right, or on a web page, copy, and paste here: rich text becomes markdown. Ctrl+Shift+V pastes only the text, and Ctrl+Shift+Q pastes it as a quote. The Quote button quotes what is selected in the tab that is shown. Right-click for a menu.
+
+## Diagrams
+
+A diagram has an Edit link while the pointer is at it, which opens a window with its source and the diagram, to edit in either. The Diagrams tab has more to copy from.
+
+```mermaid
+classDiagram
+    direction LR
+    class Order {
+        +Guid Id
+        +Submit() void
+    }
+    class Customer {
+        +string Name
+    }
+    Customer "1" --> "*" Order : places
+```

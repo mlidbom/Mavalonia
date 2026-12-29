@@ -4,10 +4,11 @@ Written for the aigents that put them into Cloyt, and for any other application.
 
 ## Getting them
 
-- Reference the package `Mavalonia`. It's on the NuGet feed `https://nuget.compze.net/index.json`: add that as a package source beside nuget.org, which has only the versions up to 0.14.3 for now. With package source mapping, map `Mavalonia` to both. It holds `Mavalonia.Markdown.Controls`, `Mavalonia.Markdown`, and what draws the diagrams, `Mermaider` and `Sugiyama`.
+- Reference the package `Mavalonia`. It's on the NuGet feed `https://nuget.compze.net/index.json`: add that as a package source beside nuget.org, which has only the versions up to 0.14.3 for now. With package source mapping, map `Mavalonia` to both. It holds `Mavalonia.Markdown.Controls`, `Mavalonia.Markdown`, and what draws the diagrams, `Mermaider` and `Sugiyama`. The page in which a person edits a diagram is inside `Mavalonia.Markdown.Controls`.
 - In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown` too where its types are used: the controls' reference to it is private, so that the package holds it.
-- They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Microsoft.Extensions.ObjectPool 11.0.1, Svg.Controls.Skia.Avalonia 12.0.0.13. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
+- They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Microsoft.Extensions.ObjectPool 11.0.1, Svg.Controls.Skia.Avalonia 12.0.0.13, Avalonia.Controls.WebView 12.1.2. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
 - Don't raise Svg.Controls.Skia.Avalonia above 12.0.0.13 as long as Avalonia is made for SkiaSharp 3: later versions bring SkiaSharp 4 in its place.
+- **On Windows, the application needs a manifest that says which versions of it are supported,** for a person to edit a diagram: see [Editing a diagram](#editing-a-diagram).
 - Any theme works. Where a brush isn't set, it's the one that the Fluent theme has, or else a fixed one.
 
 ## Showing messages: `MarkdownView`
@@ -107,7 +108,8 @@ erDiagram
 
 - **Both controls show the diagram in place of the code.**
 - **In a `MarkdownEditor`, the code is shown while a person writes it,** until the caret leaves it, with the diagram below it, which follows what is written. While that isn't a diagram, such as with half a line, the one before stays, faded, with the error over it, so that the text below doesn't move. The source view always has the code.
-- **An Edit link in a `MarkdownEditor` opens a window to edit the diagram in,** with its source to the left of it. It's shown with the links on its type, while the pointer is at the diagram. OK puts the source in the document, as one step to undo. The window is a dialog of the `Window` that the editor is in. To show it otherwise, or where the editor is in no `Window`, set `ShowDiagramWindow`: it gets the window, and returns a task that ends once that is closed. The document may be changed meanwhile.
+- **An Edit link in a `MarkdownEditor` opens a window to edit the diagram in,** with its source to the left of it: see [Editing a diagram](#editing-a-diagram). It's shown with the links on its type, while the pointer is at the diagram. OK puts the source in the document, as one step to undo. The window is a dialog of the `Window` that the editor is in. To show it otherwise, or where the editor is in no `Window`, set `ShowDiagramWindow`: it gets the window, and returns a task that ends once that is closed. The document may be changed meanwhile.
+- **Insert diagram in the menu of a `MarkdownEditor` opens that window for a new one,** with a small example of the type that is chosen. OK puts it in the document, in a block of its own where the caret was.
 - **To the caret, a diagram in a `MarkdownEditor` is one thing.** What is typed beside it goes in a paragraph of its own. Backspace after it, or Delete before it, selects it, and deletes it when pressed again.
 - **What it draws:** class, sequence, state and ER diagrams, flowcharts, C4 diagrams, and most others that [Mermaid](https://mermaid.js.org/intro/) has, but no use case diagrams. [Our fork](https://github.com/mlidbom/mermaider) of [Mermaider](https://github.com/nullean/mermaider) draws them.
 - **It never holds up the application.** A diagram that isn't drawn in a moment is shown as code until it is, such as the first one that an application shows. One that takes more than 5 seconds, or is longer than 50,000 characters, isn't drawn.
@@ -120,9 +122,34 @@ erDiagram
 - **It's copied as its code for other programs, and as a diagram for a `MarkdownEditor`.** When it's all that is selected, the text on the clipboard is the code, and `SelectedMarkdown` is all of the block, with the fences: so a diagram that is cut, or copied from a message, is a diagram where it's pasted or quoted. Copy as markdown copies the fences too. Of other code, a part is copied as that part, without the fences.
 - **It loads nothing,** neither from the network nor from files, whatever the code says.
 
+### Editing a diagram
+
+In the window that the Edit link opens, a person changes the source or the diagram itself, and the other follows. The diagram editor is a web page, which Microsoft Edge WebView2 Runtime shows. So far that is on Windows only: elsewhere, there is a picture of the diagram beside the source.
+
+- **The application needs a manifest with `supportedOS` in it.** Without it, Windows lets no window hold what shows the page, and Avalonia throws an `InvalidOperationException` as the window opens, which says so. In the project file, `<ApplicationManifest>app.manifest</ApplicationManifest>`, and in that file:
+
+  ```xml
+  <?xml version="1.0" encoding="utf-8"?>
+  <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+     <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+        <application>
+           <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+        </application>
+     </compatibility>
+  </assembly>
+  ```
+
+- **The computer needs Microsoft Edge WebView2 Runtime.** Windows 11 has it. Where it's missing, the window says so, with a link to get it, and the source can still be edited. The same goes for anything else that keeps the page from being shown.
+- **What a person has changed there isn't in the document before they accept it,** and is lost when the application ends. An application that stores what is being written stores `DiagramDrafts` of the `MarkdownEditor` too, each time that `DiagramDraftsChanged` is raised. Later, once the editor has its document and is in a window, `EditDiagram` opens the window with such a draft for the person to go on. The `Id` tells a draft from the others, and stays the same while all else in it changes, also after a restart. `EditDiagram` returns false when the diagram isn't in the document any more. A new diagram, of which the `OriginalSource` is null, needn't be there.
+- **To have only the picture there,** set `HasDiagramEditor` of the `MarkdownEditor` to false. Neither the manifest nor the runtime is needed then.
+- **It has files on the computer,** in `Mavalonia\DiagramEditor` in the person's local application data: 3 MB of its own, for each version, and what the engine stores, about 10 MB, for each program. The environment variable `WEBVIEW2_USER_DATA_FOLDER` gives the engine another folder.
+- **The engine runs only while a window is open,** in processes of its own, with about 200 MB of memory.
+- **It loads nothing from the network,** whatever the source says.
+- **It edits most types of diagrams that Mermaid has,** also some that aren't drawn in the document, where they're shown as code with an error. It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts.
+
 ## Menus
 
-A right-click, or the menu key, opens a small menu: in `MarkdownView` copy, copy as markdown, copy link where it's opened at one, and select all; in `MarkdownEditor` cut, copy, copy as markdown (in the rendered view: in the source view, copy copies the markdown), paste, paste as text, paste as quote and select all, then bold, italic, code and strikethrough, then bulleted list, numbered list and task list. Each format and kind of list has a check mark when what is selected, or what is typed next, has it, and each item tells the keys that do the same. The right button puts the caret where it's pressed, unless it's pressed in what is selected.
+A right-click, or the menu key, opens a small menu: in `MarkdownView` copy, copy as markdown, copy link where it's opened at one, and select all; in `MarkdownEditor` cut, copy, copy as markdown (in the rendered view: in the source view, copy copies the markdown), paste, paste as text, paste as quote and select all, then bold, italic, code and strikethrough, then bulleted list, numbered list and task list, then insert diagram, with the types of diagrams in a menu beside it. Each format and kind of list has a check mark when what is selected, or what is typed next, has it, and each item tells the keys that do the same. The right button puts the caret where it's pressed, unless it's pressed in what is selected.
 
 **Adding the application's items:** `MenuOpening`, of both, is raised as the menu opens. The menu makes its items anew each time it opens, so add them each time. It bubbles, so one handler on what the controls are in adds to the menus of all of them.
 
