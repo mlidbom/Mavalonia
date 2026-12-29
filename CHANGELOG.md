@@ -24,6 +24,17 @@ here: see [releasing](dev_docs/releasing.md).
 
 - **The package depends on `Avalonia.Controls.WebView` 12.1.2,** and is 1.1 MB larger.
 
+## [0.45.0] - 2026-12-29
+
+### Changed
+
+- **`MaxLineLength` limits how long each line of text is, rather than where all lines end, in both controls.** Text in lists and quotes, and in
+  those inside others, has lines as long as those of a paragraph, and ends further to the right. Each level took its indentation from the
+  length of its lines before, which left deep ones a word or two at a low limit.
+  - No line goes past where the control ends, as before.
+  - The box of a code block still ends where the widest line of text does when that's further to the right than its code, which may now be
+    one in a list or a quote.
+
 ## [0.44.0] - 2026-12-29
 
 ### Added

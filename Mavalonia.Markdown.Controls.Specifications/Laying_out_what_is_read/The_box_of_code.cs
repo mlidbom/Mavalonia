@@ -124,6 +124,13 @@ public class The_box_of_code
          RightOfTheBoxOf("short", view).Must().Satisfy(it => it >= rightOfTheText - 5 && it < rightOfTheText + 50);
       }
 
+      [XFOnUIThread] public void ends_where_lines_of_text_in_a_list_inside_others_wrap_when_those_are_the_furthest_to_the_right()
+      {
+         var view = ShowWithShortLines($"Text\n\n- a\n  - b\n    - {TextThatWraps}\n\n{Code}");
+         var rightOfTheText = view.View.BoundsOf(view.RangeOf(TextThatWraps.TrimEnd())).Max(it => it.Right);
+         RightOfTheBoxOf("short", view).Must().Satisfy(it => it >= rightOfTheText - 5 && it < rightOfTheText + 50);
+      }
+
       [XFOnUIThread] public void ends_at_the_right_of_the_view_when_the_code_is_that_wide() => RightOfTheBoxOf("short", ShowWithShortLines($"{TextThatWraps}\n\n```\nshort\n{CodeThatWraps}\n```")).Must().Satisfy(IsWithinAPixelOf(RightOfTheView));
    }
 }

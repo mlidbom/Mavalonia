@@ -60,7 +60,8 @@ partial class RenderedMarkdownView
    /// 50 to 80 is what is usually advised. Null, as it is unless it's set, for lines as long as the control is wide.
    ///</summary>
    ///<remarks>
-   /// The lines end where that many characters of typical text in <see cref="FontFamily"/> and <see cref="FontSize"/> would, so all text ends at the same place: that of headings, lists and quotes too.<br/>
+   /// The lines are as wide as that many characters of typical text in <see cref="FontFamily"/> and <see cref="FontSize"/>, those of headings too.<br/>
+   /// So are those in lists and quotes, however deep: they end as much further to the right as they start, but never past where the control ends.<br/>
    /// In a table, each column may be as wide as that. Code, images, and tables as a whole may be as wide as the control.
    ///</remarks>
    public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
