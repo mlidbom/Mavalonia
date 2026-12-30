@@ -15,7 +15,7 @@ namespace Mavalonia.Markdown.Controls.Rendered.Diffs;
 sealed class DiffViews
 {
    ///<summary>Left on either side of a diff, for the caret beside it to be seen.</summary>
-   const double CaretMargin = 2;
+   static readonly Thickness CaretMargin = new(2, 0);
 
    readonly RenderedMarkdownView _markdown;
    readonly IAvaloniaList<Visual> _visualChildren;
@@ -52,7 +52,7 @@ sealed class DiffViews
    }
 
    ///<summary>How high each of them is at most.</summary>
-   double MaxHeight => AvailableHeight ?? (_markdown.MaxDiffLines is {} lines ? lines * _markdown.Appearance.CodeLineHeight : double.PositiveInfinity);
+   double MaxHeight => AvailableHeight ?? (_markdown.MaxDiffLines is {} lines ? DiffSideView.GetHeightOfLines(lines, _markdown.Appearance.CodeLineHeight) : double.PositiveInfinity);
 
    ///<summary>Has a view for each diff in <paramref name="rendered"/>. One of the same code as before is the same, and stays where a person has scrolled it.</summary>
    internal void Show(RenderedMarkdown rendered)
@@ -91,8 +91,11 @@ sealed class DiffViews
    ///<inheritdoc cref="DiffView.MeasureRoom"/>
    ///<param name="diff">One of those that are shown.</param>
    ///<param name="width">The width that is available for it.</param>
-   internal Size MeasureRoom(DiffBlock diff, double width) =>
-      _views.Values.First(it => it.Code == diff.Text.Value).MeasureRoom(width); // The layout of a text is used again for a later block of the same text, so this may be an earlier one.
+   internal Size MeasureRoom(DiffBlock diff, double width)
+   {
+      var room = _views.Values.First(it => it.Code == diff.Text.Value).MeasureRoom(width); // The layout of a text is used again for a later block of the same text, so this may be an earlier one.
+      return double.IsInfinity(width) ? room.Inflate(CaretMargin) : room;
+   }
 
    ///<summary>Whether the layout is to leave other room for any of them than it has.</summary>
    internal bool NeedOtherRoom() => _views.Values.Any(it => it.NeedsOtherRoom());
@@ -106,7 +109,7 @@ sealed class DiffViews
    ///<summary>Puts each view where <paramref name="layout"/> has left room for it.</summary>
    internal void Arrange(DocumentLayout layout)
    {
-      foreach(var (diff, view) in _views) view.Arrange(layout.BoundsOf(diff).Deflate(new Thickness(CaretMargin, 0)));
+      foreach(var (diff, view) in _views) view.Arrange(layout.BoundsOf(diff).Deflate(CaretMargin));
    }
 
    ///<summary>Shows which of the diffs are selected, when <paramref name="selected"/> is.</summary>

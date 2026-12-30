@@ -3,7 +3,7 @@ using Mavalonia.Markdown.Differences.Changes;
 
 namespace Mavalonia.Markdown.Controls.Differences.Scrolling;
 
-///<summary>Keeps two versions level as a person scrolls: a line that both have is at the same height in the middle of the views, and gradually further up or down at the start and the end. Sideways, both are scrolled as far.</summary>
+///<summary>Keeps two versions level as a person scrolls: a line that both have is at the same height in the middle of the views, and gradually further up or down at the start and the end. Sideways, both are scrolled as far, but for one that has room for its lines.</summary>
 sealed class SynchronizedScrolling
 {
    ///<summary>As far as Avalonia scrolls for one notch of the wheel.</summary>
@@ -36,15 +36,33 @@ sealed class SynchronizedScrolling
 
    double ScrollableCommonHeight => Math.Max(0, _alignment!.CommonHeight - _before.Viewport.Height);
 
-   ///<summary>Scrolls through all that either version has, whichever of them the pointer is over. At the start and the end of that, the wheel scrolls what the versions are in.</summary>
+   ///<summary>Scrolls the versions by the wheel, whichever of them the pointer is over.</summary>
    internal void TurnWheel(PointerWheelEventArgs wheel)
    {
-      var isSideways = wheel.Delta.Y == 0 || wheel.KeyModifiers.HasFlag(KeyModifiers.Shift);
-      if(_alignment is null || isSideways) return;
+      if(_alignment is null) return;
 
+      var isSideways = wheel.Delta.Y == 0 || wheel.KeyModifiers.HasFlag(KeyModifiers.Shift);
+      if(isSideways) TurnWheelSideways(wheel);
+      else TurnWheelVertically(wheel);
+   }
+
+   ///<summary>Scrolls through all that either version has. At the start and the end of that, the wheel scrolls what the versions are in.</summary>
+   void TurnWheelVertically(PointerWheelEventArgs wheel)
+   {
       var offsetBefore = _commonOffset;
       ScrollBothTo(_commonOffset - wheel.Delta.Y * WheelStep);
       wheel.Handled = !_commonOffset.Equals(offsetBefore);
+   }
+
+   ///<summary>Scrolls the version that has no room for its lines, also while the pointer is over the other. When neither has, Avalonia scrolls the one that the pointer is over, and the other follows.</summary>
+   void TurnWheelSideways(PointerWheelEventArgs wheel)
+   {
+      if(_before.HasRoomForLines == _after.HasRoomForLines) return;
+
+      var scrolled = _before.HasRoomForLines ? _after : _before;
+      var delta = wheel.Delta.X == 0 ? wheel.Delta.Y : wheel.Delta.X;
+      scrolled.ScrollSidewaysTo(scrolled.Offset.X - delta * WheelStep);
+      wheel.Handled = true;
    }
 
    void AlignMovedLines()
@@ -71,7 +89,7 @@ sealed class SynchronizedScrolling
       _commonOffset = Math.Clamp(commonHeight - levelInView, 0, ScrollableCommonHeight);
       var other = scrolled == _before ? _after : _before;
       Scroll([other], commonHeight, levelInView);
-      ScrollSideways(other, scrolled.Offset.X);
+      if(!scrolled.HasRoomForLines) ScrollSideways(other, scrolled.Offset.X); // One that has room for its lines is always at their start.
    }
 
    ///<summary>Scrolls the <paramref name="versions"/> so that what is at <paramref name="commonHeight"/> is at <paramref name="levelInView"/>.</summary>

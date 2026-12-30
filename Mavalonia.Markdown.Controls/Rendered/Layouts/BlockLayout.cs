@@ -197,6 +197,13 @@ class BlockLayout
    ///<summary>Where a part of the block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => _text.BoundsOf(part.Start, part.End).Select(it => it.Translate(_originOfText));
 
+   ///<summary>The part of the block whose lines are in <paramref name="viewport"/>, also if only a part of them is.</summary>
+   internal PartOfABlock FindPartIn(Rect viewport)
+   {
+      var (start, end) = _text.FindCharactersBetween(viewport.Top - _originOfText.Y, viewport.Bottom - _originOfText.Y);
+      return new PartOfABlock(Block, start, end);
+   }
+
    ///<summary>Draws <paramref name="background"/> behind <paramref name="part"/> of the block, and around the images and the drawn links in it, which would hide it otherwise.</summary>
    internal void DrawHighlight(DrawingContext context, PartOfABlock part, IBrush background)
    {

@@ -24,7 +24,10 @@ sealed class VersionView : ScrollViewer
 
    protected override Type StyleKeyOverride => typeof(ScrollViewer);
 
-   internal MarkdownView Markdown => _highlighter.Markdown;
+   internal VersionMarkdownView Markdown => _highlighter.Markdown;
+
+   ///<inheritdoc cref="VersionMarkdownView.WrapsLines"/>
+   internal bool WrapsLines => Markdown.WrapsLines;
 
    ///<inheritdoc cref="ChangeHighlighter.ShowHighlights"/>
    internal void ShowHighlights(IReadOnlyList<TextHighlight> highlights) => _highlighter.ShowHighlights(highlights);
@@ -56,6 +59,37 @@ sealed class VersionView : ScrollViewer
       remove => _highlighter.LinesPlaced -= value;
    }
 
+   ///<summary>How wide it has to be for no line of all the version to wrap, or to need scrolling sideways.</summary>
+   internal double WidthOfAllLines => WrapsLines ? Markdown.UnwrappedWidth : Markdown.DesiredSize.Width;
+
+   ///<summary>How wide it has to be for the lines that count: those that a person sees now, or all of them where they wrap, and before it's known which are seen.</summary>
+   internal double NeededWidth => WrapsLines || !IsLaidOut ? WidthOfAllLines : Boundaries.GetRightEdge(RangeInView) + Markdown.Padding.Right;
+
+   ///<summary>What a person sees of the version as it is scrolled now.</summary>
+   VerticalRange RangeInView => new(VerticalOffset, VerticalOffset + Viewport.Height);
+
+   ///<summary>To be done when the view gets another <paramref name="width"/>, or a person sees other lines, where those don't wrap.</summary>
+   internal void UpdateHasRoomForLines(double width) => HasRoomForLines = NeededWidth - Markdown.Padding.Right <= width;
+
+   ///<summary>Whether it's wide enough for the lines that a person sees now, as <see cref="UpdateHasRoomForLines"/> found last. It isn't scrolled sideways then, which would only hide some of them.</summary>
+   internal bool HasRoomForLines
+   {
+      get;
+      private set
+      {
+         if(field == value) return;
+
+         field = value;
+         HorizontalScrollBarVisibility = value ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+         StayAtStartOfLines();
+      }
+   }
+
+   void StayAtStartOfLines()
+   {
+      if(HasRoomForLines && Offset.X != 0) Offset = Offset.WithX(0);
+   }
+
    ///<summary>The version has moved in the view.</summary>
    internal event Action? Scrolled;
 
@@ -84,6 +118,9 @@ sealed class VersionView : ScrollViewer
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(change.Property == OffsetProperty) Scrolled?.Invoke();
+      if(change.Property != OffsetProperty) return;
+
+      StayAtStartOfLines();
+      Scrolled?.Invoke();
    }
 }

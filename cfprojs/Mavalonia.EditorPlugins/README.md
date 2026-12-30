@@ -119,7 +119,8 @@ Of the window that a diagram is edited in:
 
 - **A diff is shown side by side,** as what the code was before the change and what it is after that: code in the language `diff`.
   The switch at it, while the pointer is there, shows it as it's written, to be edited. Each file that is opened starts with all
-  of its diffs side by side.
+  of its diffs side by side. The left side is only as wide as the lines that are seen of it, and the strip between the two can be
+  dragged.
 
 - **Any block of code, diff or diagram opens in a window of its own,** by Open at it, while the pointer is there: see
   [The windows in front of the IDE](#the-windows-in-front-of-the-ide).

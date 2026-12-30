@@ -16,8 +16,13 @@ class DiffInAView : ViewInAWindow
    ///<summary>A view of nothing but <paramref name="code"/>, all of it.</summary>
    internal static DiffInAView Of(string code) => new(ADiff.InMarkdown(code));
 
+   IEnumerable<SideBySideDifferenceView> DifferenceViews => View.GetVisualDescendants().OfType<SideBySideDifferenceView>().OrderBy(it => Window.PointOf(it, default).Y);
+
+   ///<summary>What shows the one diff that is shown side by side.</summary>
+   internal SideBySideDifferenceView DifferenceView => DifferenceViews.Single();
+
    ///<summary>Each diff that is shown side by side.</summary>
-   internal IReadOnlyList<SidesOfADifference> AllSides => [..View.GetVisualDescendants().OfType<SideBySideDifferenceView>().OrderBy(it => Window.PointOf(it, default).Y).Select(it => new SidesOfADifference(it, Window))];
+   internal IReadOnlyList<SidesOfADifference> AllSides => [..DifferenceViews.Select(it => new SidesOfADifference(it, Window))];
 
    ///<summary>The one diff that is shown side by side.</summary>
    internal SidesOfADifference Sides => AllSides.Single();

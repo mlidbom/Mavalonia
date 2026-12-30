@@ -14,6 +14,9 @@ sealed class DiffSideView : VersionMarkdownView
 
    const double SpaceBelowHeader = 7;
 
+   ///<summary>Around the code of a side, and above the first header.</summary>
+   static readonly Thickness CodeMargin = new(8, 6);
+
    ///<summary>For each header, by its number.</summary>
    IReadOnlyDictionary<int, double> _extraSpaceAboveHeaders = new Dictionary<int, double>();
 
@@ -21,7 +24,7 @@ sealed class DiffSideView : VersionMarkdownView
    internal DiffSideView(bool followsLinksOnClick)
    {
       FollowsLinksOnClick = followsLinksOnClick;
-      Padding = new Thickness(8, 6);
+      Padding = CodeMargin;
       CodeBackground = Brushes.Transparent; // What the diff is shown on is behind it.
    }
 
@@ -33,7 +36,8 @@ sealed class DiffSideView : VersionMarkdownView
    ///<summary>As in the text around the diff.</summary>
    internal override bool FollowsLinksOnClick { get; }
 
-   protected override double WidthWhenAnyIsAvailable => double.PositiveInfinity;
+   ///<summary>The same at any width, as none of its lines wraps: it needn't be laid out anew while a person makes a side wider.</summary>
+   private protected override double GetLayoutWidth(double width) => double.PositiveInfinity;
 
    ///<summary>Those of the diff copy and open all of it.</summary>
    private protected override bool HasCodeBlockButtons => false;
@@ -65,12 +69,13 @@ sealed class DiffSideView : VersionMarkdownView
    ///<returns>How far below the top of the view each header is, from the first to the last.</returns>
    internal IReadOnlyList<double> FindHeaderTops()
    {
-      var layout = LayOutUnwrapped();
+      var layout = Layout;
       return [..Shown.Rendered.Blocks.Where(IsHeader).Select(it => layout.BoundsOf(it).Top)];
    }
 
    ///<returns>How high the view is, also before it has been measured.</returns>
-   internal double FindHeight() => LayOutUnwrapped().Size.Height;
+   internal double FindHeight() => Layout.Size.Height;
 
-   DocumentLayout LayOutUnwrapped() => LayOutAt(WidthWhenAnyIsAvailable);
+   ///<returns>How high a view is that has <paramref name="count"/> lines of code, each <paramref name="lineHeight"/> high, and no headers.</returns>
+   internal static double GetHeightOfLines(int count, double lineHeight) => count * lineHeight + CodeMargin.Top + CodeMargin.Bottom;
 }

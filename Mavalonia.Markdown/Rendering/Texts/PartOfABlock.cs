@@ -7,6 +7,9 @@ public readonly record struct PartOfABlock(RenderedBlock Block, int Start, int E
 {
    internal static PartOfABlock AllOf(RenderedBlock block) => new(block, 0, block.Text.Length);
 
+   ///<summary>Whether any char is in both it and <paramref name="other"/>, a part of the same block.</summary>
+   internal bool Overlaps(PartOfABlock other) => Start < other.End && other.Start < End;
+
    ///<summary>Where it is in the text of the <see cref="Block"/> alone, as if there were nothing else.</summary>
    internal PlainTextRange RangeInBlock => new(Start, End - Start);
 }

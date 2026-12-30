@@ -110,8 +110,8 @@ sealed class Editor : IDisposable
 
    public void Dispose()
    {
+      Hide(); // Before the windows are closed, each of which gives the keyboard focus back to an editor that is shown.
       _windowsInFrontOfIde.CloseCodeWindows();
-      Hide();
       _codeFiles?.Dispose();
       _images?.Dispose();
       _text.Dispose();

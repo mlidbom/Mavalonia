@@ -1,5 +1,6 @@
 using Mavalonia.Markdown.Differences;
 using Mavalonia.Markdown.Differences.Versions;
+using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Differences;
 
@@ -12,16 +13,16 @@ sealed class LineBoundaries
    ///<summary>How far a header extends above and below its text.</summary>
    const double HeaderPadding = 3;
 
-   readonly IReadOnlyList<VerticalRange> _lines;
+   readonly IReadOnlyList<Line> _lines;
 
    ///<param name="version">Has the lines.</param>
    ///<param name="view">Renders the <paramref name="version"/>, and has been laid out.</param>
    internal LineBoundaries(ComparedVersion version, MarkdownView view)
    {
       Height = view.Bounds.Height;
-      var texts = version.Version.Lines.Select(it => view.GetVerticalRange(it.Range)).ToList();
+      var texts = version.Version.Lines.Select(it => view.GetBoundsOfLine(it.Range)).ToList();
       var headers = version.Headers.SelectMany(it => Enumerable.Range(it.Start, it.Count)).ToHashSet();
-      _lines = [..texts.Select((_, number) => new VerticalRange(FindTop(number), FindBottom(number)))];
+      _lines = [..texts.Select((text, number) => new Line(FindTop(number), FindBottom(number), text.Right))];
 
       double FindTop(int number) => (IsAfterHeader: headers.Contains(number - 1), IsHeader: headers.Contains(number)) switch
       {
@@ -46,10 +47,20 @@ sealed class LineBoundaries
       return new VerticalRange(place, place);
    }
 
+   ///<returns>How far to the right the text of the lines in <paramref name="range"/> reaches, also of those that are only partly in it. 0 when none is.</returns>
+   internal double GetRightEdge(VerticalRange range) => FindLinesIn(range).Select(it => it.RightEdge).DefaultIfEmpty().Max();
+
+   IEnumerable<Line> FindLinesIn(VerticalRange range) => _lines.Skip(_lines.BinarySearchForTheFirst(it => it.Bottom > range.Top)).TakeWhile(it => it.Top < range.Bottom);
+
    ///<returns>Where the <paramref name="lines"/> are, or, when they are missing here, the mark that is in their place.</returns>
    internal VerticalRange GetMarkedRange(LineSpan lines)
    {
       var range = GetRange(lines);
       return lines.IsEmpty ? new VerticalRange(0, MarkThickness).MoveBy(Math.Clamp(range.Top - MarkThickness / 2, 0, Height - MarkThickness)) : range;
    }
+
+   ///<param name="Top">Where it starts, as far below the top of the view.</param>
+   ///<param name="Bottom">Where it ends.</param>
+   ///<param name="RightEdge">How far to the right its text reaches.</param>
+   readonly record struct Line(double Top, double Bottom, double RightEdge);
 }

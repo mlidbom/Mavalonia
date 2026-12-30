@@ -53,7 +53,7 @@ class DocumentLayout
       foreach(var box in _boxes.Where(it => it.Bounds.Intersects(viewport))) box.Draw(context);
       foreach(var block in visible) block.DrawBackground(context);
       foreach(var block in visible)
-         foreach(var (background, part) in HighlightsBehind(block.Block, highlights)) block.DrawHighlight(context, part, background);
+         foreach(var (background, part) in HighlightsBehind(block, highlights, viewport)) block.DrawHighlight(context, part, background);
       if(selected is {} range)
          foreach(var block in visible) block.DrawSelection(context, range);
 
@@ -64,6 +64,14 @@ class DocumentLayout
          foreach(var block in visible) block.DrawSelectionOverObjects(context, rangeOverObjects);
 
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
+   }
+
+   ///<summary>Those behind what is in <paramref name="viewport"/> of <paramref name="block"/>.</summary>
+   ///<remarks>There may be thousands behind the rest of it, such as in a long diff, and it takes far longer to find where each of them is than to draw the few that are seen.</remarks>
+   static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(BlockLayout block, PartsByBlock<IBrush> highlights, Rect viewport)
+   {
+      var drawn = block.FindPartIn(viewport);
+      return HighlightsBehind(block.Block, highlights).Where(it => it.Part.Overlaps(drawn));
    }
 
    ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them. None behind a diff, whose view shows them itself.</summary>

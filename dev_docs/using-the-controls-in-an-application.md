@@ -190,7 +190,9 @@ Code in the language `diff` or `patch`, between fences, is shown as what the cod
 
 - **What was removed is red, and what was added is green.** Each change is connected with its place on the other side. In a line that replaces a similar one, the words that differ are darker.
 - **Each side is a `MarkdownView` of its own.** What is selected on one is copied as the code of that side, without the signs. The code has the colours of its language where the diff says which file it is.
-- **It scrolls,** both sides together, when it's higher than `MaxDiffLines`, which is 25 lines unless it's set, and null for no limit. At its start and its end, the wheel scrolls what the control is in. Lines never wrap: they're scrolled sideways.
+- **It scrolls,** both sides together, when it has more than `MaxDiffLines`, which is 25 lines unless it's set, and null for no limit. At its start and its end, the wheel scrolls what the control is in. Lines never wrap: they're scrolled sideways, on the side that has no room for all of those that a person sees.
+- **The two sides are as close to each other as they can be,** so that a person sees easily which lines belong together. The left one is only as wide as the lines that they see of it now, and glides wider and narrower as they scroll. Where there's no room for the lines of both, it has half at most, unless the right one doesn't need its half.
+- **A person drags the strip between the sides** to divide the width otherwise. It then stays there, for that diff alone. A double-click has it follow the lines again.
 - **A switch shows it as it's written, and back,** while the pointer is at it: Unified and Side by side. In a `MarkdownView` that sets `DiffLayout`, for all the diffs in the view. Bind it both ways to a setting of the application's to have all views follow it, and the choice remembered. In a `MarkdownEditor`, `DiffLayout` is what each diff starts as, and the switch is for that diff alone, which stays as the person chose when `DiffLayout` changes.
 - **In a `MarkdownEditor`, it's edited as it's written:** once the switch says Unified, in the source view, and while a person writes it, until the caret leaves it. Side by side, it's one thing to the caret, as a diagram is.
 - **To the application it's code:** `PlainText` has it as it's written, and what is copied together with the text around it, or by the Copy button, is that too. A highlight or a link of the application's over a part of it is on the sides that have that part, the name of a file too. `TargetOfTheLinkAt` and `LinkClicked` tell of such a link as of any other.
@@ -204,7 +206,7 @@ var difference = new SideBySideDifferenceView(before, after, "Before", "After");
 foreach(var view in new[] { difference.Before, difference.After }) if(view is not null) view.FontSize = 14; // Null when there's no such version.
 ```
 
-It takes the height that it's given, and scrolls both versions together. A diff in either version is shown as any other code is, whatever the `DiffLayout` of that is. For the difference in the markdown itself, line by line and with the changed words marked, there is `TextDifference.From(before, after).WithChangedWords()`, for the application to show.
+It takes the height that it's given, and scrolls both versions together. The former version is only as wide as its lines and its name need, such as `MaxLineLength` characters, and has half at most where they need more. A person can drag what is between the two, as in a diff. A diff in either version is shown as any other code is, whatever the `DiffLayout` of that is. For the difference in the markdown itself, line by line and with the changed words marked, there is `TextDifference.From(before, after).WithChangedWords()`, for the application to show.
 
 ## Code in a window
 

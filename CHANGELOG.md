@@ -7,6 +7,27 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-30
+
+### Added
+
+- **A person drags the strip between the two sides of a diff,** or of a `SideBySideDifferenceView`, to divide the width otherwise. It stays there for that one,
+  until they double-click it.
+
+### Changed
+
+- **The left side of a diff is only as wide as the lines that are seen of it now,** rather than half, so that the two sides are as close to each other as they can
+  be. It glides wider and narrower as a person scrolls. Where there's no room for the lines of both, it has half at most, unless the right one doesn't need its half.
+- **The former version in a `SideBySideDifferenceView` is only as wide as its lines and its name need,** such as with a `MaxLineLength`. Where they need more than
+  half, it has half, as before.
+- **What is between the two sides is 28 wide,** rather than 44.
+- **A side of a diff with room for its lines isn't scrolled sideways** when the other is. The wheel over it scrolls the other.
+
+### Fixed
+
+- **A diff isn't scrolled before it has more lines than `MaxDiffLines`.** It was about two lines too low, so one of 25 lines was scrolled already.
+- **Drawing a long text with thousands of highlights is much faster,** such as a long diff: only those that are seen are looked for.
+
 ## [0.52.0] - 2026-12-30
 
 ### Added

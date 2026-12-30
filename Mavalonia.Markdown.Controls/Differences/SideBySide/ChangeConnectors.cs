@@ -5,7 +5,7 @@ using Mavalonia.Markdown.Differences;
 using Mavalonia.Markdown.Differences.Changes;
 using Mavalonia.Markdown.Differences.Versions;
 
-namespace Mavalonia.Markdown.Controls.Differences;
+namespace Mavalonia.Markdown.Controls.Differences.SideBySide;
 
 ///<summary>Goes between two versions, and connects each change in the one with its place in the other, and the header of each hunk with that in the other.</summary>
 sealed class ChangeConnectors : Control

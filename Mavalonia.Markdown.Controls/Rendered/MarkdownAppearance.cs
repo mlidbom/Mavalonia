@@ -78,7 +78,7 @@ record MarkdownAppearance(
    {
       get
       {
-         using var line = new TextLayout("0", new Typeface(MonospaceFontFamily), GetCodeFontSize(FontSize), foreground: null);
+         using var line = new TextLayout("0", new Typeface(MonospaceFontFamily), FontSize, foreground: null); // A line of code is as high as one of text in that font.
          return line.Height;
       }
    }

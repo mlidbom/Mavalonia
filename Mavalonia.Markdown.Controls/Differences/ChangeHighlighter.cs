@@ -38,7 +38,7 @@ sealed class ChangeHighlighter : Decorator
       };
    }
 
-   internal MarkdownView Markdown { get; }
+   internal VersionMarkdownView Markdown { get; }
 
    ///<summary>Not while the view is hidden and has never been shown.</summary>
    internal bool IsLaidOut => _boundaries is not null;

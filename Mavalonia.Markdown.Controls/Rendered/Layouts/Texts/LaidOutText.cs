@@ -54,6 +54,22 @@ class LaidOutText : IDisposable
    ///<summary>The number of the line that a caret before the character at <paramref name="index"/> is on.</summary>
    internal int NumberOfTheLineAt(int index) => _layout.GetLineIndexFromCharacterIndex(index, trailingEdge: false);
 
+   ///<summary>The characters of the lines between <paramref name="top"/> and <paramref name="bottom"/>, both as far below the top of the text, also of those that are only partly between them.</summary>
+   internal (int Start, int End) FindCharactersBetween(double top, double bottom)
+   {
+      var (start, end, lineTop) = (0, 0, 0.0);
+      foreach(var line in Lines)
+      {
+         if(lineTop >= bottom) break;
+
+         end += line.Length;
+         lineTop += line.Height;
+         if(lineTop <= top) start = end;
+      }
+
+      return (start, end);
+   }
+
    ///<summary>Where the characters from <paramref name="start"/> up to <paramref name="end"/> are: a rectangle for each line of them.</summary>
    internal IEnumerable<Rect> BoundsOf(int start, int end)
    {

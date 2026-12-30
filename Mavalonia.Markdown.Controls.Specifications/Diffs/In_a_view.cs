@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Differences;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -182,7 +184,10 @@ public abstract class In_a_view
          for(var notch = 0; notch < notches; notch++) _view.Window.TurnTheWheel(_view.CenterOf("old 20"), new Vector(0, -1));
       }
 
-      [XFOnUIThread] public void it_is_as_high_as_those() => HeightOfTheDiff.Must().Satisfy(it => it > 150 && it < 180);
+      ///<summary>That of the first lines, <paramref name="count"/> of them.</summary>
+      double GetHeightOfLines(int count) => Sides.InTheWindow(Sides.Before, $"old {count}").Bottom - Sides.InTheWindow(Sides.Before, "old 1").Top;
+
+      [XFOnUIThread] public void it_is_as_high_as_those() => HeightOfTheDiff.Must().Satisfy(it => it > GetHeightOfLines(10) && it < GetHeightOfLines(11));
 
       [XFOnUIThread] public void it_gets_higher_as_more_are_to_be_shown()
       {
@@ -245,6 +250,11 @@ public abstract class In_a_view
       }
    }
 
+   public class with_as_many_lines_as_are_shown_at_most : In_a_view
+   {
+      [XFOnUIThread] public void it_is_not_scrolled() => new DiffInAView(ADiff.InMarkdown(Replacing(lines: 10)), maxLines: 10).DifferenceView.BeforeView!.ScrollableHeight.Must().Be(0d);
+   }
+
    public class with_a_line_that_is_longer_than_a_side_is_wide : In_a_view
    {
       readonly DiffInAView _view = new(ADiff.InMarkdown($"-short\n+{string.Concat(Enumerable.Repeat("long ", 100))}end\n same"));
@@ -287,13 +297,21 @@ public abstract class In_a_view
 
    public class where_the_width_is_unlimited : In_a_view
    {
-      [XFOnUIThread] public void it_is_as_wide_as_its_lines()
+      readonly WideView _view = new() { Markdown = ADiff.Markdown };
+
+      public where_the_width_is_unlimited()
       {
-         var view = new WideView { Markdown = ADiff.Markdown };
-         var window = new HeadlessWindow(new ScrollViewer { Content = view, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto });
+         var window = new HeadlessWindow(new ScrollViewer { Content = _view, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto });
          window.RenderFrame();
          window.RenderFrame();
-         view.Bounds.Width.Must().Satisfy(it => it > 800 && it < 1500);
+      }
+
+      [XFOnUIThread] public void it_is_as_wide_as_its_lines() => _view.Bounds.Width.Must().Satisfy(it => it > 800 && it < 1500);
+
+      [XFOnUIThread] public void neither_side_can_be_scrolled_sideways()
+      {
+         var sides = _view.GetVisualDescendants().OfType<SideBySideDifferenceView>().Single();
+         new[] { sides.BeforeView!, sides.AfterView! }.Select(it => it.ScrollBarMaximum.X).Must().SequenceEqual([0d, 0d]);
       }
 
       class WideView : MarkdownView

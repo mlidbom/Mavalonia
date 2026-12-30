@@ -38,8 +38,7 @@ class SidesOfADifference
       var lines = new List<string>();
       foreach(var line in version.PlainText.Value.Split('\n'))
       {
-         var heights = version.GetVerticalRange(new PlainTextRange(start, line.Length));
-         var leftOfTheText = _window.PointOf(version, new Point(2, (heights.Top + heights.Bottom) / 2));
+         var leftOfTheText = _window.PointOf(version, new Point(2, version.GetBoundsOfLine(new PlainTextRange(start, line.Length)).Center.Y));
          lines.Add($"{SignOf(frame.ColorAt(PixelPoint.FromPoint(leftOfTheText, scale: 1)))} {WithTheHighlightedWordsMarked(version, line, start)}");
          start += line.Length + 1;
       }

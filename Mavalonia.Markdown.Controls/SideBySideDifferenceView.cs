@@ -1,9 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Differences;
-using Mavalonia.Markdown.Controls.Differences.Scrolling;
+using Mavalonia.Markdown.Controls.Differences.SideBySide;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Differences;
 
@@ -11,7 +10,8 @@ namespace Mavalonia.Markdown.Controls;
 
 ///<summary>
 /// Shows how a markdown text differs from what it was before: both versions beside each other, as they're rendered, with what was removed in red and what was added in green.<br/>
-/// Each change is connected with its place in the other version, and the two scroll together, so that lines that both have are level in the middle.
+/// Each change is connected with its place in the other version, and the two scroll together, so that lines that both have are level in the middle.<br/>
+/// The former version has no more of the width than its lines and its name need, so that the two are close to each other. A person drags what is between them to divide it otherwise, and double-clicks that to have it as before.
 ///</summary>
 ///<remarks>
 /// When there is only one version, as of a new text, that has the whole width. <see cref="TextDifference"/> says the difference in the markdown itself.<br/>
@@ -19,11 +19,8 @@ namespace Mavalonia.Markdown.Controls;
 ///</remarks>
 public sealed class SideBySideDifferenceView : Decorator
 {
-   const double ConnectorsWidth = 44;
-   const double NameFontSize = 12;
-
-   ///<summary>Has the names in its first row, and the versions in the second.</summary>
-   readonly Grid _grid = new() { RowDefinitions = new RowDefinitions("Auto,*") };
+   ///<summary>Null when there is only one version.</summary>
+   readonly VersionPair? _pair;
 
    ///<param name="before">The markdown of the text as it was. Empty when there was none.</param>
    ///<param name="after">The markdown of the text as it is. Empty when there is none any more.</param>
@@ -39,31 +36,12 @@ public sealed class SideBySideDifferenceView : Decorator
    {
       BeforeView = CreateView(difference.Before, VersionColors.Before);
       AfterView = CreateView(difference.After, VersionColors.After);
-      Child = _grid;
-      if(BeforeView is not null && AfterView is not null) AddBesideEachOther(BeforeView, AfterView, difference, names);
-      else if(BeforeView is not null) Add(BeforeView, names?.Before, column: 0);
-      else if(AfterView is not null) Add(AfterView, names?.After, column: 0);
+      var (before, after) = (WithName(BeforeView, names?.Before), WithName(AfterView, names?.After));
+      _pair = before is not null && after is not null ? new VersionPair(before, after, difference) : null;
+      Child = _pair ?? (Control?)before ?? after;
 
       VersionView? CreateView(ComparedVersion version, VersionColors colors) => version.Version.Lines.Count > 0 ? new VersionView(version, colors, createView()) : null;
-   }
-
-   void AddBesideEachOther(VersionView before, VersionView after, MarkdownDifference difference, (string Before, string After)? names)
-   {
-      _grid.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(ConnectorsWidth, GridUnitType.Pixel), new ColumnDefinition(GridLength.Star)];
-      Add(before, names?.Before, column: 0);
-      Add(after, names?.After, column: 2);
-      _grid.Children.Add(new ChangeConnectors(before, after, difference) { [Grid.ColumnProperty] = 1, [Grid.RowProperty] = 1 });
-
-      var scrolling = new SynchronizedScrolling(before, after, difference.Changes);
-      AddHandler(PointerWheelChangedEvent, (_, wheel) => scrolling.TurnWheel(wheel), RoutingStrategies.Tunnel);
-   }
-
-   void Add(VersionView version, string? name, int column)
-   {
-      if(name is not null) _grid.Children.Add(new TextBlock { Text = name, FontSize = NameFontSize, Opacity = 0.7, Margin = new Thickness(12, 6, 12, 2), [Grid.ColumnProperty] = column });
-      Grid.SetColumn(version, column);
-      Grid.SetRow(version, 1);
-      _grid.Children.Add(version);
+      static NamedVersion? WithName(VersionView? version, string? name) => version is null ? null : new NamedVersion(version, name);
    }
 
    ///<summary>Shows the former version, for the application to set how it looks and which keys it takes. Its <see cref="MarkdownView.Markdown"/> and <see cref="MarkdownView.Highlights"/> are set here. Null when the text is new.</summary>
@@ -79,12 +57,5 @@ public sealed class SideBySideDifferenceView : Decorator
    internal VersionView? AfterView { get; }
 
    ///<summary>How wide it has to be for no line to need scrolling sideways. Only of a diff, whose lines never wrap, once it has been measured.</summary>
-   internal double WidthOfAllLines
-   {
-      get
-      {
-         var widthOfEach = Math.Max(Before?.DesiredSize.Width ?? 0, After?.DesiredSize.Width ?? 0);
-         return Before is null || After is null ? widthOfEach : 2 * widthOfEach + ConnectorsWidth;
-      }
-   }
+   internal double WidthOfAllLines => _pair?.WidthOfAllLines ?? (BeforeView ?? AfterView)?.WidthOfAllLines ?? 0;
 }

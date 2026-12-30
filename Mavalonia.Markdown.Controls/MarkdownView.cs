@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
-using Mavalonia.Markdown.Controls.Differences;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered;
@@ -147,12 +146,9 @@ public class MarkdownView : RenderedMarkdownView
    ///<remarks>Only while the view is in a window.</remarks>
    public void ScrollDiffsTo(PlainTextRange range) => ScrollDiffsTo(_displayed.PartsOf(range));
 
-   ///<summary>From where to where <paramref name="range"/> is shown: also of a line without text.</summary>
-   internal VerticalRange GetVerticalRange(PlainTextRange range)
-   {
-      var bounds = BoundsOf(range);
-      return bounds.Count > 0 ? new VerticalRange(bounds.Min(it => it.Top), bounds.Max(it => it.Bottom)) : VerticalRange.Of(Layout.LineOf(_displayed.PositionOf(range.Start)).Bounds);
-   }
+   ///<summary>Where <paramref name="range"/>, all of a line of the text, is shown, on however many lines that is. One without text has no width.</summary>
+   internal Rect GetBoundsOfLine(PlainTextRange range) =>
+      BoundsOf(range) is { Count: > 0 } bounds ? bounds.Aggregate((all, it) => all.Union(it)) : Layout.LineOf(_displayed.PositionOf(range.Start)).Bounds.WithWidth(0);
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    ///<remarks>While the pointer is at a diagram, the links to pages about its type are some too.</remarks>

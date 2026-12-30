@@ -94,7 +94,7 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>To be done when what is shown, or what is selected in it, has changed.</summary>
    private protected void InvalidateWhatIsShown()
    {
-      if(!_latestLayout.IsOf(Rendered, Bounds.Width)) InvalidateMeasure();
+      if(!_latestLayout.IsOf(Rendered, GetLayoutWidth(Bounds.Width))) InvalidateMeasure();
       InvalidateVisual();
       UpdateDiffViews();
    }
@@ -145,13 +145,23 @@ public abstract partial class RenderedMarkdownView : Control
    private protected DocumentLayout LayOutAt(double width)
    {
       _diffViews.Show(Rendered);
-      return _latestLayout.LayOut(Rendered, () => Appearance, width, Padding);
+      return _latestLayout.LayOut(Rendered, () => Appearance, GetLayoutWidth(width), Padding);
    }
+
+   ///<summary>The width that the view is laid out at while it's <paramref name="width"/> wide.</summary>
+   private protected virtual double GetLayoutWidth(double width) => width;
+
+   ///<summary>How wide the view has to be for no line to wrap, but for those that <see cref="MaxLineLength"/> wraps at any width.</summary>
+   internal double UnwrappedWidth => _latestLayout.GetUnwrappedWidth(Rendered, () => Appearance, Padding);
 
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
-      if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
+      if(PropertiesThatTheLayoutDependsOn.Contains(change.Property))
+      {
+         ForgetTheLayout();
+         _diffViews.InvalidateMeasure(); // As high as so many lines are, which may be higher or lower now.
+      }
       else if(change.Property == DiffLayoutProperty) ApplyDiffLayout();
       else if(change.Property == MaxDiffLinesProperty) _diffViews.InvalidateMeasure();
       else if(change.Property == ShowCodeWindowProperty) LayOutForCanOpenCode();
