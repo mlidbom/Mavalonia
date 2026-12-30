@@ -6,4 +6,7 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 public readonly record struct PartOfABlock(RenderedBlock Block, int Start, int End)
 {
    internal static PartOfABlock AllOf(RenderedBlock block) => new(block, 0, block.Text.Length);
+
+   ///<summary>Where it is in the text of the <see cref="Block"/> alone, as if there were nothing else.</summary>
+   internal PlainTextRange RangeInBlock => new(Start, End - Start);
 }

@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Editors;
 
-public class When_a_line_includes_code_from_a_file : EditorsOfASimulatedIde, IDisposable
+public class When_a_line_includes_code_from_a_file : EditorsOfASimulatedIde
 {
    static readonly Point InTheLine = new(60, 27);
 
@@ -23,7 +23,11 @@ public class When_a_line_includes_code_from_a_file : EditorsOfASimulatedIde, IDi
       File.WriteAllText(Path.Combine(folder.FullName, "Shop.cs"), "class Shop\n{\n   #region ordering\n   void Order()\n   {\n   }\n   #endregion\n}\n");
    }
 
-   public void Dispose() => _folder.Delete(recursive: true);
+   protected override void Dispose(bool disposing)
+   {
+      base.Dispose(disposing);
+      if(disposing) _folder.Delete(recursive: true);
+   }
 
    ///<summary>The file is read on another thread, and may be read before it's written here. Then it's read again.</summary>
    async Task<MessageToIde> OpenedByClickingWithCtrl(Point point)

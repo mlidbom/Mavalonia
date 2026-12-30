@@ -58,12 +58,14 @@ public partial class In_an_editor
       [XFOnUIThread] public void it_is_shown_only_while_the_pointer_is_at_the_diagram_and_moves_nothing()
       {
          _editor.Window.MoveThePointerTo(_editor.BoundsOf("before")[0].Center);
-         var (after, without) = (TopOf("after"), _editor.Window.RenderFrame().Fingerprint);
+         var (after, without) = (TopOf("after"), _editor.Window.RenderFrame());
          _editor.Window.MoveThePointerTo(_editor.BoundsOf("Total")[0].Center);
-         var atTheCode = _editor.Window.RenderFrame().Fingerprint;
+         var atTheCode = _editor.Window.RenderFrame();
          _editor.Window.MoveThePointerTo(MiddleOfTheDiagram);
-         var atTheDiagram = _editor.Window.RenderFrame().Fingerprint;
-         new { atTheCode, isAnotherAtTheDiagram = atTheDiagram != without, after = TopOf("after") }.Must().Be(new { atTheCode = without, isAnotherAtTheDiagram = true, after });
+         var atTheDiagram = _editor.Window.RenderFrame();
+         new { isShownAtTheCode = HasChanged(atTheCode), isShownAtTheDiagram = HasChanged(atTheDiagram), after = TopOf("after") }.Must().Be(new { isShownAtTheCode = false, isShownAtTheDiagram = true, after });
+
+         bool HasChanged(RenderedFrame frame) => frame.PixelsThatDifferFrom(without, PixelRect.FromRect(TopPart, scale: 1)).Sum() > 0;
       }
 
       [XFOnUIThread] public void it_goes_once_the_diagram_does()

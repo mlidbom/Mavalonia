@@ -33,7 +33,6 @@ public class Code
 
    [XFOnUIThread] public void the_buttons_fit_above_the_code_and_below_the_preceding_text_without_moving_either()
    {
-      _view.View.OpenCodeBlockRequested += (_, _) => { };
       var preceding = _view.BoundsOf("text");
       var code = _view.BoundsOf("one");
       var copy = CopyButtonAt("one")!;
@@ -52,7 +51,6 @@ public class Code
 
    [XFOnUIThread] public async Task is_copied_with_a_copy_button_that_is_further_to_the_right_than_the_code()
    {
-      _view.View.OpenCodeBlockRequested += (_, _) => { };
       _view.View.Markdown = "```csharp\nx\n```";
       _view.Window.RenderFrame();
       var copy = CenterOf(CopyButtonAt("x")!);
@@ -65,7 +63,6 @@ public class Code
 
    [XFOnUIThread] public void the_background_does_not_show_through_either_button_even_under_the_pointer()
    {
-      _view.View.OpenCodeBlockRequested += (_, _) => { };
       var copy = CopyButtonAt("one")!;
       _view.Window.MoveThePointerTo(CenterOf(copy));
       _view.ScrollViewer.Background = Brushes.Blue;
@@ -90,44 +87,6 @@ public class Code
    {
       _view.Window.Click(CenterOf(CopyButtonAt("one")!));
       new { Text = await _view.Window.Clipboard.TryGetTextAsync(), CopyButton!.Content }.Must().Satisfy(it => it.Text == "var one = 1;" && (string?)it.Content == "Copied");
-   }
-
-   [XFOnUIThread] public void open_is_offered_only_when_the_application_handles_it()
-   {
-      CopyButtonAt("one");
-      OpenButton.Must().BeNull();
-      _view.View.OpenCodeBlockRequested += Open;
-      _view.Window.RenderFrame();
-      OpenButton!.Content.Must().Be("Open");
-      _view.View.OpenCodeBlockRequested -= Open;
-      _view.Window.RenderFrame();
-      OpenButton.Must().BeNull();
-
-      static void Open(object? sender, OpenCodeBlockRequestedEventArgs request) { }
-   }
-
-   [XFOnUIThread] public void open_can_be_clicked_on_a_block_that_sizes_to_one_character()
-   {
-      _view.View.Markdown = "```cs\nx\n```";
-      _view.View.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-      string? opened = null;
-      _view.View.OpenCodeBlockRequested += (_, request) => opened = request.CodeBlock.Text.Value;
-      _view.Window.RenderFrame();
-      CopyButtonAt("x");
-      _view.Window.Click(CenterOf(OpenButton!));
-      opened.Must().Be("x");
-   }
-
-   [XFOnUIThread] public void open_gives_the_application_the_pointed_blocks_original_text_and_language()
-   {
-      _view.View.Links = [new(_view.RangeOf("one"), "first") { Label = "a link label" }];
-      var opened = new List<(string Text, string Language)>();
-      _view.View.OpenCodeBlockRequested += (_, request) => opened.Add((request.CodeBlock.Text.Value, request.CodeBlock.Language));
-      CopyButtonAt("var");
-      _view.Window.Click(CenterOf(OpenButton!));
-      CopyButtonAt("two");
-      _view.Window.Click(CenterOf(OpenButton!));
-      opened.Must().SequenceEqual([("var one = 1;", "csharp"), ("two", "")]);
    }
 
    Button? OpenButton => _view.View.GetVisualDescendants().OfType<Button>().SingleOrDefault(it => it.IsEffectivelyVisible && it.Content as string == "Open");
@@ -173,7 +132,7 @@ public class Code
          view.Window.MoveThePointerTo(view.CenterOf("text"));
          view.View.Markdown = "```\ntext\n```";
          view.Window.RenderFrame();
-         view.View.GetVisualDescendants().OfType<Button>().Where(it => it is { IsEffectivelyVisible: true, Bounds.Width: > 20 }).Select(it => it.Content).Must().SequenceEqual(["Copy"]);
+         view.View.GetVisualDescendants().OfType<Button>().Where(it => it is { IsEffectivelyVisible: true, Bounds.Width: > 20 }).Select(it => it.Content).Must().SequenceEqual(["Open", "Copy"]);
       }
 
       [XFOnUIThread] public void has_no_copy_button_when_other_text_is_there_then() => (CopyButtonAfterChangingTo("text\n\nother")?.Content as string).Must().BeNull();

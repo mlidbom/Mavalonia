@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
@@ -152,51 +153,28 @@ public class In_an_editor_that_hides_the_code
    public class of_a_diagram_that_is_wider_than_the_editor : In_an_editor_that_hides_the_code
    {
       readonly EditorInAWindow _editor = EditorOf($"‸before\n\n{ADiagram.MarkdownOfAWideOne}\n\nafter");
-      readonly List<string> _opened = [];
-      bool _isAskedByTheEditor;
+      readonly UnshownCodeWindows _opened = new();
 
-      void Open(object? sender, OpenCodeBlockRequestedEventArgs request)
-      {
-         _isAskedByTheEditor = ReferenceEquals(sender, _editor.Editor);
-         _opened.Add($"{request.CodeBlock.Language}: {request.CodeBlock.Text.Value}");
-      }
+      public of_a_diagram_that_is_wider_than_the_editor() => _editor.Editor.ShowCodeWindow = _opened.Add;
 
       Point PointInTheDiagram => BoundsOfTheDiagram(_editor, ADiagram.DescriptionOfAWideOne).Center;
 
-      [XFOnUIThread] public void a_click_on_it_has_the_application_open_its_code()
+      [XFOnUIThread] public void a_click_on_it_opens_its_code_in_a_window()
       {
-         _editor.Editor.OpenCodeBlockRequested += Open;
          _editor.Window.Click(PointInTheDiagram);
-         new { asked = _isAskedByTheEditor, opened = string.Join('|', _opened) }.Must().Be(new { asked = true, opened = $"mermaid: {ADiagram.DescriptionOfAWideOne}" });
+         _opened.All.Must().SequenceEqual([("Code block · mermaid", ADiagram.DescriptionOfAWideOne)]);
       }
 
-      [XFOnUIThread] public void a_click_on_it_puts_the_caret_beside_it_whether_or_not_the_application_opens_it()
+      [XFOnUIThread] public void a_click_on_it_puts_the_caret_beside_it_too()
       {
-         var expected = _editor.RangeOf(ADiagram.DescriptionOfAWideOne);
          _editor.Window.Click(PointInTheDiagram - new Point(100, 0));
-         var without = _editor.Editor.Selection.Caret;
-         _editor.Click("before");
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Window.Click(PointInTheDiagram - new Point(100, 0));
-         (without, _editor.Editor.Selection.Caret).Must().Be((expected.Start, expected.Start));
+         _editor.Editor.Selection.Caret.Must().Be(_editor.RangeOf(ADiagram.DescriptionOfAWideOne).Start);
       }
 
-      [XFOnUIThread] public void a_click_opens_nothing_once_the_application_no_longer_listens()
+      [XFOnUIThread] public void the_pointer_shows_that_it_can_be_clicked()
       {
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Editor.OpenCodeBlockRequested -= Open;
-         _editor.Window.Click(PointInTheDiagram);
-         _opened.Must().BeEmpty();
-      }
-
-      [XFOnUIThread] public void the_pointer_shows_that_it_can_be_clicked_only_while_the_application_opens_it()
-      {
-         var over = PointInTheDiagram;
-         _editor.Window.MoveThePointerTo(over);
-         var without = _editor.RenderedView.Cursor?.ToString();
-         _editor.Editor.OpenCodeBlockRequested += Open;
-         _editor.Window.MoveThePointerTo(over + new Point(1, 0));
-         new { without, with = _editor.RenderedView.Cursor?.ToString() }.Must().Be(new { without = (string?)nameof(StandardCursorType.Ibeam), with = (string?)nameof(StandardCursorType.Hand) });
+         _editor.Window.MoveThePointerTo(PointInTheDiagram);
+         (_editor.RenderedView.Cursor?.ToString()).Must().Be(nameof(StandardCursorType.Hand));
       }
    }
 

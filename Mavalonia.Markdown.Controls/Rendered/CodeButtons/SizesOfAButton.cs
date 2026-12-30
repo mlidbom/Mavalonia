@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 
-namespace Mavalonia.Markdown.Controls.Rendered;
+namespace Mavalonia.Markdown.Controls.Rendered.CodeButtons;
 
 ///<summary>How large a button is with each text that it can say, so that room can be kept for it while it says something else, or is hidden.</summary>
 ///<remarks>It's a control that is never shown, and has a button of its own to measure, which gets the application's styles as the buttons that are shown do.</remarks>

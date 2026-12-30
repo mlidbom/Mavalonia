@@ -133,7 +133,7 @@ erDiagram
 
 - **Both controls show the diagram in place of the code.**
 - **In a `MarkdownEditor`, the code is shown while a person writes it,** until the caret leaves it, with the diagram below it, which follows what is written. While that isn't a diagram, such as with half a line, the one before stays, faded, with the error over it, so that the text below doesn't move. The source view always has the code.
-- **An Edit link in a `MarkdownEditor` opens a window to edit the diagram in,** with its source to the left of it: see [Editing a diagram](#editing-a-diagram). It's shown with the links on its type, while the pointer is at the diagram. OK puts the source in the document, as one step to undo. The window is a dialog of the `Window` that the editor is in. To show it otherwise, or where the editor is in no `Window`, set `ShowDiagramWindow`: it gets the window, and returns a task that ends once that is closed. The document may be changed meanwhile.
+- **An Edit link in a `MarkdownEditor` opens a window to edit the diagram in,** with its source to the left of it: see [Editing a diagram](#editing-a-diagram). It's shown with the links on its type, while the pointer is at the diagram, and so is an Open link, which opens the diagram to be read: see [Code in a window](#code-in-a-window). OK puts the source in the document, as one step to undo. The window is a dialog of the `Window` that the editor is in. To show it otherwise, or where the editor is in no `Window`, set `ShowDiagramWindow`: it gets the window, and returns a task that ends once that is closed. The document may be changed meanwhile.
 - **Insert diagram in the menu of a `MarkdownEditor` opens that window for a new one,** with a small example of the type that is chosen. OK puts it in the document, in a block of its own where the caret was.
 - **To the caret, a diagram in a `MarkdownEditor` is one thing.** What is typed beside it goes in a paragraph of its own. Backspace after it, or Delete before it, selects it, and deletes it when pressed again.
 - **What it draws:** class, sequence, state and ER diagrams, flowcharts, C4 diagrams, and most others that [Mermaid](https://mermaid.js.org/intro/) has, but no use case diagrams. [Our fork](https://github.com/mlidbom/mermaider) of [Mermaider](https://github.com/nullean/mermaider) draws them.
@@ -141,8 +141,8 @@ erDiagram
 - **Code that isn't a diagram is shown as code,** with the error and its line below it. Some that Mermaid itself takes is refused too: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line.
 - **While a message is still being written,** the block is shown as code until the fence that ends it is there.
 - **It looks as what is around it:** in the colours of the theme, `Foreground`, `LinkForeground` and `CodeBackground`, in the fonts of text and of code, where they are installed, and larger with a larger `FontSize`.
-- **One that is too wide is made smaller.** A click on it then raises `OpenCodeBlockRequested`, of the `MarkdownView` or the `MarkdownEditor` that it's in. In a view, the Open button raises it for any code too. Show the block in a `MarkdownView` in a window that scrolls sideways, and the diagram is as large as it is. While nothing handles the event, the diagram doesn't look as if it can be clicked.
-- **Its type is told while the pointer is at it,** such as `Class diagram`, with two links, and Edit in an editor: How to read it, to a page on that type of diagram, and How to write it, to Mermaid's own page on it. In a `MarkdownView` they're above the diagram, and in a `MarkdownEditor` over its corner. Where the control is narrow, or they would hide much of the diagram, they're beside it or below it, and the room for them below it is kept while they're hidden too. They're there for code with an error too. A click on one raises `LinkClicked`, as on any link, so an application that opens web links from there needs nothing more. In an editor that opens only what is clicked with Ctrl, that goes for these too.
+- **One that is too wide is made smaller.** A click on it then opens it in a window of its own, in which it's as large as it is: see [Code in a window](#code-in-a-window).
+- **Its type is told while the pointer is at it,** such as `Class diagram`, with two links, and Edit and Open in an editor: How to read it, to a page on that type of diagram, and How to write it, to Mermaid's own page on it. In a `MarkdownView` they're above the diagram, and in a `MarkdownEditor` over its corner. Where the control is narrow, or they would hide much of the diagram, they're beside it or below it, and the room for them below it is kept while they're hidden too. They're there for code with an error too. A click on one raises `LinkClicked`, as on any link, so an application that opens web links from there needs nothing more. In an editor that opens only what is clicked with Ctrl, that goes for these too.
 - **To the application it's code:** `PlainText` and `DisplayedText` have the code. It's selected as a whole. A highlight over any of the code is drawn behind all of the diagram, so that a search shows that it found something there. A link over a part of the code is neither drawn nor clicked.
 - **It's copied as its code for other programs, and as a diagram for a `MarkdownEditor`.** When it's all that is selected, the text on the clipboard is the code, and `SelectedMarkdown` is all of the block, with the fences: so a diagram that is cut, or copied from a message, is a diagram where it's pasted or quoted. Copy as markdown copies the fences too. Of other code, a part is copied as that part, without the fences.
 - **It loads nothing,** neither from the network nor from files, whatever the code says.
@@ -205,6 +205,42 @@ foreach(var view in new[] { difference.Before, difference.After }) if(view is no
 ```
 
 It takes the height that it's given, and scrolls both versions together. A diff in either version is shown as any other code is, whatever the `DiffLayout` of that is. For the difference in the markdown itself, line by line and with the changed words marked, there is `TextDifference.From(before, after).WithChangedWords()`, for the application to show.
+
+## Code in a window
+
+A person opens any block of code, diff or diagram in a window of its own, to read it by itself: by Open, which both controls have at it while the pointer is there, or by a click on a diagram that is drawn smaller than it is. There is nothing to turn on where the control is in a `Window`.
+
+- **The lines of the code are whole there,** and scrolled sideways. A diagram is as large as it is, and a diff that is shown side by side is all over the window, whatever `MaxDiffLines` says.
+- **It looks as the control does,** in the same fonts and colours, also when those change, and has the application's links in the code. A click on a link in it raises `LinkClicked` of the control that it was opened from.
+- **It can be behind the window that the control is in,** as a person may want to read the text beside it, and is closed with that. The Escape key closes it too.
+- **What it shows is the code as it was when it was opened.** It isn't edited there.
+
+**To show it otherwise, or as large as the person left the last one,** set `ShowCodeWindow` of both controls. It gets the window before that is shown, no larger than the screen has room for, and returns a task that ends once it's closed. Mavalonia stores no size: the application does, where it stores such things, and does the same in `ShowDiagramWindow` for the window that a diagram is edited in. A size that was stored on a larger screen is the application's to limit.
+
+```csharp
+view.ShowCodeWindow = window =>
+{
+   if(settings.CodeWindowSize is {} size) (window.Width, window.Height) = (size.Width, size.Height);
+   var isClosed = new TaskCompletionSource();
+   window.Closed += (_, _) =>
+   {
+      settings.CodeWindowSize = window.ClientSize;
+      isClosed.SetResult();
+   };
+   window.Show();
+   return isClosed.Task;
+};
+```
+
+Where the control is in something else than a `Window`, such as a window of another program, there is no Open unless this is set.
+
+**For a window with more in it than the code, or with a view of the application's own,** set `CreateCodeWindow`. It gets the `CodeBlock` as the markdown has it, before any labels of links, and returns a `CodeWindow`, or something derived from that:
+
+```csharp
+view.CreateCodeWindow = block => new CodeWindow(block, new ViewWithOurLinks());
+```
+
+The window gives the view the code, as markdown. The view's fonts, colours and links are then the application's to set.
 
 ## Menus
 

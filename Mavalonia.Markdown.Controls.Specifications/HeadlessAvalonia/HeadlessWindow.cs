@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Embedding;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -13,43 +14,63 @@ namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 ///<summary>A window, shown only in memory, in which a specification does what a person would do with mouse and keyboard, and sees what they would see.</summary>
 class HeadlessWindow
 {
-   readonly Window _window;
+   const double Width = 800;
+   const double Height = 600;
 
-   public HeadlessWindow(Control content, ThemeVariant? theme = null)
+   readonly TopLevel _window;
+
+   public HeadlessWindow(Control content, ThemeVariant? theme = null) : this(new Window { Width = Width, Height = Height, Content = content, RequestedThemeVariant = theme ?? ThemeVariant.Light })
    {
-      _window = new Window { Width = 800, Height = 600, Content = content, RequestedThemeVariant = theme ?? ThemeVariant.Light };
-      _window.Show();
+      OwnWindow.Show();
       DoWhatIsPending();
    }
 
-   HeadlessWindow(Window shown) => _window = shown;
+   HeadlessWindow(TopLevel window) => _window = window;
+
+   ///<summary>A window of another program, such as an IDE, with <paramref name="content"/> in a part of it: that is in no <see cref="Avalonia.Controls.Window"/>.</summary>
+   public static HeadlessWindow OfAnotherProgram(Control content)
+   {
+#pragma warning disable CA2000 //review: As the windows, it's never closed: it ends with the process.
+      var root = new EmbeddableControlRoot(new Window { Width = Width, Height = Height }.PlatformImpl!) { Content = content, RequestedThemeVariant = ThemeVariant.Light }; // The headless platform has nothing else to embed it in.
+#pragma warning restore CA2000
+      root.Prepare();
+      root.StartRendering();
+      DoWhatIsPending();
+      return new HeadlessWindow(root);
+   }
 
    ///<summary>The window that <paramref name="control"/> is in. Our menus and popups are in that of what they are shown over.</summary>
-   public static HeadlessWindow Around(Control control) => new((Window)TopLevel.GetTopLevel(control)!);
+   public static HeadlessWindow Around(Control control) => new(TopLevel.GetTopLevel(control)!);
+
+   ///<summary>Not of another program.</summary>
+   Window OwnWindow => (Window)_window;
 
    ///<summary>The windows that belong to this one, such as a dialog.</summary>
-   public IReadOnlyList<HeadlessWindow> OwnedWindows => [.._window.OwnedWindows.Select(it => new HeadlessWindow(it))];
+   public IReadOnlyList<HeadlessWindow> OwnedWindows => [..OwnWindow.OwnedWindows.Select(it => new HeadlessWindow(it))];
 
    ///<summary>Shows <paramref name="window"/> as one that belongs to this. Ends once that is closed.</summary>
    public Task ShowOwned(Window window)
    {
       var isClosed = new TaskCompletionSource();
       window.Closed += (_, _) => isClosed.SetResult();
-      window.Show(_window);
+      window.Show(OwnWindow);
       return isClosed.Task;
    }
 
-   public string? Title => _window.Title;
+   public string? Title => OwnWindow.Title;
    public ThemeVariant ActualTheme => _window.ActualThemeVariant;
    public bool IsOpen => _window.IsVisible;
 
    ///<summary>What is in it, and seen.</summary>
    public IEnumerable<T> Seen<T>() where T : Control => _window.GetVisualDescendants().OfType<T>().Where(it => it.IsEffectivelyVisible);
 
+   ///<summary>The button that says <paramref name="label"/>. Null when none is seen.</summary>
+   public Button? FindButton(string label) => Seen<Button>().SingleOrDefault(it => it.Content as string == label);
+
    ///<summary>As by the button in its corner.</summary>
    public void Close()
    {
-      _window.Close();
+      OwnWindow.Close();
       DoWhatIsPending();
    }
 
@@ -89,7 +110,15 @@ class HeadlessWindow
       }
    }
 
-   public Size Size => _window.ClientSize;
+   public Size Size
+   {
+      get => _window.ClientSize;
+      set
+      {
+         (_window.Width, _window.Height) = (value.Width, value.Height);
+         DoWhatIsPending();
+      }
+   }
 
    ///<summary>How many pixels of the screen, which has 1920 x 1280, one unit of the window's size takes.</summary>
    public double Scale
@@ -100,6 +129,9 @@ class HeadlessWindow
          DoWhatIsPending();
       }
    }
+
+   ///<summary>Clicks the button that says <paramref name="label"/>.</summary>
+   public void ClickButton(string label) => ClickTheCenterOf(FindButton(label) ?? throw new InvalidOperationException($"No button that says {label} is seen."));
 
    public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
 

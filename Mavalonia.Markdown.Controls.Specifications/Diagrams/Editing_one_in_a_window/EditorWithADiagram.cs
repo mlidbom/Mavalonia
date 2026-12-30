@@ -8,11 +8,11 @@ class EditorWithADiagram
 {
    ///<param name="markdown">The document, with what is selected of it.</param>
    ///<param name="code">The code of the diagram, which may have an error, as it's written in the document.</param>
-   internal EditorWithADiagram(string markdown, string code)
-   {
-      InAWindow = new EditorInAWindow(markdown);
-      Code = code;
-   }
+   internal EditorWithADiagram(string markdown, string code) : this(new EditorInAWindow(markdown), code) {}
+
+   ///<param name="editor">The editor.</param>
+   ///<param name="code">The code of the diagram in its document.</param>
+   internal EditorWithADiagram(EditorInAWindow editor, string code) => (InAWindow, Code) = (editor, code);
 
    internal EditorInAWindow InAWindow { get; }
    string Code { get; }
@@ -21,19 +21,20 @@ class EditorWithADiagram
    internal IReadOnlyList<string> Blocks => InAWindow.Blocks;
 
    ///<summary>Where in the window the link to edit the diagram is, once the diagram is drawn. Until then, it's elsewhere, beside the code.</summary>
-   internal Rect Link
+   internal Rect Link => LinksToWindows[0];
+
+   ///<summary>Where the link to open the diagram in a window of its own is, as <see cref="Link"/>.</summary>
+   internal Rect LinkToOpen => LinksToWindows[1];
+
+   ///<summary>Where the links to edit the diagram and to open it are, as <see cref="Link"/>. Only those that there are.</summary>
+   internal IReadOnlyList<Rect> LinksToWindows
    {
       get
       {
          InAWindow.Window.RenderFramesUntilDiagramsAreDrawn();
-         return FindTheLink() ?? throw new InvalidOperationException("There is no link to edit the diagram.");
+         var diagram = InAWindow.BoundsOf(Code)[0];
+         return ShownLink.ToWindows(InAWindow, new Rect(diagram.Left, diagram.Top - 8, 500, 38));
       }
-   }
-
-   Rect? FindTheLink()
-   {
-      var diagram = InAWindow.BoundsOf(Code)[0];
-      return ShownLink.ToEdit(InAWindow, new Rect(diagram.Left, diagram.Top - 8, 500, 38));
    }
 
    ///<summary>Clicks the link, which opens the window.</summary>

@@ -7,7 +7,7 @@ using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Editors;
 
-public class When_a_document_has_an_image : EditorsOfASimulatedIde, IDisposable
+public class When_a_document_has_an_image : EditorsOfASimulatedIde
 {
    const char Image = (char)0xFFFC;
 
@@ -17,7 +17,11 @@ public class When_a_document_has_an_image : EditorsOfASimulatedIde, IDisposable
 
    When_a_document_has_an_image(AFolderWithImages folder) : base("![a](shot.png) ![b](https://example.org/shot.png)", folder: folder.FullPath) => _folder = folder;
 
-   public void Dispose() => _folder.Dispose();
+   protected override void Dispose(bool disposing)
+   {
+      base.Dispose(disposing);
+      if(disposing) _folder.Dispose();
+   }
 
    string Shown => Editor.PlainText.Value;
 

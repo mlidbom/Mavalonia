@@ -3,7 +3,7 @@ using Avalonia.Media.TextFormatting;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 
-///<summary>Says what type a diagram is of, with links to the pages about that type, and, where diagrams can be edited, one to edit it.</summary>
+///<summary>Says what type a diagram is of, with links to the pages about that type, and, in an editor, to edit the diagram and to open it in a window of its own.</summary>
 sealed class DiagramCaption : IDisposable
 {
    ///<summary>All that is said, in all the ways to divide it.</summary>
@@ -17,9 +17,10 @@ sealed class DiagramCaption : IDisposable
       var name = Name(type.Name);
       IReadOnlyList<PartOfACaption> links =
       [
-         ..appearance.CanEditDiagrams ? [Link("Edit", CaptionLink.ToEditTheDiagram)] : Array.Empty<PartOfACaption>(),
-         Link("How to read it", new CaptionLink(type.PageOnReading)),
-         Link("How to write it", new CaptionLink(type.PageOnWriting))
+         ..appearance.CanEditDiagrams ? [Link("Edit", new CaptionLink.Edit())] : Array.Empty<PartOfACaption>(),
+         ..appearance.CanOpenDiagramsFromCaptions ? [Link("Open", new CaptionLink.Open())] : Array.Empty<PartOfACaption>(),
+         Link("How to read it", new CaptionLink.Page(type.PageOnReading)),
+         Link("How to write it", new CaptionLink.Page(type.PageOnWriting))
       ];
       var linksBelowOneAnother = links.Select(it => new[] { it }).ToList();
       _divisions =

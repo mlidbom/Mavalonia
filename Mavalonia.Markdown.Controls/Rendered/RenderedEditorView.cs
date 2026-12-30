@@ -8,8 +8,8 @@ using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Links;
+using Mavalonia.Markdown.Controls.Rendered.CodeButtons;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
-using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Controls.Rendered.Tables;
@@ -28,7 +28,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
    readonly TableHandlesView _tableHandles;
-   readonly PointedDiffSwitch _diffSwitch;
+   readonly PointedCodeButtons _codeButtons;
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range), (rendered, range) => rendered.PartsToHighlight(range));
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range), (rendered, range) => rendered.PartsToLink(range));
 
@@ -62,9 +62,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       _tableHandles = new TableHandlesView(this);
       LogicalChildren.Add(_tableHandles);
       VisualChildren.Add(_tableHandles);
-      _diffSwitch = new PointedDiffSwitch((diff, layout) => Editor!.ShowDiff(diff, isSideBySide: layout == DiffLayout.SideBySide));
-      LogicalChildren.Add(_diffSwitch);
-      VisualChildren.Add(_diffSwitch);
+      _codeButtons = new PointedCodeButtons(Open, (diff, layout) => Editor!.ShowDiff(diff, isSideBySide: layout == DiffLayout.SideBySide));
+      LogicalChildren.Add(_codeButtons);
+      VisualChildren.Add(_codeButtons);
    }
 
    ///<summary>Edits the document that is shown. Null while none is.</summary>
@@ -171,12 +171,10 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override PartsByBlock<SourceRange> MisspelledWordsToMark => Editor is {} editor ? _misspelledWordsInTheBlocks.Of(MisspelledWords, editor.Rendered) : PartsByBlock<SourceRange>.None;
 
-   ///<summary>Asks the application to open a block of code: see <see cref="MarkdownEditor.OpenCodeBlockRequested"/>. Null when it opens none.</summary>
-   internal Action<CodeBlock>? OpenCodeBlock { get; set; }
+   private protected override void Open(CodeBlock shown) => OpenInWindow(shown is VisualizedCodeBlock visualization ? visualization.Code : shown, GetLinksIn(shown));
 
-   private protected override bool CanOpenCode => OpenCodeBlock is not null;
-
-   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown is VisualizedCodeBlock visualization ? visualization.Code : shown);
+   ///<summary>Those of <see cref="Links"/> that are over <paramref name="shown"/>, one of the blocks that are rendered, in the text of that alone.</summary>
+   IReadOnlyList<TextLink> GetLinksIn(CodeBlock shown) => [..LinksOfTheApplication.In(shown).Select(it => it.Item.PlaceOver(it.Part.RangeInBlock))];
 
    ///<summary>A click alone puts the caret in the text of a link.</summary>
    internal override bool FollowsLinksOnClick => false;
@@ -196,6 +194,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    }
 
    private protected override bool CanEditDiagrams => EditDiagram is not null;
+
+   ///<summary>A button over a diagram would hide some of it, and the caption has the link to edit it already.</summary>
+   private protected override bool CanOpenDiagramsFromCaptions => CanOpenCode;
 
    private protected override void RequestToEdit(CodeBlock diagram) => EditDiagram!(diagram);
 
@@ -256,23 +257,29 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    protected override AutomationPeer OnCreateAutomationPeer() => new RenderedEditorAutomationPeer(this);
 
-   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text, nor is the link to edit one.</summary>
+   ///<summary>The box of a task is a button. A link is text to put the caret in, unless the keys are pressed that links are followed with in any editor. A diagram isn't text, nor is a link in its caption.</summary>
    private protected override void ShowWhatIsAt(Point point, KeyModifiers modifiers, DocumentLayout layout)
    {
       base.ShowWhatIsAt(point, modifiers, layout);
       _tableHandles.PointAt(layout, point);
-      _diffSwitch.PointAt(layout.FindDiff(point), Appearance.BackgroundOfButtons);
+      _codeButtons.PointAt(ShownCaption is null ? layout.CodeAt(point) : null, CanOpenCode, Appearance.BackgroundOfButtons);
 
       var canBeClicked = TargetIn(layout, point, modifiers) is not null ? CanFollowLinks(modifiers) : CaptionLinkAt(point) is not null || DiagramToOpenAt(point, layout) is not null;
       if(layout.TaskWhoseBoxIsAt(point) is not null) Cursor = Cursors.OfAButton;
       else Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }
 
+   internal override void PointAt(Point point, KeyModifiers modifiers)
+   {
+      _codeButtons.EndHiding();
+      base.PointAt(point, modifiers);
+   }
+
    private protected override void PointAtNothing()
    {
       base.PointAtNothing();
       _tableHandles.PointAtNothing();
-      _diffSwitch.PointAtNothing();
+      _codeButtons.PointAtNothing();
    }
 
    protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -290,7 +297,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    protected override Size MeasureOverride(Size availableSize)
    {
       _tableHandles.Measure(availableSize);
-      _diffSwitch.Measure(Size.Infinity);
+      _codeButtons.Measure(Size.Infinity);
       return base.MeasureOverride(availableSize);
    }
 
@@ -299,7 +306,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       _tableHandles.Arrange(new Rect(finalSize));
       var arranged = base.ArrangeOverride(finalSize);
       _tableHandles.FollowLayout(LayOutAt(finalSize.Width));
-      _diffSwitch.Arrange(new Rect(finalSize));
+      _codeButtons.Arrange(new Rect(finalSize).Deflate(new Thickness(0, 0, Padding.Right, 0)));
       return arranged;
    }
 
@@ -308,6 +315,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       if(IsFromDiffView(e)) return;
 
       _tableHandles.HideTip();
+      _codeButtons.HideUntilPointerMoves();
       _keyboard.Type(e);
    }
 
@@ -321,7 +329,15 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          e.Handled = true;
          _tableHandles.CancelDrag();
       }
-      else _keyboard.Press(e);
+      else PressKey(e);
+   }
+
+   ///<summary>One that changes the text, such as Backspace, hides the buttons of the code as typing does. Others leave them where they are, such as Ctrl.</summary>
+   void PressKey(KeyEventArgs e)
+   {
+      var textBefore = Editor?.Document.Version;
+      _keyboard.Press(e);
+      if(Editor?.Document.Version != textBefore) _codeButtons.HideUntilPointerMoves();
    }
 
    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

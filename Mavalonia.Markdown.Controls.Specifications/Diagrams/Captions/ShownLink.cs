@@ -48,15 +48,22 @@ readonly record struct ShownLink(string Target, Rect Bounds)
       bool IsOnALink(Point point) => CanBeClicked(editor, point, RawInputModifiers.Control) && !CanBeClicked(editor, point, RawInputModifiers.None);
    }
 
-   ///<summary>Where in <paramref name="area"/> the link is that opens the window that the diagram there is edited in: the only thing that the pointer shows can be clicked without Ctrl. Null when none is there.</summary>
-   internal static Rect? ToEdit(EditorInAWindow editor, Rect area)
+   ///<summary>
+   /// Where in <paramref name="area"/> the links are that open a window for the diagram there, the one that it's edited in and then the one that it's read in: the only things that the pointer shows can be clicked without Ctrl.<br/>
+   /// Empty when none are there.
+   ///</summary>
+   internal static IReadOnlyList<Rect> ToWindows(EditorInAWindow editor, Rect area)
    {
-      var points = from y in Steps(area.Top, area.Bottom)
-                   from x in Steps(area.Left, area.Right)
+      var points = from x in Steps(area.Left, area.Right)
+                   from y in Steps(area.Top, area.Bottom)
                    let point = new Point(x, y)
                    where CanBeClicked(editor, point, RawInputModifiers.None)
                    select point;
-      return points.ToList() is { Count: > 0 } onIt ? BoundsOf(onIt) : null;
+      var links = new List<List<Point>>();
+      foreach(var point in points)
+         if(links is [.., var last] && point.X - last[^1].X <= Step) last.Add(point);
+         else links.Add([point]);
+      return [..links.Select(BoundsOf)];
    }
 
    static bool CanBeClicked(EditorInAWindow editor, Point point, RawInputModifiers modifiers)

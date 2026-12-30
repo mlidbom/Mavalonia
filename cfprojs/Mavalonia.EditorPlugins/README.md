@@ -63,14 +63,20 @@ In Visual Studio, WPF doesn't know that a window of another process has the focu
 the search with Esc, no control of Visual Studio's claims the focus, and the extension gives it back to the editor
 (`Tabs.UnclaimedFocus`).
 
-## The window that a diagram is edited in
+## The windows in front of the IDE
 
-It's a window of the editor process, in no other, which the IDE's window owns, as Windows calls it
-(`Embedding.EmbeddedWindow.ShowInFrontOfTheIde`). So Windows keeps it in front of the IDE, and minimizes and destroys it
-together with that.
+There are two kinds: one that a diagram is edited in, and one that code is read in by itself. Each is a window of the editor
+process, in no other, which the IDE's window owns, as Windows calls it (`Embedding.EmbeddedWindow.ShowInFrontOfTheIde`). So
+Windows keeps it in front of the IDE, and minimizes and destroys it together with that.
 
-- **The IDE can be used while it's open.** To keep the user from that, the IDE's window would have to be disabled, and would
+- **The IDE can be used while one is open.** To keep the user from that, the IDE's window would have to be disabled, and would
   stay so if the editor process crashed.
+- **Each is as large as the user left the last one of its kind,** also after a restart, and in the other IDE
+  (`WindowSizes.WindowSizeStore`). The sizes are stored in `Mavalonia\EditorPlugins` in the user's local application data.
+- **One with code is closed with the tab** that it was opened from. A click with Ctrl on a link in it does what it does in the tab.
+
+Of the window that a diagram is edited in:
+
 - **What the user accepts in it is one edit,** also while the tab is hidden, so one undo in the IDE undoes it. Once the tab
   is closed, the window says that the diagram is gone, and the source can be copied from it.
 - **The diagram editor in it is a web page,** which Microsoft Edge WebView2 Runtime shows in processes of its own. It needs
@@ -114,6 +120,9 @@ together with that.
 - **A diff is shown side by side,** as what the code was before the change and what it is after that: code in the language `diff`.
   The switch at it, while the pointer is there, shows it as it's written, to be edited. Each file that is opened starts with all
   of its diffs side by side.
+
+- **Any block of code, diff or diagram opens in a window of its own,** by Open at it, while the pointer is there: see
+  [The windows in front of the IDE](#the-windows-in-front-of-the-ide).
 
 - **Images of this machine are shown in place of their markup,** such as `![A screenshot](images/shot.png)`. The path goes on
   from the folder of the Markdown file too, and the editor process reads the file itself (`Images.LocalImages`). As for code, it

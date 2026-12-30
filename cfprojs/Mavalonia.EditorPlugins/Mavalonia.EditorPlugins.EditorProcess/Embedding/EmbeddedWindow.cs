@@ -8,6 +8,8 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Embedding;
 ///<remarks>Windows destroys it together with the IDE's window, which the IDE may do at any time, also before the window is embedded in it. Then this shows nothing.</remarks>
 sealed class EmbeddedWindow : IEmbeddedWindow
 {
+   const double TitleBarHeight = 32;
+
    readonly NativeWindow _host;
    readonly NativeWindow _window;
    readonly EmbeddableControlRoot _root;
@@ -61,7 +63,7 @@ sealed class EmbeddedWindow : IEmbeddedWindow
          isClosed.SetResult();
       };
       window.WindowStartupLocation = WindowStartupLocation.Manual;
-      window.Position = PositionOverTheMiddleOf(ide, window);
+      PlaceOverMiddleOf(ide, window);
       window.Show();
       //todo: When ide is a floating window that the person docks or closes, Windows destroys this one with it: what they have changed is lost, and they aren't asked.
       new NativeWindow(window.TryGetPlatformHandle()!.Handle).BecomeOwnedBy(ide); // Once it's shown, as Avalonia gives it an owner, or none, when it shows it.
@@ -74,17 +76,24 @@ sealed class EmbeddedWindow : IEmbeddedWindow
       if(!_isClosed) _window.Focus();
    }
 
-   ///<summary>All of it, with its title bar, on the screen that the middle of <paramref name="ide"/> is on, where there's room for it.</summary>
-   static PixelPoint PositionOverTheMiddleOf(NativeWindow ide, Window window)
+   ///<summary>All of it, with its title bar, is on the screen that the middle of <paramref name="ide"/> is on: it's made smaller where that has no room for it, as it may have been on a larger one the last time.</summary>
+   static void PlaceOverMiddleOf(NativeWindow ide, Window window)
    {
-      const double heightOfTheTitleBar = 32;
       var middle = ide.Bounds.Center;
-      var size = PixelSize.FromSize(new Size(window.Width, window.Height + heightOfTheTitleBar), ide.Scale);
-      var position = new PixelPoint(middle.X - size.Width / 2, middle.Y - size.Height / 2);
-      if(window.Screens.ScreenFromPoint(middle)?.WorkingArea is not {} screen) return position;
+      var screen = window.Screens.ScreenFromPoint(middle)?.WorkingArea;
+      if(screen is {} room) ShrinkToFit(window, room.Size.ToSize(ide.Scale));
 
-      return new PixelPoint(Math.Max(screen.X, Math.Min(position.X, screen.Right - size.Width)), Math.Max(screen.Y, Math.Min(position.Y, screen.Bottom - size.Height)));
+      var size = PixelSize.FromSize(new Size(window.Width, window.Height + TitleBarHeight), ide.Scale);
+      var centered = new PixelRect(new PixelPoint(middle.X - size.Width / 2, middle.Y - size.Height / 2), size);
+      window.Position = screen is {} bounds ? GetPositionWithin(bounds, centered) : centered.Position;
    }
+
+   static void ShrinkToFit(Window window, Size room) =>
+      (window.Width, window.Height) = (Math.Min(window.Width, room.Width), Math.Min(window.Height, room.Height - TitleBarHeight));
+
+   ///<summary>The position nearest to that of <paramref name="window"/> with all of it on <paramref name="screen"/>, or with its upper left corner there when it's larger.</summary>
+   static PixelPoint GetPositionWithin(PixelRect screen, PixelRect window) =>
+      new(Math.Max(screen.X, Math.Min(window.X, screen.Right - window.Width)), Math.Max(screen.Y, Math.Min(window.Y, screen.Bottom - window.Height)));
 
    public void Dispose()
    {

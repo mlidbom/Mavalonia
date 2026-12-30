@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
@@ -53,8 +54,8 @@ public partial class In_an_editor
 
    public class too_narrow_for_the_links_beside_one_another : In_an_editor
    {
-      ///<summary>The room of the caption, on four lines, and the space before the text after it.</summary>
-      const double HeightBelowTheDiagram = 106;
+      ///<summary>The room of the caption, on five lines, and the space before the text after it.</summary>
+      const double HeightBelowTheDiagram = 127;
 
       too_narrow_for_the_links_beside_one_another(string code, Func<EditorInAWindow, bool> isShown) : base(code, isShown) => SetTheWidth(170);
 
@@ -155,8 +156,8 @@ public partial class In_an_editor
 
       void AClickAnywhereOnItOpensIt()
       {
-         var opened = 0;
-         _editor.Editor.OpenCodeBlockRequested += (_, _) => opened++;
+         var opened = new UnshownCodeWindows();
+         _editor.Editor.ShowCodeWindow = opened.Add;
          var points = PointsInTheDiagram;
          foreach(var point in points)
          {
@@ -164,7 +165,7 @@ public partial class In_an_editor
             _editor.Window.Click(point);
          }
 
-         new { opened, clickedLinks = _editor.LinkClicks.Count }.Must().Be(new { opened = points.Count, clickedLinks = 0 });
+         new { opened = opened.All.Count, clickedLinks = _editor.LinkClicks.Count }.Must().Be(new { opened = points.Count, clickedLinks = 0 });
       }
 
       void ItIsSeenWithTheLinksBelowIt(double height, string name)

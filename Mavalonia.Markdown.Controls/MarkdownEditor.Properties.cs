@@ -10,6 +10,7 @@ using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 using Mavalonia.Markdown.Controls.SpellChecking;
+using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls;
 
@@ -45,6 +46,10 @@ partial class MarkdownEditor
    public static readonly StyledProperty<DiffLayout> DiffLayoutProperty = RenderedMarkdownView.DiffLayoutProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<int?> MaxDiffLinesProperty = RenderedMarkdownView.MaxDiffLinesProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<Func<Window, Task>?> ShowCodeWindowProperty = RenderedMarkdownView.ShowCodeWindowProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<Func<CodeBlock, CodeWindow>?> CreateCodeWindowProperty = RenderedMarkdownView.CreateCodeWindowProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<ObservableCollection<string>> AddedCodeLanguagesProperty =
       AvaloniaProperty.Register<MarkdownEditor, ObservableCollection<string>>(nameof(AddedCodeLanguages), CodeLanguagesAddedInAnyEditor, coerce: Coercion.InsteadOfNull(CodeLanguagesAddedInAnyEditor));
@@ -170,6 +175,14 @@ partial class MarkdownEditor
    ///<inheritdoc cref="RenderedMarkdownView.MaxDiffLines"/>
    public int? MaxDiffLines { get => GetValue(MaxDiffLinesProperty); set => SetValue(MaxDiffLinesProperty, value); }
 
+   ///<inheritdoc cref="RenderedMarkdownView.ShowCodeWindow"/>
+   ///<remarks>It's for the window that a person only reads the code in. For the one that they edit a diagram in, see <see cref="ShowDiagramWindow"/>.</remarks>
+   public Func<Window, Task>? ShowCodeWindow { get => GetValue(ShowCodeWindowProperty); set => SetValue(ShowCodeWindowProperty, value); }
+
+   ///<inheritdoc cref="RenderedMarkdownView.CreateCodeWindow"/>
+   ///<remarks>A click on a link in the window raises <see cref="LinkClicked"/> here, unless the window handles it.</remarks>
+   public Func<CodeBlock, CodeWindow>? CreateCodeWindow { get => GetValue(CreateCodeWindowProperty); set => SetValue(CreateCodeWindowProperty, value); }
+
    ///<summary>
    /// The languages that people have added to the list that they choose the language of a new block of code from, each as a fence says it, such as <c>zig</c>.<br/>
    /// The editor adds one when a person says that it's to be in the list, and removes one when they click its ✕ there.
@@ -239,23 +252,6 @@ partial class MarkdownEditor
 
    ///<summary>Creates the diagram editor for a window, where that can show one. The specifications set it, as theirs can't.</summary>
    internal Func<TopLevel, DiagramEditor?> CreateDiagramEditor { get; set; } = DiagramEditor.CreateFor;
-
-   ///<summary>A person has clicked a diagram that there's no room for, and that is drawn smaller than it is.<br/>
-   /// The editor itself opens nothing: a <see cref="MarkdownView"/> of the block in a wider place shows the diagram larger.</summary>
-   ///<remarks>
-   /// It's the counterpart of <see cref="MarkdownView.OpenCodeBlockRequested"/>, but without an Open button: other code is there to be edited, and a diagram has an Edit link.<br/>
-   /// Without a subscriber, a click on a diagram only puts the caret beside it, as it does with one too.
-   ///</remarks>
-   public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
-   {
-      add { _openCodeBlockRequested += value; ShowWhetherCodeCanBeOpened(); }
-      remove { _openCodeBlockRequested -= value; ShowWhetherCodeCanBeOpened(); }
-   }
-
-   EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
-
-   ///<summary>The rendered view shows that a diagram can be clicked only while the application opens it.</summary>
-   void ShowWhetherCodeCanBeOpened() => RenderedView.OpenCodeBlock = _openCodeBlockRequested is {} request ? block => request(this, new OpenCodeBlockRequestedEventArgs(block)) : null;
 
    ///<summary>A person has pasted, in either view, by a key, the menu, or <see cref="Paste"/>, <see cref="PasteText"/> or <see cref="PasteAsQuote"/>. Not when nothing was pasted.</summary>
    ///<remarks>Such as for an application that sends what was pasted apart from what was typed.</remarks>

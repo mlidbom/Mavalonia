@@ -7,6 +7,33 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-30
+
+### Added
+
+- **Any block of code, diff or diagram opens in a window of its own,** a `CodeWindow`, to be read by itself: by Open at it, while the pointer is
+  there, in both controls. There is nothing to turn on where a control is in a `Window`: see
+  [Code in a window](dev_docs/using-the-controls-in-an-application.md#code-in-a-window).
+  - **The lines are whole there,** a diagram is as large as it is, and a diff that is shown side by side is all over the window.
+  - **It looks as the control does,** and has its links. A click on one raises `LinkClicked` of the control.
+  - **`ShowCodeWindow` is for an application to show the window itself,** such as as large as a person left the last one, or where the control is in
+    no `Window`.
+  - **`CreateCodeWindow` is for an application that has more in the window than the code,** or shows the code in a view of its own.
+- **The help of a `MarkdownEditor` says how to open code.**
+
+### Changed
+
+- **A `MarkdownView` in a `Window` always has an Open button at code,** and takes the room that it needs. It had one only while something handled
+  `OpenCodeBlockRequested`.
+- **In a `MarkdownEditor`, the switch at a diff that is shown as it's written is to the right of the code** where there's room, rather than over it, and goes
+  while a person types.
+
+### Removed
+
+- **The event `OpenCodeBlockRequested` of `MarkdownView` and `MarkdownEditor`, and `OpenCodeBlockRequestedEventArgs`.** An application that opened a window
+  of its own when it was raised no longer needs to: Mavalonia opens one. To have the application's own opened instead, derive it from `CodeWindow`, and return
+  it from `CreateCodeWindow`, which gets the block that the event had.
+
 ## [0.51.1] - 2026-12-30
 
 ### Fixed

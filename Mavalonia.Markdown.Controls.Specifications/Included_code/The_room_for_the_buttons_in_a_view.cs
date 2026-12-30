@@ -21,12 +21,9 @@ public class The_room_for_the_buttons_in_a_view
    static ViewInAWindow Show(string line)
    {
       var view = new ViewInAWindow(line) { View = { HorizontalAlignment = HorizontalAlignment.Left, FontSize = 4, CodeFiles = ACodeFile.InMemory } };
-      view.View.OpenCodeBlockRequested += Open;
       view.Window.RenderFrame();
       return view;
    }
-
-   static void Open(object? sender, OpenCodeBlockRequestedEventArgs request) {}
 
    static (double Width, int Buttons) WithThePointerOver(string line, ViewInAWindow view)
    {

@@ -145,15 +145,32 @@ public class An_editor_process : IDisposable
       [XF] public void has_the_keyboard_focus_in_the_editor_once_it_is_closed()
       {
          IsSoon(() => _window.HasTheFocus).Must().BeTrue();
-         IsSoon(IsClosedByTheEscapeKey).Must().BeTrue();
+         CloseWithEscape();
          IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
-
-         bool IsClosedByTheEscapeKey()
-         {
-            _window.PressTogether(VirtualKey.Escape);
-            return !_window.Exists;
-         }
       }
+
+      [XF] public void opens_the_next_as_large_as_the_person_leaves_it_also_when_that_is_maximized()
+      {
+         _window.Resize(new Size(640, 480));
+         var size = _window.Size;
+         CloseWithEscape();
+         _window = Open();
+         _window.Size.Must().Be(size);
+
+         _window.Maximize();
+         IsSoon(() => _window.IsMaximized).Must().BeTrue();
+         CloseWithEscape();
+         _window = Open();
+         _window.IsMaximized.Must().BeTrue();
+         _window.Restore();
+         IsSoon(() => _window.Size == size).Must().BeTrue();
+      }
+
+      void CloseWithEscape() => IsSoon(() =>
+      {
+         _window.PressTogether(VirtualKey.Escape);
+         return !_window.Exists;
+      }).Must().BeTrue();
 
       ///<summary>That the page and Mavalonia fit together. What a person can do in the diagram is specified in our fork of Visimer.</summary>
       public class with_the_diagram_editor_in_it : that_shows_the_window_in_which_a_diagram_is_edited, IAsyncLifetime

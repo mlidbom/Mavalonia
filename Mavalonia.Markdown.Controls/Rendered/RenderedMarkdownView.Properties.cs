@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using JetBrains.Annotations;
@@ -41,6 +43,8 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<Func<LinkToDraw, LinkDrawing?>?> DrawLinkProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<LinkToDraw, LinkDrawing?>?>(nameof(DrawLink));
    public static readonly StyledProperty<DiffLayout> DiffLayoutProperty = AvaloniaProperty.Register<RenderedMarkdownView, DiffLayout>(nameof(DiffLayout), DiffLayout.SideBySide);
    public static readonly StyledProperty<int?> MaxDiffLinesProperty = AvaloniaProperty.Register<RenderedMarkdownView, int?>(nameof(MaxDiffLines), 25, validate: it => it is null or > 0);
+   public static readonly StyledProperty<Func<Window, Task>?> ShowCodeWindowProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<Window, Task>?>(nameof(ShowCodeWindow));
+   public static readonly StyledProperty<Func<CodeBlock, CodeWindow>?> CreateCodeWindowProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<CodeBlock, CodeWindow>?>(nameof(CreateCodeWindow));
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
    static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
@@ -123,6 +127,32 @@ partial class RenderedMarkdownView
    ///<summary>As many lines as a diff that is shown side by side is high at most. One with more is scrolled. Null for all of its lines, however many they are.</summary>
    public int? MaxDiffLines { get => GetValue(MaxDiffLinesProperty); set => SetValue(MaxDiffLinesProperty, value); }
 
+   ///<summary>
+   /// Shows the window that a person reads code in by itself, which the Open button at the code opens, and a click on a diagram that is drawn smaller than it is. What it returns ends once the window is closed.<br/>
+   /// Null, as it is unless it's set, to show it as a window that a person can put behind the one that the view is in, and that is closed with that.<br/>
+   /// In something else than a <see cref="Window"/>, such as a window of another program, code can't be opened then, and has no Open button.
+   ///</summary>
+   ///<remarks>
+   /// It's for the application to have the window as large as a person left the last one: set its <see cref="Layoutable.Width"/> and <see cref="Layoutable.Height"/> before showing it, and store them as it's closed.<br/>
+   /// The window has the icon of the one that the view is in, and the theme of the view.
+   ///</remarks>
+   public Func<Window, Task>? ShowCodeWindow { get => GetValue(ShowCodeWindowProperty); set => SetValue(ShowCodeWindowProperty, value); }
+
+   ///<summary>
+   /// Creates the window that a person reads a block of code in by itself: such as one of the application's own, which has more than the code in it, or shows that in a view of the application's.<br/>
+   /// Null, as it is unless it's set, for a <see cref="CodeWindow"/> that shows the code as this view does, with the links that the application has over it here.
+   ///</summary>
+   ///<remarks>It's given the block as the markdown has it, before any link labels. A click on a link in the window is one in this view, unless the window handles it: see <see cref="MarkdownView.LinkClicked"/>.</remarks>
+   public Func<CodeBlock, CodeWindow>? CreateCodeWindow { get => GetValue(CreateCodeWindowProperty); set => SetValue(CreateCodeWindowProperty, value); }
+
+   ///<summary>Whether the view shows the code of a <see cref="CodeWindow"/>. There, no line of it wraps, a diff that is side by side is as high as there's room for, and the code can't be opened once more.</summary>
+   internal bool IsInCodeWindow { get; set; }
+
+   ///<summary>Whether the view is in a window, whose theme gives it its looks. It's in none while the tab of an IDE that it's in is hidden, though a window that is opened from it may still be there.</summary>
+   ///<remarks>As it's taken out of one, it has no variant of the theme first, and is still in the tree then. As it's put in one, it has the variant first, and none of the theme's resources before it's in the tree.</remarks>
+   // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract : Avalonia doesn't say that it can be null.
+   internal bool HasTheme => ((ILogical)this).IsAttachedToLogicalTree && ActualThemeVariant is not null;
+
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
    ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
@@ -154,6 +184,7 @@ partial class RenderedMarkdownView
           SelectionBrush,
           IsDark,
           CanEditDiagrams,
+          CanOpenDiagramsFromCaptions,
           RecognizesDiffs,
           CodeSheet,
           SpaceForCodeBlockButtons,
@@ -179,6 +210,9 @@ partial class RenderedMarkdownView
 
    ///<summary>Whether a person can edit a diagram in a window of its own, by a link in the caption of the diagram.</summary>
    private protected virtual bool CanEditDiagrams => false;
+
+   ///<summary>Whether a person can open a diagram in a window of its own by a link in the caption of the diagram, rather than by a button.</summary>
+   private protected virtual bool CanOpenDiagramsFromCaptions => false;
 
    ///<summary>Whether diffs are shown in the <see cref="DiffLayout"/>, which a person can switch, with their changed lines in red and green. Otherwise, they're shown as any other code is.</summary>
    private protected virtual bool RecognizesDiffs => true;

@@ -8,6 +8,7 @@ using Mavalonia.Markdown.Controls.Differences;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered;
+using Mavalonia.Markdown.Controls.Rendered.CodeButtons;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
@@ -52,8 +53,6 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>See <see cref="CodeBlockButtons.RoomNeeded"/>. Empty when there are none.</summary>
    Size _roomForCodeBlockButtons;
 
-   EventHandler<OpenCodeBlockRequestedEventArgs>? _openCodeBlockRequested;
-
    static MarkdownView()
    {
       IsTabStopProperty.OverrideDefaultValue<MarkdownView>(false);
@@ -97,17 +96,6 @@ public class MarkdownView : RenderedMarkdownView
 
    ///<summary>A person has clicked a link, of the markdown or of <see cref="Links"/>, or an image. The view itself opens nothing.</summary>
    public event EventHandler<LinkClickedEventArgs>? LinkClicked { add => AddHandler(LinkClickedEvent, value); remove => RemoveHandler(LinkClickedEvent, value); }
-
-   ///<summary>Offers an Open button beside Copy while the pointer is over a code block and this event has a subscriber.
-   /// Clicking Open gives the application the original block, before any link labels.<br/>
-   /// A click on a diagram that there's no room for, and that is drawn smaller than it is, does the same: a <see cref="MarkdownView"/> of the block in a wider place shows it larger.</summary>
-   public event EventHandler<OpenCodeBlockRequestedEventArgs>? OpenCodeBlockRequested
-   {
-      add { _openCodeBlockRequested += value; InvalidateMeasure(); }
-      remove { _openCodeBlockRequested -= value; InvalidateMeasure(); }
-   }
-
-   private protected override bool CanOpenCode => _openCodeBlockRequested is not null;
 
    ///<summary>The menu that the right button or the menu key opens is opening. The application can add its own items to a section of it, such as <see cref="MenuOpeningEventArgs.Clipboard"/>, or anywhere in <see cref="MenuOpeningEventArgs.Items"/>.</summary>
    ///<remarks>The event isn't raised while the application has given the view a menu of its own, in <c>ContextMenu</c> or <c>ContextFlyout</c>.</remarks>
@@ -306,17 +294,21 @@ public class MarkdownView : RenderedMarkdownView
       var canBeClicked = TargetIn(layout, point, modifiers) is not null ? CanFollowLinks(modifiers) : DiagramToOpenAt(point, layout) is not null;
       Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
 
-      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, code.StartOfItsButtons, CanOpenCode, code.Block.DescribesDiff ? DiffLayout : null, Appearance.BackgroundOfButtons);
+      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code, CanOpenCode, Appearance.BackgroundOfButtons);
       else _codeBlockButtons?.Hide();
    }
 
-   private protected override void RequestToOpen(CodeBlock shown) => Open(_displayed.WithoutLabels(shown));
+   private protected override void Open(CodeBlock shown) => OpenOriginal(_displayed.WithoutLabels(shown));
 
-   void Open(CodeBlock block) => _openCodeBlockRequested?.Invoke(this, new OpenCodeBlockRequestedEventArgs(block));
+   void OpenOriginal(CodeBlock block) => OpenInWindow(block, GetLinksIn(block));
+
+   ///<summary>Those of <see cref="Links"/> that are over <paramref name="block"/>, one of the blocks of the markdown, in the text of that.</summary>
+   IReadOnlyList<TextLink> GetLinksIn(CodeBlock block) =>
+      [..Links.SelectMany(link => PlainText.PartsOf(link.Range).Where(it => it.Block == block).Select(it => link with { Range = it.RangeInBlock }))];
 
    void CreateCodeBlockButtons()
    {
-      _codeBlockButtons = new CodeBlockButtons(Open, RecognizesDiffs ? layout => SetCurrentValue(DiffLayoutProperty, layout) : null);
+      _codeBlockButtons = new CodeBlockButtons(OpenOriginal, RecognizesDiffs ? layout => SetCurrentValue(DiffLayoutProperty, layout) : null);
       LogicalChildren.Add(_codeBlockButtons);
       VisualChildren.Add(_codeBlockButtons);
    }

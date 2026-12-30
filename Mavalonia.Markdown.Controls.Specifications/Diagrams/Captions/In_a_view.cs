@@ -100,8 +100,6 @@ public abstract partial class In_a_view
 
       [XFOnUIThread] public void the_buttons_are_to_the_right_of_them_also_when_there_is_one_to_open_it()
       {
-         _view.View.OpenCodeBlockRequested += (_, _) => { };
-         _view.Window.RenderFrame();
          var endOfTheLinks = Links[1].Bounds.Right;
          BoundsOfTheButtons(_view).Select(it => it.Left > endOfTheLinks).Must().SequenceEqual([true, true]);
       }
@@ -111,7 +109,6 @@ public abstract partial class In_a_view
          foreach(var (theme, name) in new[] { (ThemeVariant.Light, "light"), (ThemeVariant.Dark, "dark") })
          {
             var view = ShowDrawn(ADiagram.Description, theme);
-            view.View.OpenCodeBlockRequested += (_, _) => { };
             view.Window.MoveThePointerTo(view.CenterOf(ADiagram.Description));
             view.Window.RenderFrame().SaveForInspectionAs($"The caption of a diagram in a view in the {name} theme");
          }
@@ -160,7 +157,7 @@ public abstract partial class In_a_view
             areAboveIt = links.All(it => it.Bounds.Bottom <= InTheWindow(_view, Description).Top),
             buttonsAfterThem = BoundsOfTheButtons(_view).Count(it => it.Left > links[^1].Bounds.Right && it.Right <= width),
             _view.View.Bounds.Width
-         }.Must().Be(new { links = 2, areAboveIt = true, buttonsAfterThem = 1, Width = width });
+         }.Must().Be(new { links = 2, areAboveIt = true, buttonsAfterThem = 2, Width = width });
       }
 
       ///<summary>At some of these sizes, such as 16.2, the widths that are added up for that have a slightly larger sum when they're added in another order.</summary>
@@ -194,7 +191,6 @@ public abstract partial class In_a_view
       {
          _view.ScrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
          _view.View.HorizontalAlignment = HorizontalAlignment.Left;
-         _view.View.OpenCodeBlockRequested += (_, _) => {};
          _view.View.FontSize = 20;
          ShowDrawnIn(_view, ADiagram.Description, ADiagram.Markdown);
       }

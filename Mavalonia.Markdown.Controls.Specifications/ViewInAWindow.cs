@@ -14,12 +14,17 @@ namespace Mavalonia.Markdown.Controls.Specifications;
 ///<summary>A <see cref="MarkdownView"/> that a person is reading.</summary>
 class ViewInAWindow
 {
-   internal ViewInAWindow(string markdown, ThemeVariant? theme = null)
+   internal ViewInAWindow(string markdown, ThemeVariant? theme = null) : this(markdown, it => new HeadlessWindow(it, theme)) {}
+
+   ViewInAWindow(string markdown, Func<Control, HeadlessWindow> showInWindow)
    {
       View = new MarkdownView { Markdown = markdown, Padding = new Thickness(10) };
       View.LinkClicked += (_, click) => LinkClicks.Add(click);
-      Window = new HeadlessWindow(new ScrollViewer { Content = View }, theme);
+      Window = showInWindow(new ScrollViewer { Content = View });
    }
+
+   ///<inheritdoc cref="HeadlessWindow.OfAnotherProgram"/>
+   internal static ViewInAWindow OfAnotherProgram(string markdown) => new(markdown, HeadlessWindow.OfAnotherProgram);
 
    ///<summary>Waits until the colours of <paramref name="code"/> in <paramref name="language"/> are known: they are worked out off the UI thread the first time the code is shown,<br/>
    /// and then kept for all that the application shows. Known once the code is drawn otherwise than code without a language is.</summary>

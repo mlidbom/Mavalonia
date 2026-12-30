@@ -1,6 +1,6 @@
 using Avalonia.Controls;
-using Avalonia.LogicalTree;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
+using Mavalonia.Markdown.Controls.Rendered.Windows;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering.Blocks;
 
@@ -15,6 +15,8 @@ sealed class DiagramWindows
    ///<summary>Usually one at most, as a dialog keeps the person from opening another. An application may show them otherwise: see <see cref="MarkdownEditor.ShowDiagramWindow"/>.</summary>
    readonly List<(EditedDiagram Diagram, DiagramWindow Window)> _open = [];
 
+   readonly OpenedWindows _openedWindows;
+
    internal UndecidedDiagrams UndecidedDiagrams { get; } = new();
 
    ///<param name="editor">The editor.</param>
@@ -23,8 +25,7 @@ sealed class DiagramWindows
    {
       _editor = editor;
       _view = view;
-      _view.ActualThemeVariantChanged += (_, _) => FollowTheTheme();
-      _view.AttachedToLogicalTree += (_, _) => FollowTheTheme();
+      _openedWindows = new OpenedWindows(view);
    }
 
    ///<summary>The way that the application says, or else as a dialog of the window that the editor is in. Null when there's neither.</summary>
@@ -89,7 +90,7 @@ sealed class DiagramWindows
       _open.Add((diagram, window));
       try
       {
-         await WayToShowOne!(window);
+         await _openedWindows.Show(window, WayToShowOne!);
       }
       finally
       {
@@ -99,35 +100,16 @@ sealed class DiagramWindows
       _editor.FocusTheView();
    }
 
-   DiagramWindow WindowFor(EditedDiagram diagram)
-   {
-      var windowOfTheEditor = TopLevel.GetTopLevel(_view)!;
-      var window = new DiagramWindow
+   DiagramWindow WindowFor(EditedDiagram diagram) =>
+      new()
       {
          OriginalSource = diagram.Code,
          IsNew = diagram.IsNew,
          GetAppearance = () => Appearance,
          CreateDiagramEditor = CreateDiagramEditor,
-         Write = (source, evenIfChangedMeanwhile) => _editor.Write(diagram, source, evenIfChangedMeanwhile),
-         Icon = (windowOfTheEditor as Window)?.Icon,
-         RequestedThemeVariant = _view.ActualThemeVariant
+         Write = (source, evenIfChangedMeanwhile) => _editor.Write(diagram, source, evenIfChangedMeanwhile)
       };
-      window.FitOnTheScreenOf(windowOfTheEditor);
-      return window;
-   }
 
-   ///<summary>Whether the view is in a window, whose theme gives it its looks. It's in none while the tab of an IDE that it's in is hidden, and a person may go on editing a diagram then.</summary>
-   ///<remarks>As it's taken out of one, it has no variant of the theme first, and is still in the tree then. As it's put in one, it has the variant first, and none of the theme's resources before it's in the tree.</remarks>
-   // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract : Avalonia doesn't say that it can be null.
-   bool HasATheme => ((ILogical)_view).IsAttachedToLogicalTree && _view.ActualThemeVariant is not null;
-
-   ///<summary>The looks that the diagrams have in the view, or had when it last had a theme.</summary>
-   MarkdownAppearance Appearance => HasATheme || field is null ? field = _view.Appearance : field;
-
-   void FollowTheTheme()
-   {
-      if(!HasATheme) return;
-
-      foreach(var (_, window) in _open) window.RequestedThemeVariant = _view.ActualThemeVariant;
-   }
+   ///<summary>The looks that the diagrams have in the view, or had when it last had a theme: a person may go on editing one while the tab of an IDE that the view is in is hidden.</summary>
+   MarkdownAppearance Appearance => _view.HasTheme || field is null ? field = _view.Appearance : field;
 }

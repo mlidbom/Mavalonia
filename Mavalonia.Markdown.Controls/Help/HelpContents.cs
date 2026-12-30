@@ -75,7 +75,8 @@ class HelpContents
       CreateEntry("Block of code", "type ```"),
       _editor.CanInsertADiagram ? CreateEntry("Insert a diagram", InOurMenu("Insert diagram in the menu")) : null,
       _editor.CanInsertADiagram ? CreateEntry("Edit a diagram", InRenderedView("point at it, and click Edit")) : null,
-      CreateEntry("Edit a diff", InRenderedView("point at it, and click Unified"))
+      CreateEntry("Edit a diff", InRenderedView("point at it, and click Unified")),
+      _editor.CanOpenCode ? CreateEntry("Read any of them in a window", InRenderedView("point at it, and click Open")) : null
    ]);
 
    HelpSection Links => CreateSection("Links",

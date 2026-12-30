@@ -65,6 +65,29 @@ sealed partial class NativeEditorWindow
       }
    }
 
+   ///<summary>As by dragging its lower right corner. <paramref name="size"/> is that with its borders.</summary>
+   internal void Resize(Size size)
+   {
+      const uint noMove = 0x0002, noZOrder = 0x0004, noActivate = 0x0010;
+      SetWindowPos(_handle, 0, 0, 0, size.Width, size.Height, noMove | noZOrder | noActivate);
+   }
+
+   internal bool IsMaximized => IsZoomed(_handle);
+
+   ///<summary>As by the button in its title bar.</summary>
+   internal void Maximize()
+   {
+      const int maximize = 3;
+      ShowWindow(_handle, maximize);
+   }
+
+   ///<summary>As by the button in its title bar, while it's maximized.</summary>
+   internal void Restore()
+   {
+      const int restore = 9;
+      ShowWindow(_handle, restore);
+   }
+
    ///<summary>Whether it has the keyboard focus among the windows of the IDE.</summary>
    internal bool HasTheFocus => _ide.Do(GetFocus) == _handle;
 
@@ -184,6 +207,21 @@ sealed partial class NativeEditorWindow
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
    private static partial bool GetClientRect(nint window, out Bounds bounds);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool SetWindowPos(nint window, nint after, int left, int top, int width, int height, uint how);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool ShowWindow(nint window, int how);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool IsZoomed(nint window);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

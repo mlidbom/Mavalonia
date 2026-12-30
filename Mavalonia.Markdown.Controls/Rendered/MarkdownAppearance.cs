@@ -11,7 +11,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, whether its diffs are shown as such, and the colours of code, the images, what the application draws in place of links, the room for the views of diffs, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
+///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, and opened in one by a link in their captions, whether its diffs are shown as such, and the colours of code, the images, what the application draws in place of links, the room for the views of diffs, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
 record MarkdownAppearance(
    FontFamily FontFamily,
    FontFamily MonospaceFontFamily,
@@ -26,6 +26,7 @@ record MarkdownAppearance(
    IBrush SelectionBrush,
    bool IsDark,
    bool CanEditDiagrams,
+   bool CanOpenDiagramsFromCaptions,
    bool RecognizesDiffs,
    CodeSheetLayout? CodeSheet,
    double SpaceForCodeBlockButtons,

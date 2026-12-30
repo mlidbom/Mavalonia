@@ -106,6 +106,14 @@ public class The_help
       new { Paragraph = Way(editor, "New paragraph"), Tick = Way(editor, "Tick a task"), Bold = Way(editor, "Bold") }.Must().Be(new { Paragraph = (string?)null, Tick = (string?)null, Bold = (string?)"Ctrl+B" });
    }
 
+   [XFOnUIThread] public void tells_how_to_open_code_in_a_window_only_in_the_view_that_shows_its_buttons()
+   {
+      var editor = new EditorInAWindow("a‸");
+      var inTheRenderedView = Way(editor, "Read any of them in a window");
+      editor.Editor.ShowsSource = true;
+      (inTheRenderedView, Way(editor, "Read any of them in a window")).Must().Be(("Point at it, and click Open", (string?)null));
+   }
+
    [XFOnUIThread] public void has_each_section_once() => SectionsOf(new EditorInAWindow("- a‸")).Select(it => it.Title).Must().SequenceEqual(["Lists", "Text", "Tables", "Code, diagrams and diffs", "Links", "Copying and pasting"]);
 
    [XFOnUIThread] public void tells_the_keys_that_the_application_has_set()

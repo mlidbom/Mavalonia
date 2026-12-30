@@ -1,6 +1,7 @@
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
 using Mavalonia.EditorPlugins.EditorProcess.Keys;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
+using Mavalonia.EditorPlugins.EditorProcess.WindowSizes;
 using Mavalonia.Markdown.Controls;
 
 namespace Mavalonia.EditorPlugins.EditorProcess;
@@ -10,15 +11,17 @@ sealed class Editors
 {
    readonly Action<MessageToIde> _tellTheIde;
    readonly IWindowsOfTheIde _windowsOfTheIde;
+   readonly WindowSizeStore _windowSizes;
    readonly IdeShortcuts _shortcuts = new();
    readonly Dictionary<int, Editor> _editors = [];
    int? _maxLineLength;
    int? _maxDiffLines = MarkdownEditor.MaxDiffLinesProperty.GetDefaultValue(typeof(MarkdownEditor));
 
-   internal Editors(Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
+   internal Editors(Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde, WindowSizeStore windowSizes)
    {
       _tellTheIde = tellTheIde;
       _windowsOfTheIde = windowsOfTheIde;
+      _windowSizes = windowSizes;
    }
 
    ///<summary>Does what the IDE says. To be called on the UI thread.</summary>
@@ -26,7 +29,7 @@ sealed class Editors
    {
       switch(message)
       {
-         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open, _shortcuts, _tellTheIde, _windowsOfTheIde) { MaxLineLength = _maxLineLength, MaxDiffLines = _maxDiffLines }); break;
+         case MessageFromIde.Open open: _editors.Add(open.Editor, new Editor(open, _shortcuts, _tellTheIde, _windowsOfTheIde, _windowSizes) { MaxLineLength = _maxLineLength, MaxDiffLines = _maxDiffLines }); break;
          case MessageFromIde.Close close: Close(close.Editor); break;
          case MessageFromIde.ToAnEditor toAnEditor: _editors[toAnEditor.Editor].Handle(toAnEditor); break;
          case MessageFromIde.Appearance appearance: EditorAppearance.Set(appearance); break;

@@ -20,13 +20,11 @@ public class The_width_of_a_view_with_code
 
    static ViewInAWindow Show(string markdown, bool canOpen = true)
    {
-      var view = new ViewInAWindow(markdown) { View = { HorizontalAlignment = HorizontalAlignment.Left } };
-      if(canOpen) view.View.OpenCodeBlockRequested += Open;
+      var view = canOpen ? new ViewInAWindow(markdown) : ViewInAWindow.OfAnotherProgram(markdown);
+      view.View.HorizontalAlignment = HorizontalAlignment.Left;
       view.Window.RenderFrame();
       return view;
    }
-
-   static void Open(object? sender, OpenCodeBlockRequestedEventArgs request) {}
 
    static double WidthOf(ViewInAWindow view)
    {
@@ -52,7 +50,7 @@ public class The_width_of_a_view_with_code
 
    [XFOnUIThread] public void is_the_same_with_the_pointer_over_the_code_as_without() => MustBeTheSameWithThePointerOver("reader", Show(Message));
    [XFOnUIThread] public void is_the_same_with_the_pointer_over_code_in_a_list_as_without() => MustBeTheSameWithThePointerOver("x", Show(CodeInAList));
-   [XFOnUIThread] public void is_the_same_with_the_pointer_over_the_code_as_without_when_the_application_does_not_open_code() => MustBeTheSameWithThePointerOver("x", Show("```csharp\nx\n```", canOpen: false));
+   [XFOnUIThread] public void is_the_same_with_the_pointer_over_the_code_as_without_where_no_window_can_be_shown() => MustBeTheSameWithThePointerOver("x", Show("```csharp\nx\n```", canOpen: false));
    [XFOnUIThread] public void is_the_same_with_the_pointer_over_the_code_as_without_when_it_has_no_language() => MustBeTheSameWithThePointerOver("x", Show(CodeWithoutALanguage));
 
    [XFOnUIThread] public void is_the_same_with_the_pointer_over_either_of_two_blocks_whose_languages_are_of_different_lengths()
@@ -84,20 +82,23 @@ public class The_width_of_a_view_with_code
       after.Must().Be(before);
    }
 
-   [XFOnUIThread] public void has_room_for_the_buttons_once_the_application_starts_to_open_code()
+   [XFOnUIThread] public void has_room_for_the_buttons_once_the_application_shows_windows()
    {
       var view = Show(CodeWithoutALanguage, canOpen: false);
       var before = WidthOf(view);
-      view.View.OpenCodeBlockRequested += Open;
+      view.View.ShowCodeWindow = _ => Task.CompletedTask;
       WidthOf(view).Must().BeGreaterThan(before);
       MustBeTheSameWithThePointerOver("x", view);
    }
 
-   [XFOnUIThread] public void has_no_room_for_open_once_the_application_no_longer_opens_code()
+   [XFOnUIThread] public void has_no_room_for_open_once_the_application_shows_no_windows_any_more()
    {
-      var view = Show(CodeWithoutALanguage);
-      view.View.OpenCodeBlockRequested -= Open;
-      WidthOf(view).Must().Be(WidthOf(Show(CodeWithoutALanguage, canOpen: false)));
+      var view = Show(CodeWithoutALanguage, canOpen: false);
+      var before = WidthOf(view);
+      view.View.ShowCodeWindow = _ => Task.CompletedTask;
+      view.Window.RenderFrame();
+      view.View.ShowCodeWindow = null;
+      WidthOf(view).Must().Be(before);
    }
 
    [XFOnUIThread] public void has_room_for_the_language_that_the_code_has_once_that_is_another()

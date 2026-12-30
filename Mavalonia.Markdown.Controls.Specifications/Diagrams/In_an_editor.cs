@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 
@@ -118,10 +119,10 @@ public class In_an_editor
    [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
    {
       var editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
-      var opened = 0;
-      editor.Editor.OpenCodeBlockRequested += (_, _) => opened++;
+      var opened = new UnshownCodeWindows();
+      editor.Editor.ShowCodeWindow = opened.Add;
       editor.Window.Click(new Point(editor.BoundsOf(LastLine)[0].Left + 60, editor.BoundsOf(LastLine)[0].Bottom + 60));
-      opened.Must().Be(0);
+      opened.All.Must().BeEmpty();
    }
 
    public class typed_from_the_start : In_an_editor

@@ -20,6 +20,7 @@ sealed class DiffView : Panel, IDisposable
    readonly RenderedMarkdownView _markdown;
    readonly DiffVersions _versions;
    readonly SideBySideDifferenceView _sides;
+   readonly Func<double> _getMaxHeight;
 
    ///<summary>Null when the diff is of a file that was added or deleted as a whole.</summary>
    readonly HunkLeveling? _leveling;
@@ -32,9 +33,10 @@ sealed class DiffView : Panel, IDisposable
 
    ///<param name="diff">The diff.</param>
    ///<param name="markdown">Is to show it, among other markdown.</param>
-   internal DiffView(DiffBlock diff, RenderedMarkdownView markdown)
+   ///<param name="getMaxHeight">Gives how high it is at most. One with more lines is scrolled.</param>
+   internal DiffView(DiffBlock diff, RenderedMarkdownView markdown, Func<double> getMaxHeight)
    {
-      (Code, _markdown, _versions) = (diff.Text.Value, markdown, new DiffVersions(diff.Diff!));
+      (Code, _markdown, _versions, _getMaxHeight) = (diff.Text.Value, markdown, new DiffVersions(diff.Diff!), getMaxHeight);
       Cursor = Cursor.Default; // Not that of the text around it.
       _sides = new SideBySideDifferenceView(_versions.Difference, CreateSide);
       if(_sides is { Before: DiffSideView before, After: DiffSideView after }) _leveling = new HunkLeveling(_versions.Difference, before, after);
@@ -130,7 +132,7 @@ sealed class DiffView : Panel, IDisposable
    ///<remarks>It takes the width that it's given, and asks for none, so that what it asks for is the same at any width: no line of it wraps.</remarks>
    protected override Size MeasureOverride(Size availableSize)
    {
-      _sides.MaxHeight = _markdown.MaxDiffLines is {} lines ? lines * _markdown.Appearance.CodeLineHeight : double.PositiveInfinity;
+      _sides.MaxHeight = _getMaxHeight();
       _leveling?.Level(_sides.MaxHeight);
       return base.MeasureOverride(availableSize).WithWidth(0);
    }

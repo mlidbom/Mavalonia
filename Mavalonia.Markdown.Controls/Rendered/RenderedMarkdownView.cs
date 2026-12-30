@@ -14,6 +14,7 @@ using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
+using Mavalonia.Markdown.Controls.Rendered.Windows;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -43,6 +44,9 @@ public abstract partial class RenderedMarkdownView : Control
 
    ///<summary>Null when the application draws none.</summary>
    LinkDrawings? _linkDrawings;
+
+   ///<summary>Null before the first is opened.</summary>
+   CodeWindows? _codeWindows;
 
    Rect _viewport = new(0, 0, double.MaxValue, double.MaxValue);
 
@@ -150,6 +154,7 @@ public abstract partial class RenderedMarkdownView : Control
       if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
       else if(change.Property == DiffLayoutProperty) ApplyDiffLayout();
       else if(change.Property == MaxDiffLinesProperty) _diffViews.InvalidateMeasure();
+      else if(change.Property == ShowCodeWindowProperty) LayOutForCanOpenCode();
       else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
       else if(change.Property == DrawLinkProperty) RedrawLinks();
@@ -230,6 +235,14 @@ public abstract partial class RenderedMarkdownView : Control
       base.OnAttachedToVisualTree(e);
       _loadedCode?.FollowTheFiles();
       if(_linkDrawings is not null) ShowOtherDrawnLinks();
+      LayOutForCanOpenCode();
+   }
+
+   ///<summary>To be done when <see cref="CanOpenCode"/> may be another, such as in another window: what code is opened with needs room, and the captions of diagrams have a link for it, or don't.</summary>
+   void LayOutForCanOpenCode()
+   {
+      LayOutAnewWhenItLooksOtherwise();
+      InvalidateMeasure();
    }
 
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -241,15 +254,26 @@ public abstract partial class RenderedMarkdownView : Control
 
    protected override Size MeasureOverride(Size availableSize)
    {
+      if(IsInCodeWindow) _diffViews.AvailableHeight = FindHeightForOnlyDiff(availableSize);
       if(_diffViews.NeedOtherRoom()) ForgetTheLayout();
       var layout = double.IsInfinity(availableSize.Width) ? LayOutWhereAnyWidthIsAvailable() : LayOutAt(availableSize.Width);
       return new Size(WidthToAskFor(layout), layout.Size.Height);
    }
 
-   ///<summary>The layout that is <see cref="WidthWhenAnyIsAvailable"/> wide, or wider when the buttons of code need that, with the caption of a diagram beside them.</summary>
+   ///<summary>As high as <paramref name="available"/> has room for the diff that is all that the view shows, with what is around it. Null when it shows anything else, or when any height is available, as where that is scrolled.</summary>
+   double? FindHeightForOnlyDiff(Size available)
+   {
+      if(Rendered.Blocks is not [DiffBlock diff] || double.IsInfinity(available.Height)) return null;
+
+      var layout = LayOutAt(available.Width);
+      var heightAround = layout.Size.Height - layout.BoundsOf(diff).Height;
+      return Math.Max(Appearance.CodeLineHeight, available.Height - heightAround);
+   }
+
+   ///<summary>The layout that is <see cref="WidthWhenAnyIsAvailable"/> wide, or wider when the buttons of code need that, with the caption of a diagram beside them. In a <see cref="CodeWindow"/>, it's as wide as the longest line.</summary>
    DocumentLayout LayOutWhereAnyWidthIsAvailable()
    {
-      var layout = LayOutAt(WidthWhenAnyIsAvailable);
+      var layout = LayOutAt(IsInCodeWindow ? double.PositiveInfinity : WidthWhenAnyIsAvailable);
       return layout.WidthForTheButtons > layout.Size.Width ? LayOutAt(layout.WidthForTheButtons) : layout;
    }
 
@@ -324,8 +348,8 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
    private protected LinkDestination? FindLinkDestination(DocumentLayout layout, Point point)
    {
-      if(CaptionLinkAt(point) is {} link) return link.Page is {} page ? LinkDestination.From(page) : null;
-      return layout.FindDiff(point) is { Layout: DiffLayout.SideBySide } ? _diffViews.FindLinkDestination(point) : layout.FindDestination(point, LinksOfTheApplication);
+      if(CaptionLinkAt(point) is {} link) return link is CaptionLink.Page page ? LinkDestination.From(page.Address) : null;
+      return layout.CodeAt(point) is { DiffLayout: DiffLayout.SideBySide } ? _diffViews.FindLinkDestination(point) : layout.FindDestination(point, LinksOfTheApplication);
    }
 
    ///<inheritdoc cref="FindLinkDestination(DocumentLayout, Point)"/>
@@ -344,6 +368,12 @@ public abstract partial class RenderedMarkdownView : Control
    internal void EditTheDiagramAt(Point point)
    {
       if(Layout.CodeOfTheCaptionAt(point) is {} code) RequestToEdit(code);
+   }
+
+   ///<summary>Opens the diagram whose caption is shown while the pointer is at <paramref name="point"/> in a window of its own.</summary>
+   internal void OpenDiagramAt(Point point)
+   {
+      if(Layout.CodeOfTheCaptionAt(point) is {} code) Open(code);
    }
 
    ///<summary>Has the person edit <paramref name="diagram"/>, one of the blocks that are rendered. Only where the view <see cref="CanEditDiagrams"/>.</summary>
@@ -466,17 +496,22 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>A person has clicked at <paramref name="point"/>, where there's no link.</summary>
    internal void Click(Point point)
    {
-      if(DiagramToOpenAt(point, Layout) is {} code) RequestToOpen(code);
+      if(DiagramToOpenAt(point, Layout) is {} code) Open(code);
    }
 
    ///<summary>The code of the diagram at <paramref name="point"/> that a click opens. Null when none is there.</summary>
    private protected CodeBlock? DiagramToOpenAt(Point point, DocumentLayout layout) => CanOpenCode ? layout.CodeOfTheDiagramMadeSmallerAt(point) : null;
 
-   ///<summary>Whether the application opens blocks of code, such as in windows of their own.</summary>
-   private protected abstract bool CanOpenCode { get; }
+   ///<summary>Whether code can be opened in a window of its own. Not in such a window itself.</summary>
+   internal bool CanOpenCode => !IsInCodeWindow && CodeWindows.CanOpenFrom(this);
 
-   ///<summary>Asks the application to open <paramref name="shown"/>, one of the blocks that are rendered, as the markdown has it.</summary>
-   private protected abstract void RequestToOpen(CodeBlock shown);
+   ///<summary>Opens <paramref name="shown"/>, one of the blocks that are rendered, in a window of its own, as the markdown has it.</summary>
+   private protected abstract void Open(CodeBlock shown);
+
+   ///<summary>Opens <paramref name="block"/> in a window of its own.</summary>
+   ///<param name="block">As the markdown has it.</param>
+   ///<param name="links">What the application shows as links in it, in the text of <paramref name="block"/>.</param>
+   private protected void OpenInWindow(CodeBlock block, IReadOnlyList<TextLink> links) => (_codeWindows ??= new CodeWindows(this)).Open(block, links).SurfaceExceptions();
 
    ///<summary>A person has started to select in the view.</summary>
    internal virtual void SelectingStarts() {}

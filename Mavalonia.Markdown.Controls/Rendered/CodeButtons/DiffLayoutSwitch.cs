@@ -5,7 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace Mavalonia.Markdown.Controls.Rendered.Diffs;
+namespace Mavalonia.Markdown.Controls.Rendered.CodeButtons;
 
 ///<summary>Lets a person choose the <see cref="DiffLayout"/> of the diff under the pointer.</summary>
 sealed class DiffLayoutSwitch : Border
@@ -15,7 +15,7 @@ sealed class DiffLayoutSwitch : Border
 
    readonly ToggleButton _unified = CreateButton(Unified, "Show the diff as it is written");
    readonly ToggleButton _sideBySide = CreateButton(SideBySide, "Show the code before and after the change, side by side");
-   readonly SizesOfAButton _sizes = new(CreateButton());
+   readonly SizesOfAButton _sizes = new(CodeButton.CreateButton<ToggleButton>());
 
    ///<param name="onChosen">Is given the layout that a person clicks.</param>
    internal DiffLayoutSwitch(Action<DiffLayout> onChosen)
@@ -35,25 +35,21 @@ sealed class DiffLayoutSwitch : Border
 
    static ToggleButton CreateButton(string text, string description)
    {
-      var button = CreateButton();
+      var button = CodeButton.CreateButton<ToggleButton>();
       button.Content = text;
       AutomationProperties.SetName(button, description);
       return button;
    }
 
-   static ToggleButton CreateButton() => new() { Padding = new Thickness(8, 2), Focusable = false, Cursor = Cursors.OfAButton };
-
-   ///<param name="layout">That of the diff now.</param>
+   ///<param name="layout">That of the diff now. Null where the code isn't a diff, to hide the switch.</param>
    ///<param name="background">What is behind the buttons, which the theme may make transparent.</param>
-   internal void Show(DiffLayout layout, IBrush background)
+   internal void ShowOrHide(DiffLayout? layout, IBrush background)
    {
-      Check(layout);
-      (Background, IsVisible) = (background, true);
+      (Background, IsVisible) = (background, layout is not null);
+      if(layout is {} shown) Check(shown);
    }
 
    void Check(DiffLayout layout) => (_unified.IsChecked, _sideBySide.IsChecked) = (layout == DiffLayout.Unified, layout == DiffLayout.SideBySide);
-
-   internal void Hide() => IsVisible = false;
 
    ///<summary>The width that it needs, including while it's hidden.</summary>
    internal double WidthNeeded => _sizes.Saying(Unified).Width + _sizes.Saying(SideBySide).Width;

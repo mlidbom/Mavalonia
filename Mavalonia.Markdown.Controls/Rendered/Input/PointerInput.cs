@@ -160,8 +160,13 @@ class PointerInput
 
    void Click(CaptionLink link, PointerReleasedEventArgs e)
    {
-      if(link.Page is {} page) _view.RaiseEvent(new LinkClickedEventArgs(page, e.KeyModifiers));
-      else _view.EditTheDiagramAt(e.GetPosition(_view));
+      switch(link)
+      {
+         case CaptionLink.Page page: _view.RaiseEvent(new LinkClickedEventArgs(page.Address, e.KeyModifiers)); break;
+         case CaptionLink.Edit: _view.EditTheDiagramAt(e.GetPosition(_view)); break;
+         case CaptionLink.Open: _view.OpenDiagramAt(e.GetPosition(_view)); break;
+         default: throw new ArgumentOutOfRangeException(nameof(link), link, "A click on it does nothing.");
+      }
    }
 
    ///<summary>A link in a caption is clicked when the button is pressed and released on it.</summary>

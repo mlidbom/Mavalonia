@@ -10,6 +10,7 @@ using Mavalonia.Markdown.Controls.CodeLanguages;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Help;
 using Mavalonia.Markdown.Controls.Menus;
+using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 using Mavalonia.Markdown.Controls.Source;
 using Mavalonia.Markdown.Controls.SpellChecking;
@@ -452,6 +453,9 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
          return written;
       }
    }
+
+   ///<inheritdoc cref="RenderedMarkdownView.CanOpenCode"/>
+   internal bool CanOpenCode => RenderedView.CanOpenCode;
 
    ///<summary>Whether <see cref="InsertDiagram"/> can show a window.</summary>
    internal bool CanInsertADiagram => _diagramWindows.CanOpenOne;

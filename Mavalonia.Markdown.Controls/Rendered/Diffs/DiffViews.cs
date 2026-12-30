@@ -38,6 +38,22 @@ sealed class DiffViews
 
    internal bool IsEmpty => _views.Count == 0;
 
+   ///<summary>The height that a <see cref="CodeWindow"/> has for its only diff, whatever <see cref="RenderedMarkdownView.MaxDiffLines"/> says. Null anywhere else.</summary>
+   internal double? AvailableHeight
+   {
+      get;
+      set
+      {
+         if(field.Equals(value)) return;
+
+         field = value;
+         InvalidateMeasure();
+      }
+   }
+
+   ///<summary>How high each of them is at most.</summary>
+   double MaxHeight => AvailableHeight ?? (_markdown.MaxDiffLines is {} lines ? lines * _markdown.Appearance.CodeLineHeight : double.PositiveInfinity);
+
    ///<summary>Has a view for each diff in <paramref name="rendered"/>. One of the same code as before is the same, and stays where a person has scrolled it.</summary>
    internal void Show(RenderedMarkdown rendered)
    {
@@ -50,7 +66,7 @@ sealed class DiffViews
 
       DiffView TakeOrCreate(DiffBlock diff)
       {
-         if(unused.Find(it => it.Code == diff.Text.Value) is not {} view) return Add(new DiffView(diff, _markdown));
+         if(unused.Find(it => it.Code == diff.Text.Value) is not {} view) return Add(new DiffView(diff, _markdown, () => MaxHeight));
 
          unused.Remove(view);
          return view;
@@ -81,7 +97,7 @@ sealed class DiffViews
    ///<summary>Whether the layout is to leave other room for any of them than it has.</summary>
    internal bool NeedOtherRoom() => _views.Values.Any(it => it.NeedsOtherRoom());
 
-   ///<summary>To be done when how many lines of a diff are shown is another.</summary>
+   ///<summary>To be done when how high a diff may be is another.</summary>
    internal void InvalidateMeasure()
    {
       foreach(var view in _views.Values) view.InvalidateMeasure();

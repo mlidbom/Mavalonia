@@ -12,6 +12,9 @@ sealed class RunningEditorProcess : IDisposable
 {
    static readonly TimeSpan LongEnough = TimeSpan.FromMinutes(1); // For the process to start, answer or end, which is many times slower on GitHub's machines than on a developer's.
 
+   ///<summary>Where it stores the sizes of windows, rather than where that of the user does.</summary>
+   readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("mavalonia-window-sizes-");
+
    readonly HiddenProcess _process;
    readonly StreamWriter _input;
    readonly BlockingCollection<MessageToIde> _received = [];
@@ -19,7 +22,7 @@ sealed class RunningEditorProcess : IDisposable
 
    internal RunningEditorProcess(HiddenDesktop desktop, DiagramEditorEngine engine)
    {
-      _process = desktop.Start($"\"{Path.Combine(AppContext.BaseDirectory, "Mavalonia.EditorPlugins.EditorProcess.exe")}\"", engine.Environment);
+      _process = desktop.Start($"\"{Path.Combine(AppContext.BaseDirectory, "Mavalonia.EditorPlugins.EditorProcess.exe")}\" \"{_folder.FullName}\"", engine.Environment);
       _input = new StreamWriter(_process.Input, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true, NewLine = "\n" };
       _errors = Task.Run(ReadTheErrors);
       new Thread(ReceiveAll) { IsBackground = true }.Start();
@@ -31,6 +34,7 @@ sealed class RunningEditorProcess : IDisposable
       _input.Dispose();
       _process.Dispose();
       _received.Dispose();
+      _folder.Delete(recursive: true);
    }
 
    internal int Id => _process.Process.Id;

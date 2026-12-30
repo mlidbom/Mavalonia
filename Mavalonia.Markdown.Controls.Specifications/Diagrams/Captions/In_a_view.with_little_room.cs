@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
@@ -56,7 +57,7 @@ public abstract partial class In_a_view
          {
             linksOverIt = links.Count(it => it.Bounds.Top >= diagram.Top && it.Bounds.Bottom <= diagram.Bottom && it.Bounds.Right <= right),
             buttonsAboveIt = BoundsOfTheButtons(_view).Count(it => it.Bottom <= diagram.Top && it.Right <= right)
-         }.Must().Be(new { linksOverIt = 2, buttonsAboveIt = 1 });
+         }.Must().Be(new { linksOverIt = 2, buttonsAboveIt = 2 });
       }
    }
 
@@ -98,7 +99,7 @@ public abstract partial class In_a_view
          for(var y = Diagram.Center.Y; y <= last.Y; y += 2)
          {
             TargetsWithThePointerAt(_view, new Point(last.X, y)).Must().SequenceEqual(BothPages);
-            BoundsOfTheButtons(_view).Count.Must().Be(1);
+            BoundsOfTheButtons(_view).Count.Must().Be(2);
          }
       }
 
@@ -117,8 +118,8 @@ public abstract partial class In_a_view
 
       [XFOnUIThread] public void the_name_is_on_several_lines_so_that_all_of_it_is_seen()
       {
-         var inside = InsideThePadding(_view);
-         var atTheEdge = PixelsThatChangeWithThePointerAt(_view, InTheWindow(_view, Description).Center, new Rect(inside.Right - 1, inside.Top, 5, inside.Height));
+         var (inside, diagram) = (InsideThePadding(_view), InTheWindow(_view, Description));
+         var atTheEdge = PixelsThatChangeWithThePointerAt(_view, diagram.Center, new Rect(inside.Right - 1, diagram.Top, 5, inside.Bottom - diagram.Top));
          _view.Window.RenderFrame().SaveForInspectionAs("A long name of a type in the caption of a diagram in a very narrow view");
          new { atTheEdge, links = ShownLink.In(_view).Count }.Must().Be(new { atTheEdge = 0, links = 2 });
       }
@@ -131,9 +132,8 @@ public abstract partial class In_a_view
 
       static void EachPlaceOnItOpensIt(ViewInAWindow view)
       {
-         var opened = 0;
-         view.View.OpenCodeBlockRequested += (_, _) => opened++;
-         view.Window.RenderFrame();
+         var opened = new UnshownCodeWindows();
+         view.View.ShowCodeWindow = opened.Add;
          var points = PointsAcross(InTheWindow(view, Description), step: 10);
          foreach(var point in points)
          {
@@ -141,7 +141,7 @@ public abstract partial class In_a_view
             view.Window.Click(point);
          }
 
-         new { opened, clickedLinks = view.LinkClicks.Count }.Must().Be(new { opened = points.Count, clickedLinks = 0 });
+         new { opened = opened.All.Count, clickedLinks = view.LinkClicks.Count }.Must().Be(new { opened = points.Count, clickedLinks = 0 });
       }
 
       static void TheyAreAllSeenBelowIt(ViewInAWindow view)
@@ -159,7 +159,6 @@ public abstract partial class In_a_view
 
          [XFOnUIThread] public void they_are_seen()
          {
-            _view.View.OpenCodeBlockRequested += (_, _) => {};
             _view.Window.MoveThePointerTo(InTheWindow(_view, Description).Center);
             _view.Window.RenderFrame().SaveForInspectionAs("The caption of a small diagram in a narrow view");
          }
@@ -181,13 +180,19 @@ public abstract partial class In_a_view
 
       public class in_a_view_with_room_for_them_beside_its_buttons_until_there_is_one_to_open_it : where_the_diagram_is_drawn_so_small_that_they_would_hide_most_of_it
       {
-         readonly ViewInAWindow _view = ShowDrawnWithin(480, Description);
+         readonly ViewInAWindow _view = ViewInAWindow.OfAnotherProgram("");
+
+         public in_a_view_with_room_for_them_beside_its_buttons_until_there_is_one_to_open_it()
+         {
+            _view.View.Width = 480;
+            ShowDrawnIn(_view, Description, $"before\n\n{ADiagram.InMarkdown(Description)}\n\nafter");
+         }
 
          [XFOnUIThread] public void they_are_above_it_until_then_and_below_it_from_then_on()
          {
             var diagram = InTheWindow(_view, Description);
             LinksWithThePointerAt(_view, diagram.Center).Select(it => it.Bounds.Bottom <= diagram.Top).Must().SequenceEqual([true, true]);
-            _view.View.OpenCodeBlockRequested += (_, _) => {};
+            _view.View.ShowCodeWindow = _ => Task.CompletedTask;
             _view.Window.RenderFrame();
             TheyAreAllSeenBelowIt(_view);
          }

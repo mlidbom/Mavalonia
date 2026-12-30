@@ -3,7 +3,6 @@ using Avalonia.Media;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
-using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -106,13 +105,9 @@ class DocumentLayout
    ///<summary>The code of the diagram whose caption is shown while the pointer is at <paramref name="point"/>. Null when none is there.</summary>
    internal CodeBlock? CodeOfTheCaptionAt(Point point) => (CodeBlock?)_blocks.FirstOrDefault(it => it.ShowsItsCaptionAt(point))?.Block;
 
-   ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, where the code itself is drawn, and how far to the left the buttons can start.</summary>
-   internal (CodeBlock Block, Rect Bounds, double StartOfItsButtons)? CodeAt(Point point) =>
-      _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds, layout.StartOfItsButtons) : null;
-
-   ///<summary>The diff at <paramref name="point"/>, in either layout. Null when none is there.</summary>
-   internal PlacedDiff? FindDiff(Point point) =>
-      _blocks.FirstOrDefault(it => it.Block is CodeBlock { DescribesDiff: true } && it.Bounds.Contains(point)) is {} layout ? new PlacedDiff((CodeBlock)layout.Block, layout.Bounds) : null;
+   ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, also code that is shown below the line that includes it. Null when none is there.</summary>
+   internal PlacedCode? CodeAt(Point point) =>
+      _blocks.SelectMany(it => it.Below.Prepend(it)).FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? new PlacedCode((CodeBlock)layout.Block, layout.Bounds, layout.StartOfItsButtons) : null;
 
    ///<summary>The code of the diagram at <paramref name="point"/>, when that is drawn smaller than it is. Null when no such diagram is there.</summary>
    internal CodeBlock? CodeOfTheDiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.ShowsADiagramMadeSmallerAt(point)).Select(it => (CodeBlock)it.Block).FirstOrDefault();

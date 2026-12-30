@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
 using Avalonia.VisualTree;
@@ -25,13 +26,18 @@ class EditorInAWindow
    EditorInAWindow(MarkdownWithSelection markdown, bool readsFrontMatter, ICodeFiles? codeFiles) : this(new TextDocument(markdown.Markdown), readsFrontMatter, codeFiles) => Editor.Selection = markdown.Selection;
 
    ///<summary>An editor of <paramref name="document"/>, such as one that another editor edits too. Its caret is at the end.</summary>
-   internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false, ICodeFiles? codeFiles = null)
+   internal EditorInAWindow(TextDocument document, bool readsFrontMatter = false, ICodeFiles? codeFiles = null) : this(document, readsFrontMatter, codeFiles, it => new HeadlessWindow(it)) {}
+
+   EditorInAWindow(TextDocument document, bool readsFrontMatter, ICodeFiles? codeFiles, Func<Control, HeadlessWindow> showInWindow)
    {
       Editor = new MarkdownEditor { Document = document, Padding = new Thickness(10), ReadsFrontMatter = readsFrontMatter, CodeFiles = codeFiles };
       Editor.LinkClicked += (_, click) => LinkClicks.Add(click);
-      Window = new HeadlessWindow(Editor);
+      Window = showInWindow(Editor);
       Editor.FocusTheView();
    }
+
+   ///<inheritdoc cref="HeadlessWindow.OfAnotherProgram"/>
+   internal static EditorInAWindow OfAnotherProgram(string markdown) => new(new TextDocument(markdown), readsFrontMatter: false, codeFiles: null, HeadlessWindow.OfAnotherProgram);
 
    ///<summary>An editor of <paramref name="markdown"/>, in which a person has just written up to the caret, which is in code. So that is shown as code, also when it describes a diagram that can be drawn.</summary>
    internal static EditorInAWindow WithCodeBeingWritten(string markdown)

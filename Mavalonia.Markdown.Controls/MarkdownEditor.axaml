@@ -30,6 +30,8 @@
                                         MaxLineLength="{Binding #Root.MaxLineLength}"
                                         DiffLayout="{Binding #Root.DiffLayout}"
                                         MaxDiffLines="{Binding #Root.MaxDiffLines}"
+                                        ShowCodeWindow="{Binding #Root.ShowCodeWindow}"
+                                        CreateCodeWindow="{Binding #Root.CreateCodeWindow}"
                                         CodeFiles="{Binding #Root.CodeFiles}"
                                         LoadImage="{Binding #Root.LoadImage}"
                                         DrawLink="{Binding #Root.DrawLink}"

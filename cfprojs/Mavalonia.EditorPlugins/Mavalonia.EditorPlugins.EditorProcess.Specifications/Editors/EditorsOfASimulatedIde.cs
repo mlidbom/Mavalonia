@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Mavalonia.EditorPlugins.EditorProcess.Embedding;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
+using Mavalonia.EditorPlugins.EditorProcess.WindowSizes;
 using Mavalonia.Markdown.Controls;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Editing;
@@ -10,8 +11,9 @@ using Mavalonia.Markdown.Editing;
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Editors;
 
 ///<summary>The editors of a <see cref="SimulatedIde"/> with one tab, which is shown and has the keyboard focus. Its window is one in memory.</summary>
-public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
+public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde, IDisposable
 {
+   readonly DirectoryInfo _windowSizesFolder = Directory.CreateTempSubdirectory("mavalonia-window-sizes-");
    readonly EditorProcess.Editors _editors;
    readonly HeadlessWindow _window = new(new Panel());
    Action<bool> _focusChanged = _ => {};
@@ -20,10 +22,21 @@ public abstract class EditorsOfASimulatedIde : IWindowsOfTheIde
    protected EditorsOfASimulatedIde(string text, string lineBreak = "\n", string? folder = null)
    {
       Ide = new SimulatedIde(text);
-      _editors = new EditorProcess.Editors(Ide.Send, this);
+      _editors = new EditorProcess.Editors(Ide.Send, this, new WindowSizeStore(_windowSizesFolder.FullName));
       _editors.Handle(new MessageFromIde.Open(SimulatedIde.Editor, text, lineBreak, folder));
       ShowTheEditor();
       Ide.Heard.Clear();
+   }
+
+   public void Dispose()
+   {
+      Dispose(disposing: true);
+      GC.SuppressFinalize(this);
+   }
+
+   protected virtual void Dispose(bool disposing)
+   {
+      if(disposing) _windowSizesFolder.Delete(recursive: true);
    }
 
    private protected SimulatedIde Ide { get; }

@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 using Mavalonia.Markdown.Html;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -96,7 +97,7 @@ public class In_a_view
       {
          _view.Window.MoveThePointerTo(_view.CenterOf(ADiagram.Description));
          _view.Window.RenderFrame();
-         _view.Window.ClickTheCenterOf(_view.View.GetVisualDescendants().OfType<Button>().Single(it => it.IsEffectivelyVisible));
+         _view.Window.ClickButton("mermaid · Copy");
          (await _view.Window.Clipboard.TryGetTextAsync()).Must().Be(ADiagram.Description);
       }
 
@@ -188,35 +189,28 @@ public class In_a_view
    public class that_is_wider_than_the_view : In_a_view
    {
       readonly ViewInAWindow _view = ShowDrawn(BetweenParagraphs(ADiagram.MarkdownOfAWideOne), ADiagram.DescriptionOfAWideOne);
-      readonly List<string> _opened = [];
+      readonly UnshownCodeWindows _opened = new();
 
-      void LetBlocksBeOpened()
-      {
-         _view.View.OpenCodeBlockRequested += (_, request) => _opened.Add(request.CodeBlock.Text.Value);
-         _view.Window.RenderFrame();
-      }
+      public that_is_wider_than_the_view() => _view.View.ShowCodeWindow = _opened.Add;
 
       [XFOnUIThread] public void it_is_made_smaller_to_fit() => _view.BoundsOf(ADiagram.DescriptionOfAWideOne).Right.Must().Satisfy(it => it <= _view.View.Bounds.Width && it > _view.View.Bounds.Width - 30);
 
       [XFOnUIThread] public void a_click_on_it_opens_its_block()
       {
-         LetBlocksBeOpened();
          _view.Click(ADiagram.DescriptionOfAWideOne);
-         _opened.Must().SequenceEqual([ADiagram.DescriptionOfAWideOne]);
+         _opened.All.Select(it => it.Code).Must().SequenceEqual([ADiagram.DescriptionOfAWideOne]);
       }
 
       [XFOnUIThread] public void a_click_on_the_text_beside_it_opens_nothing()
       {
-         LetBlocksBeOpened();
          _view.Click("after");
-         _opened.Must().BeEmpty();
+         _opened.All.Must().BeEmpty();
       }
 
       [XFOnUIThread] public void selecting_from_it_to_the_text_after_it_opens_nothing()
       {
-         LetBlocksBeOpened();
          _view.Select(ADiagram.DescriptionOfAWideOne, "after");
-         _opened.Must().BeEmpty();
+         _opened.All.Must().BeEmpty();
       }
 
       [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram that is wider than the view");
@@ -225,11 +219,10 @@ public class In_a_view
    [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
    {
       var view = ShowDrawn(ADiagram.Markdown);
-      var opened = 0;
-      view.View.OpenCodeBlockRequested += (_, _) => opened++;
-      view.Window.RenderFrame();
+      var opened = new UnshownCodeWindows();
+      view.View.ShowCodeWindow = opened.Add;
       view.Click(ADiagram.Description);
-      opened.Must().Be(0);
+      opened.All.Must().BeEmpty();
    }
 
    public class of_a_sequence_with_a_long_message : In_a_view

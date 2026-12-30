@@ -73,17 +73,6 @@ partial class DiagramWindow : Window
 
    bool IsChanged => EditedSource != OriginalSource;
 
-   ///<summary>Makes it smaller where the screen that <paramref name="other"/> is on has no room for all of it: some is left for its title bar.</summary>
-   internal void FitOnTheScreenOf(TopLevel other)
-   {
-      const double most = 0.9;
-      if(other.Screens?.ScreenFromTopLevel(other) is not {} screen) return;
-
-      var room = screen.WorkingArea.Size.ToSize(other.RenderScaling) * most;
-      Width = Math.Min(Width, room.Width);
-      Height = Math.Min(Height, room.Height);
-   }
-
    internal void ComeToTheFront()
    {
       if(WindowState == WindowState.Minimized) WindowState = WindowState.Normal;

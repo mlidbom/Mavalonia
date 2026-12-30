@@ -10,6 +10,7 @@ using Mavalonia.EditorPlugins.EditorProcess.Links;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
 using Mavalonia.EditorPlugins.EditorProcess.Spelling;
 using Mavalonia.EditorPlugins.EditorProcess.Synchronization;
+using Mavalonia.EditorPlugins.EditorProcess.WindowSizes;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls;
 using Mavalonia.Markdown.Editing;
@@ -22,6 +23,7 @@ sealed class Editor : IDisposable
    readonly int _number;
    readonly Action<MessageToIde> _tellTheIde;
    readonly IWindowsOfTheIde _windowsOfTheIde;
+   readonly WindowsInFrontOfIde _windowsInFrontOfIde;
    readonly MarkdownEditor _editor;
    readonly DockPanel _around;
    readonly SynchronizedText _text;
@@ -39,11 +41,12 @@ sealed class Editor : IDisposable
    ///<summary>What had the keyboard focus when the editor lost it.</summary>
    IInputElement? _focusedLast;
 
-   internal Editor(MessageFromIde.Open open, IdeShortcuts shortcuts, Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde)
+   internal Editor(MessageFromIde.Open open, IdeShortcuts shortcuts, Action<MessageToIde> tellTheIde, IWindowsOfTheIde windowsOfTheIde, WindowSizeStore windowSizes)
    {
       _number = open.Editor;
       _tellTheIde = tellTheIde;
       _windowsOfTheIde = windowsOfTheIde;
+      _windowsInFrontOfIde = new WindowsInFrontOfIde(() => _window!, windowSizes);
 
       var document = new TextDocument(open.Text);
       document.UndoStack.SizeLimit = 0; // The IDE undoes.
@@ -52,7 +55,18 @@ sealed class Editor : IDisposable
       _codeFiles = open.Folder is {} folder ? new LocalCodeFiles(folder) : null;
       _images = open.Folder is {} folderOfTheImages ? new LocalImages(folderOfTheImages) : null;
       _spellChecker = new IdeSpellChecker(_number, tellTheIde);
-      _editor = new MarkdownEditor { Document = document, ReadsFrontMatter = true, CodeFiles = _codeFiles, LoadImage = _images is null ? null : _images.Load, Padding = new Thickness(24, 16), Selection = TextSelection.CaretAt(0), SpellChecker = _spellChecker, ShowDiagramWindow = window => _window!.ShowInFrontOfTheIde(window) };
+      _editor = new MarkdownEditor
+      {
+         Document = document,
+         ReadsFrontMatter = true,
+         CodeFiles = _codeFiles,
+         LoadImage = _images is null ? null : _images.Load,
+         Padding = new Thickness(24, 16),
+         Selection = TextSelection.CaretAt(0),
+         SpellChecker = _spellChecker,
+         ShowDiagramWindow = _windowsInFrontOfIde.ShowDiagramWindow,
+         ShowCodeWindow = _windowsInFrontOfIde.ShowCodeWindow
+      };
       _around = new DockPanel { Children = { new FindBar { Editor = _editor, [DockPanel.DockProperty] = Dock.Top }, _editor } };
       EditorAppearance.Follow(_editor, _around);
       _ = new ViewSwitch(_editor, _around); // Before the keys for the IDE: this one is the editor's.
@@ -96,6 +110,7 @@ sealed class Editor : IDisposable
 
    public void Dispose()
    {
+      _windowsInFrontOfIde.CloseCodeWindows();
       Hide();
       _codeFiles?.Dispose();
       _images?.Dispose();
