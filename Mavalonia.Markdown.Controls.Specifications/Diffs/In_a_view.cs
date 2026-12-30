@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Differences;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diffs;
 
@@ -145,6 +146,28 @@ public abstract class In_a_view
       }
 
       Button ButtonSaying(string text) => _view.Window.Seen<Button>().Single(it => it.Content as string == text);
+   }
+
+   public class of_a_file_whose_name_git_writes_in_quotes : In_a_view
+   {
+      const string Name = @"Caf\303\251.md";
+      readonly DiffInAView _view = new(ADiff.InMarkdown($"--- \"a/{Name}\"\n+++ \"b/{Name}\"\n@@ -1 +1 @@\n-one\n+two"));
+
+      SidesOfADifference Sides => _view.Sides;
+
+      static string TextOf(MarkdownView side, PlainTextRange range) => side.PlainText.Value.Substring(range.Start, range.Length);
+
+      [XFOnUIThread] public void a_link_over_all_of_that_is_over_all_that_is_shown_of_it()
+      {
+         _view.View.Links = [new TextLink(_view.RangeOf(Name), "the file")];
+         Sides.Before.Links.Select(it => TextOf(Sides.Before, it.Range)).Must().SequenceEqual(["Café.md"]);
+      }
+
+      [XFOnUIThread] public void a_highlight_over_some_of_what_a_letter_is_written_with_is_over_the_letter()
+      {
+         _view.View.Highlights = [new TextHighlight(_view.RangeOf("251.m"), Brushes.Orange)];
+         Sides.Before.Highlights.Where(it => ReferenceEquals(it.Background, Brushes.Orange)).Select(it => TextOf(Sides.Before, it.Range)).Must().SequenceEqual(["é.m"]);
+      }
    }
 
    public class with_more_lines_than_are_shown_at_most : In_a_view

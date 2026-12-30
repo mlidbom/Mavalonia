@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-30
+
+### Fixed
+
+- **The name of a file above a diff that is shown side by side is the real one also when git writes it in quotes,** as it does with letters that
+  ASCII doesn't have unless it's set up otherwise: `Café.md`, rather than `Caf\303\251.md`. A file with such a name that was only renamed has its
+  names above it too. What an application highlights or links of the name as it's written is on the name as it's shown.
+
 ## [0.51.0] - 2026-12-30
 
 ### Added

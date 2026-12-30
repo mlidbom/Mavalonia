@@ -18,21 +18,15 @@ sealed class DiffVersion : RenderedVersion
    ///<remarks>It looks at the parts that <paramref name="diffCode"/> reaches into alone, so finding thousands of links is quick in a long diff too.</remarks>
    internal IEnumerable<PlainTextRange> Find(PartOfABlock diffCode)
    {
-      for(var index = _parts.BinarySearchForTheFirst(it => it.End > diffCode.Start); index < _parts.Count && _parts[index].Start < diffCode.End; index++)
+      for(var index = _parts.BinarySearchForTheFirst(it => it.Code.End > diffCode.Start); index < _parts.Count && _parts[index].Code.Start < diffCode.End; index++)
       {
-         var part = _parts[index];
-         var (start, end) = (Math.Max(diffCode.Start, part.Start), Math.Min(diffCode.End, part.End));
-         if(start < end) yield return new PlainTextRange(Lines[part.Line].Range.Start + start - part.Start, end - start);
+         var (code, line) = _parts[index];
+         var (start, length) = code.FindShown(Math.Max(diffCode.Start, code.Start), Math.Min(diffCode.End, code.End));
+         if(length > 0) yield return new PlainTextRange(Lines[line].Range.Start + start, length);
       }
    }
 
-   ///<summary>A part of the code of the diff that is one of the <see cref="RenderedVersion.Lines"/>: the name of a file, or a line of that.</summary>
-   ///<param name="Start">The index of its first char in the code.</param>
-   ///<param name="Length">How many chars it has.</param>
-   ///<param name="Line">The index of the line.</param>
-   internal readonly record struct WrittenPart(int Start, int Length, int Line)
-   {
-      ///<summary>The index after that of its last char.</summary>
-      internal int End => Start + Length;
-   }
+   ///<param name="Code">A part of the code of the diff.</param>
+   ///<param name="Line">The index of the one of the <see cref="RenderedVersion.Lines"/> that shows it.</param>
+   internal readonly record struct WrittenPart(IDiffText Code, int Line);
 }

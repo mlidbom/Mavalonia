@@ -5,10 +5,12 @@ namespace Mavalonia.Markdown.Diffs;
 ///<param name="Kind">Whether the line was removed, was added, or is on both sides of the change.</param>
 ///<param name="Text">The line itself, without the sign before it.</param>
 ///<param name="Start">The index of the first char of <paramref name="Text"/> in the code that the diff was read from.</param>
-readonly record struct DiffLine(DifferenceKind Kind, string Text, int Start)
+readonly record struct DiffLine(DifferenceKind Kind, string Text, int Start) : IDiffText
 {
    ///<summary>The index after that of the last char of <see cref="Text"/>.</summary>
-   internal int End => Start + Text.Length;
+   public int End => Start + Text.Length;
+
+   public (int Start, int Length) FindShown(int start, int end) => (start - Start, end - start);
 
    internal bool IsChanged => Kind != DifferenceKind.Unchanged;
 

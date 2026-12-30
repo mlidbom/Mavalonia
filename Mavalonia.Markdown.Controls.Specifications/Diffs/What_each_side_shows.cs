@@ -63,6 +63,55 @@ public class What_each_side_shows
    [XFOnUIThread] public void a_name_is_shown_as_it_is() =>
       Shows("--- a/__init__/`x`*.py\n+++ b/__init__/`x`*.py\n@@ -1 +1 @@\n-a\n+b", ["= __init__/`x`*.py", "= Line 1", "- a"], ["= __init__/`x`*.py", "= Line 1", "+ b"]);
 
+   [XFOnUIThread] public void a_name_that_git_writes_in_quotes_is_shown_without_them_and_with_its_letters() =>
+      Shows("""
+            diff --git "a/Caf\303\251.md" "b/Caf\303\251.md"
+            index 7898192..6178079 100644
+            --- "a/Caf\303\251.md"
+            +++ "b/Caf\303\251.md"
+            @@ -1 +1 @@
+            -a
+            +b
+            diff --git "a/\344\273\212\346\227\245 \360\237\230\200.cs" "b/\344\273\212\346\227\245 \360\237\230\200.cs"
+            index 7898192..6178079 100644
+            --- "a/\344\273\212\346\227\245 \360\237\230\200.cs"	
+            +++ "b/\344\273\212\346\227\245 \360\237\230\200.cs"	
+            @@ -1 +1 @@
+            -a
+            +b
+            """,
+            ["= Café.md", "= Line 1", "- a", "= 今日 😀.cs", "= Line 1", "- a"],
+            ["= Café.md", "= Line 1", "+ b", "= 今日 😀.cs", "= Line 1", "+ b"]);
+
+   [XFOnUIThread] public void a_file_that_was_renamed_can_have_one_of_its_names_in_quotes() =>
+      Shows("""
+            diff --git a/plain.txt "b/\303\251 \303\274.txt"
+            similarity index 100%
+            rename from plain.txt
+            rename to "\303\251 \303\274.txt"
+            diff --git a/x b/x
+            --- a/x
+            +++ b/x
+            @@ -1 +1 @@
+            -a
+            +b
+            """,
+            ["= plain.txt", "= x", "= Line 1", "- a"],
+            ["= é ü.txt", "= x", "= Line 1", "+ b"]);
+
+   [XFOnUIThread] public void of_a_name_in_quotes_what_is_no_letter_stays_as_it_is_written() =>
+      Shows("""
+            --- "a/\"one\" \\303 a\tb\033\342\200\250"
+            +++ "b/\303(\251\303\251"
+            @@ -1 +1 @@
+            -a
+            +b
+            """,
+            ["""= "one" \303 a\tb\033\342\200\250""", "= Line 1", "- a"],
+            [@"= \303(\251é", "= Line 1", "+ b"]);
+
+   [XFOnUIThread] public void where_the_names_are_left_out_there_is_none() => Shows("--- a/\n+++ b/\n@@ -1 +1 @@\n-a\n+b", ["= Line 1", "- a"], ["= Line 1", "+ b"]);
+
    [XFOnUIThread] public void removed_and_added_lines_that_look_like_names_are_lines() =>
       Shows("@@ -1,2 +1,2 @@\n a\n--- a comment in SQL\n+++ i;", ["= Lines 1–2", "= a", "- -- a comment in SQL"], ["= Lines 1–2", "= a", "+ ++ i;"]);
 

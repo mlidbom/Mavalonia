@@ -34,7 +34,7 @@ sealed class DiffVersionWriter
       if(side.File is {} file)
       {
          _language = Path.GetExtension(file.Text).TrimStart('.');
-         _writtenParts.Add(new DiffVersion.WrittenPart(file.Start, file.Text.Length, _lineCount)); // The first line of the header.
+         _writtenParts.Add(new DiffVersion.WrittenPart(file, _lineCount)); // The first line of the header.
       }
 
       var header = WriteHeader([..DescribeFile(side), ..DescribePlace(side, lines.Count)]);
@@ -53,7 +53,7 @@ sealed class DiffVersionWriter
       var code = string.Join('\n', lines.Select(it => it.Text.ReplaceLineEndings(" "))); // Such as a form feed in the middle of a line, which would be the end of one in markdown.
       _blocks.Add(string.Join('\n', MarkdownOfCode.Lines(code, _language)));
       var written = AddLines(lines.Count);
-      _writtenParts.AddRange(lines.Select((line, index) => new DiffVersion.WrittenPart(line.Start, line.Text.Length, written.Start + index)));
+      _writtenParts.AddRange(lines.Select((line, index) => new DiffVersion.WrittenPart(line, written.Start + index)));
    }
 
    ///<returns>The <paramref name="count"/> lines that are after those written before.</returns>
