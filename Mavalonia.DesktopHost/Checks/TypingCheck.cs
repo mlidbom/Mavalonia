@@ -13,7 +13,8 @@ namespace Mavalonia.DesktopHost.Checks;
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
 /// The specifications run on the headless platform, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
-/// The window is off the screen and never in front, so the check doesn't disturb whoever is using the computer. Its popups, which Avalonia moves onto the screen, are drawn transparent.
+/// The window is off the screen and never in front, and its popups, which Avalonia moves onto the screen, are drawn transparent, to disturb whoever is using the computer as little as possible.<br/>
+/// It isn't unnoticeable, though: Magnus saw its windows while he watched a film full screen (2026-12-30). So run it once, and not again and again, such as to find out how often it fails.
 /// </remarks>
 class TypingCheck
 {
