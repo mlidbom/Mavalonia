@@ -1,3 +1,4 @@
+using Mavalonia.Markdown.Diffs;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -13,10 +14,13 @@ public class CodeBlock : RenderedBlock
    ///<summary>As we write it. A fence may say it in any case.</summary>
    internal const string LanguageOfDiagrams = "mermaid";
 
+   readonly Lazy<Diff?> _diff;
+
    internal CodeBlock(BlockContainers containers, RenderedText text, SourceRange source, string language, bool hasNoLine) : base(containers, text, source)
    {
       Language = language;
       HasNoLine = hasNoLine;
+      _diff = new Lazy<Diff?>(() => IsInLanguageOfDiffs ? Diff.Read(Text.Value) : null);
    }
 
    ///<summary>The language that the opening fence says the code is in. Empty when it says none.</summary>
@@ -42,7 +46,19 @@ public class CodeBlock : RenderedBlock
    internal bool IsInTheLanguageOfDiagrams => NameOfTheLanguage.Equals(LanguageOfDiagrams, StringComparison.OrdinalIgnoreCase);
 
    ///<summary>Whether it's to be shown as a diagram, if what it describes can be drawn. Not while it's still being written, when each new line would be another diagram.</summary>
-   internal bool DescribesADiagram => IsInTheLanguageOfDiagrams && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);
+   internal bool DescribesDiagram => IsInTheLanguageOfDiagrams && IsEndedByAFence && !string.IsNullOrWhiteSpace(Text.Value);
+
+   ///<summary>Whether it's in the language <c>diff</c>, which may be called <c>patch</c> too, whatever it says.</summary>
+   bool IsInLanguageOfDiffs => NameOfTheLanguage is "DIFF" or "PATCH";
+
+   ///<summary>What was changed, when it's in the language <c>diff</c>. Null when it isn't, or says nothing about what was removed or added.</summary>
+   internal Diff? Diff => _diff.Value;
+
+   ///<summary>Whether it can be shown as the two sides of a change. Not while it's still being written, when each new line would be another change.</summary>
+   internal bool DescribesDiff => IsEndedByAFence && Diff is not null;
+
+   ///<summary>Whether there is a <see cref="VisualizedCodeBlock"/> of it. It may still be shown as code, such as while a person writes it.</summary>
+   internal bool CanBeVisualized => DescribesDiagram || DescribesDiff;
 
    ///<summary>Whether its text is code, to be copied and opened as such.</summary>
    internal virtual bool HasCode => true;

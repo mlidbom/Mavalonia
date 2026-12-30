@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
@@ -51,6 +52,13 @@ class RenderedFrame
    ///</summary>
    public IReadOnlyList<IReadOnlyList<int>> DifferencesFrom(RenderedFrame other, PixelRect area) =>
       [..Enumerable.Range(area.Y, area.Height).Select(row => (IReadOnlyList<int>)[..Enumerable.Range(area.X, area.Width).Select(column => DifferenceBetween(PixelAt(column, row), other.PixelAt(column, row)))])];
+
+   ///<summary>What the pixel at <paramref name="point"/> is drawn in.</summary>
+   public Color ColorAt(PixelPoint point)
+   {
+      var pixel = PixelAt(point.X, point.Y);
+      return Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
+   }
 
    static int DifferenceBetween(ReadOnlySpan<byte> pixel, ReadOnlySpan<byte> other)
    {

@@ -32,8 +32,8 @@ public class RenderedMarkdown
       return Objects.All(it => shown.Include(it) == Dialect.Objects.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
    }
 
-   ///<summary>The same markdown, with <paramref name="shown"/> as the diagrams that are shown. The blocks are the same when those are the same as before.</summary>
-   internal RenderedMarkdown WithDiagrams(ShownDiagrams shown) => new(Source, Dialect.WithDiagrams(shown), shown.ShownIn(Blocks));
+   ///<summary>The same markdown, with <paramref name="shown"/> as the visualizations of code that are shown. The blocks are the same when those are the same as before.</summary>
+   internal RenderedMarkdown WithVisualizations(ShownVisualizations shown) => new(Source, Dialect.WithVisualizations(shown), shown.ShownIn(Blocks));
 
    ///<summary>The same markdown, shown as <paramref name="blocks"/> instead of as its own.</summary>
    internal RenderedMarkdown With(IReadOnlyList<RenderedBlock> blocks) => new(Source, Dialect, blocks);
@@ -82,8 +82,8 @@ public class RenderedMarkdown
       return firstTextOnTheLine is {} text && text.Start > offset ? text.Start : OffsetWhereTextCanBeTyped(offset);
    }
 
-   ///<summary>The code that is shown as a diagram, and that <paramref name="offset"/> is inside, where no caret can be. Null when it's inside none.</summary>
-   internal SourceRange? CodeOfTheDiagramAround(int offset) => PositionAt(offset).Block is DiagramBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code : null;
+   ///<summary>The code that is shown as its visualization, such as a diagram, and that <paramref name="offset"/> is inside, where no caret can be. Null when it's inside none.</summary>
+   internal SourceRange? CodeOfTheVisualizationAround(int offset) => PositionAt(offset).Block is VisualizedCodeBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code : null;
 
    ///<summary>Whether a caret at <paramref name="offset"/> is shown on the line that it's on in the markdown. A blank line that only separates two blocks isn't shown: a caret on it is shown at the end of the block before it.</summary>
    internal bool IsOnALineThatIsShown(int offset)
@@ -127,10 +127,15 @@ public class RenderedMarkdown
 
    ///<summary>Where a highlight over <paramref name="range"/> is shown: as <see cref="PartsShowing"/>, but over all of a diagram when it's over any of what describes that, so that a person who searches sees that something is found there.</summary>
    internal IEnumerable<PartOfABlock> PartsToHighlight(SourceRange range) =>
-      BlocksReachedBy(range).Select(it => it is DiagramBlock && it.Text.Source.Overlaps(range) ? PartOfABlock.AllOf(it) : PartShowing(range, it)).Where(it => it.Start < it.End);
+      BlocksReachedBy(range).Select(it => it switch
+      {
+         DiagramBlock when it.Text.Source.Overlaps(range) => PartOfABlock.AllOf(it),
+         DiffBlock diff => PartShowing(range, diff.Code) with { Block = diff },
+         _ => PartShowing(range, it)
+      }).Where(it => it.Start < it.End);
 
-   ///<summary>Where a link over <paramref name="range"/> is shown: as <see cref="PartsShowing"/>, but not over a diagram, in which what describes it isn't seen.</summary>
-   internal IEnumerable<PartOfABlock> PartsToLink(SourceRange range) => PartsShowing(range).Where(it => it.Block is not DiagramBlock);
+   ///<summary>Where a link over <paramref name="range"/> is shown: as <see cref="PartsShowing"/>, but not over a diagram, in which the code isn't seen.</summary>
+   internal IEnumerable<PartOfABlock> PartsToLink(SourceRange range) => PartsToHighlight(range).Where(it => it.Block is not DiagramBlock);
 
    ///<summary>The number of the first block whose text ends at <paramref name="offset"/> or after it: <see cref="Blocks"/>' count when none does.</summary>
    int NumberOfTheFirstBlockEndingAtOrAfter(int offset) => Blocks.BinarySearchForTheFirst(it => it.Text.Source.End >= offset); // The blocks are in the order of the markdown.

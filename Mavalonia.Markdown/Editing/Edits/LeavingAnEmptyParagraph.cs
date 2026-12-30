@@ -6,7 +6,7 @@ using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Editing.Edits;
 
-///<summary>Leaves an empty paragraph in place of a block that has no text, such as an empty heading, or of a diagram.</summary>
+///<summary>Leaves an empty paragraph in place of a block that has no text, such as an empty heading, or of a visualization of code, such as a diagram.</summary>
 class LeavingAnEmptyParagraph
 {
    readonly RenderedMarkdown _rendered;

@@ -31,6 +31,7 @@ namespace Mavalonia.EditorPlugins.VisualStudio;
 [ProvideEditorExtension(typeof(MarkdownEditorFactory), ".txt", 0x200)]
 [ProvideSettingsManifest(PackageRelativeManifestFile = @"Settings\registration.json")]
 [ProvideSettingsObserver(typeof(LineLengthObserver))]
+[ProvideSettingsObserver(typeof(DiffHeightObserver))]
 [ProvideSettingsObserver(typeof(SpellingLanguagesObserver))]
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The base class is, and calls Dispose here.")]
 public sealed class MavaloniaPackage : AsyncPackage
@@ -71,7 +72,13 @@ public sealed class MavaloniaPackage : AsyncPackage
 
    ///<summary>Visual Studio calls it once the package is initialized.</summary>
    protected override Task<object?> CreateSettingsObserverAsync(Type observerType, SettingsObserverArguments args, CancellationToken token) =>
-      Task.FromResult<object?>(observerType == typeof(SpellingLanguagesObserver) ? new SpellingLanguagesObserver(args, _spellChecker!) : new LineLengthObserver(args, _editors!));
+      Task.FromResult<object?>(observerType.Name switch
+      {
+         nameof(LineLengthObserver) => new LineLengthObserver(args, _editors!),
+         nameof(DiffHeightObserver) => new DiffHeightObserver(args, _editors!),
+         nameof(SpellingLanguagesObserver) => new SpellingLanguagesObserver(args, _spellChecker!),
+         _ => throw new ArgumentOutOfRangeException(nameof(observerType), observerType, "The package provides no such observer.")
+      });
 
    protected override void Dispose(bool disposing)
    {

@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Clipboards;
+using Mavalonia.Markdown.Controls.Differences;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Rendered;
@@ -148,14 +149,29 @@ public class MarkdownView : RenderedMarkdownView
    private protected override double WidthOfTheButtonsOf(CodeBlock block) => _codeBlockButtons?.WidthNeededFor(block, CanOpenCode) ?? 0;
 
    ///<summary>Where the text of <paramref name="range"/> is shown: a rectangle for each line of it.</summary>
-   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._displayed.PartsOf(range).SelectMany(Layout.BoundsOf)];
+   ///<remarks>What is in a diff that is shown side by side is on one of its sides, or on both. Where that isn't seen, such as as the diff is scrolled elsewhere, it's all of the diff: see <see cref="ScrollDiffsTo(PlainTextRange)"/>.</remarks>
+   public IReadOnlyList<Rect> BoundsOf(PlainTextRange range) => [.._displayed.PartsOf(range).SelectMany(BoundsOf)];
+
+   ///<summary>
+   /// Scrolls the diffs that are shown side by side to what they have of <paramref name="range"/>, such as what a search has found, unless a person sees that already.<br/>
+   /// To be done before what the view is in is scrolled to its <see cref="BoundsOf(PlainTextRange)"/>.
+   ///</summary>
+   ///<remarks>Only while the view is in a window.</remarks>
+   public void ScrollDiffsTo(PlainTextRange range) => ScrollDiffsTo(_displayed.PartsOf(range));
+
+   ///<summary>From where to where <paramref name="range"/> is shown: also of a line without text.</summary>
+   internal VerticalRange GetVerticalRange(PlainTextRange range)
+   {
+      var bounds = BoundsOf(range);
+      return bounds.Count > 0 ? new VerticalRange(bounds.Min(it => it.Top), bounds.Max(it => it.Bottom)) : VerticalRange.Of(Layout.LineOf(_displayed.PositionOf(range.Start)).Bounds);
+   }
 
    ///<summary>Where the link at <paramref name="point"/> of the view leads, as the markdown says it, or else the image there, or else the last of <see cref="Links"/> there. Null when none is there.</summary>
    ///<remarks>While the pointer is at a diagram, the links to pages about its type are some too.</remarks>
-   public string? TargetOfTheLinkAt(Point point) => FindLinkDestination(Layout, point)?.Target;
+   public string? TargetOfTheLinkAt(Point point) => FindLinkDestination(point)?.Target;
 
    ///<summary>What Copy link in the menu copies when it's opened at <paramref name="point"/>. Null when no link is there.</summary>
-   internal string? FindCopiedTarget(Point point) => FindLinkDestination(Layout, point)?.CopiedTarget;
+   internal string? FindCopiedTarget(Point point) => FindLinkDestination(point)?.CopiedTarget;
 
    ///<summary>Tells when it changes, such as for a command that needs something to be selected.</summary>
    public bool IsAnythingSelected { get; private set => SetAndRaise(IsAnythingSelectedProperty, ref field, value); }
@@ -201,7 +217,7 @@ public class MarkdownView : RenderedMarkdownView
    ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, those that the application draws, the diagrams and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
-      _displayed = _displayed.FollowedBy(_read.Original, Links, FindDrawnLinks(_read.Original), IsShownAsADiagram, CodeOf);
+      _displayed = _displayed.FollowedBy(_read.Original, Links, FindDrawnLinks(_read.Original), IsVisualized, CodeOf);
       _read.Display(_displayed.Rendered);
       _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), _displayed.PartsToLink(it.Range))));
       ShowTheHighlights();
@@ -221,14 +237,27 @@ public class MarkdownView : RenderedMarkdownView
       base.ShowOtherDiagrams();
    }
 
-   bool IsShownAsADiagram(CodeBlock code) => code.DescribesADiagram && Appearance.DiagramOf(code) is { IsDrawn: true };
+   bool IsVisualized(CodeBlock code) => code.DescribesDiagram ? Appearance.DiagramOf(code) is { IsDrawn: true } : RecognizesDiffs && DiffLayout == DiffLayout.SideBySide && code.DescribesDiff;
+
+   private protected override void ApplyDiffLayout()
+   {
+      ShowTheLinks();
+      LayOutAnewWithTheSameTexts();
+   }
 
    ///<summary>Why code that should describe a diagram is shown as code.</summary>
    private protected override IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block) =>
-      block is CodeBlock { DescribesADiagram: true } code && Appearance.DiagramOf(code)?.Error is {} error ? [new DiagramErrorBlock(code, error)] : [];
+      block is CodeBlock { DescribesDiagram: true } code && Appearance.DiagramOf(code)?.Error is {} error ? [new DiagramErrorBlock(code, error)] : [];
 
    ///<summary>To be done when the highlights change, or the text that they're of: finds the parts of each in the blocks that it's in, once, for drawing.</summary>
-   void ShowTheHighlights() => _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsToHighlight(it.Range))));
+   void ShowTheHighlights()
+   {
+      _highlightsAsShown = new PartsByBlock<IBrush>(Highlights.Select(it => (it.Background, _displayed.PartsToHighlight(it.Range))));
+      UpdateDiffViews();
+   }
+
+   ///<summary>Whether there are buttons at a block of code, such as to copy it, while the pointer is at it.</summary>
+   private protected virtual bool HasCodeBlockButtons => true;
 
    private protected override double SpaceForCodeBlockButtons => _roomForCodeBlockButtons.Height;
 
@@ -240,7 +269,7 @@ public class MarkdownView : RenderedMarkdownView
 
    protected override Size MeasureOverride(Size availableSize)
    {
-      if(_codeBlockButtons is null && _read.Rendered.Blocks.Any(it => it is CodeBlock { HasCode: true })) CreateCodeBlockButtons();
+      if(_codeBlockButtons is null && HasCodeBlockButtons && _read.Rendered.Blocks.Any(it => it is CodeBlock { HasCode: true })) CreateCodeBlockButtons();
       _codeBlockButtons?.Measure(Size.Infinity);
       var room = _codeBlockButtons?.RoomNeeded(CanOpenCode) ?? default;
       if(room != _roomForCodeBlockButtons)
@@ -258,7 +287,10 @@ public class MarkdownView : RenderedMarkdownView
       return size;
    }
 
-   protected override void OnKeyDown(KeyEventArgs e) => _keys.Press(e);
+   protected override void OnKeyDown(KeyEventArgs e)
+   {
+      if(!IsFromDiffView(e)) _keys.Press(e);
+   }
 
    internal override void PointAt(Point point, KeyModifiers modifiers)
    {
@@ -271,9 +303,10 @@ public class MarkdownView : RenderedMarkdownView
    {
       base.ShowWhatIsAt(point, modifiers, layout);
 
-      Cursor = TargetIn(layout, point, modifiers) is null && DiagramToOpenAt(point, layout) is null ? Cursors.OfText : Cursors.OfALink;
+      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? CanFollowLinks(modifiers) : DiagramToOpenAt(point, layout) is not null;
+      Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
 
-      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, code.StartOfItsButtons, CanOpenCode, Appearance.BackgroundOfButtons);
+      if(layout.CodeAt(point) is {} code) _codeBlockButtons?.ShowFor(_displayed.WithoutLabels(code.Block), code.Bounds, code.StartOfItsButtons, CanOpenCode, code.Block.DescribesDiff ? DiffLayout : null, Appearance.BackgroundOfButtons);
       else _codeBlockButtons?.Hide();
    }
 
@@ -283,7 +316,7 @@ public class MarkdownView : RenderedMarkdownView
 
    void CreateCodeBlockButtons()
    {
-      _codeBlockButtons = new CodeBlockButtons(Open);
+      _codeBlockButtons = new CodeBlockButtons(Open, RecognizesDiffs ? layout => SetCurrentValue(DiffLayoutProperty, layout) : null);
       LogicalChildren.Add(_codeBlockButtons);
       VisualChildren.Add(_codeBlockButtons);
    }

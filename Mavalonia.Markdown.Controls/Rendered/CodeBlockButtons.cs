@@ -5,6 +5,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Rendering.Blocks;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
@@ -23,14 +24,21 @@ sealed class CodeBlockButtons : StackPanel
    readonly Button _copy = ButtonFor(LabelOfCopyFor(null), "Copy the code");
    readonly Button _open = ButtonFor(Open, "Open the code block");
    readonly SizesOfAButton _sizes = new(NewButton());
+
+   ///<summary>Null when a person can't choose the layout of diffs.</summary>
+   readonly DiffLayoutSwitch? _diffLayoutSwitch;
+
    readonly Border _behindOpen;
    readonly Border _behindCopy;
 
-   internal CodeBlockButtons(Action<CodeBlock> open)
+   ///<param name="open">Opens a block, when the application does.</param>
+   ///<param name="onDiffLayoutChosen">Shows diffs in the layout that a person has chosen. Null when they can't choose one.</param>
+   internal CodeBlockButtons(Action<CodeBlock> open, Action<DiffLayout>? onDiffLayoutChosen)
    {
       IsVisible = false;
       Orientation = Orientation.Horizontal;
       Spacing = 4;
+      if(onDiffLayoutChosen is not null) Children.Add(_diffLayoutSwitch = new DiffLayoutSwitch(onDiffLayoutChosen));
       Children.Add(_behindOpen = Behind(_open));
       Children.Add(_behindCopy = Behind(_copy));
       Children.Add(_sizes);
@@ -59,28 +67,32 @@ sealed class CodeBlockButtons : StackPanel
    ///<param name="bounds">Where its code is drawn.</param>
    ///<param name="start">How far to the left the buttons can start.</param>
    ///<param name="canOpen">Whether the application opens blocks.</param>
+   ///<param name="diffLayout">What a diff is shown in. Null when the block isn't one.</param>
    ///<param name="background">What is behind the buttons.</param>
-   internal void ShowFor(CodeBlock block, Rect bounds, double start, bool canOpen, IBrush background)
+   internal void ShowFor(CodeBlock block, Rect bounds, double start, bool canOpen, DiffLayout? diffLayout, IBrush background)
    {
       var isAnother = (block.Language, block.Text.Value) != (Block?.Language, Block?.Text.Value);
       (Block, _boundsOfTheBlock, _start, IsVisible) = (block, bounds, start, true);
       _behindOpen.IsVisible = canOpen;
       _behindOpen.Background = _behindCopy.Background = background;
       if(isAnother) SayCopy();
+      if(diffLayout is {} layout) _diffLayoutSwitch?.Show(layout, background);
+      else _diffLayoutSwitch?.Hide();
    }
 
    internal void Hide() => (Block, IsVisible) = (null, false);
 
    ///<summary>The room that code in no language needs for its buttons, including while they're hidden: its width, and the height above it.</summary>
    ///<remarks>What changes the room that any code needs changes this too, such as a style of the application that makes the buttons larger, or an Open button as well.</remarks>
-   internal Size RoomNeeded(bool canOpen) => new(WidthNeededFor(null, canOpen), Math.Max(_sizes.Saying(Open).Height, _sizes.Saying(Copied).Height) + DistanceFromTheEdge);
+   internal Size RoomNeeded(bool canOpen) => new(WidthNeededFor(null, canOpen), Math.Max(_sizes.Saying(Open).Height, _sizes.Saying(Copied).Height) + DistanceFromTheEdge); // The switch of a diff is as high.
 
    ///<summary>The room that <paramref name="block"/>, null for code in no language, needs to the right of where it starts, including while its buttons are hidden, and whether Copy says that or <see cref="Copied"/>.</summary>
    internal double WidthNeededFor(CodeBlock? block, bool canOpen)
    {
       var copy = Math.Max(_sizes.Saying(LabelOfCopyFor(block)).Width, _sizes.Saying(Copied).Width);
       var open = canOpen ? _sizes.Saying(Open).Width + Spacing : 0;
-      return open + copy + DistanceFromTheEdge;
+      var diffLayoutSwitch = block is { DescribesDiff: true } && _diffLayoutSwitch is not null ? _diffLayoutSwitch.WidthNeeded + Spacing : 0;
+      return diffLayoutSwitch + open + copy + DistanceFromTheEdge;
    }
 
    internal void ArrangeAtItsBlock()

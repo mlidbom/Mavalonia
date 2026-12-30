@@ -14,6 +14,7 @@ import mavalonia.editorplugins.rider.keys.Shortcuts
 import mavalonia.editorplugins.rider.process.EditorProcess
 import mavalonia.editorplugins.rider.process.MessageFromEditorProcess
 import mavalonia.editorplugins.rider.process.MessageToEditorProcess
+import mavalonia.editorplugins.rider.settings.DiffHeightSettings
 import mavalonia.editorplugins.rider.settings.LineLengthSettings
 
 /** The editors in all the tabs of Rider, which one process shows. */
@@ -23,6 +24,7 @@ internal class Editors : Disposable {
     private val received = ConcurrentLinkedQueue<MessageFromEditorProcess>()
     private val shortcuts = Shortcuts(::send, this)
     private val lineLength = LineLengthSettings.instance
+    private val diffHeight = DiffHeightSettings.instance
     private var process: EditorProcess? = null
     private var lastNumber = 0
     private var isWaitingForRider = false
@@ -33,6 +35,7 @@ internal class Editors : Disposable {
             editors.values.forEach { it.appearanceChanged() }
         }
         lineLength.whenChanged(this) { send(lineLength.limit.toMessage()) }
+        diffHeight.whenChanged(this) { send(diffHeight.limit.toMessage()) }
     }
 
     /** @return the number of the editor, by which it and the process tell each other of it. */
@@ -67,6 +70,7 @@ internal class Editors : Disposable {
         process = EditorProcess(program, ::receive) { inRider { ended(it) } }
         send(TextEditorAppearance.current)
         send(lineLength.limit.toMessage())
+        send(diffHeight.limit.toMessage())
         shortcuts.tellTheFirstStrokes()
     }
 

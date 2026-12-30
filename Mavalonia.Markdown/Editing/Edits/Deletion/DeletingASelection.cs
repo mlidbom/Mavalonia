@@ -15,8 +15,8 @@ class DeletingASelection
    internal IEnumerable<Func<RenderedMarkdown, SourceChange>> Changes() =>
       IsInOneText ? [DeletionOfText(_selected)] : IsAllOfOneTable ? [RemovalOf(_selected)] : [..DeletionsFromTheLastBlockToTheSecond(), DeletionOfText(PartInItsFirstBlock)];
 
-   ///<summary>The part of the selection that can be replaced by text in one change. Null when the selection is a table, which goes away as a whole, or starts at a diagram, which has no text to be seen.</summary>
-   internal RenderedRange? TextAtItsStart => _selected.Start.Block is DiagramBlock ? null : IsInOneText ? _selected : IsAllOfOneTable ? null : PartInItsFirstBlock;
+   ///<summary>The part of the selection that can be replaced by text in one change. Null when the selection is a table, which goes away as a whole, or starts at a visualization of code, which has no text to edit.</summary>
+   internal RenderedRange? TextAtItsStart => _selected.Start.Block is VisualizedCodeBlock ? null : IsInOneText ? _selected : IsAllOfOneTable ? null : PartInItsFirstBlock;
 
    RenderedRange PartInItsFirstBlock => _selected.PartInEachBlock[0];
 

@@ -14,7 +14,7 @@ public class A_spell_checker : IDisposable
 
    public A_spell_checker()
    {
-      _folder.WriteWords("Sample.slnx.DotSettings", "Tevent", "compze");
+      _folder.WriteWords("Sample.slnx.DotSettings", "Tevent", "quxify");
       _folder.WriteWords("Sample.slnx.DotSettings.user", "personalword");
       _spellChecker = new SpellChecker(onChanged => AddedWords.ForSolution(_folder.Solution, onChanged, warning => throw new InvalidOperationException(warning))) { Languages = [SpellingLanguage.AmericanEnglish] };
       _spellChecker.Changed += () => Interlocked.Increment(ref _changes);
@@ -30,7 +30,7 @@ public class A_spell_checker : IDisposable
 
    [XF] public void knows_the_words_of_its_languages() => Misspelled("one", "Two", "don't", "isn’t", "recieve", "colour").Must().SequenceEqual(["recieve", "colour"]);
    [XF] public void suggests_the_likeliest_first() => _spellChecker.GetSuggestions("recieve")[0].Must().Be("receive");
-   [XF] public void takes_the_words_that_the_user_has_added_for_right_with_capitals_or_not() => Misspelled("Tevent", "tevent", "Compze", "personalword").Must().BeEmpty();
+   [XF] public void takes_the_words_that_the_user_has_added_for_right_with_capitals_or_not() => Misspelled("Tevent", "tevent", "Quxify", "personalword").Must().BeEmpty();
    [XF] public void takes_their_possessives_for_right() => Misspelled("Tevent's", "Tevent’s").Must().BeEmpty();
 
    public class with_several_languages : A_spell_checker
@@ -66,7 +66,7 @@ public class A_spell_checker : IDisposable
       {
          _folder.WriteWords("Sample.slnx.DotSettings", "Tevent", "saigent");
          for(var attempt = 0; attempt < 100 && _changes == 0; attempt++) await Task.Delay(50);
-         new { _changes, Misspelled = Misspelled("saigent", "Compze") }.Must().Satisfy(it => it is { _changes: > 0, Misspelled: ["Compze"] });
+         new { _changes, Misspelled = Misspelled("saigent", "Quxify") }.Must().Satisfy(it => it is { _changes: > 0, Misspelled: ["Quxify"] });
       }
    }
 
@@ -87,7 +87,7 @@ public class A_spell_checker : IDisposable
       {
          _folder.WriteWords("Sample.slnx.DotSettings", "another");
          _spellChecker.ReloadAddedWords();
-         Misspelled("another", "compze").Must().SequenceEqual(["compze"]);
+         Misspelled("another", "quxify").Must().SequenceEqual(["quxify"]);
       }
    }
 }

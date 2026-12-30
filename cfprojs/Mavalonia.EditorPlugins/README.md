@@ -111,6 +111,10 @@ together with that.
   saved. It reads no file of another machine either, unless the Markdown file is on that machine too. A Markdown file that is
   moved while it's open keeps the folder it was in until it's opened again.
 
+- **A diff is shown side by side,** as what the code was before the change and what it is after that: code in the language `diff`.
+  The switch at it, while the pointer is there, shows it as it's written, to be edited. Each file that is opened starts with all
+  of its diffs side by side.
+
 - **Images of this machine are shown in place of their markup,** such as `![A screenshot](images/shot.png)`. The path goes on
   from the folder of the Markdown file too, and the editor process reads the file itself (`Images.LocalImages`). As for code, it
   reads no file of another machine, unless the Markdown file is on that machine too, and it loads nothing from the web: the
@@ -154,17 +158,20 @@ it's the IDE's, as any key is that the editor doesn't use.
 until the user changes it, and takes 20 to 500, as the same setting in Cloyt does. Off, a line is as long as the tab is wide. The
 lines of the source always are.
 
+**"Scroll diffs longer than 25 lines"** is about the diffs that are shown side by side, in all the tabs. It's on with 25 lines until the
+user changes it, and takes 5 to 500, as the same setting in Cloyt does. Off, a diff is as high as it's long.
+
 **"Check spelling in American English", "… British English" and "… Swedish"** are in Visual Studio only, as Rider has languages of its own.
 Both kinds of English are on until the user changes that, and Swedish is off, as it takes 35 MB of memory. With all three off, the
 spelling isn't checked. A change shows at once in the files that are open.
 
-- **In Rider:** Settings > Tools > Mavalonia Markdown Editor (`settings.SettingsPage`). Rider keeps the length in
-  `mavalonia-markdown-editor.xml`, among its own settings.
+- **In Rider:** Settings > Tools > Mavalonia Markdown Editor (`settings.SettingsPage`). Rider keeps the settings in
+  `mavalonia-markdown-editor.xml`, among its own.
 - **In Visual Studio:** Tools > Options > Mavalonia Markdown Editor. `Settings/registration.json` declares the settings, and Visual
   Studio shows them, checks them and keeps them in its `settings.json`. There, each setting has a row of its own, so the number is
   below the checkbox.
-- **The editor process has no settings.** The plugin tells it how long a line may be when it starts, and at each change
-  (`Protocol.MessageFromIde.MaxLineLength`). Until then, there is no limit.
+- **The editor process has no settings.** The plugin tells it how long a line may be and how high a diff when it starts, and at each
+  change (`Protocol.MessageFromIde.MaxLineLength` and `Protocol.MessageFromIde.MaxDiffLines`).
 
 ## When something goes wrong
 

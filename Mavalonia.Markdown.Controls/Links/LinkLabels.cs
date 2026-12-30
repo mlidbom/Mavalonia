@@ -25,7 +25,7 @@ static class LinkLabels
          CharsWithinOneBlock(range) is {} chars
       && chars.All(it => it.Formatting.Image is null)
       && (chars.All(it => it.Formatting.Link is null) || IsTheWholeTextOfALinkWrittenInTheMarkdown(range))
-      && !IsOfADiagram(range);
+      && !IsOfVisualizableCode(range);
 
       IReadOnlyList<RenderedChar>? CharsWithinOneBlock(PlainTextRange range) =>
          range.Length > 0 && original.PlainText.PartsOf(range).FirstOrDefault() is { Block: {} block } part && part.End - part.Start == range.Length
@@ -34,7 +34,7 @@ static class LinkLabels
 
       bool IsTheWholeTextOfALinkWrittenInTheMarkdown(PlainTextRange range) => original.PlainText.Links.Any(it => it.Range == range);
 
-      bool IsOfADiagram(PlainTextRange range) => original.PlainText.PartsOf(range).Any(it => it.Block is CodeBlock { DescribesADiagram: true }); // A label in what describes a diagram would make it another one.
+      bool IsOfVisualizableCode(PlainTextRange range) => original.PlainText.PartsOf(range).Any(it => it.Block is CodeBlock { CanBeVisualized: true }); // A label in what describes a diagram or a diff would make it another one.
 
       static bool Overlap(PlainTextRange first, PlainTextRange second) => first.Start < second.End && second.Start < first.End;
    }

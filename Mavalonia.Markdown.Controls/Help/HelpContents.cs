@@ -69,12 +69,13 @@ class HelpContents
       CreateEntry("Cell below", StartNewBlockKeys is {} enter ? $"{enter}. In the last row, it leaves the table" : null)
    ]);
 
-   HelpSection Code => CreateSection("Code and diagrams",
+   HelpSection Code => CreateSection("Code, diagrams and diffs",
    [
       CreateEntry("Code in a line", Format(_editor.ToggleCodeGesture)),
       CreateEntry("Block of code", "type ```"),
       _editor.CanInsertADiagram ? CreateEntry("Insert a diagram", InOurMenu("Insert diagram in the menu")) : null,
-      _editor.CanInsertADiagram ? CreateEntry("Edit a diagram", InRenderedView("point at it, and click Edit")) : null
+      _editor.CanInsertADiagram ? CreateEntry("Edit a diagram", InRenderedView("point at it, and click Edit")) : null,
+      CreateEntry("Edit a diff", InRenderedView("point at it, and click Unified"))
    ]);
 
    HelpSection Links => CreateSection("Links",

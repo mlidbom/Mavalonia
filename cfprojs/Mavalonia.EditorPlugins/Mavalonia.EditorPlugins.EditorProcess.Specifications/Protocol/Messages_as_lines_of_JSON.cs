@@ -30,6 +30,8 @@ public class Messages_as_lines_of_JSON
       Read("""{"kind":"appearance","isDark":true,"background":"#1E1F22","foreground":"#BCBEC4","fontSize":13.5}""").Must().Be(new MessageFromIde.Appearance(true, "#1E1F22", "#BCBEC4", 13.5));
 
    [XF] public void maxLineLength_is_read() => Read("""{"kind":"maxLineLength","characters":80}""").Must().Be(new MessageFromIde.MaxLineLength(80));
+   [XF] public void maxDiffLines_is_read() => Read("""{"kind":"maxDiffLines","lines":25}""").Must().Be(new MessageFromIde.MaxDiffLines(25));
+   [XF] public void maxDiffLines_without_a_limit_is_read() => Read("""{"kind":"maxDiffLines"}""").Must().Be(new MessageFromIde.MaxDiffLines());
    [XF] public void maxLineLength_without_a_limit_is_read() => Read("""{"kind":"maxLineLength"}""").Must().Be(new MessageFromIde.MaxLineLength());
 
    [XF] public void change_is_read() =>

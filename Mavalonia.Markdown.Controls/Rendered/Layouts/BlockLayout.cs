@@ -1,10 +1,11 @@
 using Avalonia;
 using Avalonia.Media;
 using Mavalonia.Markdown.CodeInclusions;
+using Mavalonia.Markdown.Controls.Differences;
 using Mavalonia.Markdown.Controls.Links;
-using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 using Mavalonia.Markdown.Controls.SpellChecking;
+using Mavalonia.Markdown.Diffs;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -123,7 +124,10 @@ class BlockLayout
       switch(Block)
       {
          case DiagramBlock or DiagramErrorBlock: DrawABox(_appearance.BackgroundOfDiagrams); break;
-         case CodeBlock: DrawABox(_appearance.CodeBackground); break;
+         case CodeBlock:
+            DrawABox(_appearance.CodeBackground);
+            foreach(var (line, brush) in ChangedLines) context.FillRectangle(brush, line);
+            break;
          case TableCell cell: context.DrawRectangle(cell.IsInTheHeader ? _appearance.CodeBackground : null, pen, Bounds); break;
          case ThematicBreak: context.DrawLine(pen, new Point(Bounds.Left, Bounds.Center.Y), new Point(Bounds.Right, Bounds.Center.Y)); break;
       }
@@ -132,6 +136,15 @@ class BlockLayout
 
       void DrawABox(IBrush background) => context.DrawRectangle(background, null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4));
    }
+
+   ///<summary>The lines of a diff that is shown as it's written that were removed or added, as wide as its box, and what is drawn behind them. None in other blocks, nor where diffs are shown as any other code is.</summary>
+   IReadOnlyList<(Rect Bounds, IBrush Brush)> ChangedLines => field ??= _appearance.RecognizesDiffs && Block is CodeBlock { Diff: {} diff } and not VisualizedCodeBlock ? [..FindChangedLines(diff)] : [];
+
+   IEnumerable<(Rect Bounds, IBrush Brush)> FindChangedLines(Diff diff) =>
+      from line in Lines
+      let changed = diff.FindChangedLine(line.Start.Index)
+      where changed is not null
+      select (line.Bounds.WithX(Bounds.Left).WithWidth(Bounds.Width), DifferenceColors.GetLineBrush(changed.Value.Kind).GetFor(_appearance.IsDark));
 
    ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>. A link that the application draws has none, also when its text is code.</summary>
    void DrawTheBackgroundOfTheCodeInTheText(DrawingContext context)
@@ -166,9 +179,9 @@ class BlockLayout
 
    static double OpacityOf(IBrush brush) => brush.Opacity * (brush is ISolidColorBrush { Color.A: var alpha } ? alpha / 255.0 : 1);
 
-   ///<summary>The images and the drawn links in <paramref name="part"/> of the block, and where they are. A diagram isn't one: it can be seen through.</summary>
+   ///<summary>The images and the drawn links in <paramref name="part"/> of the block, and where they are. A visualization of code isn't one: a diagram can be seen through, and the view of a diff says itself that it's selected.</summary>
    IEnumerable<(DrawnObject Object, Rect Bounds)> ObjectsDrawnIn(PartOfABlock part) =>
-      Block is DiagramBlock ? [] : _text.DrawnObjects.Where(it => it.Object.Start < part.End && it.Object.End > part.Start).Select(it => (it.Object, it.Bounds.Translate(_originOfText)));
+      Block is VisualizedCodeBlock ? [] : _text.DrawnObjects.Where(it => it.Object.Start < part.End && it.Object.End > part.Start).Select(it => (it.Object, it.Bounds.Translate(_originOfText)));
 
    ///<summary>The position right before the image or the drawn link at <paramref name="point"/>. Null when none is there.</summary>
    internal RenderedPosition? PositionOfTheObjectAt(Point point) => ObjectAt(point) is {} drawn ? new RenderedPosition(Block, drawn.Start) : null;
@@ -213,7 +226,7 @@ class BlockLayout
 
    ///<summary>Draws what is in <paramref name="viewport"/> of the text, with <paramref name="links"/> drawn as links.</summary>
    internal void DrawText(DrawingContext context, Rect viewport, LinkedStretches links) =>
-      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code and not DiagramBlock ? _appearance.ColoursOf(code) : null, links), viewport);
+      _text.Draw(context, _originOfText, new ColoursOfAText(Block is CodeBlock code and not VisualizedCodeBlock ? _appearance.ColoursOf(code) : null, links), viewport);
 
    ///<summary>Draws what is in <paramref name="viewport"/> of what is <see cref="Below"/>, each with its background over the one before.</summary>
    internal void DrawWhatIsBelow(DrawingContext context, Rect viewport)

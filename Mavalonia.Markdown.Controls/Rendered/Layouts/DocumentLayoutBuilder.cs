@@ -121,7 +121,7 @@ class DocumentLayoutBuilder
 
    ///<summary>Null when <paramref name="block"/> describes no diagram, or one of a type that isn't known.</summary>
    CaptionOfABlock? CaptionOf(RenderedBlock block) =>
-      block is CodeBlock { DescribesADiagram: true } code && MermaidDiagramTypes.Of(code.Text.Value) is {} type ? new CaptionOfABlock(_texts.OfCaption(type), LeftOf(block), _area.Right, WidthOfTheButtonsOf(block)) : null;
+      block is CodeBlock { DescribesDiagram: true } code && MermaidDiagramTypes.Of(code.Text.Value) is {} type ? new CaptionOfABlock(_texts.OfCaption(type), LeftOf(block), _area.Right, WidthOfTheButtonsOf(block)) : null;
 
    ///<summary>The width that the buttons of <paramref name="block"/> need. Null when it has none, as in an editor.</summary>
    double? WidthOfTheButtonsOf(RenderedBlock block) => block is CodeBlock { HasCode: true } code && _appearance.SpaceForCodeBlockButtons > 0 ? _appearance.WidthOfTheButtonsOf(code) : null;
@@ -168,8 +168,8 @@ class DocumentLayoutBuilder
       return layout;
    }
 
-   ///<summary>A diagram has space around it of its own.</summary>
-   double PaddingOf(RenderedBlock block) => block is CodeBlock and not DiagramBlock or DiagramErrorBlock ? PaddingOfCode : 0;
+   ///<summary>A visualization of code has space around it of its own.</summary>
+   double PaddingOf(RenderedBlock block) => _appearance.CodeSheet is null && block is CodeBlock and not VisualizedCodeBlock or DiagramErrorBlock ? PaddingOfCode : 0;
 
    BlockLayout LayOutAt(Point topLeft, RenderedBlock block)
    {
@@ -200,7 +200,8 @@ class DocumentLayoutBuilder
    void LeaveSpaceBefore(RenderedBlock block)
    {
       _bottomOfPrevious = _top;
-      if(_previous is not null) _top += block.IsTheNextItemOfAListAfter(_previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
+      if(_appearance.CodeSheet is {} codeSheet) _top += codeSheet.GetSpaceAbove(block);
+      else if(_previous is not null) _top += block.IsTheNextItemOfAListAfter(_previous) ? SpaceBetweenListItems : block is Heading ? SpaceAboveAHeading : SpaceBetweenBlocks;
    }
 
    ///<summary>Where the text of <paramref name="block"/>, or the box that code is in, starts: that of a task after its box.</summary>

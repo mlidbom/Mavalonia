@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -10,6 +11,7 @@ using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
+using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Editing;
@@ -30,6 +32,7 @@ public abstract partial class RenderedMarkdownView : Control
    static readonly RenderedMarkdown NothingRendered = RenderedMarkdown.Of("");
 
    readonly PointerInput _pointer;
+   readonly DiffViews _diffViews;
    readonly LatestLayout _latestLayout = new();
 
    ///<summary>Null when code isn't included from any files.</summary>
@@ -57,13 +60,14 @@ public abstract partial class RenderedMarkdownView : Control
       ClipToBoundsProperty.OverrideDefaultValue<RenderedMarkdownView>(true);
       AffectsMeasure<RenderedMarkdownView>(PropertiesThatTheLayoutDependsOn);
       AffectsRender<RenderedMarkdownView>([..PropertiesThatTheLayoutDependsOn, ColoursCodeProperty]);
-      GotFocusEvent.AddClassHandler<RenderedMarkdownView>((view, _) => view._isGettingTheFocus = true);
+      GotFocusEvent.AddClassHandler<RenderedMarkdownView>((view, focus) => view._isGettingTheFocus |= ReferenceEquals(focus.Source, view)); // Not when it's a side of a diff in it.
       GotFocusEvent.AddClassHandler<TopLevel>((_, focus) => HasGotTheFocus(focus.Source), handledEventsToo: true); // The last that is told, after what scrolls.
       RequestBringIntoViewEvent.AddClassHandler<RenderedMarkdownView>((view, request) => view.StayWhereItIsWhenItGetsTheFocus(request));
    }
 
    private protected RenderedMarkdownView()
    {
+      _diffViews = new DiffViews(this, VisualChildren, LogicalChildren);
       _pointer = new PointerInput(this);
       Cursor = Cursors.OfText;
       EffectiveViewportChanged += (_, change) => ShowWhatIsIn(change.EffectiveViewport);
@@ -88,6 +92,17 @@ public abstract partial class RenderedMarkdownView : Control
    {
       if(!_latestLayout.IsOf(Rendered, Bounds.Width)) InvalidateMeasure();
       InvalidateVisual();
+      UpdateDiffViews();
+   }
+
+   ///<summary>Has the views of the diffs show what is selected, highlighted and linked of them. To be done when any of that is another.</summary>
+   private protected void UpdateDiffViews()
+   {
+      if(_diffViews.IsEmpty || Shown is not {} shown) return;
+
+      _diffViews.ShowSelection(shown.Selection.Range);
+      _diffViews.ShowHighlights(HighlightsToDraw);
+      _diffViews.ShowLinks(LinksOfTheApplication);
    }
 
    private protected void LayOutAnew()
@@ -123,12 +138,18 @@ public abstract partial class RenderedMarkdownView : Control
 
    ///<summary>The layout of what is rendered now, <paramref name="width"/> wide. The latest layout is used again while it is of that.</summary>
    ///<remarks>review-naming: LayOutAt, renamed from LayOut, as CA1708 refuses two members whose snames differ only in case, and <see cref="Layout"/> is the other.</remarks>
-   private protected DocumentLayout LayOutAt(double width) => _latestLayout.LayOut(Rendered, () => Appearance, width, Padding);
+   private protected DocumentLayout LayOutAt(double width)
+   {
+      _diffViews.Show(Rendered);
+      return _latestLayout.LayOut(Rendered, () => Appearance, width, Padding);
+   }
 
    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
    {
       base.OnPropertyChanged(change);
       if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
+      else if(change.Property == DiffLayoutProperty) ApplyDiffLayout();
+      else if(change.Property == MaxDiffLinesProperty) _diffViews.InvalidateMeasure();
       else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
       else if(change.Property == DrawLinkProperty) RedrawLinks();
@@ -186,6 +207,12 @@ public abstract partial class RenderedMarkdownView : Control
       ShowOtherIncludedCode();
    }
 
+   ///<summary>Shows the diffs in the <see cref="DiffLayout"/>. To be done when that is another.</summary>
+   private protected abstract void ApplyDiffLayout();
+
+   ///<summary>Whether <paramref name="e"/> is of a side of a diff that is shown side by side, rather than of the text around that.</summary>
+   private protected bool IsFromDiffView(RoutedEventArgs e) => _diffViews.Contains(e.Source);
+
    ///<summary>To be done when there may be other diagrams to show than before.</summary>
    private protected virtual void ShowOtherDiagrams() => LayOutAnewWithTheSameTexts();
 
@@ -214,6 +241,7 @@ public abstract partial class RenderedMarkdownView : Control
 
    protected override Size MeasureOverride(Size availableSize)
    {
+      if(_diffViews.NeedOtherRoom()) ForgetTheLayout();
       var layout = double.IsInfinity(availableSize.Width) ? LayOutWhereAnyWidthIsAvailable() : LayOutAt(availableSize.Width);
       return new Size(WidthToAskFor(layout), layout.Size.Height);
    }
@@ -231,6 +259,8 @@ public abstract partial class RenderedMarkdownView : Control
    protected override Size ArrangeOverride(Size finalSize)
    {
       var layout = LayOutAt(finalSize.Width);
+      _diffViews.Arrange(layout);
+      UpdateDiffViews();
       if(_pointedAt is {} at) ShowWhatIsAt(at.Point, at.Modifiers, layout);
       return finalSize;
    }
@@ -294,9 +324,18 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>Where the link at <paramref name="point"/>, or else the image there, leads. The caption of a diagram is over what else is there.</summary>
    private protected LinkDestination? FindLinkDestination(DocumentLayout layout, Point point)
    {
-      if(CaptionLinkAt(point) is not {} link) return layout.FindDestination(point, LinksOfTheApplication);
-      return link.Page is {} page ? LinkDestination.From(page) : null;
+      if(CaptionLinkAt(point) is {} link) return link.Page is {} page ? LinkDestination.From(page) : null;
+      return layout.FindDiff(point) is { Layout: DiffLayout.SideBySide } ? _diffViews.FindLinkDestination(point) : layout.FindDestination(point, LinksOfTheApplication);
    }
+
+   ///<inheritdoc cref="FindLinkDestination(DocumentLayout, Point)"/>
+   internal LinkDestination? FindLinkDestination(Point point) => FindLinkDestination(Layout, point);
+
+   ///<summary>Whether a click with <paramref name="modifiers"/> follows a link, rather than being one in text.</summary>
+   private protected bool CanFollowLinks(KeyModifiers modifiers) => FollowsLinksOnClick || this.FollowsLinksWith(modifiers);
+
+   ///<summary>Whether a click alone follows a link. Otherwise, that takes the keys that links are followed with in any editor.</summary>
+   internal virtual bool FollowsLinksOnClick => true;
 
    ///<summary>The link at <paramref name="point"/> in the caption of a diagram. Null when none is there.</summary>
    internal CaptionLink? CaptionLinkAt(Point point) => ShownCaption?.LinkAt(point);
@@ -332,10 +371,36 @@ public abstract partial class RenderedMarkdownView : Control
    internal void BringTheSelectionIntoView()
    {
       UpdateLayout();
-      if(Shown is not {} shown) return;
+      if(Shown is {} shown) BringIntoView([..shown.Rendered.PartsShowing(shown.Selection.Range).SelectMany(BoundsOf), CaretRectangle]);
+   }
 
-      var selected = shown.Rendered.PartsShowing(shown.Selection.Range).SelectMany(Layout.BoundsOf).Aggregate(CaretRectangle, (all, it) => all.Union(it));
-      this.BringIntoView(selected.Inflate(new Thickness(0, 4)));
+   ///<summary>Scrolls as little as it takes for what is shown of <paramref name="range"/> to be seen, also a diff that it's in, when that is shown side by side.</summary>
+   internal void BringIntoView(SourceRange range)
+   {
+      UpdateLayout();
+      var parts = Rendered.PartsToHighlight(range).ToList();
+      ScrollDiffsTo(parts);
+      BringIntoView([..parts.SelectMany(BoundsOf)]);
+   }
+
+   void BringIntoView(IReadOnlyList<Rect> bounds)
+   {
+      if(bounds.Count > 0) this.BringIntoView(bounds.Aggregate((all, it) => all.Union(it)).Inflate(new Thickness(0, 4)));
+   }
+
+   ///<summary>Scrolls the diffs that are shown side by side to those of <paramref name="parts"/> that are in them, unless a person sees those already.</summary>
+   private protected void ScrollDiffsTo(IEnumerable<PartOfABlock> parts)
+   {
+      UpdateLayout(); // A diff that was never shown has no place for its lines before it is laid out.
+      _diffViews.Show(Rendered); // Laying out does nothing while the view is hidden.
+      _diffViews.ScrollTo(parts);
+   }
+
+   ///<summary>Where <paramref name="part"/> is shown: a rectangle for each line of it. Of a part of a diff that is shown side by side, that's on the sides that have it, or else all of the diff.</summary>
+   private protected IEnumerable<Rect> BoundsOf(PartOfABlock part)
+   {
+      var layout = Layout;
+      return part.Block is DiffBlock && part != PartOfABlock.AllOf(part.Block) && _diffViews.FindVisibleBounds(part) is { Count: > 0 } onSides ? onSides : layout.BoundsOf(part);
    }
 
    ///<summary>A view that gets the focus is to be brought into view as a whole. What is higher than the place it's in would be scrolled to its start by that.</summary>

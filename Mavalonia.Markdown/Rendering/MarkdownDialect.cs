@@ -42,7 +42,7 @@ public sealed record MarkdownDialect
 
    ///<summary>Such as <c>ForReading.WithFrontMatter</c>.</summary>
    ///<remarks>The one that a record has by itself would never end: each dialect has others as its properties.</remarks>
-   public override string ToString() => $"{_use switch { Use.Editing => nameof(ForEditing), Use.Reading => nameof(ForReading), _ => nameof(PlainText) }}{(ReadsFrontMatter ? $".{nameof(WithFrontMatter)}" : "")}{(IncludesCode ? $".{nameof(WithIncludedCode)}" : "")}{(Objects.AreAny ? $".{nameof(WithObjects)}" : "")}{(Diagrams.AreAny ? $".{nameof(WithDiagrams)}" : "")}";
+   public override string ToString() => $"{_use switch { Use.Editing => nameof(ForEditing), Use.Reading => nameof(ForReading), _ => nameof(PlainText) }}{(ReadsFrontMatter ? $".{nameof(WithFrontMatter)}" : "")}{(IncludesCode ? $".{nameof(WithIncludedCode)}" : "")}{(Objects.AreAny ? $".{nameof(WithObjects)}" : "")}{(Visualizations.AreAny ? $".{nameof(WithVisualizations)}" : "")}";
 
    internal bool ReadsFrontMatter { get; private init; }
 
@@ -54,17 +54,17 @@ public sealed record MarkdownDialect
    ///<summary>This dialect, with <paramref name="objects"/> as the ones that are shown.</summary>
    internal MarkdownDialect WithObjects(ShownObjects objects) => this with { Objects = objects };
 
-   ///<summary>Which code is shown as the diagram that it describes where a person writes. In a text that is only read, it says nothing: the view decides there.</summary>
-   internal ShownDiagrams Diagrams { get; private init; } = ShownDiagrams.None;
+   ///<summary>Which code is shown as its visualization, such as the diagram that it describes, where a person writes. In a text that is only read, it says nothing: the view decides there.</summary>
+   internal ShownVisualizations Visualizations { get; private init; } = ShownVisualizations.None;
 
-   ///<summary>This dialect, with <paramref name="diagrams"/> as the ones that are shown.</summary>
-   internal MarkdownDialect WithDiagrams(ShownDiagrams diagrams) => this with { Diagrams = diagrams };
+   ///<summary>This dialect, with <paramref name="visualizations"/> as the ones that are shown.</summary>
+   internal MarkdownDialect WithVisualizations(ShownVisualizations visualizations) => this with { Visualizations = visualizations };
 
-   ///<summary>That of the text after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says: see <see cref="ShownObjects.AfterReplacing"/> and <see cref="ShownDiagrams.AfterReplacing"/>.</summary>
-   internal MarkdownDialect AfterReplacing(SourceRange replaced, int length) => WithObjects(Objects.AfterReplacing(replaced, length)).WithDiagrams(Diagrams.AfterReplacing(replaced, length));
+   ///<summary>That of the text after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says: see <see cref="ShownObjects.AfterReplacing"/> and <see cref="ShownVisualizations.AfterReplacing"/>.</summary>
+   internal MarkdownDialect AfterReplacing(SourceRange replaced, int length) => WithObjects(Objects.AfterReplacing(replaced, length)).WithVisualizations(Visualizations.AfterReplacing(replaced, length));
 
-   ///<summary>This dialect, with no image or diagram shown, and no link drawn. The same is markup in it, whichever are.</summary>
-   internal MarkdownDialect WithoutObjectsAndDiagrams => WithObjects(ShownObjects.None).WithDiagrams(ShownDiagrams.None);
+   ///<summary>This dialect, with no image or visualization of code shown, and no link drawn. The same is markup in it, whichever are.</summary>
+   internal MarkdownDialect WithoutObjectsAndVisualizations => WithObjects(ShownObjects.None).WithVisualizations(ShownVisualizations.None);
 
    ///<summary>The dialect of markdown that a person puts in a text of this one, or takes out of it, read by itself: as they write it, with the same images loaded and the same links drawn.<br/>
    /// Front matter is only at the start of a whole text, and code is included only by a line of one.</summary>

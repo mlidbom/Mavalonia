@@ -48,7 +48,7 @@ editor.Quote(view.SelectedMarkdown);
 
 Something is selected in one `MarkdownView` of a window at a time. A selection doesn't reach across views yet.
 
-It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes and math are shown as they're written. Diagrams are drawn: see [Diagrams](#diagrams). Code and wide tables wrap: there's no horizontal scrolling.
+It shows what GitHub does: tables, task lists, alerts, bare URLs, strikethrough. HTML is shown as its source, except `<br>` and comments. Footnotes and math are shown as they're written. Diagrams are drawn, and diffs are shown side by side: see [Diagrams](#diagrams) and [Diffs](#diffs). Other code and wide tables wrap: there's no horizontal scrolling.
 
 Except for the empty lines that a `MarkdownEditor` writes between blocks, as blank lines: the view shows those too, so that a message looks as it did while it was written. Where GitHub makes one paragraph break of any number of blank lines, the view shows an empty paragraph for every other one after the first. After a paragraph, the first of an even number of them is the empty last line of that paragraph. So the view differs from GitHub only where there are two or more in a row. Each empty line is one of `PlainText` too.
 
@@ -172,6 +172,40 @@ In the window that the Edit link opens, a person changes the source or the diagr
 - **It loads nothing from the network,** whatever the source says.
 - **It edits most types of diagrams that Mermaid has,** also some that aren't drawn in the document, where they're shown as code with an error. It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts.
 
+## Diffs
+
+Code in the language `diff` or `patch`, between fences, is shown as what the code was before the change and what it is after that, side by side, in both controls. There is nothing to turn on:
+
+````markdown
+```diff
+--- a/Shop/Order.cs
++++ b/Shop/Order.cs
+@@ -12,3 +12,3 @@
+ {
+-   int _count;
++   long _count;
+ }
+```
+````
+
+- **What was removed is red, and what was added is green.** Each change is connected with its place on the other side. In a line that replaces a similar one, the words that differ are darker.
+- **Each side is a `MarkdownView` of its own.** What is selected on one is copied as the code of that side, without the signs. The code has the colours of its language where the diff says which file it is.
+- **It scrolls,** both sides together, when it's higher than `MaxDiffLines`, which is 25 lines unless it's set, and null for no limit. At its start and its end, the wheel scrolls what the control is in. Lines never wrap: they're scrolled sideways.
+- **A switch shows it as it's written, and back,** while the pointer is at it: Unified and Side by side. In a `MarkdownView` that sets `DiffLayout`, for all the diffs in the view. Bind it both ways to a setting of the application's to have all views follow it, and the choice remembered. In a `MarkdownEditor`, `DiffLayout` is what each diff starts as, and the switch is for that diff alone.
+- **In a `MarkdownEditor`, it's edited as it's written:** once the switch says Unified, in the source view, and while a person writes it, until the caret leaves it. Side by side, it's one thing to the caret, as a diagram is.
+- **To the application it's code:** `PlainText` has it as it's written, and what is copied together with the text around it, or by the Copy button, is that too. A highlight or a link of the application's over a part of it is on the sides that have that part, the name of a file too. `TargetOfTheLinkAt` and `LinkClicked` tell of such a link as of any other.
+- **To go to something in it,** such as what the application has searched for, scroll the diff to it too: in a `MarkdownView` with `ScrollDiffsTo(range)`, and then what the view is in to the `BoundsOf(range)`, which are on the sides; in a `MarkdownEditor` with `BringIntoView(range)`, which does both.
+- **What people and AIs write by hand is read too:** without the lines that say which file and which lines it is, with wrong counts, and without the space before the lines that weren't changed. Code with no line that was removed or added is shown as code.
+
+**To compare two versions of a markdown text,** as rendered markdown, use a `SideBySideDifferenceView`:
+
+```csharp
+var difference = new SideBySideDifferenceView(before, after, "Before", "After");
+foreach(var view in new[] { difference.Before, difference.After }) if(view is not null) view.FontSize = 14; // Null when there's no such version.
+```
+
+It takes the height that it's given, and scrolls both versions together. A diff in either version is shown as any other code is, whatever the `DiffLayout` of that is. For the difference in the markdown itself, line by line and with the changed words marked, there is `TextDifference.From(before, after).WithChangedWords()`, for the application to show.
+
 ## Menus
 
 A right-click, or the menu key, opens a small menu: in `MarkdownView` copy, copy as markdown, copy link where it's opened at one, and select all; in `MarkdownEditor` cut, copy, copy as markdown (in the rendered view: in the source view, copy copies the markdown), paste, paste as text, paste as quote and select all, then bold, italic, code and strikethrough, then bulleted list, numbered list and task list, then insert table, with a grid of squares to choose its size in, and insert diagram, with the types of diagrams in a menu beside it, and last help. In a table, what can be done with that is first, and what can't be in a cell isn't shown: the lists, insert table and insert diagram. Each format and kind of list has a check mark when what is selected, or what is typed next, has it, and each item tells the keys that do the same. The right button puts the caret where it's pressed, unless it's pressed in what is selected.
@@ -245,7 +279,7 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **`LinkClicked`** is the same event as that of `MarkdownView`, so one handler on what both are in is enough. Its `Source` is the `MarkdownEditor` or the `MarkdownView`. A click raises it, in both views, and the editor itself opens nothing. The click puts the caret in the link too, so an application may want to open only what is clicked with Ctrl: see the event's `KeyModifiers`. Links are those that markdown has, those that the application shows in `Links`, and, in the source view, URLs too, wherever they are. An image that the rendered view shows is clicked as a link is.
 - **Showing links where the markdown has none,** such as paths or names of code: give them to `Links`, each a range of `Document` with its target, and an underline and a colour if it's to have its own. They're shown in both views. Find them as text to highlight is found: in `PlainText.Value`, whose `PlainText.SourceOf(range)` is the markdown of a match, so that one list is right for both views. They move with the edits. One whose text is changed goes away, as its target was found for the text that it was, and so does one over text that is made bold, which is written anew inside its markup; text typed at either end of one leaves it. So find them anew when the text changes, such as in `Document.TextChanged`. When that takes a while, such as off the UI thread, set only what was found in the text that is there now, as the ranges are of that. Setting `Document` takes them away. A link written in the markdown is clicked rather than one over it, the last of those that overlap rather than the others, and, in the source view, one over a URL rather than the URL. Unlike those of `MarkdownView`, they have no labels: an editor shows what is written, but for the links of the markdown that [the application draws](#drawing-links-drawlink). The desktop host's `PathsInTheEditor` links paths as an application would.
 - **Finding text:** a [`FindBar`](#finding-text-findbar) does it. **Without one, finding is the application's:** Ctrl+F, F3 and Shift+F3 go on to the application in both views, since the source view has no search box of its own, as AvaloniaEdit's other editors do.
-- **Highlighting text, such as what the application itself has searched for:** search what the view that is shown shows: in the rendered view `PlainText.Value`, the text without markup, whose `PlainText.SourceOf(range)` is the markdown a match is shown from; in the source view `Document.Text`. Give what is found to `Highlights`, ranges of `Document` with a brush each, the last uppermost. They're drawn in both views, behind the selection, and in the rendered view behind the text alone, not its markup. They move with the edits, over the text they were set over: text typed inside one becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is made bold does, since it's written anew inside its markup. So search anew when the text changes, such as in `Document.TextChanged`, where `PlainText` is of the new text already, and when `ShowsSource`, `ReadsFrontMatter` or `CodeFiles` does. Setting `Document` takes them away. To go to one, set `Selection` to it and call `BringTheSelectionIntoView()`, which scrolls as little as it takes.
+- **Highlighting text, such as what the application itself has searched for:** search what the view that is shown shows: in the rendered view `PlainText.Value`, the text without markup, whose `PlainText.SourceOf(range)` is the markdown a match is shown from; in the source view `Document.Text`. Give what is found to `Highlights`, ranges of `Document` with a brush each, the last uppermost. They're drawn in both views, behind the selection, and in the rendered view behind the text alone, not its markup. They move with the edits, over the text they were set over: text typed inside one becomes part of it, text typed at either end doesn't, and one whose text is all removed goes away, as text that is made bold does, since it's written anew inside its markup. So search anew when the text changes, such as in `Document.TextChanged`, where `PlainText` is of the new text already, and when `ShowsSource`, `ReadsFrontMatter` or `CodeFiles` does. Setting `Document` takes them away. To go to one, set `Selection` to it and call `BringIntoView(range)` with it, which scrolls as little as it takes. In a diff that is shown side by side, that selects all of the diff, and scrolls it to the match.
 - **`Quote(markdown)`** adds a quote where the caret is and puts the caret after it. It works while the control isn't shown. It returns the stretch of `Document` that it wrote.
 - **`Pasted`** tells of each paste, in either view, by a key, the menu or `Paste()`, `PasteText()` and `PasteAsQuote()`, with the stretch of `Document` that it wrote (`Written`): such as for Cloyt, which sends what was pasted apart from what was typed. In the rendered view, the stretch may hold markup around what was pasted that was written anew, such as where bold text is split by a pasted list. Nothing pasted, no event.
 - **When a person types a fence,** in the rendered view, a small box asks for the language of the code: see [The language of new code](#the-language-of-new-code-addedcodelanguages).
@@ -359,7 +393,7 @@ It isn't seen, and takes no room, until it's opened. Above the editor, as here, 
 
 - **What it finds** is what the view that is shown shows: the text without markup in the rendered view, and the markdown in the source view. It finds anew as the text changes, whoever changes it, and as the view is switched.
 - **What matches:** letters match whether they're upper or lower case, and white space matches any other white space, so that a phrase is found also where it goes on to the next line.
-- **The match it goes to is selected** in the editor, and scrolled to. After the last comes the first. The bar says which one is selected, such as `2 of 5`, or only how many there are, such as `5 matches`, once the selection is elsewhere.
+- **The match it goes to is selected** in the editor, and scrolled to. After the last comes the first. The bar says which one is selected, such as `2 of 5`, or only how many there are, such as `5 matches`, once the selection is elsewhere. In a diff that is shown side by side, all of the diff is selected, and it's scrolled to the match.
 - **The other matches are highlighted,** over the application's own `Highlights`, which the bar leaves as they are.
 
 **What the application decides:**

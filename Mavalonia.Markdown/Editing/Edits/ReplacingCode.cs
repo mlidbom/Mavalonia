@@ -25,7 +25,7 @@ class ReplacingCode
 
    internal SourceChange Change { get; }
 
-   SourceChange BetweenTheFences() => new CodeReplacement(_rendered, _block is DiagramBlock diagram ? diagram.Code : _block, _block.Text.Source, InTheLinesOfTheBlock(_code.Split('\n'))).Change();
+   SourceChange BetweenTheFences() => new CodeReplacement(_rendered, _block is VisualizedCodeBlock visualization ? visualization.Code : _block, _block.Text.Source, InTheLinesOfTheBlock(_code.Split('\n'))).Change();
 
    bool IsShownAsTheCode(SourceChange change) => change.After.Blocks.Count == _rendered.Blocks.Count && BlockAfter(change) is CodeBlock after && after.Text.Value == _code;
 

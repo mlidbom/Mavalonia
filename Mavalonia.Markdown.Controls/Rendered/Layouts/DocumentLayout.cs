@@ -3,6 +3,7 @@ using Avalonia.Media;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
+using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -66,17 +67,25 @@ class DocumentLayout
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }
 
-   ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them.</summary>
-   static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(RenderedBlock block, PartsByBlock<IBrush> highlights) => block is DiagramBlock ? highlights.In(block).TakeLast(1) : highlights.In(block);
+   ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them. None behind a diff, whose view shows them itself.</summary>
+   static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(RenderedBlock block, PartsByBlock<IBrush> highlights) => block switch
+   {
+      DiagramBlock => highlights.In(block).TakeLast(1),
+      DiffBlock => [],
+      _ => highlights.In(block)
+   };
 
-   ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over.</summary>
+   ///<summary>The stretches of <paramref name="block"/> that <paramref name="links"/> are drawn over. None of a diff, whose view shows them itself.</summary>
    static LinkedStretches StretchesIn(RenderedBlock block, PartsByBlock<LinkOfTheApplication> links) =>
-      LinkedStretches.Of(links.In(block).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, it.Item.Looks)));
+      LinkedStretches.Of((block is DiffBlock ? [] : links.In(block)).Select(it => new LinkedStretches.Stretch(it.Part.Start, it.Part.End, it.Item.Looks)));
 
    BlockLayout LayoutOf(RenderedBlock block) => _blocks.First(it => it.Block == block);
 
    ///<inheritdoc cref="BlockLayout.CaretAt(Caret)"/>
    internal Rect CaretAt(Caret caret) => LayoutOf(caret.Block).CaretAt(caret);
+
+   ///<summary>Where all of <paramref name="block"/> is.</summary>
+   internal Rect BoundsOf(RenderedBlock block) => LayoutOf(block).Bounds;
 
    internal Point StartOfTheFirstLine => _blocks[0].StartOfFirstLine;
 
@@ -100,6 +109,10 @@ class DocumentLayout
    ///<summary>The code whose buttons are shown while the pointer is at <paramref name="point"/>, where the code itself is drawn, and how far to the left the buttons can start.</summary>
    internal (CodeBlock Block, Rect Bounds, double StartOfItsButtons)? CodeAt(Point point) =>
       _blocks.FirstOrDefault(it => it.ShowsItsButtonsAt(point)) is {} layout ? ((CodeBlock)layout.Block, layout.Bounds, layout.StartOfItsButtons) : null;
+
+   ///<summary>The diff at <paramref name="point"/>, in either layout. Null when none is there.</summary>
+   internal PlacedDiff? FindDiff(Point point) =>
+      _blocks.FirstOrDefault(it => it.Block is CodeBlock { DescribesDiff: true } && it.Bounds.Contains(point)) is {} layout ? new PlacedDiff((CodeBlock)layout.Block, layout.Bounds) : null;
 
    ///<summary>The code of the diagram at <paramref name="point"/>, when that is drawn smaller than it is. Null when no such diagram is there.</summary>
    internal CodeBlock? CodeOfTheDiagramMadeSmallerAt(Point point) => _blocks.Where(it => it.ShowsADiagramMadeSmallerAt(point)).Select(it => (CodeBlock)it.Block).FirstOrDefault();

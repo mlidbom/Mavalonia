@@ -17,11 +17,17 @@ static partial class MarkdownOfCode
       return [fence + language, ..code.ReplaceLineEndings("\n").Split('\n'), fence];
    }
 
-   static string FenceLongerThanAnyIn(string code)
+   ///<summary><paramref name="code"/>, which is one line, as code in a line of text.</summary>
+   internal static string InLine(string code)
    {
-      var longestRunOfBackticks = RunOfBackticks().Matches(code).Select(it => it.Length).DefaultIfEmpty(0).Max();
-      return new string(CodeBlock.Fence[0], Math.Max(CodeBlock.Fence.Length, longestRunOfBackticks + 1));
+      var delimiter = new string(CodeBlock.Fence[0], LongestRunOfBackticksIn(code) + 1);
+      var separator = delimiter.Length > 1 ? " " : ""; // Markdown takes one space away at either end.
+      return $"{delimiter}{separator}{code}{separator}{delimiter}";
    }
+
+   static string FenceLongerThanAnyIn(string code) => new(CodeBlock.Fence[0], Math.Max(CodeBlock.Fence.Length, LongestRunOfBackticksIn(code) + 1));
+
+   static int LongestRunOfBackticksIn(string code) => RunOfBackticks().Matches(code).Select(it => it.Length).DefaultIfEmpty(0).Max();
 
    [GeneratedRegex("`+")]
    private static partial Regex RunOfBackticks();

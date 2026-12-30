@@ -20,6 +20,10 @@ sealed class Editors : IDisposable
    readonly KeyBindings _keyBindings;
    readonly Dictionary<int, MarkdownTab> _tabs = [];
    int? _maxLineLength;
+
+   ///<summary>Null until the settings are read. Until then, the process has the limit that an editor has when nothing is said.</summary>
+   MessageFromIde.MaxDiffLines? _maxDiffLines;
+
    RunningEditorProcess? _process;
    int _lastNumber;
 
@@ -66,6 +70,19 @@ sealed class Editors : IDisposable
       }
    }
 
+   ///<summary>As many lines as a diff that is shown side by side is high at most, in every editor: one with more is scrolled. Null when there is no limit.</summary>
+   internal int? MaxDiffLines
+   {
+      set
+      {
+         var limit = new MessageFromIde.MaxDiffLines(value);
+         if(limit == _maxDiffLines) return;
+
+         _maxDiffLines = limit;
+         TellTheMaxDiffLines();
+      }
+   }
+
    ///<returns>The number of the editor, by which it and the process tell each other of it.</returns>
    internal int Add(MarkdownTab tab)
    {
@@ -97,6 +114,7 @@ sealed class Editors : IDisposable
       process.ServeAsync().FileAndForget("mavalonia/editorprocess/serve");
       TellTheAppearance();
       TellTheMaxLineLength();
+      TellTheMaxDiffLines();
       _keyBindings.TellTheFirstStrokes();
       _joinableTaskFactory.RunAsync(() => TakeInAllAsync(process)).FileAndForget("mavalonia/editorprocess/receive");
    }
@@ -108,6 +126,11 @@ sealed class Editors : IDisposable
    }
 
    void TellTheMaxLineLength() => Send(new MessageFromIde.MaxLineLength(_maxLineLength));
+
+   void TellTheMaxDiffLines()
+   {
+      if(_maxDiffLines is {} limit) Send(limit);
+   }
 
    ///<summary>
    /// Takes in what the process tells, in order. Each message waits until Visual Studio has done what the one before it is for:<br/>

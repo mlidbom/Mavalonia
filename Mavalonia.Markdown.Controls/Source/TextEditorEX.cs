@@ -3,6 +3,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Mavalonia.Markdown.Editing;
+using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Source;
 
@@ -30,12 +31,12 @@ static class TextEditorEX
          }
       }
 
-      ///<summary>Scrolls as little as it takes for the lines of what is selected to be seen.</summary>
-      internal void BringTheSelectionIntoView()
+      ///<summary>Scrolls as little as it takes for the lines of <paramref name="range"/> to be seen.</summary>
+      internal void BringIntoView(SourceRange range)
       {
-         var (view, selection) = (@this.TextArea.TextView, @this.TextSelection);
-         var top = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(selection.Start)), VisualYPosition.LineTop);
-         var bottom = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(selection.End)), VisualYPosition.LineBottom);
+         var view = @this.TextArea.TextView;
+         var top = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(range.Start)), VisualYPosition.LineTop);
+         var bottom = view.GetVisualPosition(new TextViewPosition(@this.Document.GetLocation(range.End)), VisualYPosition.LineBottom);
          view.MakeVisible(new Rect(0, top.Y, 1, bottom.Y - top.Y));
       }
    }

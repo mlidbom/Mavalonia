@@ -5,6 +5,29 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
+## [Unreleased]
+
+## [0.51.0] - 2026-12-30
+
+### Added
+
+- **A diff is shown side by side,** in both controls: code in the language `diff` or `patch`, between fences. What the code was before the change is to the
+  left, and what it is after that to the right, each change connected with its place on the other side. There is nothing to turn on: see
+  [Diffs](dev_docs/using-the-controls-in-an-application.md#diffs).
+  - **It's scrolled when it's higher than `MaxDiffLines`,** which is 25 lines unless it's set. Its lines never wrap.
+  - **A switch at it shows it as it's written, and back.** `DiffLayout` says which it starts as. To have it as before, set that to `DiffLayout.Unified`.
+  - **What is selected on one side is copied as the code of that side,** without the signs.
+  - **In a `MarkdownEditor`, a diff is edited as it's written:** once the switch says Unified, in the source view, and while a person writes it.
+  - **`Highlights` and `Links` over a part of the code are on the sides that have it,** and a `FindBar` finds what is in it.
+- **`MarkdownView.ScrollDiffsTo` and `MarkdownEditor.BringIntoView`,** for an application that searches: they scroll a diff to what is found in it.
+  The latter also does what `BringTheSelectionIntoView` does, for any range of the markdown.
+- **`SideBySideDifferenceView`,** a control that shows two versions of a markdown text side by side, as rendered markdown, in the same way.
+- **`TextDifference`,** how one text differs from another, line by line, with the changed words of lines that replace similar ones.
+
+### Changed
+
+- **The lines of a diff that is shown as it's written are red and green** where they were removed and added.
+
 ## [0.50.0] - 2026-12-30
 
 ### Added

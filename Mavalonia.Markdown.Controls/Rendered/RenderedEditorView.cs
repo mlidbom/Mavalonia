@@ -9,6 +9,7 @@ using Mavalonia.Markdown.Controls.Clipboards;
 using Mavalonia.Markdown.Controls.Formatting;
 using Mavalonia.Markdown.Controls.Links;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
+using Mavalonia.Markdown.Controls.Rendered.Diffs;
 using Mavalonia.Markdown.Controls.Rendered.Input;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Controls.Rendered.Tables;
@@ -27,6 +28,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    readonly KeyboardInput _keyboard;
    readonly InputMethodClient _inputMethod;
    readonly TableHandlesView _tableHandles;
+   readonly PointedDiffSwitch _diffSwitch;
    readonly FoundInTheBlocks<SourceHighlight, IBrush> _highlightsInTheBlocks = new(it => (it.Background, it.Range), (rendered, range) => rendered.PartsToHighlight(range));
    readonly FoundInTheBlocks<SourceLink, LinkOfTheApplication> _linksInTheBlocks = new(it => (LinkOfTheApplication.Of(it), it.Range), (rendered, range) => rendered.PartsToLink(range));
 
@@ -60,6 +62,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       _tableHandles = new TableHandlesView(this);
       LogicalChildren.Add(_tableHandles);
       VisualChildren.Add(_tableHandles);
+      _diffSwitch = new PointedDiffSwitch((diff, layout) => Editor!.ShowDiff(diff, isSideBySide: layout == DiffLayout.SideBySide));
+      LogicalChildren.Add(_diffSwitch);
+      VisualChildren.Add(_diffSwitch);
    }
 
    ///<summary>Edits the document that is shown. Null while none is.</summary>
@@ -76,6 +81,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          field?.ShowImages(SourcesOfLoadedImages);
          ShowTheLinksThatAreDrawn();
          ShowTheDiagramsThatAreDrawn();
+         ApplyDiffLayout();
          InvalidateWhatIsShown();
       }
    }
@@ -89,11 +95,13 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       if(Editor is not {} editor || !this.IsAttachedToVisualTree()) return;
 
       _latestWithDiagrams = editor.Rendered;
-      DrawableDescriptions = [..editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.DescribesADiagram && IsDrawable(it)).Select(it => it.Text.Value)];
+      DrawableDescriptions = [..editor.Rendered.Blocks.OfType<CodeBlock>().Where(it => it.DescribesDiagram && IsDrawable(it)).Select(it => it.Text.Value)];
       editor.ShowDiagrams(DrawableDescriptions);
 
       bool IsDrawable(CodeBlock code) => DrawableDescriptions.Contains(code.Text.Value) || Appearance.DiagramOf(code) is { IsDrawn: true };
    }
+
+   private protected override void ApplyDiffLayout() => Editor?.ShowDiffs(DiffLayout == DiffLayout.SideBySide);
 
    ///<summary>The <see cref="Link.Target"/> of each link in the document that the application draws.</summary>
    internal ImmutableHashSet<string> DrawnLinks { get; private set; } = [];
@@ -132,6 +140,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       {
          field = value;
          InvalidateVisual();
+         UpdateDiffViews();
       }
    } = [];
 
@@ -145,6 +154,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       {
          field = value;
          InvalidateVisual();
+         UpdateDiffViews();
       }
    } = [];
 
@@ -166,7 +176,10 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    private protected override bool CanOpenCode => OpenCodeBlock is not null;
 
-   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown is DiagramBlock diagram ? diagram.Code : shown);
+   private protected override void RequestToOpen(CodeBlock shown) => OpenCodeBlock!(shown is VisualizedCodeBlock visualization ? visualization.Code : shown);
+
+   ///<summary>A click alone puts the caret in the text of a link.</summary>
+   internal override bool FollowsLinksOnClick => false;
 
    private protected override PartsByBlock<LinkOfTheApplication> LinksOfTheApplication => Editor is {} editor ? _linksInTheBlocks.Of(Links, editor.Rendered) : PartsByBlock<LinkOfTheApplication>.None;
 
@@ -191,7 +204,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    {
       CodeInclusionLine line when CodeOf(line.Inclusion) is {} included => [new IncludedCodeBlock(line, included)],
       DiagramBlock diagram => _diagrams!.Below(diagram),
-      CodeBlock { DescribesADiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
+      CodeBlock { DescribesDiagram: true } code => _diagrams!.Below(code, Appearance.DiagramOf(code)),
       _ => []
    };
 
@@ -228,6 +241,8 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    protected override void OnGotFocus(FocusChangedEventArgs e)
    {
       base.OnGotFocus(e);
+      if(IsFromDiffView(e)) return;
+
       _blinkingCaret.Show();
       InvalidateVisual();
    }
@@ -246,8 +261,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    {
       base.ShowWhatIsAt(point, modifiers, layout);
       _tableHandles.PointAt(layout, point);
+      _diffSwitch.PointAt(layout.FindDiff(point), Appearance.BackgroundOfButtons);
 
-      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? this.FollowsLinksWith(modifiers) : CaptionLinkAt(point) is not null || DiagramToOpenAt(point, layout) is not null;
+      var canBeClicked = TargetIn(layout, point, modifiers) is not null ? CanFollowLinks(modifiers) : CaptionLinkAt(point) is not null || DiagramToOpenAt(point, layout) is not null;
       if(layout.TaskWhoseBoxIsAt(point) is not null) Cursor = Cursors.OfAButton;
       else Cursor = canBeClicked ? Cursors.OfALink : Cursors.OfText;
    }
@@ -256,6 +272,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    {
       base.PointAtNothing();
       _tableHandles.PointAtNothing();
+      _diffSwitch.PointAtNothing();
    }
 
    protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -273,6 +290,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    protected override Size MeasureOverride(Size availableSize)
    {
       _tableHandles.Measure(availableSize);
+      _diffSwitch.Measure(Size.Infinity);
       return base.MeasureOverride(availableSize);
    }
 
@@ -281,17 +299,22 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       _tableHandles.Arrange(new Rect(finalSize));
       var arranged = base.ArrangeOverride(finalSize);
       _tableHandles.FollowLayout(LayOutAt(finalSize.Width));
+      _diffSwitch.Arrange(new Rect(finalSize));
       return arranged;
    }
 
    protected override void OnTextInput(TextInputEventArgs e)
    {
+      if(IsFromDiffView(e)) return;
+
       _tableHandles.HideTip();
       _keyboard.Type(e);
    }
 
    protected override void OnKeyDown(KeyEventArgs e)
    {
+      if(IsFromDiffView(e)) return;
+
       _tableHandles.HideTip();
       if(e.Key == Key.Escape && _tableHandles.IsDragging)
       {

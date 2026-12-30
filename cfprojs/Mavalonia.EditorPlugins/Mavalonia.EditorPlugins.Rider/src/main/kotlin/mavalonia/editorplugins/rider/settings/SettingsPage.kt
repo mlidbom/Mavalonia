@@ -12,6 +12,7 @@ import com.intellij.ui.dsl.builder.selected
 /** Settings > Tools > Mavalonia Markdown Editor. */
 internal class SettingsPage : BoundConfigurable("Mavalonia Markdown Editor") {
     private val lineLength = LineLengthSettings.instance
+    private val diffHeight = DiffHeightSettings.instance
 
     override fun createPanel(): DialogPanel = panel {
         row {
@@ -24,6 +25,17 @@ internal class SettingsPage : BoundConfigurable("Mavalonia Markdown Editor") {
                 .enabledIf(isOn.selected)
                 .gap(RightGap.SMALL)
             label("characters")
+        }
+        row {
+            val isOn = checkBox("Scroll diffs longer than")
+                .bindSelected({ diffHeight.limit.isOn }, { diffHeight.limit = diffHeight.limit.copy(isOn = it) })
+                .gap(RightGap.SMALL)
+            intTextField(DiffHeightLimit.allowedLines, keyboardStep = 5)
+                .columns(4)
+                .bindIntText({ diffHeight.limit.lines }, { diffHeight.limit = diffHeight.limit.copy(lines = it) })
+                .enabledIf(isOn.selected)
+                .gap(RightGap.SMALL)
+            label("lines")
         }
     }
 }

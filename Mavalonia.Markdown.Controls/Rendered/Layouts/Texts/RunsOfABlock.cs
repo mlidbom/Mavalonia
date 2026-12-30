@@ -13,8 +13,6 @@ class RunsOfABlock
    ///<summary>Shows the empty line after a line break at the end of a text, without being seen itself. After an image at the end, it's what a caret there is drawn before: Avalonia has a caret after a last run that is drawn itself at the start of that.</summary>
    const string ZeroWidthSpace = "\u200B";
 
-   const double SizeOfMonospace = 0.93;
-
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
    readonly WidthLimits _limits;
@@ -70,13 +68,18 @@ class RunsOfABlock
       return needsAnEnd ? new TextOfABlock(text + ZeroWidthSpace, [..all, new TextOfABlock.Run(text.Length, ZeroWidthSpace.Length, PropertiesOfPlainText)]) : new TextOfABlock(text, all);
    }
 
-   IEnumerable<TextOfABlock.Run> FormattedRuns() => Diagram is {} diagram ? [RunOf(diagram)] : RunsOfTheSameFormatting();
-
-   TextOfABlock.Run RunOf(IImage diagram)
+   IEnumerable<TextOfABlock.Run> FormattedRuns() => _block switch
    {
-      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), start: 0, _block.Text.Length, _limits.OfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? MarkdownAppearance.OpacityOfWhatIsOutdated : 1 };
-      return new TextOfABlock.Run(0, _block.Text.Length, PropertiesOfPlainText, drawn);
-   }
+      DiffBlock diff => [RunOfAll(new DiffPlaceholder(_appearance.MeasureRoomForDiff(diff, _limits.OfImages), _block.Text.Length, PropertiesOfPlainText))],
+      _ when Diagram is {} diagram => [RunOf(diagram)],
+      _ => RunsOfTheSameFormatting()
+   };
+
+   ///<summary><paramref name="drawn"/> instead of all of the text.</summary>
+   TextOfABlock.Run RunOfAll(DrawnObject drawn) => new(0, _block.Text.Length, PropertiesOfPlainText, drawn);
+
+   TextOfABlock.Run RunOf(IImage diagram) =>
+      RunOfAll(new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), start: 0, _block.Text.Length, _limits.OfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? MarkdownAppearance.OpacityOfWhatIsOutdated : 1 });
 
    IEnumerable<TextOfABlock.Run> RunsOfTheSameFormatting() =>
       _block.Text.StretchesOfTheSameFormatting.Select(it => new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), DrawnInsteadOf(it)));
@@ -103,7 +106,7 @@ class RunsOfABlock
       if(_block.Text.Length > end) yield return Code(end, _block.Text.Length, _appearance.Foreground);
 
       TextOfABlock.Run Code(int start, int endOfRun, IBrush foreground) =>
-         new(start, endOfRun - start, new GenericTextRunProperties(new Typeface(_appearance.MonospaceFontFamily), FontSize * SizeOfMonospace, foregroundBrush: foreground));
+         new(start, endOfRun - start, new GenericTextRunProperties(new Typeface(_appearance.MonospaceFontFamily), MarkdownAppearance.GetCodeFontSize(FontSize), foregroundBrush: foreground));
    }
 
    ///<summary>The run, cut at the boxes of tasks in it.</summary>
@@ -169,7 +172,7 @@ class RunsOfABlock
                                   formatting.Has(TextFormats.Italic) ? FontStyle.Italic : FontStyle.Normal,
                                   IsAllBold || formatting.Has(TextFormats.Bold) ? FontWeight.Bold : FontWeight.Normal);
 
-      return new GenericTextRunProperties(typeface, isMonospace ? FontSize * SizeOfMonospace : FontSize, DecorationsOf(formatting), ForegroundOf(formatting));
+      return new GenericTextRunProperties(typeface, isMonospace ? MarkdownAppearance.GetCodeFontSize(FontSize) : FontSize, DecorationsOf(formatting), ForegroundOf(formatting));
    }
 
    ///<summary>An image that isn't shown, since there's none to show, can be clicked as a link can.</summary>

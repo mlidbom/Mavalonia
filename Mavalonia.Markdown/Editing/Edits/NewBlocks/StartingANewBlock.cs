@@ -20,7 +20,7 @@ class StartingANewBlock
 
    internal SourceChange Change() => Block switch
    {
-      DiagramBlock => GoingBesideADiagram.At(_caret)!.Change(),
+      VisualizedCodeBlock => GoingBesideAVisualization.At(_caret)!.Change(),
       CodeBlock code => new StartingANewLineOfCode(_caret, code).Change(),
       TableCell cell => GoToTheCellBelow(cell),
       ThematicBreak or SourceBlock => new GoingToAnEmptyParagraphAfter(Rendered, Block).Change(),

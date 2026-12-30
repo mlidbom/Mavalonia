@@ -21,23 +21,39 @@
       "enableWhen": "${config:mavaloniaMarkdownEditor.wrapLongLines}==true",
       "order": 2
     },
+    "mavaloniaMarkdownEditor.scrollLongDiffs": {
+      "type": "boolean",
+      "title": "Scroll diffs longer than",
+      "default": true,
+      "order": 3
+    },
+    "mavaloniaMarkdownEditor.maxDiffLines": {
+      "type": "integer",
+      "title": "Lines",
+      "additionalKeywords": [ "Scroll diffs longer than" ],
+      "default": 25,
+      "minimum": 5,
+      "maximum": 500,
+      "enableWhen": "${config:mavaloniaMarkdownEditor.scrollLongDiffs}==true",
+      "order": 4
+    },
     "mavaloniaMarkdownEditor.checkAmericanEnglish": {
       "type": "boolean",
       "title": "Check spelling in American English",
       "default": true,
-      "order": 3
+      "order": 5
     },
     "mavaloniaMarkdownEditor.checkBritishEnglish": {
       "type": "boolean",
       "title": "Check spelling in British English",
       "default": true,
-      "order": 4
+      "order": 6
     },
     "mavaloniaMarkdownEditor.checkSwedish": {
       "type": "boolean",
       "title": "Check spelling in Swedish",
       "default": false,
-      "order": 5
+      "order": 7
     }
   }
 }

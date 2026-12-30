@@ -23,8 +23,12 @@ public class In_an_editor_that_reads_it
       editor.PlainText.Value.Must().Be(Rendering.RenderedMarkdown.Of(ASkill.Markdown, editor.EffectiveDialect).PlainText.Value);
    }
 
-   [XFOnUIThread] public void its_effective_dialect_is_that_for_editing_with_front_matter() =>
-      EditorOf(ASkill.Markdown + "‸").Editor.EffectiveDialect.Must().Be(Rendering.MarkdownDialect.ForEditing.WithFrontMatter);
+   [XFOnUIThread] public void its_effective_dialect_is_that_for_editing_with_front_matter_when_it_shows_no_diffs_side_by_side()
+   {
+      var editor = EditorOf(ASkill.Markdown + "‸").Editor;
+      editor.DiffLayout = DiffLayout.Unified;
+      editor.EffectiveDialect.Must().Be(Rendering.MarkdownDialect.ForEditing.WithFrontMatter);
+   }
 
    [XFOnUIThread] public async Task front_matter_is_drawn_as_a_block_of_YAML_code_is()
    {

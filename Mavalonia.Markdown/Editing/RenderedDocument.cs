@@ -49,20 +49,20 @@ sealed class RenderedDocument : IDisposable
    ///<summary>Which images are shown now, and which links are drawn.</summary>
    internal ShownObjects Objects => _dialect.Objects;
 
-   ///<summary>Shows <paramref name="diagrams"/>, and other code as it is.</summary>
+   ///<summary>Shows <paramref name="visualizations"/>, and other code as it is.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
-   internal bool Show(ShownDiagrams diagrams)
+   internal bool Show(ShownVisualizations visualizations)
    {
-      if(diagrams == Diagrams) return false;
+      if(visualizations == Visualizations) return false;
 
       var before = Rendered;
-      _rendered = before.WithDiagrams(diagrams);
+      _rendered = before.WithVisualizations(visualizations);
       _dialect = _rendered.Dialect;
       return !ReferenceEquals(_rendered.Blocks, before.Blocks);
    }
 
-   ///<summary>Which diagrams are shown now.</summary>
-   internal ShownDiagrams Diagrams => _dialect.Diagrams;
+   ///<summary>Which visualizations of code are shown now.</summary>
+   internal ShownVisualizations Visualizations => _dialect.Visualizations;
 
    ///<summary>Tells of a change that wasn't made with <see cref="Make"/>: one made by another editor, or by undoing.</summary>
    internal event EventHandler<DocumentChangeEventArgs>? ChangedByOthers;

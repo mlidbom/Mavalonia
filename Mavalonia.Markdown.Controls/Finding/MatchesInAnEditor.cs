@@ -46,6 +46,9 @@ sealed class MatchesInAnEditor : IDisposable
    ///<summary>The index of the match that is what is selected in the editor. Null when none is, such as once a person has clicked elsewhere.</summary>
    internal int? IndexOfTheSelected { get; private set; }
 
+   ///<summary>The match that this selected last, and what of the markdown was selected by that: more than the match when it's in a diff that is shown side by side, which is only selected as a whole. Null before the first.</summary>
+   (SourceRange Match, SourceRange Selected)? _latest;
+
    void FindAnew()
    {
       _matches = [..Find().Where(it => it.Length > 0).Distinct()]; // A line break between two blocks has no markdown of its own, and several chars may be shown from the same markdown.
@@ -69,7 +72,11 @@ sealed class MatchesInAnEditor : IDisposable
       Changed?.Invoke();
    }
 
-   int? IndexOfWhatIsSelected() => Array.IndexOf(_matches, _editor.Selection.Range) is var index and >= 0 ? index : null;
+   int? IndexOfWhatIsSelected()
+   {
+      var selected = _editor.Selection.Range;
+      return Array.IndexOf(_matches, _latest is {} latest && latest.Selected == selected ? latest.Match : selected) is var index and >= 0 ? index : null;
+   }
 
    ///<summary>Selects the first match that starts where the selection does or after it, such as while a person types what to find. The first of all when there is none.</summary>
    internal void SelectTheFirstFromTheSelectionOn() => Select(IndexOfTheFirstFrom(_editor.Selection.Start));
@@ -90,11 +97,13 @@ sealed class MatchesInAnEditor : IDisposable
 
       var match = _matches[(index + Count) % Count];
       _editor.Selection = new TextSelection(match.Start, match.End);
-      _editor.BringTheSelectionIntoView();
+      _latest = (match, _editor.Selection.Range);
+      SeeWhichIsSelected();
+      _editor.BringIntoView(match);
    }
 
-   ///<summary>Highlights the matches in the editor with <paramref name="brush"/>, other than the selected one: that has the colour of the selection, which would be blended with it.</summary>
-   internal void Highlight(IBrush brush) => _editor.HighlightedMatches = [.._matches.Where((_, index) => index != IndexOfTheSelected).Select(it => new SourceHighlight(it, brush))];
+   ///<summary>Highlights the matches in the editor with <paramref name="brush"/>, other than one that is what is selected: that has the colour of the selection, which would be blended with it.</summary>
+   internal void Highlight(IBrush brush) => _editor.HighlightedMatches = [.._matches.Where(it => it != _editor.Selection.Range).Select(it => new SourceHighlight(it, brush))];
 
    void FindAnew(object? sender, EventArgs change) => FindAnew();
 

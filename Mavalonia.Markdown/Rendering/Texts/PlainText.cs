@@ -55,6 +55,14 @@ public sealed class PlainText
       return new PartOfABlock(block, Math.Max(0, inTheBlocks.Start - start), Math.Min(block.Text.Length, inTheBlocks.End - start));
    }
 
+   ///<summary>The position in the blocks that is at <paramref name="index"/> of <see cref="Value"/>: also in a block without text.</summary>
+   internal RenderedPosition PositionAt(int index)
+   {
+      var inTheBlocks = InTheBlocks(new PlainTextRange(index, 0)).Start;
+      var number = NumberOfTheBlockAt(inTheBlocks);
+      return new RenderedPosition(_blocks[number], Math.Clamp(inTheBlocks - _starts[number], 0, _blocks[number].Text.Length));
+   }
+
    ///<summary>The number of the block that <paramref name="index"/>, counted in the chars of the blocks, is in, or of the last block that starts before it: the first block when none does.</summary>
    int NumberOfTheBlockAt(int index) => Array.BinarySearch(_starts, index) is var found && found >= 0 ? found : Math.Max(0, ~found - 1);
 
@@ -69,7 +77,9 @@ public sealed class PlainText
       if(parts.Count == 0) return SourceRange.EmptyAt(OffsetAt(InTheBlocks(range).Start));
 
       var (first, last) = (parts[0], parts[^1]);
-      return new SourceRange(first.Block.Text.Chars[first.Start].Source.Start, last.Block.Text.Chars[last.End - 1].Source.End);
+      return new SourceRange(SourceOfCharAt(first.Block, first.Start).Start, SourceOfCharAt(last.Block, last.End - 1).End);
+
+      static SourceRange SourceOfCharAt(RenderedBlock block, int index) => (block is DiffBlock diff ? diff.Code : block).Text.Chars[index].Source; // On the sides of a diff, a person sees which part of its code something is over.
    }
 
    ///<summary>The offset in the markdown at which text typed before the char at <paramref name="index"/>, counted in the chars of the blocks, goes: see <see cref="RenderedText.OffsetAt"/>.</summary>

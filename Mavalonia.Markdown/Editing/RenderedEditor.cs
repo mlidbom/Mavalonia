@@ -24,7 +24,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    readonly EscapesOfTypedText _escapesOfTypedText;
    readonly BlankLinesBeforeEmptyItems _blankLinesBeforeEmptyItems;
    readonly ObjectsBeingWritten _objectsBeingWritten;
-   readonly DiagramsBeingWritten _diagramsBeingWritten;
+   readonly VisualizationsBeingWritten _visualizationsBeingWritten;
 
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
    TextFormatting? _formattingToType;
@@ -36,7 +36,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    ///<param name="document">The markdown.</param>
    ///<param name="selection">What is selected at first.</param>
-   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded, the links that the application draws and the diagrams that can be drawn.</param>
+   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded, the links that the application draws, the diagrams that can be drawn and the diffs that are shown side by side.</param>
    internal RenderedEditor(TextDocument document, TextSelection selection, MarkdownDialect dialect)
    {
       _document = new RenderedDocument(document, dialect);
@@ -44,7 +44,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       _escapesOfTypedText = new EscapesOfTypedText(document);
       _blankLinesBeforeEmptyItems = new BlankLinesBeforeEmptyItems(document);
       _objectsBeingWritten = new ObjectsBeingWritten(_document);
-      _diagramsBeingWritten = new DiagramsBeingWritten(_document);
+      _visualizationsBeingWritten = new VisualizationsBeingWritten(_document);
       Tables = new TableEditor(this, make: change => AsOneUndo(() => Make(change)));
       Selection = WhereItIsShown(selection);
       _document.ChangedByOthers += FollowTheChange;
@@ -64,21 +64,21 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    TextFormatting FormattingOfTheSelection => Selection.IsEmpty ? Caret.Formatting : FormattingOfWhatIsSelected;
 
-   ///<summary>Text typed over an object or a diagram is text.</summary>
-   TextFormatting FormattingOfWhatIsSelected => Selected.Start is { Block: not DiagramBlock, CharAfter.Formatting: var formatting } ? formatting with { InlineObject = null } : TextFormatting.None;
+   ///<summary>Text typed over an object or a visualization of code is text.</summary>
+   TextFormatting FormattingOfWhatIsSelected => Selected.Start is { Block: not VisualizedCodeBlock, CharAfter.Formatting: var formatting } ? formatting with { InlineObject = null } : TextFormatting.None;
 
-   ///<summary>Tells that <see cref="Rendered"/> is another though <see cref="Document"/> is as it was: an image is shown where its markup was, a link is drawn where its text was, or a diagram is shown where its code was, or the other way around.</summary>
+   ///<summary>Tells that <see cref="Rendered"/> is another though <see cref="Document"/> is as it was: an image is shown where its markup was, a link is drawn where its text was, or a diagram or the sides of a diff are shown where the code was, or the other way around.</summary>
    internal event Action? ShownOtherwise
    {
       add
       {
          _objectsBeingWritten.ShownOtherwise += value;
-         _diagramsBeingWritten.ShownOtherwise += value;
+         _visualizationsBeingWritten.ShownOtherwise += value;
       }
       remove
       {
          _objectsBeingWritten.ShownOtherwise -= value;
-         _diagramsBeingWritten.ShownOtherwise -= value;
+         _visualizationsBeingWritten.ShownOtherwise -= value;
       }
    }
 
@@ -108,45 +108,58 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Shows the code that is one of <paramref name="drawable"/>, the descriptions that a diagram can be drawn of, as that diagram, once a person isn't writing it. Other code is shown as it is.</summary>
    internal void ShowDiagrams(ImmutableHashSet<string> drawable)
    {
-      _diagramsBeingWritten.Drawable = drawable;
-      if(!_isEditing && _diagramsBeingWritten.ShowTheOthers(Selection)) Selection = OutsideTheDiagrams(Selection);
+      _visualizationsBeingWritten.DrawableDiagrams = drawable;
+      if(!_isEditing && _visualizationsBeingWritten.ShowTheOthers(Selection)) Selection = OutsideTheVisualizations(Selection);
    }
 
-   ///<summary>Shows each image, drawn link and diagram that isn't being written.</summary>
-   ///<returns>Whether anything is shown otherwise than before.</returns>
-   bool ShowWhatIsNotBeingWritten() => _objectsBeingWritten.ShowTheOthers(Selection) | _diagramsBeingWritten.ShowTheOthers(Selection);
+   ///<inheritdoc cref="VisualizationsBeingWritten.ShowDiffs"/>
+   internal void ShowDiffs(bool areSideBySide)
+   {
+      if(_visualizationsBeingWritten.ShowDiffs(areSideBySide)) Selection = OutsideTheVisualizations(Selection);
+   }
 
-   ///<summary>Goes on after the source was edited, with <paramref name="selection"/> as what is selected. An image, a drawn link or a diagram is shown also when that is in its markup or code, as soon as it's loaded or drawn: that was written there, and not here.</summary>
+   ///<inheritdoc cref="VisualizationsBeingWritten.ShowDiff"/>
+   internal void ShowDiff(CodeBlock diff, bool isSideBySide)
+   {
+      _visualizationsBeingWritten.ShowDiff(diff, isSideBySide);
+      Selection = OutsideTheVisualizations(Selection);
+   }
+
+   ///<summary>Shows each image, drawn link and visualization of code that isn't being written.</summary>
+   ///<returns>Whether anything is shown otherwise than before.</returns>
+   bool ShowWhatIsNotBeingWritten() => _objectsBeingWritten.ShowTheOthers(Selection) | _visualizationsBeingWritten.ShowTheOthers(Selection);
+
+   ///<summary>Goes on after the source was edited, with <paramref name="selection"/> as what is selected. An image, a drawn link or a visualization of code is shown also when that is in its markup or code, as soon as it's loaded or drawn: that was written there, and not here.</summary>
    internal void GoOnFromTheSource(TextSelection selection)
    {
       StopTyping();
       _objectsBeingWritten.CaretPutBy = CaretPutBy.Others;
       _objectsBeingWritten.ShowTheOthers(selection);
-      _diagramsBeingWritten.EndTheWriting();
+      _visualizationsBeingWritten.EndTheWriting();
       Selection = WhereItIsShown(selection);
    }
 
-   ///<remarks>A change that somebody else makes can leave an end of what is selected inside the code of a diagram.</remarks>
+   ///<remarks>A change that somebody else makes can leave an end of what is selected inside code that is shown as its visualization.</remarks>
    private protected override void WhenTheSelectionHasMoved()
    {
       if(_isEditing) return;
 
       ShowWhatIsNotBeingWritten();
-      if(!IsOutsideTheDiagrams(Selection)) Selection = OutsideTheDiagrams(Selection);
+      if(!IsOutsideTheVisualizations(Selection)) Selection = OutsideTheVisualizations(Selection);
    }
 
-   bool IsOutsideTheDiagrams(TextSelection selection) => OutsideTheDiagrams(selection) == selection;
+   bool IsOutsideTheVisualizations(TextSelection selection) => OutsideTheVisualizations(selection) == selection;
 
    ///<summary>
    /// Makes <paramref name="edit"/>, which may be of several changes, and be a part of another edit.<br/>
-   /// Until all of it is made, no object is shown where it was shown as it's written since the caret has left its markup, nor the other way around, and no diagram in place of its code: an edit says where its changes go by the numbers of the chars that are shown.
+   /// Until all of it is made, no object is shown where it was shown as it's written since the caret has left its markup, nor the other way around, and no visualization in place of its code: an edit says where its changes go by the numbers of the chars that are shown.
    ///</summary>
    TResult AsOneEdit<TResult>(Func<TResult> edit)
    {
       if(_isEditing) return edit();
 
       _objectsBeingWritten.CaretPutBy = CaretPutBy.AnEdit;
-      _diagramsBeingWritten.IsTypedAtTheCaret = true;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = true;
       _isEditing = true;
       try
       {
@@ -155,7 +168,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       finally
       {
          _isEditing = false;
-         if(ShowWhatIsNotBeingWritten() || !IsOutsideTheDiagrams(Selection)) Selection = OutsideTheDiagrams(Selection); // What is undone or pasted in the code of a diagram leaves the caret in it.
+         if(ShowWhatIsNotBeingWritten() || !IsOutsideTheVisualizations(Selection)) Selection = OutsideTheVisualizations(Selection); // What is undone or pasted in code that is shown as its visualization leaves the caret in it.
       }
    }
 
@@ -198,7 +211,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       var replacing = new ReplacingCode(Rendered, block, code);
       var selection = replacing.Move(Selection);
       Make(replacing.Change);
-      _diagramsBeingWritten.EndTheWriting();
+      _visualizationsBeingWritten.EndTheWriting();
       Selection = selection;
    });
 
@@ -256,17 +269,17 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public void DeleteWordBefore() => DeleteBackwards(it => it.TheWordBefore());
    public void DeleteWordAfter() => DeleteForwards(it => it.TheWordAfter());
 
-   ///<summary>A diagram before the caret is only selected, so that it takes another key to delete all that it's described by.</summary>
+   ///<summary>A visualization of code before the caret, such as a diagram, is only selected, so that it takes another key to delete all of the code.</summary>
    void DeleteBackwards(Func<Deleting, SourceChange> delete)
    {
-      if(Selection.IsEmpty && Caret is { Block: DiagramBlock, IsAtTheStartOfItsBlock: false }) SelectTheBlockAt(CaretPosition);
+      if(Selection.IsEmpty && Caret is { Block: VisualizedCodeBlock, IsAtTheStartOfItsBlock: false }) SelectTheBlockAt(CaretPosition);
       else DeleteTheSelectionOr(delete);
    }
 
    ///<inheritdoc cref="DeleteBackwards"/>
    void DeleteForwards(Func<Deleting, SourceChange> delete)
    {
-      if(Selection.IsEmpty && Caret is { Block: DiagramBlock, IsAtTheEndOfItsBlock: false }) SelectTheBlockAt(CaretPosition);
+      if(Selection.IsEmpty && Caret is { Block: VisualizedCodeBlock, IsAtTheEndOfItsBlock: false }) SelectTheBlockAt(CaretPosition);
       else DeleteTheSelectionOr(delete);
    }
 
@@ -280,7 +293,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    SourceRange PasteBy(Func<Pasting, SourceChange> paste) => AsOneUndo(() =>
    {
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = false;
       return Make(paste(new Pasting(PrepareToInsertText())));
    });
 
@@ -291,7 +304,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    ///<summary>Puts the diagram that <paramref name="code"/> describes in place of the selection, in a block of its own, and the caret beside it. What is typed there goes in a paragraph after it.</summary>
    internal void AddDiagram(string code) => AsOneUndo(() =>
    {
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = false;
       return AddBlocks(string.Join('\n', MarkdownOfCode.Lines(code, CodeBlock.LanguageOfDiagrams)), it => it.WithTheCaretAtTheirEnd());
    });
 
@@ -381,7 +394,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void Revert(Action revert) => AsOneEdit(() =>
    {
       StopTyping();
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = false;
       var isTheCaretAfterAChange = false;
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
@@ -437,7 +450,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(Selection.IsEmpty || IsAllOfSeveralBlocks(selected) || deleting.TextAtItsStart is not {} text)
       {
          DeleteTheSelection();
-         if(GoingBesideADiagram.At(Caret) is {} going) Make(going.Change());
+         if(GoingBesideAVisualization.At(Caret) is {} going) Make(going.Change());
          SeparateTheCaretFromTheMarkerBeforeIt();
          return InsertionTarget.At(Caret);
       }
@@ -502,7 +515,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       StopTyping();
       _objectsBeingWritten.CaretPutBy = CaretPutBy.ASelection;
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = false;
    }
 
    void StopTyping()
@@ -514,7 +527,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void FollowTheChange(object? sender, DocumentChangeEventArgs change)
    {
       _hardLineBreaks.Follow(change);
-      _diagramsBeingWritten.IsTypedAtTheCaret = false;
+      _visualizationsBeingWritten.IsTypedAtTheCaret = false;
       Selection = new TextSelection(change.GetNewOffset(Selection.Anchor), change.GetNewOffset(Selection.Caret));
    }
 }

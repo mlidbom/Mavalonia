@@ -326,7 +326,19 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    {
       UpdateLayout(); // A view that has just been made visible has no place for the selection before it is laid out.
       if(RenderedEditorShown is not null) RenderedView.BringTheSelectionIntoView();
-      else if(ShowsSource) SourceView.BringTheSelectionIntoView();
+      else if(ShowsSource) SourceView.BringIntoView(SourceView.TextSelection.Range);
+   }
+
+   ///<summary>Scrolls the view that is shown as little as it takes for <paramref name="range"/> of the markdown to be seen, such as what a search has found. In the rendered view, that scrolls a diff too that has it and is shown side by side.</summary>
+   ///<remarks>
+   /// Only while the editor is in a window.<br/>
+   /// <see cref="BringTheSelectionIntoView"/> doesn't do that when <see cref="Selection"/> is set to a part of such a diff, as all of the diff is selected then.
+   ///</remarks>
+   public void BringIntoView(SourceRange range)
+   {
+      UpdateLayout(); // As in BringTheSelectionIntoView.
+      if(RenderedEditorShown is not null) RenderedView.BringIntoView(range);
+      else if(ShowsSource) SourceView.BringIntoView(range);
    }
 
    ///<summary>
@@ -462,7 +474,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    [PublicAPI]
    public MarkdownDialect EffectiveDialect => _renderedEditor?.Rendered.Dialect ?? DialectWhereNothingIsWritten;
 
-   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, and all links and diagrams that are drawn, wherever the caret is.</summary>
+   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, all links and diagrams that are drawn, and all diffs in the <see cref="DiffLayout"/>, wherever the caret is.</summary>
    MarkdownDialect DialectWhereNothingIsWritten
    {
       get
@@ -470,7 +482,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
          var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
          if(CodeFiles is not null) dialect = dialect.WithIncludedCode;
          return dialect.WithObjects(new ShownObjects { LoadedImages = RenderedView.SourcesOfLoadedImages, DrawnLinks = RenderedView.DrawnLinks })
-                       .WithDiagrams(new ShownDiagrams { Drawable = RenderedView.DrawableDescriptions });
+                       .WithVisualizations(new ShownVisualizations { DrawableDiagrams = RenderedView.DrawableDescriptions, Diffs = new ShownDiffs { AreSideBySide = DiffLayout == DiffLayout.SideBySide } });
       }
    }
 

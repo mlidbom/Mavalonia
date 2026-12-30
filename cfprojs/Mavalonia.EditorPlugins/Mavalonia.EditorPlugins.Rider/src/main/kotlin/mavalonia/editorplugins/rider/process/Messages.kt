@@ -32,6 +32,7 @@ internal sealed interface MessageToEditorProcess {
     @Serializable @SerialName("dictionariesChanged") data class DictionariesChanged(val editor: Int) : MessageToEditorProcess
     @Serializable @SerialName("appearance") data class Appearance(val isDark: Boolean, val background: String, val foreground: String, val fontSize: Double) : MessageToEditorProcess
     @Serializable @SerialName("maxLineLength") data class MaxLineLength(val characters: Int?) : MessageToEditorProcess
+    @Serializable @SerialName("maxDiffLines") data class MaxDiffLines(val lines: Int?) : MessageToEditorProcess
     @Serializable @SerialName("firstStrokes") data class FirstStrokes(val strokes: List<FirstStroke>) : MessageToEditorProcess
     @Serializable @SerialName("awaitSecondStroke") data class AwaitSecondStroke(val isAwaited: Boolean) : MessageToEditorProcess
 

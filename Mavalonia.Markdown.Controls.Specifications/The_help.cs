@@ -96,7 +96,7 @@ public class The_help
 
    [XFOnUIThread] public void starts_with_tables_in_a_table() => FirstSection("| a‸ |\n|---|").Must().Be("Tables");
    [XFOnUIThread] public void starts_with_lists_in_a_list() => FirstSection("- a‸").Must().Be("Lists");
-   [XFOnUIThread] public void starts_with_code_in_code() => FirstSection("```\na‸\n```").Must().Be("Code and diagrams");
+   [XFOnUIThread] public void starts_with_code_in_code() => FirstSection("```\na‸\n```").Must().Be("Code, diagrams and diffs");
    [XFOnUIThread] public void starts_with_text_elsewhere() => FirstSection("a‸").Must().Be("Text");
 
    [XFOnUIThread] public void tells_only_what_can_be_done_in_the_source_view_while_that_is_shown()
@@ -106,7 +106,7 @@ public class The_help
       new { Paragraph = Way(editor, "New paragraph"), Tick = Way(editor, "Tick a task"), Bold = Way(editor, "Bold") }.Must().Be(new { Paragraph = (string?)null, Tick = (string?)null, Bold = (string?)"Ctrl+B" });
    }
 
-   [XFOnUIThread] public void has_each_section_once() => SectionsOf(new EditorInAWindow("- a‸")).Select(it => it.Title).Must().SequenceEqual(["Lists", "Text", "Tables", "Code and diagrams", "Links", "Copying and pasting"]);
+   [XFOnUIThread] public void has_each_section_once() => SectionsOf(new EditorInAWindow("- a‸")).Select(it => it.Title).Must().SequenceEqual(["Lists", "Text", "Tables", "Code, diagrams and diffs", "Links", "Copying and pasting"]);
 
    [XFOnUIThread] public void tells_the_keys_that_the_application_has_set()
    {

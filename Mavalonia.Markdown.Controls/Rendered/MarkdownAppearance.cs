@@ -1,15 +1,17 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
+using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, and the colours of code, the images, what the application draws in place of links, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
+///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, whether its diffs are shown as such, and the colours of code, the images, what the application draws in place of links, the room for the views of diffs, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
 record MarkdownAppearance(
    FontFamily FontFamily,
    FontFamily MonospaceFontFamily,
@@ -24,6 +26,8 @@ record MarkdownAppearance(
    IBrush SelectionBrush,
    bool IsDark,
    bool CanEditDiagrams,
+   bool RecognizesDiffs,
+   CodeSheetLayout? CodeSheet,
    double SpaceForCodeBlockButtons,
    Func<CodeBlock, double> WidthOfTheButtonsOf,
    Func<CodeBlock, ColouredCode?> ColoursOf,
@@ -31,8 +35,11 @@ record MarkdownAppearance(
    Func<LinkToDraw, LinkDrawing?> DrawLink,
    Func<string, DiagramLooks, Action, DrawnDiagram?> Draw,
    Action WhenOtherDiagramsAreDrawn,
+   Func<DiffBlock, double, Size> MeasureRoomForDiff,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
 {
+   const double SizeOfMonospace = 0.93;
+
    ///<summary>Of a diagram that is still shown though its code has become another since.</summary>
    internal const double OpacityOfWhatIsOutdated = 0.4;
 
@@ -62,6 +69,18 @@ record MarkdownAppearance(
 
    ///<summary>A length of <paramref name="ems"/> times the font size of text.</summary>
    internal double Ems(double ems) => ems * FontSize;
+
+   ///<summary>The font size of code in text of <paramref name="fontSize"/>: monospace fonts look larger than others.</summary>
+   internal static double GetCodeFontSize(double fontSize) => fontSize * SizeOfMonospace;
+
+   internal double CodeLineHeight
+   {
+      get
+      {
+         using var line = new TextLayout("0", new Typeface(MonospaceFontFamily), GetCodeFontSize(FontSize), foreground: null);
+         return line.Height;
+      }
+   }
 
    ///<summary>The font size of the text of <paramref name="block"/>.</summary>
    internal double FontSizeOf(RenderedBlock block) => block is Heading heading ? FontSizeOfHeading(heading.Level) : FontSize;

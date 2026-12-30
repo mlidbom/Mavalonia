@@ -42,6 +42,10 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
+   public static readonly StyledProperty<DiffLayout> DiffLayoutProperty = RenderedMarkdownView.DiffLayoutProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
+   public static readonly StyledProperty<int?> MaxDiffLinesProperty = RenderedMarkdownView.MaxDiffLinesProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
    public static readonly StyledProperty<ObservableCollection<string>> AddedCodeLanguagesProperty =
       AvaloniaProperty.Register<MarkdownEditor, ObservableCollection<string>>(nameof(AddedCodeLanguages), CodeLanguagesAddedInAnyEditor, coerce: Coercion.InsteadOfNull(CodeLanguagesAddedInAnyEditor));
    public static readonly StyledProperty<KeyGesture?> StartNewBlockGestureProperty = AvaloniaProperty.Register<MarkdownEditor, KeyGesture?>(nameof(StartNewBlockGesture), new KeyGesture(Key.Enter));
@@ -155,6 +159,16 @@ partial class MarkdownEditor
    /// Null, as it is unless it's set, for lines as long as the editor is wide. The lines of the source view are always that.
    ///</summary>
    public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
+
+   ///<summary>How the rendered view shows code in the language <c>diff</c>, when it says that something was removed or added, until a person switches the layout of one of them.</summary>
+   ///<remarks>
+   /// Side by side, a diff is only read: to the caret it's one thing, as a diagram is. A person edits it once they've switched it to <see cref="Mavalonia.Markdown.Controls.DiffLayout.Unified"/>, by the switch at it, or in the source view.<br/>
+   /// One that a person writes is shown as it's written until the caret leaves it.
+   ///</remarks>
+   public DiffLayout DiffLayout { get => GetValue(DiffLayoutProperty); set => SetValue(DiffLayoutProperty, value); }
+
+   ///<inheritdoc cref="RenderedMarkdownView.MaxDiffLines"/>
+   public int? MaxDiffLines { get => GetValue(MaxDiffLinesProperty); set => SetValue(MaxDiffLinesProperty, value); }
 
    ///<summary>
    /// The languages that people have added to the list that they choose the language of a new block of code from, each as a fence says it, such as <c>zig</c>.<br/>

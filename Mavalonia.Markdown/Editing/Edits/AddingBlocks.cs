@@ -15,7 +15,7 @@ class AddingBlocks
    internal bool IsPossible => _caret.Block is Paragraph or Heading;
 
    ///<summary>Goes to where they can be added.</summary>
-   internal SourceChange GoToWhereItIsPossible() => GoingBesideADiagram.At(_caret)?.Change() ?? new GoingToAnEmptyParagraphAfter(_caret.Rendered, _caret.Block is TableCell cell ? cell.Table.LastCell : _caret.Block).Change();
+   internal SourceChange GoToWhereItIsPossible() => GoingBesideAVisualization.At(_caret)?.Change() ?? new GoingToAnEmptyParagraphAfter(_caret.Rendered, _caret.Block is TableCell cell ? cell.Table.LastCell : _caret.Block).Change();
 
    internal InsertingBlocks Of(string markdown) => new(_caret, markdown);
 }

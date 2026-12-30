@@ -3,11 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
-using Avalonia.Styling;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
+using Mavalonia.Markdown.Controls.Rendered.Layouts;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
 
@@ -39,6 +39,8 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = AvaloniaProperty.Register<RenderedMarkdownView, ICodeFiles?>(nameof(CodeFiles));
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
    public static readonly StyledProperty<Func<LinkToDraw, LinkDrawing?>?> DrawLinkProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<LinkToDraw, LinkDrawing?>?>(nameof(DrawLink));
+   public static readonly StyledProperty<DiffLayout> DiffLayoutProperty = AvaloniaProperty.Register<RenderedMarkdownView, DiffLayout>(nameof(DiffLayout), DiffLayout.SideBySide);
+   public static readonly StyledProperty<int?> MaxDiffLinesProperty = AvaloniaProperty.Register<RenderedMarkdownView, int?>(nameof(MaxDiffLines), 25, validate: it => it is null or > 0);
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
    static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
@@ -114,6 +116,13 @@ partial class RenderedMarkdownView
    ///</remarks>
    public Func<LinkToDraw, LinkDrawing?>? DrawLink { get => GetValue(DrawLinkProperty); set => SetValue(DrawLinkProperty, value); }
 
+   ///<summary>How code in the language <c>diff</c> is shown, when it says that something was removed or added.</summary>
+   ///<remarks>A person changes it with a switch at a diff: in a <see cref="MarkdownView"/> this property, and in a <see cref="MarkdownEditor"/> only the layout of that diff.</remarks>
+   public DiffLayout DiffLayout { get => GetValue(DiffLayoutProperty); set => SetValue(DiffLayoutProperty, value); }
+
+   ///<summary>As many lines as a diff that is shown side by side is high at most. One with more is scrolled. Null for all of its lines, however many they are.</summary>
+   public int? MaxDiffLines { get => GetValue(MaxDiffLinesProperty); set => SetValue(MaxDiffLinesProperty, value); }
+
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
    ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
@@ -145,6 +154,8 @@ partial class RenderedMarkdownView
           SelectionBrush,
           IsDark,
           CanEditDiagrams,
+          RecognizesDiffs,
+          CodeSheet,
           SpaceForCodeBlockButtons,
           WidthOfTheButtonsOf,
           ColoursOf,
@@ -152,6 +163,7 @@ partial class RenderedMarkdownView
           DrawingOf,
           DrawnDiagrams.OfTheApplication.Of,
           ShowOtherDiagrams,
+          _diffViews.MeasureRoom,
           ShownBelow);
 
    ColouredCode? ColoursOf(CodeBlock block) => ColoursCode ? ColoursOfCode.OfTheApplication.Of(block, IsDark, whenKnown: InvalidateVisual) : null;
@@ -168,16 +180,19 @@ partial class RenderedMarkdownView
    ///<summary>Whether a person can edit a diagram in a window of its own, by a link in the caption of the diagram.</summary>
    private protected virtual bool CanEditDiagrams => false;
 
+   ///<summary>Whether diffs are shown in the <see cref="DiffLayout"/>, which a person can switch, with their changed lines in red and green. Otherwise, they're shown as any other code is.</summary>
+   private protected virtual bool RecognizesDiffs => true;
+
+   ///<summary>How the markdown is laid out when it's a sheet of code. Null when it's any other.</summary>
+   private protected virtual CodeSheetLayout? CodeSheet => null;
+
    ///<summary>The room that the buttons of code need above it. 0 in a view that has none.</summary>
    private protected virtual double SpaceForCodeBlockButtons => 0;
 
    ///<summary>The width that the buttons of <paramref name="block"/> need. 0 in a view that has none.</summary>
    private protected virtual double WidthOfTheButtonsOf(CodeBlock block) => 0;
 
-   private protected bool IsDark => IsMadeFromTheDark(ActualThemeVariant);
-
-   ///<summary>There is no theme while the view isn't in a window.</summary>
-   static bool IsMadeFromTheDark(ThemeVariant? theme) => theme is not null && (theme == ThemeVariant.Dark || IsMadeFromTheDark(theme.InheritVariant));
+   private protected bool IsDark => ActualThemeVariant.IsDark;
 
    IBrush FromTheTheme(string key, IBrush otherwise) => this.TryFindResource(key, ActualThemeVariant, out var found)
                                                            ? found switch

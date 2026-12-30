@@ -28,6 +28,8 @@
          <rendered:RenderedEditorView x:Name="RenderedView"
                                         Watermark="{Binding #Root.Watermark}"
                                         MaxLineLength="{Binding #Root.MaxLineLength}"
+                                        DiffLayout="{Binding #Root.DiffLayout}"
+                                        MaxDiffLines="{Binding #Root.MaxDiffLines}"
                                         CodeFiles="{Binding #Root.CodeFiles}"
                                         LoadImage="{Binding #Root.LoadImage}"
                                         DrawLink="{Binding #Root.DrawLink}"

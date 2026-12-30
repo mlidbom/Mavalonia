@@ -16,10 +16,11 @@ partial class TextLayouts
 
       static char InOneChar(TextFormatting formatting) => (char)((int)formatting.Formats + (formatting.Link is null ? 0 : 16) + (formatting.IsShownAsSource ? 32 : 0) + (formatting.InlineObject is null ? 0 : 64));
 
-      ///<summary>Which images in the block are there to be shown, and which links are drawn. A diagram is one of its own, once it's drawn.</summary>
+      ///<summary>Which images in the block are there to be shown, and which links are drawn. A diagram is one of its own, once it's drawn, and so is a diff.</summary>
       static string ObjectsIn(RenderedBlock block, MarkdownAppearance appearance)
       {
          if(block is DiagramBlock diagram) return appearance.DiagramOf(diagram) is null ? "" : "diagram";
+         if(block is DiffBlock) return "diff";
 
          var shown = block.Text.Chars.Select(it => it.Formatting.InlineObject).OfType<InlineObject>().Distinct().Where(it => IsShown(it, appearance));
          return string.Join('\n', shown.Select(it => $"{it.Address} {it.Text}"));
@@ -35,6 +36,7 @@ partial class TextLayouts
          DiagramBlock { IsOutdated: true } => "outdated diagram",
          DiagramBlock => "diagram",
          DiagramErrorBlock => "diagram error",
+         DiffBlock => "diff",
          CodeBlock => "code",
          AlertTitle title => title.Text.Value,
          _ => block.IsATaskThatIsOnlyRead ? "task" : "text"

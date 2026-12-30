@@ -75,7 +75,7 @@ class KeyboardInput
    static Action Tab(RenderedEditor editor) => editor.CaretPosition.Block switch
    {
       TableCell => editor.GoToTheNextCell,
-      CodeBlock and not DiagramBlock => () => editor.Type("   "),
+      CodeBlock and not VisualizedCodeBlock => () => editor.Type("   "),
       _ => editor.CanIndent ? editor.Indent : DoNothing
    };
 

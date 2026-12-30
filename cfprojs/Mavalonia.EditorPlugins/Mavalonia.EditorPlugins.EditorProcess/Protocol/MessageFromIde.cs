@@ -19,6 +19,7 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Protocol;
 [JsonDerivedType(typeof(DictionariesChanged), "dictionariesChanged")]
 [JsonDerivedType(typeof(Appearance), "appearance")]
 [JsonDerivedType(typeof(MaxLineLength), "maxLineLength")]
+[JsonDerivedType(typeof(MaxDiffLines), "maxDiffLines")]
 [JsonDerivedType(typeof(FirstStrokes), "firstStrokes")]
 [JsonDerivedType(typeof(AwaitSecondStroke), "awaitSecondStroke")]
 abstract record MessageFromIde
@@ -80,6 +81,10 @@ abstract record MessageFromIde
    ///<summary>About how many characters long a line of text may be in the rendered view of every editor, however wide its tab is. Until it's told, there is no limit.</summary>
    ///<param name="Characters">Null when there is no limit.</param>
    internal sealed record MaxLineLength(int? Characters = null) : MessageFromIde;
+
+   ///<summary>As many lines as a diff that is shown side by side is high at most, in every editor: one with more is scrolled. Until it's told, it's what the editor has by itself.</summary>
+   ///<param name="Lines">Null when there is no limit.</param>
+   internal sealed record MaxDiffLines(int? Lines = null) : MessageFromIde;
 
    ///<summary>The key strokes that shortcuts of two strokes start with.</summary>
    internal sealed record FirstStrokes(IReadOnlyList<KeyStroke> Strokes) : MessageFromIde;
