@@ -9,7 +9,7 @@ Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/in
 
 ![The desktop host: the MarkdownEditor on the left, and a MarkdownView on the right showing what is written in it](https://raw.githubusercontent.com/mlidbom/Mavalonia/main/images/desktop-host.png)
 
-They are in the package `Mavalonia`, on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has them all. To use them in an application, see [using the controls in an application](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/using-the-controls-in-an-application.md). Why `MarkdownView` is as it is: [MarkdownView](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/markdown-view.md). What each version changed: [CHANGELOG.md](https://github.com/mlidbom/Mavalonia/blob/main/CHANGELOG.md).
+They are in the package `Mavalonia`, on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has all from 0.15.0 on. To use them in an application, see [using the controls in an application](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/using-the-controls-in-an-application.md). Why `MarkdownView` is as it is: [MarkdownView](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/markdown-view.md). What each version changed: [CHANGELOG.md](https://github.com/mlidbom/Mavalonia/blob/main/CHANGELOG.md).
 
 The links are whole URLs, as this file is the package's page on nuget.org too.
 
