@@ -6,20 +6,19 @@ using Avalonia.Media.TextFormatting;
 namespace Mavalonia.Markdown.Controls.Rendered.Layouts.Texts;
 
 ///<summary>An image, no wider than it may be.</summary>
-sealed class DrawnImage : DrawableTextRun
+sealed class DrawnImage : DrawnObject
 {
    readonly IImage _image;
 
    ///<param name="image">The image.</param>
    ///<param name="size">How large it is where there's room for it.</param>
+   ///<param name="start">The index of the first char that it's drawn instead of.</param>
    ///<param name="length">How many chars it's drawn instead of.</param>
    ///<param name="widthAvailable">How wide it may be.</param>
    ///<param name="properties">How those chars would look.</param>
-   internal DrawnImage(IImage image, Size size, int length, double widthAvailable, TextRunProperties properties)
+   internal DrawnImage(IImage image, Size size, int start, int length, double widthAvailable, TextRunProperties properties) : base(start, length, properties)
    {
       _image = image;
-      Length = length;
-      Properties = properties;
       Size = size.Width <= widthAvailable ? size : new Size(widthAvailable, size.Height * widthAvailable / size.Width); // Rounded to a little more than widthAvailable, what is after it would go on a line of its own.
       IsMadeSmaller = size.Width - Size.Width > 1;
    }
@@ -30,8 +29,6 @@ sealed class DrawnImage : DrawableTextRun
    ///<summary>From 0, for not seen, to 1.</summary>
    internal double Opacity { get; init; } = 1;
 
-   public override TextRunProperties Properties { get; }
-   public override int Length { get; }
    public override Size Size { get; }
    public override double Baseline => Size.Height;
 

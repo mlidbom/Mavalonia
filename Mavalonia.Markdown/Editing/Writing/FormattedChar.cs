@@ -7,7 +7,7 @@ namespace Mavalonia.Markdown.Editing.Writing;
 ///<summary>A char to write as markdown.</summary>
 ///<param name="Value">What is to be shown.</param>
 ///<param name="Formatting">How it is to look.</param>
-///<param name="Markdown">What it is written as, formatting apart. In code, every char is written as it is, and an image as its markup everywhere.</param>
+///<param name="Markdown">What it is written as, formatting apart. In code, every char is written as it is, and an object as its markup everywhere.</param>
 readonly partial record struct FormattedChar(char Value, TextFormatting Formatting, string Markdown)
 {
    const string SpecialCharacters = @"\`*_~[]<>&|";
@@ -15,10 +15,26 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    internal static FormattedChar Typed(char value, TextFormatting formatting) => new(value, formatting, value.ToString());
 
    internal static FormattedChar In(RenderedMarkdown rendered, RenderedChar renderedChar) =>
-      new(renderedChar.Value, renderedChar.Formatting, renderedChar.ShownImage?.MarkupOnOneLine ?? rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
+      new(renderedChar.Value, renderedChar.Formatting, renderedChar.ShownObject?.MarkupOnOneLine ?? rendered.Source[renderedChar.Source.Start..renderedChar.Source.End]);
 
-   ///<summary>Whether it's an image, which nothing but its markup shows.</summary>
-   internal bool IsAnImage => Value == InlineImage.StandIn && Formatting.Image is not null;
+   ///<inheritdoc cref="RenderedChar.ShownObject"/>
+   InlineObject? ShownObject => Value == InlineObject.StandIn ? Formatting.InlineObject : null;
+
+   ///<summary>Whether it's an object, which nothing but its markup shows.</summary>
+   internal bool IsAnObject => ShownObject is not null;
+
+   ///<summary>Whether it's a link that the application draws.</summary>
+   internal bool IsADrawnLink => ShownObject is DrawableLink;
+
+   ///<summary>Whether <paramref name="before"/>, written as it is right before it, would make something else of it: a backslash is a part of a line break after it, and escapes what a link starts with, an exclamation mark makes an image of a link, and see <see cref="InlineObject.IsBrokenBy"/>.</summary>
+   internal bool IsBrokenBy(FormattedChar before) => ShownObject?.IsBrokenBy(before.Value) ?? before.Value switch
+   {
+      '\\' => IsLineBreak || StartsALinkAfter(before),
+      '!' => StartsALinkAfter(before),
+      _ => false
+   };
+
+   bool StartsALinkAfter(FormattedChar before) => Formatting.Link is {} link && before.Formatting.Link != link;
 
    internal bool IsWhiteSpace => char.IsWhiteSpace(Value);
    internal bool IsLineBreak => Value == '\n';
@@ -29,27 +45,27 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
 
    internal bool IsCode => Formatting.Has(TextFormats.Code);
 
-   ///<summary>Whether bold and the like are seen on it: not on white space, nor on an image.</summary>
-   internal bool ShowsItsFormats => !IsWhiteSpace && !IsAnImage;
+   ///<summary>Whether bold and the like are seen on it: not on white space, nor on an object.</summary>
+   internal bool ShowsItsFormats => !IsWhiteSpace && !IsAnObject;
 
-   ///<summary>The char with <paramref name="format"/> too. An image isn't given any: none shows on it, and as code it would be its markup.</summary>
-   internal FormattedChar With(TextFormats format) => IsAnImage ? this : this with { Formatting = Formatting.With(format) };
+   ///<summary>The char with <paramref name="format"/> too. An object isn't given any: none shows on it, and as code it would be its markup.</summary>
+   internal FormattedChar With(TextFormats format) => IsAnObject ? this : this with { Formatting = Formatting.With(format) };
 
    internal FormattedChar Without(TextFormats format) => this with { Formatting = Formatting.Without(format), Markdown = IsCode && format == TextFormats.Code ? Value.ToString() : Markdown };
 
    ///<summary>The char, written as it is shown.</summary>
-   internal FormattedChar WrittenAsItIs => IsAnImage ? this : this with { Markdown = Value.ToString() };
+   internal FormattedChar WrittenAsItIs => IsAnObject ? this : this with { Markdown = Value.ToString() };
 
-   ///<summary>The char, formatted as <paramref name="formatting"/> says, as if a person had just typed it. An image stays the image that it is.</summary>
-   internal FormattedChar AsIfTyped(TextFormatting formatting) => IsAnImage ? this with { Formatting = formatting with { Image = Formatting.Image } } : Typed(Value, formatting);
+   ///<summary>The char, formatted as <paramref name="formatting"/> says, as if a person had just typed it. An object stays the one that it is.</summary>
+   internal FormattedChar AsIfTyped(TextFormatting formatting) => IsAnObject ? this with { Formatting = formatting with { InlineObject = Formatting.InlineObject } } : Typed(Value, formatting);
 
    ///<summary>The char, escaped if it could be taken for markup inside a block.</summary>
-   internal FormattedChar WrittenEscaped => IsAnImage ? WithItsPipesEscaped : SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? this with { Markdown = @"\" + Value } : this;
+   internal FormattedChar WrittenEscaped => IsAnObject ? WithItsPipesEscaped : SpecialCharacters.Contains(Value, StringComparison.Ordinal) ? this with { Markdown = @"\" + Value } : this;
 
    ///<summary>The char, escaped whatever it is, as far as markdown lets it be.</summary>
-   internal FormattedChar WrittenEscapedIfPunctuation => IsAnImage ? WithItsPipesEscaped : IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
+   internal FormattedChar WrittenEscapedIfPunctuation => IsAnObject ? WithItsPipesEscaped : IsPunctuationThatCanBeEscaped ? this with { Markdown = @"\" + Value } : this;
 
-   ///<summary>The image, with the pipes in its markup escaped, which would otherwise end the cell of a table that it's in.</summary>
+   ///<summary>The object, with the pipes in its markup escaped, which would otherwise end the cell of a table that it's in.</summary>
    internal FormattedChar WithItsPipesEscaped => this with { Markdown = PipeThatIsNotEscaped().Replace(Markdown, @"\|") };
 
    [GeneratedRegex(@"(?<!\\)\|")]

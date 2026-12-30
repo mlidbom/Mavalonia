@@ -14,7 +14,7 @@ class MarkdownOfATable
    readonly MarkdownDialect _dialect;
 
    ///<param name="rows">The cells of each row.</param>
-   ///<param name="dialect">What the table is read as: with the images that are in its cells.</param>
+   ///<param name="dialect">What the table is read as: with the objects that are in its cells.</param>
    internal MarkdownOfATable(IReadOnlyList<IReadOnlyList<FormattedText>> rows, MarkdownDialect dialect)
    {
       _dialect = dialect;

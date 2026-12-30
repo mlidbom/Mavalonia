@@ -30,10 +30,16 @@ static partial class ADocumentWithManyLinks
    static string Word(Random random) => Words[random.Next(Words.Length)];
    static string Name(Random random) => $"{Types[random.Next(Types.Length)]}.{Members[random.Next(Members.Length)]}";
 
+   ///<summary><paramref name="markdown"/> with each name of code in its paragraphs and lists written as a link that leads to the name. In code, no link is one.</summary>
+   internal static string WithTheLinksWritten(string markdown) => string.Join("\n\n", markdown.Split("\n\n").Select(it => it.StartsWith("```", StringComparison.Ordinal) ? it : NameOfCodeInText().Replace(it, "[$0](code://$0)")));
+
    ///<summary>A link over each name of code in <paramref name="text"/>, leading to the name.</summary>
    internal static IReadOnlyList<TextLink> LinksIn(PlainText text) =>
       [..NameOfCode().Matches(text.Value).Select(it => new TextLink(new PlainTextRange(it.Index, it.Length), $"code://{it.Value}"))];
 
    [GeneratedRegex(@"\b[A-Z][A-Za-z]+\.[A-Z][A-Za-z]+\b")]
    private static partial Regex NameOfCode();
+
+   [GeneratedRegex(@"(?<!`)\b[A-Z][A-Za-z]+\.[A-Z][A-Za-z]+\b")]
+   private static partial Regex NameOfCodeInText();
 }

@@ -30,6 +30,15 @@ class AnEditorWithManyLinks
       Draw();
    }
 
+   ///<summary>Has a chip drawn in place of each link that is written in the markdown.</summary>
+   internal void DrawTheLinks()
+   {
+      _editor.DrawLink = link => new ChipOfAName(link);
+      Draw();
+   }
+
+   internal int CountOfLinksWritten => _editor.PlainText.Links.Count;
+
    internal void CheckTheSpelling()
    {
       _editor.SpellChecker = new TwoWordSpellChecker();

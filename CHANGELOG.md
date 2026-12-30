@@ -5,6 +5,37 @@ All notable changes to the package Mavalonia are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/). Publishing a version needs a section of its own
 here: see [releasing](dev_docs/releasing.md).
 
+## [0.50.0] - 2026-12-30
+
+### Added
+
+- **`DrawLink`, for an application to draw something in place of the text of a link, such as a chip,** in `MarkdownView` and in the
+  rendered view of `MarkdownEditor`. Unless it's set, nothing changes. It gets a `LinkToDraw`, with where the link leads, its text and the font
+  size there, and returns a `LinkDrawing`, or null for a link that is shown as its text: see
+  [Drawing links](dev_docs/using-the-controls-in-an-application.md#drawing-links-drawlink).
+  - `RedrawLinks` asks for all of them anew, such as when what a link leads to has got another name. It's done by itself when the theme or the font
+    size changes.
+  - A link that is drawn is never split over two lines, and is selected, copied, clicked and deleted as a whole. In the editor, it's one character
+    to the caret and the keys.
+  - `PlainText` stays as it is, so a search finds such a link by the text that the markdown has for it.
+- **`MarkdownEditor.TargetOfTheLinkAt`,** where a click at a point of the editor leads, in the view that is shown, such as for a tooltip.
+  `MarkdownView` had that already.
+
+### Changed
+
+- **`TextFormatting` has an `InlineObject`,** the image or the drawn link that a char is, in place of the parameter `Image`. The property `Image` is
+  still there, and `InlineImage` is an `InlineObject` now.
+
+### Fixed
+
+- **A highlight over an image can be seen,** in both controls: it's drawn around the image, which hid it.
+- **A link that is pasted right after an exclamation mark stays a link,** as does one that comes to be right after one as what is between them is
+  deleted. It became an image, or the markup of one. An exclamation mark that is typed right before a link still makes an image of it.
+- **A link that comes to be right after a backslash as what is between them is deleted stays a link.** The backslash escaped its markup, which was
+  then shown.
+- **What is typed after a link that was pasted is no longer a part of the link's text** where the link had to be written otherwise than it was
+  copied, such as beside a path on Windows.
+
 ## [0.49.0] - 2026-12-29
 
 ### Added

@@ -48,7 +48,7 @@ public partial class FindBar : UserControl
    TextToFind TextInTheBox => new(Box.Text ?? "");
 
    ///<summary>What is selected in the <see cref="Editor"/>, as it's typed in the box. Null when that is nothing, more than <see cref="LongestSelectionToFind"/>, or has an image in it, which can't be typed.</summary>
-   string? SelectedTextToFind => TextToFind.OnOneLine(Editor!.SelectedText) is { Length: > 0 and <= LongestSelectionToFind } selected && !selected.Contains(InlineImage.StandIn, StringComparison.Ordinal) ? selected : null;
+   string? SelectedTextToFind => TextToFind.OnOneLine(Editor!.SelectedText) is { Length: > 0 and <= LongestSelectionToFind } selected && !selected.Contains(InlineObject.StandIn, StringComparison.Ordinal) ? selected : null;
 
    ///<summary>
    /// Opens the bar, if it isn't open already, and puts the keyboard focus in its box. What is selected in the <see cref="Editor"/> becomes the text to find.<br/>

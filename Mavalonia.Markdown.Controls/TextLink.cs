@@ -21,6 +21,7 @@ public readonly record struct TextLink(PlainTextRange Range, string Target)
    /// A nonempty label replaces the text of a range within one block, with no image in it: text outside the links written in the markdown,<br/>
    /// or the whole text of one of them, as <see cref="PlainText.Links"/> gives it. A range over part of such a link keeps its text.<br/>
    /// Over a link written in the markdown, the label leads where that link does, and copying it copies that link as it is written.<br/>
+   /// Over one that <see cref="Rendered.RenderedMarkdownView.DrawLink"/> draws, the label isn't seen, but it's what that link is copied as.<br/>
    /// The label is formatted as the first char it replaces is, such as bold.<br/>
    /// Links with overlapping ranges keep the original text so each remains reachable by its own range.
    ///</remarks>

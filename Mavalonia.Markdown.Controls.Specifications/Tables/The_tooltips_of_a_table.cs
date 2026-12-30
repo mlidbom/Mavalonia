@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Compze.Must;
+using Mavalonia.Markdown.Controls.Specifications.Drawn_links;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Tables;
@@ -61,6 +62,14 @@ public class The_tooltips_of_a_table
       await TipAt(center);
       _table.Editor.Window.TurnTheWheel(center, new Vector(0, -1));
       _table.Tip.Must().BeNull();
+   }
+
+   ///<summary>Where the application may have a tooltip of its own, about what the link leads to.</summary>
+   [XFOnUIThread] public async Task are_not_shown_on_a_link_that_the_application_draws()
+   {
+      var table = new TableInEditor("a\n\n| b | c |\n|---|---|\n| [d](chip:i) | 2 |\n| 3 | 4 |‸") { Editor = { Editor = { DrawLink = new DrawingApplication().Draw } } };
+      var onTheLink = table.Editor.BoundsOf("[d](chip:i)")[0].Center;
+      new { OnTheLink = await table.GetTipAt(onTheLink), BesideIt = await table.GetTipAt(table.GetCellCenter(1, 1)) is not null }.Must().Be(new { OnTheLink = (string?)null, BesideIt = true });
    }
 
    [XFOnUIThread] public async Task are_not_shown_elsewhere_in_the_text()

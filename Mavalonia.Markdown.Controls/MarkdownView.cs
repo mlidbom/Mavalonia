@@ -198,16 +198,22 @@ public class MarkdownView : RenderedMarkdownView
       else if(change.Property == HighlightsProperty) ShowTheHighlights();
    }
 
-   ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, the diagrams and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
+   ///<summary>To be done when the links change, or the text or the included code that they're among: displays their labels, those that the application draws, the diagrams and the code, and finds the parts of each link in the blocks that it's in, once, for drawing and clicking.</summary>
    void ShowTheLinks()
    {
-      _displayed = _displayed.FollowedBy(_read.Original, Links, IsShownAsADiagram, CodeOf);
+      _displayed = _displayed.FollowedBy(_read.Original, Links, FindDrawnLinks(_read.Original), IsShownAsADiagram, CodeOf);
       _read.Display(_displayed.Rendered);
       _linksAsShown = new PartsByBlock<LinkOfTheApplication>(Links.Select(it => (LinkOfTheApplication.Of(it), _displayed.PartsToLink(it.Range))));
       ShowTheHighlights();
    }
 
    private protected override void ShowOtherIncludedCode() => ShowTheLinks();
+
+   private protected override void ShowOtherDrawnLinks()
+   {
+      ShowTheLinks();
+      base.ShowOtherDrawnLinks();
+   }
 
    private protected override void ShowOtherDiagrams()
    {

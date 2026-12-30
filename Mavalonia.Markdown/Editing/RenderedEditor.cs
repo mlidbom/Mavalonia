@@ -23,7 +23,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    readonly HardLineBreaks _hardLineBreaks = new();
    readonly EscapesOfTypedText _escapesOfTypedText;
    readonly BlankLinesBeforeEmptyItems _blankLinesBeforeEmptyItems;
-   readonly ImagesBeingWritten _imagesBeingWritten;
+   readonly ObjectsBeingWritten _objectsBeingWritten;
    readonly DiagramsBeingWritten _diagramsBeingWritten;
 
    ///<summary>The formatting of the next text typed, when it isn't that of the markup where the caret is.</summary>
@@ -36,14 +36,14 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    ///<param name="document">The markdown.</param>
    ///<param name="selection">What is selected at first.</param>
-   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded and the diagrams that can be drawn.</param>
+   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded, the links that the application draws and the diagrams that can be drawn.</param>
    internal RenderedEditor(TextDocument document, TextSelection selection, MarkdownDialect dialect)
    {
       _document = new RenderedDocument(document, dialect);
       _undoSteps = new UndoSteps(document);
       _escapesOfTypedText = new EscapesOfTypedText(document);
       _blankLinesBeforeEmptyItems = new BlankLinesBeforeEmptyItems(document);
-      _imagesBeingWritten = new ImagesBeingWritten(_document);
+      _objectsBeingWritten = new ObjectsBeingWritten(_document);
       _diagramsBeingWritten = new DiagramsBeingWritten(_document);
       Tables = new TableEditor(this, make: change => AsOneUndo(() => Make(change)));
       Selection = WhereItIsShown(selection);
@@ -64,31 +64,45 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    TextFormatting FormattingOfTheSelection => Selection.IsEmpty ? Caret.Formatting : FormattingOfWhatIsSelected;
 
-   ///<summary>Text typed over an image or a diagram is text.</summary>
-   TextFormatting FormattingOfWhatIsSelected => Selected.Start is { Block: not DiagramBlock, CharAfter.Formatting: var formatting } ? formatting with { Image = null } : TextFormatting.None;
+   ///<summary>Text typed over an object or a diagram is text.</summary>
+   TextFormatting FormattingOfWhatIsSelected => Selected.Start is { Block: not DiagramBlock, CharAfter.Formatting: var formatting } ? formatting with { InlineObject = null } : TextFormatting.None;
 
-   ///<summary>Tells that <see cref="Rendered"/> is another though <see cref="Document"/> is as it was: an image is shown where its markup was, or a diagram where its code was, or the other way around.</summary>
+   ///<summary>Tells that <see cref="Rendered"/> is another though <see cref="Document"/> is as it was: an image is shown where its markup was, a link is drawn where its text was, or a diagram is shown where its code was, or the other way around.</summary>
    internal event Action? ShownOtherwise
    {
       add
       {
-         _imagesBeingWritten.ShownOtherwise += value;
+         _objectsBeingWritten.ShownOtherwise += value;
          _diagramsBeingWritten.ShownOtherwise += value;
       }
       remove
       {
-         _imagesBeingWritten.ShownOtherwise -= value;
+         _objectsBeingWritten.ShownOtherwise -= value;
          _diagramsBeingWritten.ShownOtherwise -= value;
       }
    }
 
-   ///<inheritdoc cref="ImagesBeingWritten.OthersToLoad"/>
-   internal IEnumerable<InlineImage> ImagesToLoad => _imagesBeingWritten.OthersToLoad(Selection);
+   ///<inheritdoc cref="ObjectsBeingWritten.OtherImagesToLoad"/>
+   internal IEnumerable<InlineImage> ImagesToLoad => _objectsBeingWritten.OtherImagesToLoad(Selection);
 
    ///<summary>Shows the images whose <see cref="InlineImage.Source"/> is one of <paramref name="loaded"/>, each once its markup isn't being written. The others are shown as their markup.</summary>
    internal void ShowImages(ImmutableHashSet<string> loaded)
    {
-      if(_imagesBeingWritten.ShowTheOthers(Selection, loaded)) Selection = WhereItIsShown(Selection);
+      _objectsBeingWritten.LoadedImages = loaded;
+      ShowTheObjectsThatAreNotBeingWritten();
+   }
+
+   ///<summary>Has the application draw the links whose <see cref="Link.Target"/> is one of <paramref name="drawn"/>, each once its markup isn't being written. The others are shown as their text.</summary>
+   internal void ShowDrawnLinks(ImmutableHashSet<string> drawn)
+   {
+      _objectsBeingWritten.DrawnLinks = drawn;
+      ShowTheObjectsThatAreNotBeingWritten();
+   }
+
+   ///<summary>While an edit is made, they're shown once all of it is: see <see cref="AsOneEdit{TResult}"/>.</summary>
+   void ShowTheObjectsThatAreNotBeingWritten()
+   {
+      if(!_isEditing && _objectsBeingWritten.ShowTheOthers(Selection)) Selection = WhereItIsShown(Selection);
    }
 
    ///<summary>Shows the code that is one of <paramref name="drawable"/>, the descriptions that a diagram can be drawn of, as that diagram, once a person isn't writing it. Other code is shown as it is.</summary>
@@ -98,16 +112,16 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(!_isEditing && _diagramsBeingWritten.ShowTheOthers(Selection)) Selection = OutsideTheDiagrams(Selection);
    }
 
-   ///<summary>Shows each image and diagram that isn't being written.</summary>
+   ///<summary>Shows each image, drawn link and diagram that isn't being written.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
-   bool ShowWhatIsNotBeingWritten() => _imagesBeingWritten.ShowTheOthers(Selection) | _diagramsBeingWritten.ShowTheOthers(Selection);
+   bool ShowWhatIsNotBeingWritten() => _objectsBeingWritten.ShowTheOthers(Selection) | _diagramsBeingWritten.ShowTheOthers(Selection);
 
-   ///<summary>Goes on after the source was edited, with <paramref name="selection"/> as what is selected. An image or a diagram is shown also when that is in its markup or code, as soon as it's loaded or drawn: that was written there, and not here.</summary>
+   ///<summary>Goes on after the source was edited, with <paramref name="selection"/> as what is selected. An image, a drawn link or a diagram is shown also when that is in its markup or code, as soon as it's loaded or drawn: that was written there, and not here.</summary>
    internal void GoOnFromTheSource(TextSelection selection)
    {
       StopTyping();
-      _imagesBeingWritten.CaretPutBy = CaretPutBy.Others;
-      _imagesBeingWritten.ShowTheOthers(selection);
+      _objectsBeingWritten.CaretPutBy = CaretPutBy.Others;
+      _objectsBeingWritten.ShowTheOthers(selection);
       _diagramsBeingWritten.EndTheWriting();
       Selection = WhereItIsShown(selection);
    }
@@ -125,13 +139,13 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
 
    ///<summary>
    /// Makes <paramref name="edit"/>, which may be of several changes, and be a part of another edit.<br/>
-   /// Until all of it is made, no image is shown in place of its markup since the caret has left that, nor the other way around, and no diagram in place of its code: an edit says where its changes go by the numbers of the chars that are shown.
+   /// Until all of it is made, no object is shown where it was shown as it's written since the caret has left its markup, nor the other way around, and no diagram in place of its code: an edit says where its changes go by the numbers of the chars that are shown.
    ///</summary>
    TResult AsOneEdit<TResult>(Func<TResult> edit)
    {
       if(_isEditing) return edit();
 
-      _imagesBeingWritten.CaretPutBy = CaretPutBy.AnEdit;
+      _objectsBeingWritten.CaretPutBy = CaretPutBy.AnEdit;
       _diagramsBeingWritten.IsTypedAtTheCaret = true;
       _isEditing = true;
       try
@@ -372,7 +386,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       Document.Changed += PutTheCaretAfterTheChange;
       revert();
       Document.Changed -= PutTheCaretAfterTheChange;
-      _imagesBeingWritten.ShowTheOthers(Selection); // What is undone may be in the markup of an image that was shown since.
+      _objectsBeingWritten.ShowTheOthers(Selection); // What is undone may be in the markup of an object that was shown since.
       if(WhereTypingContinuesAfter(Selection.Caret) is var caret && caret != Selection.Caret) Selection = TextSelection.CaretAt(caret);
 
       void PutTheCaretAfterTheChange(object? sender, DocumentChangeEventArgs change)
@@ -487,7 +501,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    private protected override void WhenASelectionIsMade()
    {
       StopTyping();
-      _imagesBeingWritten.CaretPutBy = CaretPutBy.ASelection;
+      _objectsBeingWritten.CaretPutBy = CaretPutBy.ASelection;
       _diagramsBeingWritten.IsTypedAtTheCaret = false;
    }
 

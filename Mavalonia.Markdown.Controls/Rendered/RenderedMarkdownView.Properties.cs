@@ -38,9 +38,13 @@ partial class RenderedMarkdownView
    public static readonly StyledProperty<bool> ColoursCodeProperty = AvaloniaProperty.Register<RenderedMarkdownView, bool>(nameof(ColoursCode), true);
    public static readonly StyledProperty<ICodeFiles?> CodeFilesProperty = AvaloniaProperty.Register<RenderedMarkdownView, ICodeFiles?>(nameof(CodeFiles));
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<string, Task<IImage?>>?>(nameof(LoadImage));
+   public static readonly StyledProperty<Func<LinkToDraw, LinkDrawing?>?> DrawLinkProperty = AvaloniaProperty.Register<RenderedMarkdownView, Func<LinkToDraw, LinkDrawing?>?>(nameof(DrawLink));
    public static readonly StyledProperty<Thickness> PaddingProperty = Decorator.PaddingProperty.AddOwner<RenderedMarkdownView>();
 
    static readonly AvaloniaProperty[] PropertiesThatTheLayoutDependsOn = [FontFamilyProperty, FontSizeProperty, ForegroundProperty, MonospaceFontFamilyProperty, HeadingFontSizesProperty, MaxLineLengthProperty, FaintForegroundProperty, LinkForegroundProperty, CodeBackgroundProperty, LineBrushProperty, SelectionBrushProperty, PaddingProperty];
+
+   ///<summary>Those that a <see cref="LinkToDraw"/> depends on.</summary>
+   static readonly AvaloniaProperty[] PropertiesThatLinksAreDrawnBy = [FontSizeProperty, HeadingFontSizesProperty];
 
    [PublicAPI]
    public FontFamily FontFamily { get => GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
@@ -101,6 +105,15 @@ partial class RenderedMarkdownView
    /// </remarks>
    public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
 
+   ///<summary>Gives what is drawn in place of the text of a link that is written in the markdown, such as a chip, or null for a link that is shown as its text. Null, as it is unless it's set, to draw none.</summary>
+   ///<remarks>
+   /// The markdown stays as it is, as do <see cref="MarkdownView.PlainText"/> and what is copied. A click on what is drawn is a click on the link: see <see cref="MarkdownView.LinkClicked"/>.<br/>
+   /// It's asked once for each <see cref="LinkToDraw"/>, and again after <see cref="RedrawLinks"/>, when the theme changes, and when it's set to another. It's asked while the view is in a window, on the UI thread, before the view is laid out.<br/>
+   /// Whether a link is drawn may depend on nothing but where it leads: when it returns null for one link, no link in the text with the same <see cref="LinkToDraw.Target"/> is drawn.<br/>
+   /// A link with an image or another link in its text is never drawn, nor is one without text.
+   ///</remarks>
+   public Func<LinkToDraw, LinkDrawing?>? DrawLink { get => GetValue(DrawLinkProperty); set => SetValue(DrawLinkProperty, value); }
+
    public Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
 
    ///<summary>What links are drawn with: <see cref="LinkForeground"/>, or else what the theme has.</summary>
@@ -136,6 +149,7 @@ partial class RenderedMarkdownView
           WidthOfTheButtonsOf,
           ColoursOf,
           ImageOf,
+          DrawingOf,
           DrawnDiagrams.OfTheApplication.Of,
           ShowOtherDiagrams,
           ShownBelow);
@@ -144,6 +158,9 @@ partial class RenderedMarkdownView
 
    ///<summary>Null when there is none to show, or not yet.</summary>
    IImage? ImageOf(InlineImage image) => _images?.Of(image);
+
+   ///<summary>Null when the application doesn't draw it.</summary>
+   LinkDrawing? DrawingOf(LinkToDraw link) => _linkDrawings?.Of(link);
 
    ///<summary>What to show below <paramref name="block"/> that isn't of the markdown, the uppermost last: see <see cref="Layouts.BlockLayout.Below"/>.</summary>
    private protected abstract IReadOnlyList<RenderedBlock> ShownBelow(RenderedBlock block);

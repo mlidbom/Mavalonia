@@ -8,7 +8,7 @@ using Mavalonia.Markdown.Controls;
 
 namespace Mavalonia.DesktopHost;
 
-///<summary>Has an editor, with a bar to find text in it, with the paths in it shown as links and with some misspelled words marked, and beside it what is written there as it's to be read, and tabs of sample documents to select and copy from.</summary>
+///<summary>Has an editor, with a bar to find text in it, with the paths in it shown as links, with some links drawn as chips and with some misspelled words marked, and beside it what is written there as it's to be read, and tabs of sample documents to select and copy from.</summary>
 partial class MainWindow : Window
 {
    public MainWindow()
@@ -21,6 +21,7 @@ partial class MainWindow : Window
       Editor.Document = document;
       Editor.CodeFiles = Samples.CodeFiles;
       Editor.LoadImage = Samples.LoadImage;
+      Editor.DrawLink = ChipOfAPath.TryCreate;
       Editor.SpellChecker = new SampleSpellChecker();
       _ = new PathsInTheEditor(Editor, document);
 

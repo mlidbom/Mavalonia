@@ -39,7 +39,7 @@ partial class TextLayouts : IDisposable
    internal LaidOutText Of(RenderedBlock block, WidthLimits limits)
    {
       var looks = Looks.Of(block, _appearance);
-      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(widthOfImages => new RunsOfABlock(block, _appearance, widthOfImages, WidthOfTheBoxBeforeTheTextOf(block)), looks.HasImages);
+      if(!_used.TryGetValue(looks, out var text)) _used[looks] = text = UsedBefore(looks) ?? new LayoutsOfAText(runsWithin: it => new RunsOfABlock(block, _appearance, it, WidthOfTheBoxBeforeTheTextOf(block)), looks.HasObjects);
 
       return text.Within(limits);
    }

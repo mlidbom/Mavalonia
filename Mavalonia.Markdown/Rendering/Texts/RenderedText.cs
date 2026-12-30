@@ -5,12 +5,12 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 ///<summary>The text that is shown of a block, each char knowing the markdown it stands for.</summary>
 public class RenderedText
 {
-   internal RenderedText(IReadOnlyList<RenderedChar> chars, IReadOnlyList<InlineMarkup> markups, SourceRange source, IReadOnlyList<InlineImage>? images = null)
+   internal RenderedText(IReadOnlyList<RenderedChar> chars, IReadOnlyList<InlineMarkup> markups, SourceRange source, IReadOnlyList<InlineObject>? objects = null)
    {
       Chars = chars;
       Markups = markups;
       Source = source;
-      Images = images ?? [];
+      Objects = objects ?? [];
       Value = new string([..chars.Select(it => it.Value)]);
    }
 
@@ -23,8 +23,8 @@ public class RenderedText
 
    internal IReadOnlyList<InlineMarkup> Markups { get; }
 
-   ///<summary>The images that are written in the text, those too that are shown as their markup.</summary>
-   internal IReadOnlyList<InlineImage> Images { get; }
+   ///<summary>The images and the links that are written in the text, those too that are shown as they're written.</summary>
+   internal IReadOnlyList<InlineObject> Objects { get; }
 
    ///<summary>The markdown that the text stands for. It starts before the first char's own markup, such as the <c>**</c> of a bold word, and ends after the last one's.</summary>
    public SourceRange Source { get; }
@@ -32,12 +32,23 @@ public class RenderedText
    ///<summary>The chars as a string.</summary>
    public string Value { get; }
 
+   ///<summary>What the text is in the <see cref="PlainText"/>, for a person to find it by: see <see cref="RenderedChar.TextToFindItBy"/>.</summary>
+   internal string TextToFindItBy => MayShowObjects ? string.Concat(Chars.Select(it => it.TextToFindItBy)) : Value;
+
+   ///<summary>Whether any char may be an <see cref="RenderedChar.ShownObject"/>, without looking at each: in most texts none is.</summary>
+   internal bool MayShowObjects => Value.Contains(InlineObject.StandIn, StringComparison.Ordinal);
+
    public int Length => Chars.Count;
    [PublicAPI]
    public bool IsEmpty => Length == 0;
 
    ///<summary>The link that is written at <paramref name="offset"/>: its label, or the markup around that. Null when none is.</summary>
-   internal Link? LinkWrittenAt(int offset) => Markups.Where(it => it.Source.Contains(offset)).Select(it => it.Formatting.Link).FirstOrDefault(it => it is not null);
+   internal Link? LinkWrittenAt(int offset) =>
+      Markups.Where(it => it.Source.Contains(offset)).Select(it => it.Formatting.Link).FirstOrDefault(it => it is not null)
+   ?? Objects.OfType<DrawableLink>().FirstOrDefault(it => it.Markup.Contains(offset))?.Link;
+
+   ///<summary>All of the markup of the link whose text ends at <paramref name="offset"/>. Null when none does.</summary>
+   internal SourceRange? LinkWhoseTextEndsAt(int offset) => Markups.FirstOrDefault(it => it.Formatting.Link is not null && it.Content.End == offset)?.Source;
 
    ///<summary>The box stands for what it's written as, such as <c>[x]</c>. In what a person edits, no text has one: see <see cref="Blocks.TaskParagraph"/>.</summary>
    internal bool StartsWithTheBoxOfATask => !IsEmpty && Chars[0] is { Value: BoxOfATask.Empty or BoxOfATask.Ticked, Source.Length: > 1 };
@@ -67,11 +78,13 @@ public class RenderedText
       {
          for(var start = 0; start < Length;)
          {
-            var link = Chars[start].Formatting.Link;
-            var end = start + Chars.Skip(start).TakeWhile(it => it.Formatting.Link == link).Count();
+            var link = LinkOf(Chars[start]);
+            var end = start + Chars.Skip(start).TakeWhile(it => LinkOf(it) == link).Count();
             if(link is not null) yield return (link, start, end);
             start = end;
          }
+
+         static Link? LinkOf(RenderedChar shown) => (shown.ShownObject as DrawableLink)?.Link ?? shown.Formatting.Link;
       }
    }
 

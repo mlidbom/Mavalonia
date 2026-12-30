@@ -7,6 +7,6 @@ partial class TextBoundaries
       WhiteSpace = 1,
       OfAWord = 2,
       Punctuation = 3,
-      Image = 4
+      Object = 4
    }
 }

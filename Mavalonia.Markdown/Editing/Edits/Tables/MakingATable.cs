@@ -36,7 +36,7 @@ partial class MakingATable
       var parts = line.Trimmed.SplitAt(it => it is { Value: '|', IsCode: false });
       var isARow = parts.Count > 2 && parts[0].Length == 0 && parts[^1].Length == 0;
 
-      return isARow ? [..parts.Skip(1).SkipLast(1).Select(it => it.Trimmed.WithThePipesOfItsImagesEscaped)] : [];
+      return isARow ? [..parts.Skip(1).SkipLast(1).Select(it => it.Trimmed.WithThePipesOfItsObjectsEscaped)] : [];
    }
 
    internal SourceChange Change()

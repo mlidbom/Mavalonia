@@ -17,8 +17,11 @@ class BlockLayout
 {
    const double ThicknessOfLines = 1;
 
-   ///<summary>How much the selection may hide of an image that it's drawn over, however little is seen through its brush: from 0 to 1.</summary>
-   const double MostThatTheSelectionHidesOfAnImage = 0.5;
+   ///<summary>How much the selection may hide of an image or a drawn link that it's drawn over, however little is seen through its brush: from 0 to 1.</summary>
+   const double MostThatTheSelectionHidesOfAnObject = 0.5;
+
+   ///<summary>How far a highlight goes on around an image or a drawn link that it's behind, where text has a font size of 14: nothing is seen of it behind most of those.</summary>
+   const double HighlightAroundAnObject = 3;
 
    readonly LaidOutText _text;
    readonly Point _originOfText;
@@ -130,10 +133,10 @@ class BlockLayout
       void DrawABox(IBrush background) => context.DrawRectangle(background, null, Bounds, _appearance.Scaled(4), _appearance.Scaled(4));
    }
 
-   ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>.</summary>
+   ///<summary>Draws the background of the code in a line of text, such as <c>`code`</c>. A link that the application draws has none, also when its text is code.</summary>
    void DrawTheBackgroundOfTheCodeInTheText(DrawingContext context)
    {
-      foreach(var code in Block.Text.StretchesOfTheSameFormatting.Where(it => it.Formatting.Has(TextFormats.Code)))
+      foreach(var code in Block.Text.StretchesOfTheSameFormatting.Where(it => it.Formatting.Has(TextFormats.Code) && it.Formatting.InlineObject is null))
          foreach(var rectangle in BoundsOf(PartOf(code))) context.FillRectangle(_appearance.CodeBackground, rectangle);
    }
 
@@ -149,46 +152,58 @@ class BlockLayout
          context.FillRectangle(_appearance.SelectionBrush, CaretAt(0).WithWidth(_appearance.Scaled(5)));
    }
 
-   ///<summary>Draws over the images that are between two offsets in the markdown that they're selected, which can't be seen behind them. They're seen through it, whatever brush the selection has.</summary>
-   internal void DrawSelectionOverImages(DrawingContext context, SourceRange selected)
+   ///<summary>Draws over the images and the drawn links that are between two offsets in the markdown that they're selected, which can't be seen behind them. They're seen through it, whatever brush the selection has.</summary>
+   internal void DrawSelectionOverObjects(DrawingContext context, SourceRange selected)
    {
-      var (start, end) = (Block.Text.IndexAt(selected.Start), Block.Text.IndexAt(selected.End));
-      foreach(var (part, image) in ImagesThatAreShown.Where(it => it.Part.Start >= start && it.Part.Start < end))
-         using(context.PushOpacity(OpacityOfTheSelectionOverImages))
-            context.FillRectangle(_appearance.SelectionBrush, _text.BoundsOfTheImage(part.Start, part.End, image.Size).Translate(_originOfText));
+      var part = new PartOfABlock(Block, Block.Text.IndexAt(selected.Start), Block.Text.IndexAt(selected.End));
+      foreach(var (_, bounds) in ObjectsDrawnIn(part))
+         using(context.PushOpacity(OpacityOfTheSelectionOverObjects))
+            context.FillRectangle(_appearance.SelectionBrush, bounds);
    }
 
-   ///<summary>What the brush of the selection is drawn with over an image, besides the opacity that it has itself.</summary>
-   double OpacityOfTheSelectionOverImages => Math.Min(1, MostThatTheSelectionHidesOfAnImage / OpacityOf(_appearance.SelectionBrush));
+   ///<summary>What the brush of the selection is drawn with over an object, besides the opacity that it has itself.</summary>
+   double OpacityOfTheSelectionOverObjects => Math.Min(1, MostThatTheSelectionHidesOfAnObject / OpacityOf(_appearance.SelectionBrush));
 
    static double OpacityOf(IBrush brush) => brush.Opacity * (brush is ISolidColorBrush { Color.A: var alpha } ? alpha / 255.0 : 1);
 
-   ///<summary>The images that are drawn, each with the part of the block that it's drawn instead of.</summary>
-   IEnumerable<(PartOfABlock Part, IImage Image)> ImagesThatAreShown
-   {
-      get
-      {
-         if(Block.Text.Images.Count == 0) yield break; // As in most blocks, whose stretches needn't be looked for then.
+   ///<summary>The images and the drawn links in <paramref name="part"/> of the block, and where they are. A diagram isn't one: it can be seen through.</summary>
+   IEnumerable<(DrawnObject Object, Rect Bounds)> ObjectsDrawnIn(PartOfABlock part) =>
+      Block is DiagramBlock ? [] : _text.DrawnObjects.Where(it => it.Object.Start < part.End && it.Object.End > part.Start).Select(it => (it.Object, it.Bounds.Translate(_originOfText)));
 
-         foreach(var stretch in Block.Text.StretchesOfTheSameFormatting)
-            if(stretch.Formatting.Image is {} image && _appearance.ImageOf(image) is {} loaded) yield return (PartOf(stretch), loaded);
-      }
-   }
+   ///<summary>The position right before the image or the drawn link at <paramref name="point"/>. Null when none is there.</summary>
+   internal RenderedPosition? PositionOfTheObjectAt(Point point) => ObjectAt(point) is {} drawn ? new RenderedPosition(Block, drawn.Start) : null;
 
-   ///<summary>The position right before the image that is shown at <paramref name="point"/>. Null when none is there.</summary>
-   internal RenderedPosition? PositionOfTheImageAt(Point point) =>
-      ImagesThatAreShown.Where(it => Shows(it.Part, point))
-                        .Select(it => (RenderedPosition?)new RenderedPosition(Block, it.Part.Start))
-                        .FirstOrDefault();
+   ///<summary>Whether a link that the application draws is at <paramref name="point"/>.</summary>
+   internal bool HasADrawnLinkAt(Point point) => ObjectAt(point) is DrawnLink;
+
+   ///<summary>The image or the drawn link that is on its line at <paramref name="point"/>, which may be above it there. Null when none is.</summary>
+   DrawnObject? ObjectAt(Point point) => ObjectsDrawnIn(PartOfABlock.AllOf(Block)).Select(it => it.Object).FirstOrDefault(it => Shows(new PartOfABlock(Block, it.Start, it.End), point));
 
    PartOfABlock PartOf(StretchOfText stretch) => new(Block, stretch.Start, stretch.Start + stretch.Length);
 
    ///<summary>Where a part of the block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => _text.BoundsOf(part.Start, part.End).Select(it => it.Translate(_originOfText));
 
+   ///<summary>Draws <paramref name="background"/> behind <paramref name="part"/> of the block, and around the images and the drawn links in it, which would hide it otherwise.</summary>
    internal void DrawHighlight(DrawingContext context, PartOfABlock part, IBrush background)
    {
-      foreach(var rectangle in BoundsOf(part)) context.DrawRectangle(background, null, rectangle, _appearance.Scaled(2), _appearance.Scaled(2));
+      var cornersOfText = _appearance.Scaled(2);
+      IReadOnlyList<Rect> aroundTheObjects = [..ObjectsDrawnIn(part).Select(it => it.Bounds.Inflate(_appearance.Scaled(HighlightAroundAnObject)))];
+
+      if(aroundTheObjects.Count > 0) DrawAsOne();
+      else
+         foreach(var rectangle in BoundsOf(part)) context.DrawRectangle(background, null, rectangle, cornersOfText, cornersOfText);
+
+      // A brush that is seen through is no darker then where the rectangles overlap.
+      void DrawAsOne()
+      {
+         var cornersOfAnObject = _appearance.Scaled(5);
+         context.DrawGeometry(background, null, new GeometryGroup
+         {
+            FillRule = FillRule.NonZero,
+            Children = [..BoundsOf(part).Select(it => new RectangleGeometry(it, cornersOfText, cornersOfText)), ..aroundTheObjects.Select(it => new RectangleGeometry(it, cornersOfAnObject, cornersOfAnObject))]
+         });
+      }
    }
 
    internal void MarkAsMisspelled(DrawingContext context, PartOfABlock word)
@@ -264,8 +279,8 @@ class BlockLayout
 
    ///<summary>Where what the markdown makes clickable at <paramref name="point"/> leads: a link, or else an image. Null when none is there.</summary>
    internal string? TargetAt(Point point) =>
-      Block.Text.StretchesOfTheSameFormatting.Where(it => TargetOf(it.Formatting) is not null && Shows(PartOf(it), point))
-           .Select(it => TargetOf(it.Formatting))
+      Block.Text.StretchesOfTheSameFormatting.Where(it => it.Formatting.Target is not null && Shows(PartOf(it), point))
+           .Select(it => it.Formatting.Target)
            .FirstOrDefault();
 
    ///<summary>What includes the code at <paramref name="point"/>, or the line there that includes code. Null when neither is there.</summary>
@@ -275,8 +290,6 @@ class BlockLayout
       CodeInclusionLine line when Below.Any(it => it.Bounds.Contains(point)) || Shows(PartOfABlock.AllOf(line), point) => line.Inclusion,
       _ => null
    };
-
-   static string? TargetOf(TextFormatting formatting) => formatting.Link?.Target ?? formatting.Image?.Source;
 
    ///<summary>The position in the block's text that is nearest to <paramref name="point"/>.</summary>
    internal RenderedPosition PositionNearestTo(Point point) => (Lines.FirstOrDefault(it => point.Y < it.Bounds.Bottom) ?? Lines.Last()).PositionNearestTo(point.X);

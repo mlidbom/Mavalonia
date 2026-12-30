@@ -15,7 +15,7 @@ readonly partial record struct CheckableText
    ///<summary>Stands for each char of code, or of what else isn't checked, so that a word that it's written together with isn't either: none with a digit is.</summary>
    const char Digit = '0';
 
-   ///<summary>Stands for each char of markup that is shown, such as of an HTML tag, so that the words on both sides of it are.</summary>
+   ///<summary>Stands for each char of markup that is shown, such as of an HTML tag, and for each image and drawn link, so that the words on both sides of it are.</summary>
    const char Space = ' ';
 
    const char LastOfLatinExtendedB = (char)0x24F;
@@ -38,7 +38,7 @@ readonly partial record struct CheckableText
    internal static bool IsIn(RenderedBlock block) => block is Paragraph or Heading or TableCell;
 
    static char GetCharToCheck(RenderedChar shown) =>
-      shown.Formatting.Has(TextFormats.Code) ? Digit : shown.Formatting is { IsShownAsSource: true } or { Image: not null } ? Space : shown.Value;
+      shown.Formatting.Has(TextFormats.Code) ? Digit : shown.Formatting is { IsShownAsSource: true } or { InlineObject: not null } ? Space : shown.Value;
 
    ///<summary>The words to check, from the first to the last.</summary>
    internal IReadOnlyList<WordInText> FindWords() =>

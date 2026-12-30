@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit;
@@ -30,7 +31,7 @@ class PointerInput
       var pressed = e.Properties.PointerUpdateKind;
       var selectsMore = e.ClickCount > 1 || e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
-      _pressedOnALink = pressed == PointerUpdateKind.LeftButtonPressed && !selectsMore && TargetOfTheLinkAt(e) is {} target ? new PressOnALink(e.GetPosition(_view), target) : null;
+      _pressedOnALink = pressed == PointerUpdateKind.LeftButtonPressed && !selectsMore && TargetOfTheLinkAt(e.GetPosition(_view), e.KeyModifiers) is {} target ? new PressOnALink(e.GetPosition(_view), target) : null;
       if(pressed == PointerUpdateKind.RightButtonPressed) PutTheCaretWhereAMenuIsFor(e);
    }
 
@@ -52,13 +53,14 @@ class PointerInput
       if(clicked is not null) _editor.RaiseEvent(new LinkClickedEventArgs(clicked, e.KeyModifiers));
    }
 
-   string? TargetClickedBy(PointerReleasedEventArgs e) => _pressedOnALink is {} press && press.IsClickedBy(e.GetPosition(_view), TargetOfTheLinkAt(e)) ? press.Target : null;
+   string? TargetClickedBy(PointerReleasedEventArgs e) => _pressedOnALink is {} press && press.IsClickedBy(e.GetPosition(_view), TargetOfTheLinkAt(e.GetPosition(_view), e.KeyModifiers)) ? press.Target : null;
 
-   ///<summary>A link is one that the markdown has, or else one of the application's, or else a URL. With the keys that links are followed with, it's first of all a line that includes code. None is beside the text, also not beside a row that the line wraps after.</summary>
-   string? TargetOfTheLinkAt(PointerEventArgs e)
+   ///<summary>Where what a click with <paramref name="modifiers"/> at <paramref name="pointInTheView"/> follows leads. Null when nothing is there.</summary>
+   ///<remarks>A link is one that the markdown has, or else one of the application's, or else a URL. With the keys that links are followed with, it's first of all a line that includes code. None is beside the text, also not beside a row that the line wraps after.</remarks>
+   internal string? TargetOfTheLinkAt(Point pointInTheView, KeyModifiers modifiers)
    {
       var textView = _view.TextArea.TextView;
-      var point = e.GetPosition(textView) + textView.ScrollOffset;
+      var point = _view.TranslatePoint(pointInTheView, textView)!.Value + textView.ScrollOffset;
       if(textView.GetVisualLineFromVisualTop(point.Y) is not {} line) return null;
 
       var pointedAt = line.GetTextViewPositionFloor(point, allowVirtualSpace: false);
@@ -66,7 +68,7 @@ class PointerInput
 
       var column = pointedAt.VisualColumn;
       var offset = line.FirstDocumentLine.Offset + line.GetRelativeOffset(column);
-      return (_view.FollowsLinksWith(e.KeyModifiers) ? _editor.TargetOfTheCodeIncludedAt(offset) : null) ?? _editor.TargetOfTheLinkAt(offset) ?? UrlAt(column, line);
+      return (_view.FollowsLinksWith(modifiers) ? _editor.TargetOfTheCodeIncludedAt(offset) : null) ?? _editor.TargetOfTheLinkAt(offset) ?? UrlAt(column, line);
 
       bool IsBesideTheText(TextViewPosition position) => position.IsAtEndOfLine || position.VisualColumn >= line.VisualLength;
    }

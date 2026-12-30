@@ -42,17 +42,17 @@ public sealed record MarkdownDialect
 
    ///<summary>Such as <c>ForReading.WithFrontMatter</c>.</summary>
    ///<remarks>The one that a record has by itself would never end: each dialect has others as its properties.</remarks>
-   public override string ToString() => $"{_use switch { Use.Editing => nameof(ForEditing), Use.Reading => nameof(ForReading), _ => nameof(PlainText) }}{(ReadsFrontMatter ? $".{nameof(WithFrontMatter)}" : "")}{(IncludesCode ? $".{nameof(WithIncludedCode)}" : "")}{(Images.AreAny ? $".{nameof(WithImages)}" : "")}{(Diagrams.AreAny ? $".{nameof(WithDiagrams)}" : "")}";
+   public override string ToString() => $"{_use switch { Use.Editing => nameof(ForEditing), Use.Reading => nameof(ForReading), _ => nameof(PlainText) }}{(ReadsFrontMatter ? $".{nameof(WithFrontMatter)}" : "")}{(IncludesCode ? $".{nameof(WithIncludedCode)}" : "")}{(Objects.AreAny ? $".{nameof(WithObjects)}" : "")}{(Diagrams.AreAny ? $".{nameof(WithDiagrams)}" : "")}";
 
    internal bool ReadsFrontMatter { get; private init; }
 
    internal bool IncludesCode { get; private init; }
 
-   ///<summary>Which images are shown where a person writes. In a text that is only read, it says nothing: all are shown there, or else described.</summary>
-   internal ShownImages Images { get; private init; } = ShownImages.None;
+   ///<summary>Which images are shown, and which links the application draws, where a person writes. In a text that is only read, it says nothing: all images are shown there, or else described, and the view decides which links are drawn.</summary>
+   internal ShownObjects Objects { get; private init; } = ShownObjects.None;
 
-   ///<summary>This dialect, with <paramref name="images"/> as the ones that are shown.</summary>
-   internal MarkdownDialect WithImages(ShownImages images) => this with { Images = images };
+   ///<summary>This dialect, with <paramref name="objects"/> as the ones that are shown.</summary>
+   internal MarkdownDialect WithObjects(ShownObjects objects) => this with { Objects = objects };
 
    ///<summary>Which code is shown as the diagram that it describes where a person writes. In a text that is only read, it says nothing: the view decides there.</summary>
    internal ShownDiagrams Diagrams { get; private init; } = ShownDiagrams.None;
@@ -60,15 +60,15 @@ public sealed record MarkdownDialect
    ///<summary>This dialect, with <paramref name="diagrams"/> as the ones that are shown.</summary>
    internal MarkdownDialect WithDiagrams(ShownDiagrams diagrams) => this with { Diagrams = diagrams };
 
-   ///<summary>That of the text after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says: see <see cref="ShownImages.AfterReplacing"/> and <see cref="ShownDiagrams.AfterReplacing"/>.</summary>
-   internal MarkdownDialect AfterReplacing(SourceRange replaced, int length) => WithImages(Images.AfterReplacing(replaced, length)).WithDiagrams(Diagrams.AfterReplacing(replaced, length));
+   ///<summary>That of the text after the markdown in <paramref name="replaced"/> is replaced by as many chars as <paramref name="length"/> says: see <see cref="ShownObjects.AfterReplacing"/> and <see cref="ShownDiagrams.AfterReplacing"/>.</summary>
+   internal MarkdownDialect AfterReplacing(SourceRange replaced, int length) => WithObjects(Objects.AfterReplacing(replaced, length)).WithDiagrams(Diagrams.AfterReplacing(replaced, length));
 
-   ///<summary>This dialect, with no image or diagram shown. The same is markup in it, whichever are shown.</summary>
-   internal MarkdownDialect WithoutImagesAndDiagrams => WithImages(ShownImages.None).WithDiagrams(ShownDiagrams.None);
+   ///<summary>This dialect, with no image or diagram shown, and no link drawn. The same is markup in it, whichever are.</summary>
+   internal MarkdownDialect WithoutObjectsAndDiagrams => WithObjects(ShownObjects.None).WithDiagrams(ShownDiagrams.None);
 
-   ///<summary>The dialect of markdown that a person puts in a text of this one, or takes out of it, read by itself: as they write it, with the same images loaded.<br/>
+   ///<summary>The dialect of markdown that a person puts in a text of this one, or takes out of it, read by itself: as they write it, with the same images loaded and the same links drawn.<br/>
    /// Front matter is only at the start of a whole text, and code is included only by a line of one.</summary>
-   internal MarkdownDialect OfAPart => ForEditing.WithImages(new ShownImages { Loaded = Images.Loaded });
+   internal MarkdownDialect OfAPart => ForEditing.WithObjects(Objects with { Selected = null });
 
    internal bool IsForReading => _use == Use.Reading;
 

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
@@ -98,8 +99,11 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    /// Unlike what <see cref="Copy"/> copies, it has nothing that isn't in the text itself, such as the markers of a list's items.
    ///</summary>
    internal string SelectedText => RenderedEditorShown is {} rendered
-                                      ? string.Join('\n', rendered.Rendered.PartsShowing(rendered.Selection.Range).Select(it => it.Block.Text.Value[it.Start..it.End]))
+                                      ? string.Join('\n', rendered.Rendered.PartsShowing(rendered.Selection.Range).Select(TextToFind))
                                       : Document.GetText(Selection.Start, Selection.Range.Length);
+
+   ///<summary>What a person finds <paramref name="part"/> by: see <see cref="RenderedChar.TextToFindItBy"/>.</summary>
+   static string TextToFind(PartOfABlock part) => string.Concat(part.Block.Text.Chars.Take(part.Start..part.End).Select(it => it.TextToFindItBy));
 
    ///<summary>What a <see cref="FindBar"/> has found, drawn over <see cref="Highlights"/>, which are the application's.</summary>
    ///<remarks>They don't move with the edits: the find bar finds anew when the text changes.</remarks>
@@ -286,6 +290,17 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
       return result;
    }
 
+   ///<summary>Asks <see cref="DrawLink"/> anew for what is drawn in place of each link: to be done when that is to look otherwise than it did, such as when something that links lead to has got another name.</summary>
+   ///<remarks>It's done without this when the theme or the font size changes, and when <see cref="DrawLink"/> is set to another.</remarks>
+   public void RedrawLinks() => RenderedView.RedrawLinks();
+
+   ///<summary>Where a click at <paramref name="point"/> of the editor leads, in the view that is shown, such as to show a tooltip about it: the <see cref="LinkClickedEventArgs.Target"/> that <see cref="LinkClicked"/> would have. Null when no link is there, nor an image.</summary>
+   ///<remarks>Only while the editor is in a window.</remarks>
+   public string? TargetOfTheLinkAt(Point point) =>
+      ShowsSource
+         ? _source.TargetOfTheLinkAt(this.TranslatePoint(point, SourceView)!.Value)
+         : RenderedView.TargetAt(this.TranslatePoint(point, RenderedView)!.Value, KeyModifiers.None);
+
    ///<summary>Where the link at <paramref name="offset"/> of the markdown leads: one that the markdown has, or else the last of <see cref="Links"/> there. Null when none is there. Only while the control is in a window.</summary>
    internal string? TargetOfTheLinkAt(int offset) => _renderedEditor!.Rendered.LinkWrittenAt(offset)?.Target ?? Links.Where(it => it.Range.Contains(offset)).Select(it => it.Target).LastOrDefault();
 
@@ -320,6 +335,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    ///</summary>
    ///<remarks>
    /// It's of what is shown now: when the text changes, get it anew.<br/>
+   /// A link is its text in it, also where <see cref="DrawLink"/> draws something else: a match in that has the whole link as its markdown.<br/>
    /// An image that is shown is one char in it, U+FFFC. So where <see cref="LoadImage"/> is set, it's another too once an image is loaded, and as the caret leaves the markup of one.
    ///</remarks>
    public PlainText PlainText => Rendered.PlainText;
@@ -327,7 +343,7 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
    ///<summary>What the rendered view shows, or would show while the source is shown.</summary>
    internal RenderedMarkdown Rendered => _renderedEditor?.Rendered ?? RenderedMarkdown.Of(Document.Text, EffectiveDialect);
 
-   ///<summary>Tells that the rendered view shows an image where it showed its markup, or a diagram where it showed its code, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
+   ///<summary>Tells that the rendered view shows an image where it showed its markup, a drawn link where it showed its text, or a diagram where it showed its code, or the other way around, so that <see cref="PlainText"/> is another though the text of <see cref="Document"/> is as it was.</summary>
    internal event Action? ShownOtherwise;
 
    void TellThatItIsShownOtherwise() => ShownOtherwise?.Invoke();
@@ -440,20 +456,20 @@ public partial class MarkdownEditor : UserControl, IHasFormattingKeys, IHasTable
 
    RenderedEditor RenderedEditorOf(TextDocument document, TextSelection selection) => new(document, selection, DialectWhereNothingIsWritten);
 
-   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, with included code where there are <see cref="CodeFiles"/>, and with the images that <see cref="LoadImage"/> has loaded.<br/>
+   ///<summary>What is markup in <see cref="Document"/> as the rendered view reads it: <see cref="MarkdownDialect.ForEditing"/>, with front matter where <see cref="ReadsFrontMatter"/> is on, with included code where there are <see cref="CodeFiles"/>, with the images that <see cref="LoadImage"/> has loaded, and with the links that <see cref="DrawLink"/> draws.<br/>
    /// <c>RenderedMarkdown.Of(Document.Text, EffectiveDialect)</c>, such as off the UI thread, has the same <see cref="PlainText"/> as the editor.</summary>
-   ///<remarks>It says which images are shown now, so get it anew along with the text.</remarks>
+   ///<remarks>It says which images are shown now, and which links are drawn, so get it anew along with the text.</remarks>
    [PublicAPI]
    public MarkdownDialect EffectiveDialect => _renderedEditor?.Rendered.Dialect ?? DialectWhereNothingIsWritten;
 
-   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, and all diagrams that are drawn, wherever the caret is.</summary>
+   ///<summary>As <see cref="EffectiveDialect"/>, but with all images shown that are loaded, and all links and diagrams that are drawn, wherever the caret is.</summary>
    MarkdownDialect DialectWhereNothingIsWritten
    {
       get
       {
          var dialect = ReadsFrontMatter ? MarkdownDialect.ForEditing.WithFrontMatter : MarkdownDialect.ForEditing;
          if(CodeFiles is not null) dialect = dialect.WithIncludedCode;
-         return dialect.WithImages(new ShownImages { Loaded = RenderedView.SourcesOfLoadedImages })
+         return dialect.WithObjects(new ShownObjects { LoadedImages = RenderedView.SourcesOfLoadedImages, DrawnLinks = RenderedView.DrawnLinks })
                        .WithDiagrams(new ShownDiagrams { Drawable = RenderedView.DrawableDescriptions });
       }
    }

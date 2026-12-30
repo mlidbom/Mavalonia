@@ -33,7 +33,23 @@ class LaidOutText : IDisposable
    internal bool IsWrapped => Lines.SkipLast(1).Any(it => it.NewLineLength == 0);
 
    ///<summary>Whether any image in it is drawn smaller than it is, as there's no room for all of its width.</summary>
-   internal bool HasAnImageMadeSmaller => Lines.SelectMany(it => it.TextRuns).OfType<DrawnImage>().Any(it => it.IsMadeSmaller);
+   internal bool HasAnImageMadeSmaller => DrawnObjects.Any(it => it.Object is DrawnImage { IsMadeSmaller: true });
+
+   ///<summary>What is drawn instead of some of the chars, such as images, and where it is: on the baseline of its line, whose height may be that of a higher one.</summary>
+   internal IReadOnlyList<(DrawnObject Object, Rect Bounds)> DrawnObjects => field ??= [..FindDrawnObjects()];
+
+   IEnumerable<(DrawnObject Object, Rect Bounds)> FindDrawnObjects()
+   {
+      var top = 0.0;
+      foreach(var line in Lines)
+      {
+         var baseline = top + line.Baseline;
+         foreach(var drawn in line.TextRuns.OfType<DrawnObject>()) yield return (drawn, new Rect(new Point(LeftOf(drawn), baseline - drawn.Baseline), drawn.Size));
+         top += line.Height;
+      }
+
+      double LeftOf(DrawnObject drawn) => BoundsOf(drawn.Start, drawn.End).First().Left;
+   }
 
    ///<summary>The number of the line that a caret before the character at <paramref name="index"/> is on.</summary>
    internal int NumberOfTheLineAt(int index) => _layout.GetLineIndexFromCharacterIndex(index, trailingEdge: false);
@@ -51,17 +67,6 @@ class LaidOutText : IDisposable
    }
 
    IEnumerable<Rect> BoundsInTheText(int start, int end) => _layout.HitTestTextRange(start, end - start);
-
-   ///<summary>Where the image is that is drawn instead of the characters from <paramref name="start"/> up to <paramref name="end"/>: on the baseline of their line, whose height may be that of a higher one.</summary>
-   ///<param name="start">The index of the first character.</param>
-   ///<param name="end">The index after the last character.</param>
-   ///<param name="size">The size of the image where there's room for it.</param>
-   internal Rect BoundsOfTheImage(int start, int end, Size size)
-   {
-      var onItsLine = BoundsOf(start, end).First();
-      var height = onItsLine.Width * size.Height / Math.Max(1, size.Width);
-      return new Rect(onItsLine.Left, onItsLine.Top + Lines[NumberOfTheLineAt(start)].Baseline - height, onItsLine.Width, height);
-   }
 
    ///<summary>Where the character at <paramref name="index"/> is.</summary>
    internal Rect BoundsAt(int index) => _runs.BoxBeforeTheText is {} box && index < box.Length ? BoundsOf(index, index + 1).First() : _layout.HitTestTextPosition(index);

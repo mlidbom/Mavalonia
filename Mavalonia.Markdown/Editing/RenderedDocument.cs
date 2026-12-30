@@ -16,7 +16,7 @@ sealed class RenderedDocument : IDisposable
    bool _isMakingAChange;
 
    ///<param name="document">The markdown.</param>
-   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded.</param>
+   ///<param name="dialect"><see cref="MarkdownDialect.ForEditing"/>, with or without front matter, and with the images that are loaded and the links that the application draws.</param>
    internal RenderedDocument(TextDocument document, MarkdownDialect dialect)
    {
       Document = document;
@@ -28,26 +28,26 @@ sealed class RenderedDocument : IDisposable
 
    internal RenderedMarkdown Rendered => _rendered ??= RenderedMarkdown.Of(Document.Text, _dialect);
 
-   ///<summary>Shows <paramref name="images"/>, and the others as their markup.</summary>
+   ///<summary>Shows <paramref name="objects"/>, and the others as they're written.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
-   internal bool Show(ShownImages images)
+   internal bool Show(ShownObjects objects)
    {
       if(_rendered is not {} before)
       {
-         _dialect = _dialect.WithImages(images);
+         _dialect = _dialect.WithObjects(objects);
          return false;
       }
 
-      images = images.WithSelectedOnlyInTheMarkupOfAnImageIn(before);
-      if(images == Images) return false;
+      objects = objects.WithSelectedOnlyInTheMarkupOfAnObjectIn(before);
+      if(objects == Objects) return false;
 
-      _rendered = before.WithImages(images);
+      _rendered = before.WithObjects(objects);
       _dialect = _rendered.Dialect;
       return !ReferenceEquals(_rendered.Blocks, before.Blocks); // They are the same where none had to be read anew.
    }
 
-   ///<summary>Which images are shown now.</summary>
-   internal ShownImages Images => _dialect.Images;
+   ///<summary>Which images are shown now, and which links are drawn.</summary>
+   internal ShownObjects Objects => _dialect.Objects;
 
    ///<summary>Shows <paramref name="diagrams"/>, and other code as it is.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>

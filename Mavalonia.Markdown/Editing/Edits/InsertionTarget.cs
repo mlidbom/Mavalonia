@@ -65,11 +65,14 @@ class InsertionTarget
 
    SourceChange Deletion => field ??= new DeletingText(Replaced).Change();
 
-   ///<summary>Whether text that is inserted is right before an image, whose markup a backslash at the end of the text would escape.</summary>
-   internal bool IsBeforeAnImage => Replaced.End.CharAfter is { IsAnImage: true };
+   ///<summary>The object that text that is inserted is right before. Null when it's before none.</summary>
+   internal InlineObject? ObjectAfterIt => Replaced.End.CharAfter?.ShownObject;
 
-   ///<summary>Whether text that is inserted is right before an image, or right after one.</summary>
-   internal bool IsBesideAnImage => IsBeforeAnImage || Replaced.Start.CharBefore is { IsAnImage: true };
+   ///<summary>Whether <paramref name="markdown"/>, inserted, is a link right after an exclamation mark, which would make an image of it. In code, it's neither.</summary>
+   internal bool MakesAnImageOf(string markdown) => TextBeforeIt.EndsWith('!', StringComparison.Ordinal) && markdown.StartsWith('[', StringComparison.Ordinal) && !Formatting.Has(TextFormats.Code);
+
+   ///<summary>Whether text that is inserted is right before an object, or right after one.</summary>
+   internal bool IsBesideAnObject => ObjectAfterIt is not null || Replaced.Start.CharBefore is { IsAnObject: true };
 
    ///<summary>Inserts <paramref name="markdown"/> into the text. Nothing around it is written anew but the markup that <see cref="Replaced"/> was in.</summary>
    ///<remarks>A <see cref="BlockMarker"/> is escaped where a space or a line break that is there already would make a list item or a heading of the line. Only a space that is inserted with it, or after it, does that.</remarks>
@@ -91,8 +94,11 @@ class InsertionTarget
    internal SourceChange InsertText(FormattedText text, string markdown)
    {
       var insertion = Insert(markdown);
-      return ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Inside(FormattingOfTheReplacedText)).ThatLooksRight() ?? insertion;
+      var change = ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Inside(FormattingOfTheReplacedText)).ThatLooksRight() ?? insertion;
+      return EndsWithALinkOfItsOwn(text) ? change.WithTheLinkBeforeTheCaretInserted : change;
    }
+
+   bool EndsWithALinkOfItsOwn(FormattedText text) => text.Chars is [.., { Formatting.Link: {} link }] && link != Formatting.Link;
 
    TextFormatting FormattingOfTheReplacedText => Replaced.IsEmpty || Replaced.Start.IsAtTheEndOfItsBlock ? Formatting : Block.Text.Chars[Replaced.Start.Index].Formatting;
 

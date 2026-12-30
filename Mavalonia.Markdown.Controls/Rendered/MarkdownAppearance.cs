@@ -9,7 +9,7 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Rendered;
 
-///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, and the colours of code, the images, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
+///<summary>The fonts and brushes that rendered markdown is drawn with, how long its lines may be, whether its diagrams can be edited in a window of their own, and the colours of code, the images, what the application draws in place of links, and what to show below the blocks that stand for something else, such as a diagram, as far as they are known.</summary>
 record MarkdownAppearance(
    FontFamily FontFamily,
    FontFamily MonospaceFontFamily,
@@ -28,6 +28,7 @@ record MarkdownAppearance(
    Func<CodeBlock, double> WidthOfTheButtonsOf,
    Func<CodeBlock, ColouredCode?> ColoursOf,
    Func<InlineImage, IImage?> ImageOf,
+   Func<LinkToDraw, LinkDrawing?> DrawLink,
    Func<string, DiagramLooks, Action, DrawnDiagram?> Draw,
    Action WhenOtherDiagramsAreDrawn,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
@@ -62,7 +63,16 @@ record MarkdownAppearance(
    ///<summary>A length of <paramref name="ems"/> times the font size of text.</summary>
    internal double Ems(double ems) => ems * FontSize;
 
-   internal double FontSizeOfHeading(int level) => HeadingFontSizes is { Count: > 0 } sizes ? sizes[Math.Min(level, sizes.Count) - 1] : FontSize * InProportion(level);
+   ///<summary>The font size of the text of <paramref name="block"/>.</summary>
+   internal double FontSizeOf(RenderedBlock block) => block is Heading heading ? FontSizeOfHeading(heading.Level) : FontSize;
+
+   ///<summary>What the application draws in place of <paramref name="link"/>, one that it draws in the text of <paramref name="block"/>.</summary>
+   internal LinkDrawing DrawingOf(DrawableLink link, RenderedBlock block) => DrawLink(LinkToDraw(link, block)) ?? throw new InvalidOperationException($"The application draws nothing in place of the link to {link.Address}, which is shown as drawn.");
+
+   ///<summary>What the application is asked for, to draw <paramref name="link"/> in the text of <paramref name="block"/>.</summary>
+   internal LinkToDraw LinkToDraw(DrawableLink link, RenderedBlock block) => new(link.Address, link.Text.Replace('\n', ' '), FontSizeOf(block));
+
+   double FontSizeOfHeading(int level) => HeadingFontSizes is { Count: > 0 } sizes ? sizes[Math.Min(level, sizes.Count) - 1] : FontSize * InProportion(level);
 
    static double InProportion(int level) => level switch
    {

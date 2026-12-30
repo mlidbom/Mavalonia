@@ -7,18 +7,26 @@ partial class TextLayouts
 {
    ///<summary>All that decides how a text is laid out, but for the width.</summary>
    // ReSharper disable NotAccessedPositionalProperty.Local : they are what makes two equal.
-   readonly record struct Looks(string Text, string Formatting, string KindOfBlock, string Images)
+   readonly record struct Looks(string Text, string Formatting, string KindOfBlock, string Objects)
    {
-      internal bool HasImages => Images.Length > 0;
+      internal bool HasObjects => Objects.Length > 0;
 
       internal static Looks Of(RenderedBlock block, MarkdownAppearance appearance) =>
-         new(block.Text.Value, new string([..block.Text.Chars.Select(it => InOneChar(it.Formatting))]), KindOf(block), ImagesIn(block, appearance));
+         new(block.Text.Value, new string([..block.Text.Chars.Select(it => InOneChar(it.Formatting))]), KindOf(block), ObjectsIn(block, appearance));
 
-      static char InOneChar(TextFormatting formatting) => (char)((int)formatting.Formats + (formatting.Link is null ? 0 : 16) + (formatting.IsShownAsSource ? 32 : 0) + (formatting.Image is null ? 0 : 64));
+      static char InOneChar(TextFormatting formatting) => (char)((int)formatting.Formats + (formatting.Link is null ? 0 : 16) + (formatting.IsShownAsSource ? 32 : 0) + (formatting.InlineObject is null ? 0 : 64));
 
-      ///<summary>Which of the images in the block are there to be shown. A diagram is one of its own, once it's drawn.</summary>
-      static string ImagesIn(RenderedBlock block, MarkdownAppearance appearance) =>
-         block is DiagramBlock diagram ? appearance.DiagramOf(diagram) is null ? "" : "diagram" : string.Join(' ', block.Text.Chars.Select(it => it.Formatting.Image).OfType<InlineImage>().Distinct().Where(it => appearance.ImageOf(it) is not null).Select(it => it.Source));
+      ///<summary>Which images in the block are there to be shown, and which links are drawn. A diagram is one of its own, once it's drawn.</summary>
+      static string ObjectsIn(RenderedBlock block, MarkdownAppearance appearance)
+      {
+         if(block is DiagramBlock diagram) return appearance.DiagramOf(diagram) is null ? "" : "diagram";
+
+         var shown = block.Text.Chars.Select(it => it.Formatting.InlineObject).OfType<InlineObject>().Distinct().Where(it => IsShown(it, appearance));
+         return string.Join('\n', shown.Select(it => $"{it.Address} {it.Text}"));
+      }
+
+      ///<summary>What the application draws a link as is another only once all links are drawn anew, and then all texts are laid out anew.</summary>
+      static bool IsShown(InlineObject inlineObject, MarkdownAppearance appearance) => inlineObject is not InlineImage image || appearance.ImageOf(image) is not null;
 
       static string KindOf(RenderedBlock block) => block switch
       {

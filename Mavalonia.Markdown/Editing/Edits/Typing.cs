@@ -76,7 +76,7 @@ class Typing
 
    ///<summary>Whether <paramref name="inserted"/> shows <paramref name="text"/> otherwise than as text since it's markup.</summary>
    bool IsMarkup(string text, SourceChange inserted, TextReplacement replacement) =>
-      MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted) && !MakesAHardLineBreak(inserted) && !EscapesAnImage(text) && !IsOnlyInTheWayOfAPath(text, inserted, replacement);
+      MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted) && !MakesAHardLineBreak(inserted) && !BreaksTheObjectAfterIt(text) && !IsOnlyInTheWayOfAPath(text, inserted, replacement);
 
    ///<summary>Whether <paramref name="text"/> is no markup, though what is around it is shown otherwise: it makes a <see cref="PathOnWindows"/> of what was none, or the other way around, as the dot of <c>$env:A.\_a</c> does.</summary>
    bool IsOnlyInTheWayOfAPath(string text, SourceChange inserted, TextReplacement replacement)
@@ -90,8 +90,8 @@ class Typing
    ///<summary>A backslash that is typed right before a bare line break is to be shown, as anywhere else. It's the Shift+Enter keys that write a hard line break.</summary>
    static bool MakesAHardLineBreak(SourceChange inserted) => ParagraphLineBreak.Find(inserted.After, inserted.Caret) is { HasBackslash: true } lineBreak && lineBreak.EndOfLine == inserted.Caret;
 
-   ///<summary>A backslash that is typed right before an image is to be shown, rather than to make text of the image, whose markup isn't seen.</summary>
-   bool EscapesAnImage(string text) => _target.IsBeforeAnImage && text.EndsWith('\\', StringComparison.Ordinal);
+   ///<summary>What is typed right before an object, such as a backslash, is to be shown, rather than to make something else of the object, whose markup isn't seen.</summary>
+   bool BreaksTheObjectAfterIt(string text) => text is [.., var last] && _target.ObjectAfterIt?.IsBrokenBy(last) == true;
 
    ///<summary>The first part of the line under a header is enough for that, so the rest of the line would end up in a cell. See <see cref="MakingATable"/>.</summary>
    bool MakesATable(SourceChange change) => CountOfCellsIn(change.After) > CountOfCellsIn(_target.RenderedWithoutTheReplacedText);

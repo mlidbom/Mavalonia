@@ -51,6 +51,7 @@ partial class FormattedText
          yield return WithMarkupEscapedOutsidePaths;
          yield return WithMarkupEscaped;
          yield return WithPunctuationEscaped;
+         yield return WithPunctuationOutsideSourceEscaped;
       }
    }
 
@@ -64,8 +65,8 @@ partial class FormattedText
    ///<summary>The text from a cell, to be used outside the table, where a pipe needs no escape.</summary>
    internal FormattedText WithPipesAsTheyAre => Select(it => it.Value == '|' ? it.WrittenAsItIs : it);
 
-   ///<summary>The text, to be used in a cell of a table, which a pipe in the markup of an image would end.</summary>
-   internal FormattedText WithThePipesOfItsImagesEscaped => Select(it => it.IsAnImage ? it.WithItsPipesEscaped : it);
+   ///<summary>The text, to be used in a cell of a table, which a pipe in the markup of an object would end.</summary>
+   internal FormattedText WithThePipesOfItsObjectsEscaped => Select(it => it.IsAnObject ? it.WithItsPipesEscaped : it);
 
    ///<summary>The text, with its line breaks written as they are outside all containers: without what the lines after them start with inside those.</summary>
    internal FormattedText WithBareLineBreaks => Select(it => it.IsLineBreak ? it.WrittenAsItIs : it);

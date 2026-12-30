@@ -38,6 +38,9 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
    ///<summary>What the diagrams in it were last looked for in. Null until they are.</summary>
    RenderedMarkdown? _latestWithDiagrams;
 
+   ///<summary>What the links that the application draws were last looked for in. Null until they are.</summary>
+   RenderedMarkdown? _latestWithDrawnLinks;
+
    ///<summary>Null until the watermark is drawn, and again once the view is detached from the visual tree.</summary>
    LaidOutWatermark? _watermark;
 
@@ -71,6 +74,7 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
          _diagrams = value is null ? null : new DiagramsBelowTheirCode(value.Document);
          if(field is not null) field.Changed += ShowTheChange;
          field?.ShowImages(SourcesOfLoadedImages);
+         ShowTheLinksThatAreDrawn();
          ShowTheDiagramsThatAreDrawn();
          InvalidateWhatIsShown();
       }
@@ -89,6 +93,25 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
       editor.ShowDiagrams(DrawableDescriptions);
 
       bool IsDrawable(CodeBlock code) => DrawableDescriptions.Contains(code.Text.Value) || Appearance.DiagramOf(code) is { IsDrawn: true };
+   }
+
+   ///<summary>The <see cref="Link.Target"/> of each link in the document that the application draws.</summary>
+   internal ImmutableHashSet<string> DrawnLinks { get; private set; } = [];
+
+   ///<summary>To be done when something else is rendered, or when the application may draw other links than before.</summary>
+   void ShowTheLinksThatAreDrawn()
+   {
+      if(Editor is not {} editor) return;
+
+      _latestWithDrawnLinks = editor.Rendered;
+      DrawnLinks = FindDrawnLinks(editor.Rendered);
+      editor.ShowDrawnLinks(DrawnLinks);
+   }
+
+   private protected override void ShowOtherDrawnLinks()
+   {
+      ShowTheLinksThatAreDrawn();
+      base.ShowOtherDrawnLinks();
    }
 
    private protected override void ShowOtherDiagrams()
@@ -183,7 +206,8 @@ public partial class RenderedEditorView : RenderedMarkdownView, IHasFormattingKe
 
    void ShowTheChange(object? sender, EventArgs e)
    {
-      if(Editor!.Rendered != _latestWithDiagrams) ShowTheDiagramsThatAreDrawn();
+      if(Editor!.Rendered != _latestWithDrawnLinks) ShowTheLinksThatAreDrawn();
+      if(Editor.Rendered != _latestWithDiagrams) ShowTheDiagramsThatAreDrawn();
       InvalidateWhatIsShown();
       if(IsFocused) _blinkingCaret.Show();
       _inputMethod.CaretHasMoved();

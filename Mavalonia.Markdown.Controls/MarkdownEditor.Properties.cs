@@ -38,6 +38,8 @@ partial class MarkdownEditor
    [PublicAPI]
    public static readonly StyledProperty<Func<string, Task<IImage?>>?> LoadImageProperty = RenderedMarkdownView.LoadImageProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
+   public static readonly StyledProperty<Func<LinkToDraw, LinkDrawing?>?> DrawLinkProperty = RenderedMarkdownView.DrawLinkProperty.AddOwner<MarkdownEditor>();
+   [PublicAPI]
    public static readonly StyledProperty<int?> MaxLineLengthProperty = RenderedMarkdownView.MaxLineLengthProperty.AddOwner<MarkdownEditor>();
    [PublicAPI]
    public static readonly StyledProperty<ObservableCollection<string>> AddedCodeLanguagesProperty =
@@ -136,6 +138,17 @@ partial class MarkdownEditor
    /// The editor never disposes an image it loads: each stays its loader's to dispose, once no editor shows it any more.
    ///</remarks>
    public Func<string, Task<IImage?>>? LoadImage { get => GetValue(LoadImageProperty); set => SetValue(LoadImageProperty, value); }
+
+   ///<summary>
+   /// Gives what the rendered view draws in place of the text of a link that is written in the markdown, such as a chip, or null for a link that is shown as its text.<br/>
+   /// Null, as it is unless it's set, to draw none.
+   ///</summary>
+   ///<remarks>
+   /// The document stays as it is, as do <see cref="PlainText"/> and what is copied. See <see cref="RenderedMarkdownView.DrawLink"/> for when it's asked.<br/>
+   /// A link that is drawn is one character to the caret and to the keys that delete, and what is typed at its end isn't a part of it. Its text and its address are edited in the source view.<br/>
+   /// One that is typed is drawn as soon as its markup is complete. One whose text the caret is in, such as when <see cref="RedrawLinks"/> has it drawn for the first time, is drawn once the caret leaves it.
+   ///</remarks>
+   public Func<LinkToDraw, LinkDrawing?>? DrawLink { get => GetValue(DrawLinkProperty); set => SetValue(DrawLinkProperty, value); }
 
    ///<summary>
    /// About how many characters long a line of text may be in the rendered view, however wide the editor is: see <see cref="RenderedMarkdownView.MaxLineLength"/>.<br/>

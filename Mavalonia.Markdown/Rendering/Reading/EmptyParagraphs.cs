@@ -62,7 +62,7 @@ class EmptyParagraphs
       var end = _markdown.EndOfLineAt(startOfLine);
       var lineBreak = new RenderedChar('\n', new SourceRange(text.Source.End, end), TextFormatting.None);
 
-      return paragraph.With(new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = end }, text.Images));
+      return paragraph.With(new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = end }, text.Objects));
    }
 
    //bug: On a line with spaces on it before a list, it's put inside the item that only starts after it, as in "a\n\n  \n\n- b": the spaces are as wide as the item's marker. The item's bullet is then shown before the empty paragraph,

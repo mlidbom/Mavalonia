@@ -52,6 +52,15 @@ public class An_image : IDisposable
       view.BoundsOf("b").Width.Must().Be(50.0);
    }
 
+   [XFOnUIThread] public async Task with_its_description_highlighted_has_the_highlight_around_it()
+   {
+      var view = await Show("a ![b c](d.png) e");
+      var bounds = view.PixelsOf("b c");
+      var before = view.Window.RenderFrame();
+      view.View.Highlights = [new TextHighlight(view.RangeOf("c"), Brushes.Red)];
+      view.Window.RenderFrame().PixelsThatDifferFrom(before, new PixelRect(bounds.X - 2, bounds.Y + 20, 1, 10)).Sum().Must().Be(10);
+   }
+
    [XFOnUIThread] public async Task is_copied_as_its_markdown() => (await Show("a ![b c](d.png) e")).Select("a", to: "e").View.SelectedMarkdown.Must().Be("a ![b c](d.png) e");
    [XFOnUIThread] public async Task tells_that_it_is_clicked() => (await Show("![b c](d.png)")).Click("b c").ClickedLinks.Must().SequenceEqual(["d.png"]);
    [XFOnUIThread] public async Task in_a_link_tells_that_the_link_is_clicked() => (await Show("[![b c](d.png)](https://e.f)")).Click("b c").ClickedLinks.Must().SequenceEqual(["https://e.f"]);

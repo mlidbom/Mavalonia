@@ -17,22 +17,22 @@ class RunsOfABlock
 
    readonly RenderedBlock _block;
    readonly MarkdownAppearance _appearance;
-   readonly double _maxWidthOfImages;
+   readonly WidthLimits _limits;
    readonly double _widthOfTheBoxBeforeTheText;
 
    ///<param name="block">The block.</param>
    ///<param name="appearance">How it's to look.</param>
-   ///<param name="maxWidthOfImages">How wide an image may be.</param>
+   ///<param name="limits">How wide its images and drawn links may be.</param>
    ///<param name="widthOfTheBoxBeforeTheText">How much room there is for the box of a task to the left of the text. 0 when it's no task.</param>
-   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, double maxWidthOfImages, double widthOfTheBoxBeforeTheText)
+   internal RunsOfABlock(RenderedBlock block, MarkdownAppearance appearance, WidthLimits limits, double widthOfTheBoxBeforeTheText)
    {
       _block = block;
       _appearance = appearance;
-      _maxWidthOfImages = maxWidthOfImages;
+      _limits = limits;
       _widthOfTheBoxBeforeTheText = widthOfTheBoxBeforeTheText;
    }
 
-   double FontSize => _block is Heading heading ? _appearance.FontSizeOfHeading(heading.Level) : _appearance.FontSize;
+   double FontSize => _appearance.FontSizeOf(_block);
    FontFamily FontFamily => _block is CodeBlock ? _appearance.MonospaceFontFamily : _appearance.FontFamily;
    bool IsAllBold => _block is Heading or AlertTitle or TableCell { IsInTheHeader: true };
 
@@ -46,7 +46,8 @@ class RunsOfABlock
    ///<summary>The box that the text starts with. Null when it isn't that of a task that is only read.</summary>
    internal HangingBox? BoxBeforeTheText => field ??= _block.IsATaskThatIsOnlyRead ? new HangingBox(DrawnBoxAt(0, PropertiesOfPlainText), LengthOfTheBoxAndTheSpacesAfterIt, _widthOfTheBoxBeforeTheText) : null;
 
-   int LengthOfTheBoxAndTheSpacesAfterIt => 1 + _block.Text.Value.Skip(1).TakeWhile(it => it == ' ').Count();
+   ///<summary>Without the spaces that the text of an <see cref="InlineObject"/> starts with: what is drawn is drawn instead of those too.</summary>
+   int LengthOfTheBoxAndTheSpacesAfterIt => 1 + _block.Text.Chars.Skip(1).TakeWhile(it => it is { Value: ' ', Formatting.InlineObject: null }).Count();
 
    DrawnBox DrawnBoxAt(int index, TextRunProperties properties) => new(_block.Text.Value[index], properties);
 
@@ -73,14 +74,20 @@ class RunsOfABlock
 
    TextOfABlock.Run RunOf(IImage diagram)
    {
-      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), _block.Text.Length, _maxWidthOfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? MarkdownAppearance.OpacityOfWhatIsOutdated : 1 };
+      var drawn = new DrawnImage(diagram, _appearance.SizeOfADiagram(diagram), start: 0, _block.Text.Length, _limits.OfImages, PropertiesOfPlainText) { Opacity = _block is DiagramBlock { IsOutdated: true } ? MarkdownAppearance.OpacityOfWhatIsOutdated : 1 };
       return new TextOfABlock.Run(0, _block.Text.Length, PropertiesOfPlainText, drawn);
    }
 
    IEnumerable<TextOfABlock.Run> RunsOfTheSameFormatting() =>
-      _block.Text.StretchesOfTheSameFormatting.Select(it => it.Formatting.Image is {} image && _appearance.ImageOf(image) is {} loaded
-                                                               ? new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), new DrawnImage(loaded, loaded.Size, it.Length, _maxWidthOfImages, PropertiesOf(it.Formatting)))
-                                                               : new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting)));
+      _block.Text.StretchesOfTheSameFormatting.Select(it => new TextOfABlock.Run(it.Start, it.Length, PropertiesOf(it.Formatting), DrawnInsteadOf(it)));
+
+   ///<summary>The image, or the link that the application draws, that <paramref name="stretch"/> is. Null when it's text.</summary>
+   DrawnObject? DrawnInsteadOf(StretchOfText stretch) => stretch.Formatting.InlineObject switch
+   {
+      InlineImage image when _appearance.ImageOf(image) is {} loaded => new DrawnImage(loaded, loaded.Size, stretch.Start, stretch.Length, _limits.OfImages, PropertiesOf(stretch.Formatting)),
+      DrawableLink link => new DrawnLink(_appearance.DrawingOf(link, _block), stretch.Start, stretch.Length, _limits.OfLines, PropertiesOf(stretch.Formatting)),
+      _ => null
+   };
 
    ///<summary>What is between the stretches that have a colour is drawn as code without any.</summary>
    IEnumerable<TextOfABlock.Run> RunsIn(ColouredCode colours)

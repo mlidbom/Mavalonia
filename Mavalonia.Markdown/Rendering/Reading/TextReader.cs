@@ -119,6 +119,25 @@ class TextReader
       var link = new Link(TargetOf(markdigLink), opening: _markdown[range.Start..content.Start], closing: _markdown[content.End..range.End], DefinitionOf(markdigLink));
 
       _text.AddMarkup(range, content, new TextFormatting(TextFormats.None, link), () => ReadAll(markdigLink, formatting with { Link = link }));
+      if(HasOnlyText(range)) AddDrawableLink(DrawableLinkOf(markdigLink, link), formatting);
+   }
+
+   ///<summary>Whether the link in <paramref name="range"/>, which has just been read, has text, and neither an image nor another link in it, such as <c>&lt;https://example.org></c>.</summary>
+   bool HasOnlyText(SourceRange range) => !_text.HasAnObjectFrom(range.Start) && !string.IsNullOrWhiteSpace(_text.TextFrom(range.Start));
+
+   ///<param name="markdigLink">The link, which has just been read.</param>
+   ///<param name="link">What it was read as.</param>
+   DrawableLink DrawableLinkOf(LinkInline markdigLink, Link link)
+   {
+      var markup = RangeOf(markdigLink);
+      return new DrawableLink(link, _text.TextFrom(markup.Start), markup, MarkupOnOneLineOf(markdigLink)) { DefinitionRange = RangeOfTheDefinitionOf(markdigLink), Definition = link.Definition };
+   }
+
+   ///<summary>Tells that <paramref name="link"/>, whose text has just been read, is written in the text, and shows it in place of that text where the application draws it.</summary>
+   void AddDrawableLink(DrawableLink link, TextFormatting formatting)
+   {
+      _text.AddObject(link);
+      if(!IsForReading && Dialect.Objects.Include(link)) _text.PutInPlaceOfItsText(link, formatting); // In a text that is only read, the view decides that.
    }
 
    ///<summary>Where the link or the image leads.</summary>
@@ -138,11 +157,13 @@ class TextReader
 
    static string DescriptionOf(LinkInline markdigImage) => string.Concat(markdigImage.Descendants<Inline>().Select(AsPlainText));
 
-   ///<summary>All of the markup of <paramref name="image"/>, with a space for each line break in it, and for the backslash or the spaces that make a hard one of that.</summary>
-   string MarkupOnOneLineOf(LinkInline image)
+   ///<summary>All of the markup of <paramref name="linkOrImage"/>, with a space for each line break in it, and for the backslash or the spaces that make a hard one of that.</summary>
+   string MarkupOnOneLineOf(LinkInline linkOrImage)
    {
-      var range = RangeOf(image);
-      var endsOfLinesAfterABackslash = image.Descendants<LineBreakInline>().Where(it => it.IsBackslash).Select(it => _markdown.EndOfLineAt(RangeOf(it).Start)).ToHashSet();
+      var range = RangeOf(linkOrImage);
+      if(_markdown.EndOfLineAt(range.Start) >= range.End) return _markdown[range.Start..range.End];
+
+      var endsOfLinesAfterABackslash = linkOrImage.Descendants<LineBreakInline>().Where(it => it.IsBackslash).Select(it => _markdown.EndOfLineAt(RangeOf(it).Start)).ToHashSet();
       var text = "";
       var start = range.Start;
       for(var endOfLine = _markdown.EndOfLineAt(start); endOfLine < range.End; endOfLine = _markdown.EndOfLineAt(start))
@@ -156,15 +177,15 @@ class TextReader
 
    void ReadImage(InlineImage image, TextFormatting formatting)
    {
-      _text.AddImage(image);
+      _text.AddObject(image);
 
       if(IsForReading) AddAs(image.Description);
-      else if(Dialect.Images.Include(image)) AddAs(InlineImage.StandIn.ToString());
+      else if(Dialect.Objects.Include(image)) AddAs(InlineObject.StandIn.ToString());
       else _text.AddSource(image.Markup, formatting with { IsShownAsSource = true });
 
       void AddAs(string shown)
       {
-         foreach(var value in shown) _text.Add(value, image.Markup, formatting with { Image = image });
+         foreach(var value in shown) _text.Add(value, image.Markup, formatting with { InlineObject = image });
       }
    }
 
@@ -187,6 +208,7 @@ class TextReader
       var link = new Link(target, opening: "[", closing: $"]({target})"); // Written anew with another label, it has to be an ordinary link.
 
       _text.AddMarkup(range, content, new TextFormatting(TextFormats.None, link), () => ReadCharactersAlong(content, autolink.Url, formatting with { Link = link }));
+      AddDrawableLink(new DrawableLink(link, autolink.Url, range, _markdown[range.Start..range.End]), formatting);
    }
 
    void ReadEntity(HtmlEntityInline entity, TextFormatting formatting)

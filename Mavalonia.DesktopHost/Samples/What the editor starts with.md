@@ -10,6 +10,8 @@ like this, and Enter starts a new paragraph.
 
 Links can lead anywhere: [a web page](https://example.org), [a file](file:///C:/Windows/win.ini), [a place in code](src/Answers.cs:12) or [the application itself](cloyt://session/7). Clicking one tells the application, and this one shows that above. Ctrl+click is the usual way to open one. The application can also find links in the text, as this one does with paths such as docs/plan.md and src/Answers.cs:12.
 
+An application can draw its own links otherwise than as text. This one draws [Emma](shelf:Books/Novels/Emma) and [a longer path](shelf:Books/Novels/English/Austen/Persuasion) as chips. To the keys, each is one character.
+
 Misspelled words are marked once you go on from them. This one knows only a few, such as recieve, definately and teh. Alt+Enter in one, or a right-click, says what it may have been meant to be.
 
 ## Blocks

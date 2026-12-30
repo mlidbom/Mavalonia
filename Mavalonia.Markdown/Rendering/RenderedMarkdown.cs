@@ -22,14 +22,14 @@ public class RenderedMarkdown
    ///<summary>What its lines include, as far as those are shown rather than the code.</summary>
    internal IEnumerable<CodeInclusion> CodeInclusions => Blocks.OfType<CodeInclusionLine>().Select(it => it.Inclusion);
 
-   ///<summary>The images that are written in it, those too that are shown as their markup.</summary>
-   internal IReadOnlyList<InlineImage> Images => field ??= [..Blocks.SelectMany(it => it.Text.Images)];
+   ///<summary>The images and the links that are written in it, those too that are shown as they're written.</summary>
+   internal IReadOnlyList<InlineObject> Objects => field ??= [..Blocks.SelectMany(it => it.Text.Objects)];
 
-   ///<summary>The same markdown, with <paramref name="shown"/> as the images that are shown. The blocks are read anew only when those are others than before.</summary>
-   internal RenderedMarkdown WithImages(ShownImages shown)
+   ///<summary>The same markdown, with <paramref name="shown"/> as the objects that are shown. The blocks are read anew only when those are others than before.</summary>
+   internal RenderedMarkdown WithObjects(ShownObjects shown)
    {
-      var dialect = Dialect.WithImages(shown);
-      return Images.All(it => shown.Include(it) == Dialect.Images.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
+      var dialect = Dialect.WithObjects(shown);
+      return Objects.All(it => shown.Include(it) == Dialect.Objects.Include(it)) ? new RenderedMarkdown(Source, dialect, Blocks) : Of(Source, dialect);
    }
 
    ///<summary>The same markdown, with <paramref name="shown"/> as the diagrams that are shown. The blocks are the same when those are the same as before.</summary>

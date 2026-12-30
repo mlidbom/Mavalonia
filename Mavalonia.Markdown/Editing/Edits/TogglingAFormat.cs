@@ -20,8 +20,8 @@ class TogglingAFormat
       _allHaveTheFormat = _texts.SelectMany(it => FormattedText.In(it).Chars).All(it => !it.ShowsItsFormats || it.Formatting.Has(format));
    }
 
-   ///<summary>Whether <paramref name="part"/> is in a block whose text can be formatted, and has more in it than images: no format shows on those.</summary>
-   static bool HasTextToFormat(RenderedRange part) => part.Start.Block is Paragraph or Heading or TableCell && FormattedText.In(part).Chars.Any(it => !it.IsAnImage);
+   ///<summary>Whether <paramref name="part"/> is in a block whose text can be formatted, and has more in it than objects: no format shows on those.</summary>
+   static bool HasTextToFormat(RenderedRange part) => part.Start.Block is Paragraph or Heading or TableCell && FormattedText.In(part).Chars.Any(it => !it.IsAnObject);
 
    ///<summary>Whether there is text whose format is taken away, rather than given: all of it has the format.</summary>
    internal bool TakesTheFormatAway => _texts.Count > 0 && _allHaveTheFormat;

@@ -44,6 +44,10 @@ public class Pasting
 
    [XF] public void a_list_over_a_bold_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "**⟦Here⟧** the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
 
+   [XF] public void a_link_after_an_exclamation_mark_leaves_it_a_link() => Paste("[x](y)", into: "a!‸").Must().Be("a\\![x](y)‸");
+   [XF] public void a_link_after_an_exclamation_mark_in_code_shows_it_as_it_is_written() => Paste("[x](y)", into: "`a!‸`").Must().Be("`a![x](y)‸`");
+   [XF] public void a_link_that_has_to_be_written_otherwise_puts_the_caret_after_it() => Of("a!‸", it => it.Paste("[x](y)"), Type("z")).Must().Be("a\\![x](y)z‸");
+
    static string WrittenByPasting(string markdown, string into) => WrittenBy(it => it.Paste(markdown), into);
 
    [XF] public void tells_what_it_wrote() => WrittenByPasting("x", into: "a‸b").Must().Be("a⟦x⟧b");

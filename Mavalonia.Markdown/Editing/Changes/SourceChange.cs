@@ -86,6 +86,9 @@ class SourceChange
       return new SourceChange(Replaced, Replacement, _retained, written.IncludingWholeLineBreaksIn(After.Source), After, inserted.End);
    }
 
+   ///<summary>This change, with the caret after the markup of the link whose text it's at the end of, all of which is inserted, so that what is typed next isn't a part of that text. The same change when the caret is at the end of none.</summary>
+   internal SourceChange WithTheLinkBeforeTheCaretInserted => After.PositionAt(Caret).Block.Text.LinkWhoseTextEndsAt(Caret) is {} link ? WithInserted(link) : this;
+
    ///<summary>This change and <paramref name="next"/>, a change to what is rendered <see cref="After"/> it, as one.</summary>
    internal SourceChange FollowedBy(SourceChange next)
    {

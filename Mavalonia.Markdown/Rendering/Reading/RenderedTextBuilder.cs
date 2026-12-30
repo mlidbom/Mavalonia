@@ -11,7 +11,7 @@ class RenderedTextBuilder
    readonly int _start;
    readonly List<RenderedChar> _chars = [];
    readonly List<InlineMarkup> _markups = [];
-   readonly List<InlineImage> _images = [];
+   readonly List<InlineObject> _objects = [];
 
    ///<param name="markdown">All of the markdown that the block is in.</param>
    ///<param name="containers">The containers that the block is inside.</param>
@@ -26,7 +26,7 @@ class RenderedTextBuilder
    internal bool IsEmpty => _chars.Count == 0;
 
    ///<summary>The text. There must be at least one char in it.</summary>
-   internal RenderedText Text => new(_chars, _markups, new SourceRange(Start, End), _images);
+   internal RenderedText Text => new(_chars, _markups, new SourceRange(Start, End), _objects);
 
    int Start => _markups.Where(it => it.FirstIndex == 0).Select(it => it.Source.Start).Append(_chars[0].Source.Start).Min();
 
@@ -38,8 +38,8 @@ class RenderedTextBuilder
       if(source.Start >= _start) _chars.Add(new RenderedChar(value, source, formatting));
    }
 
-   ///<summary>Tells that <paramref name="image"/> is written in the text. What is shown of it is added as chars.</summary>
-   internal void AddImage(InlineImage image) => _images.Add(image);
+   ///<summary>Tells that <paramref name="inlineObject"/> is written in the text. What is shown of it is added as chars.</summary>
+   internal void AddObject(InlineObject inlineObject) => _objects.Add(inlineObject);
 
    ///<summary>Adds the line break that is at <paramref name="start"/>. What precedes the text on the next line belongs to it.</summary>
    internal void AddLineBreak(int start, TextFormatting formatting) => Add('\n', new SourceRange(start, _containers.StartOfTextOnTheLineAfter(_markdown, start)), formatting);
@@ -78,4 +78,21 @@ class RenderedTextBuilder
       addContent();
       _markups.Add(new InlineMarkup(range, content, firstIndex, _chars.Count, itsFormatting));
    }
+
+   ///<summary>The text that has been added of the markdown from <paramref name="offset"/> on.</summary>
+   internal string TextFrom(int offset) => string.Concat(_chars.Skip(IndexOfTheFirstCharFrom(offset)).Select(it => it.Value));
+
+   ///<summary>Whether an object has been added that is written at <paramref name="offset"/> or after it.</summary>
+   internal bool HasAnObjectFrom(int offset) => _objects is [.., var latest] && latest.Markup.Start >= offset; // They are in the order of the markdown, but for one that others are inside of, which is after those.
+
+   ///<summary>Puts <paramref name="link"/>, as one char, in place of its text, which is what has been added last.</summary>
+   internal void PutInPlaceOfItsText(DrawableLink link, TextFormatting formatting)
+   {
+      var start = IndexOfTheFirstCharFrom(link.Markup.Start);
+      _chars.RemoveRange(start, _chars.Count - start);
+      _markups.RemoveAll(it => it.Source.Start >= link.Markup.Start);
+      Add(InlineObject.StandIn, link.Markup, formatting with { InlineObject = link });
+   }
+
+   int IndexOfTheFirstCharFrom(int offset) => _chars.BinarySearchForTheFirst(it => it.Source.Start >= offset); // They are in the order of the markdown.
 }

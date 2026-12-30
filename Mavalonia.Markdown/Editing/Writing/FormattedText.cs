@@ -65,7 +65,7 @@ partial class FormattedText
    internal FormattedText With(TextFormats format) => Select(it => it.With(format));
 
    ///<summary>The text as it's formatted inside markup that gives <paramref name="formatting"/>.</summary>
-   internal FormattedText Inside(TextFormatting formatting) => Select(it => it with { Formatting = it.With(formatting.Formats).Formatting with { Link = it.Formatting.Link ?? formatting.Link } });
+   internal FormattedText Inside(TextFormatting formatting) => Select(it => it with { Formatting = it.With(formatting.Formats).Formatting with { Link = it.Formatting.Link ?? (it.IsADrawnLink ? null : formatting.Link) } });
 
    ///<summary>The text without <paramref name="format"/>. In what was code, what could be taken for markup is escaped.</summary>
    internal FormattedText Without(TextFormats format)
@@ -123,13 +123,13 @@ partial class FormattedText
    ///<summary>The text without formatting, written as markdown.</summary>
    internal string MarkdownWithoutFormatting => string.Concat(Chars.Select(it => it.Markdown));
 
-   ///<summary>Whether the text looks like <paramref name="other"/>. White space looks the same in bold and italic, so for it only the formats that show on it count: see <see cref="TextFormatting.LooksTheSameOnWhiteSpaceAs"/>. None shows on an image.</summary>
+   ///<summary>Whether the text looks like <paramref name="other"/>. White space looks the same in bold and italic, so for it only the formats that show on it count: see <see cref="TextFormatting.LooksTheSameOnWhiteSpaceAs"/>. None shows on an object.</summary>
    internal bool LooksLike(RenderedText other) => Length == other.Length && Chars.Zip(other.Chars).All(it => LookAlike(it.First, it.Second));
 
    static bool LookAlike(FormattedChar one, RenderedChar other) => one.Value == other.Value && one switch
    {
       { IsWhiteSpace: true } => one.Formatting.LooksTheSameOnWhiteSpaceAs(other.Formatting),
-      { IsAnImage: true } => one.Formatting.LooksTheSameOnAnImageAs(other.Formatting),
+      { IsAnObject: true } => one.Formatting.LooksTheSameOnAnObjectAs(other.Formatting),
       _ => one.Formatting.LooksLike(other.Formatting)
    };
 }

@@ -29,7 +29,7 @@ static partial class MarkdownOfText
    internal static string InACell(FormattedText text) => InACell(text, MarkdownDialect.ForEditing);
 
    ///<param name="text">The text.</param>
-   ///<param name="dialect">What the cell is read as: with the images that are in <paramref name="text"/>.</param>
+   ///<param name="dialect">What the cell is read as: with the objects that are in <paramref name="text"/>.</param>
    internal static string InACell(FormattedText text, MarkdownDialect dialect)
    {
       const string delimiterRow = "\n|---|";

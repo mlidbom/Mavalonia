@@ -17,7 +17,7 @@ partial class InlineMarkdownWriter
 
    InlineMarkdownWriter(FormattedText text, string italicDelimiter)
    {
-      _chars = WithFormattingOnWhiteSpaceAndImagesOnlyBetweenCharsThatHaveIt(text.Chars);
+      _chars = WithFormattingOnWhiteSpaceAndObjectsOnlyBetweenCharsThatHaveIt(text.Chars);
       _italicDelimiter = italicDelimiter;
    }
 
@@ -31,9 +31,9 @@ partial class InlineMarkdownWriter
 
    ///<summary>
    /// Markup must start and end at a char that isn't white space: <c>**bold **</c> isn't bold.<br/>
-   /// Beside an image, its delimiters may be none, such as those of <c>**![a](b)**c</c>, and on an image alone it would format nothing that is seen.
+   /// Beside an object, its delimiters may be none, such as those of <c>**![a](b)**c</c>, and on an object alone it would format nothing that is seen.
    ///</summary>
-   static IReadOnlyList<FormattedChar> WithFormattingOnWhiteSpaceAndImagesOnlyBetweenCharsThatHaveIt(IReadOnlyList<FormattedChar> chars)
+   static IReadOnlyList<FormattedChar> WithFormattingOnWhiteSpaceAndObjectsOnlyBetweenCharsThatHaveIt(IReadOnlyList<FormattedChar> chars)
    {
       return [..chars.Select((it, index) => it.ShowsItsFormats || it.IsCode ? it : FormattedAsTheCharsAroundIt(it, index))];
 

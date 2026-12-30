@@ -6,13 +6,19 @@ namespace Mavalonia.Markdown.Rendering.Texts;
 public sealed class PlainText
 {
    readonly IReadOnlyList<RenderedBlock> _blocks;
+
+   ///<summary>Where each of the blocks starts, counted in the chars of the blocks.</summary>
    readonly int[] _starts;
+
+   ///<summary>Null when the application draws none in the blocks, so that the text is the chars of the blocks.</summary>
+   readonly TextOfDrawnLinks? _drawnLinks;
 
    internal PlainText(IReadOnlyList<RenderedBlock> blocks)
    {
       _blocks = blocks;
       _starts = [..StartsOf(blocks)];
-      Value = string.Join('\n', blocks.Select(it => it.Text.Value));
+      _drawnLinks = TextOfDrawnLinks.Find(blocks, _starts);
+      Value = string.Join('\n', blocks.Select(it => it.Text.TextToFindItBy));
    }
 
    static IEnumerable<int> StartsOf(IEnumerable<RenderedBlock> blocks)
@@ -25,23 +31,31 @@ public sealed class PlainText
       }
    }
 
+   ///<summary>The text. A link that the application draws is the text that the markdown has for it.</summary>
    public string Value { get; }
+
+   ///<inheritdoc cref="TextOfDrawnLinks.InTheBlocks"/>
+   PlainTextRange InTheBlocks(PlainTextRange range) => _drawnLinks?.InTheBlocks(range) ?? range;
+
+   ///<inheritdoc cref="TextOfDrawnLinks.InThePlainText"/>
+   PlainTextRange InThePlainText(PlainTextRange range) => _drawnLinks?.InThePlainText(range) ?? range;
 
    ///<summary>The parts of <paramref name="range"/> that are in each block, as far as there is any text there.</summary>
    ///<remarks>It looks at the blocks that <paramref name="range"/> is in alone, so finding the parts of thousands of ranges, such as of links, is quick in a long text too.</remarks>
    public IEnumerable<PartOfABlock> PartsOf(PlainTextRange range)
    {
-      for(var number = NumberOfTheBlockAt(range.Start); number < _blocks.Count && _starts[number] < range.End; number++)
-         if(PartOf(number, range) is var part && part.Start < part.End) yield return part;
+      var inTheBlocks = InTheBlocks(range);
+      for(var number = NumberOfTheBlockAt(inTheBlocks.Start); number < _blocks.Count && _starts[number] < inTheBlocks.End; number++)
+         if(PartOf(number, inTheBlocks) is var part && part.Start < part.End) yield return part;
    }
 
-   PartOfABlock PartOf(int number, PlainTextRange range)
+   PartOfABlock PartOf(int number, PlainTextRange inTheBlocks)
    {
       var (block, start) = (_blocks[number], _starts[number]);
-      return new PartOfABlock(block, Math.Max(0, range.Start - start), Math.Min(block.Text.Length, range.End - start));
+      return new PartOfABlock(block, Math.Max(0, inTheBlocks.Start - start), Math.Min(block.Text.Length, inTheBlocks.End - start));
    }
 
-   ///<summary>The number of the block that <paramref name="index"/> is in, or of the last block that starts before it: the first block when none does.</summary>
+   ///<summary>The number of the block that <paramref name="index"/>, counted in the chars of the blocks, is in, or of the last block that starts before it: the first block when none does.</summary>
    int NumberOfTheBlockAt(int index) => Array.BinarySearch(_starts, index) is var found && found >= 0 ? found : Math.Max(0, ~found - 1);
 
    ///<summary>
@@ -52,13 +66,13 @@ public sealed class PlainText
    public SourceRange SourceOf(PlainTextRange range)
    {
       var parts = PartsOf(range).ToList();
-      if(parts.Count == 0) return SourceRange.EmptyAt(OffsetAt(range.Start));
+      if(parts.Count == 0) return SourceRange.EmptyAt(OffsetAt(InTheBlocks(range).Start));
 
       var (first, last) = (parts[0], parts[^1]);
       return new SourceRange(first.Block.Text.Chars[first.Start].Source.Start, last.Block.Text.Chars[last.End - 1].Source.End);
    }
 
-   ///<summary>The offset in the markdown at which text typed before the char at <paramref name="index"/> goes: see <see cref="RenderedText.OffsetAt"/>.</summary>
+   ///<summary>The offset in the markdown at which text typed before the char at <paramref name="index"/>, counted in the chars of the blocks, goes: see <see cref="RenderedText.OffsetAt"/>.</summary>
    int OffsetAt(int index)
    {
       var number = NumberOfTheBlockAt(index);
@@ -69,15 +83,15 @@ public sealed class PlainText
    ///<summary>Where <paramref name="part"/> is in this text, such as a stretch of a block's text: the range whose <see cref="PartsOf"/> is <paramref name="part"/>.</summary>
    ///<exception cref="ArgumentException">The block of <paramref name="part"/> isn't one of the blocks of this text.</exception>
    public PlainTextRange RangeOf(PartOfABlock part) =>
-      StartOf(part.Block) is {} start ? new(start + part.Start, part.End - part.Start) : throw new ArgumentException("Its block isn't one of the blocks of this text.", nameof(part));
+      StartOf(part.Block) is {} start ? InThePlainText(new(start + part.Start, part.End - part.Start)) : throw new ArgumentException("Its block isn't one of the blocks of this text.", nameof(part));
 
    ///<summary>The links written in the markdown, from the first to the last, each over the whole of its text, whatever formatting is inside it.</summary>
    public IReadOnlyList<LinkInPlainText> Links => field ??= [.._blocks.Zip(_starts, LinksIn).SelectMany(it => it)];
 
-   static IEnumerable<LinkInPlainText> LinksIn(RenderedBlock block, int start) =>
-      block.Text.LinksWrittenInIt.Select(it => new LinkInPlainText(new PlainTextRange(start + it.Start, it.End - it.Start), it.Link));
+   IEnumerable<LinkInPlainText> LinksIn(RenderedBlock block, int start) =>
+      block.Text.LinksWrittenInIt.Select(it => new LinkInPlainText(InThePlainText(new PlainTextRange(start + it.Start, it.End - it.Start)), it.Link));
 
-   ///<summary>Where the text of <paramref name="block"/> starts. Null when it isn't one of the blocks of this text.</summary>
+   ///<summary>Where the text of <paramref name="block"/> starts, counted in the chars of the blocks. Null when it isn't one of the blocks of this text.</summary>
    int? StartOf(RenderedBlock block)
    {
       for(var number = 0; number < _blocks.Count; number++)

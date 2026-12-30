@@ -21,6 +21,7 @@ class TypingCheck
 
    const string Expected = "**bold** text the one\n\n- found\n- next one\n\n```csharp\nvar\n```";
    static readonly PixelPoint OffTheScreen = new(-30000, -30000);
+   //bug: The check fails by chance, about once in thirty times: a key is sent this long after the one before, whether or not the window has done yet what that one does, such as giving the focus back as a menu closes. It's to wait for that instead.
    static readonly TimeSpan BetweenKeys = TimeSpan.FromMilliseconds(30); // So that the view is laid out and drawn between them, as when a person types.
 
    readonly MainWindow _window;

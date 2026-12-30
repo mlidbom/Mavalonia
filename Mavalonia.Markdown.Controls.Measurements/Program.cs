@@ -6,10 +6,11 @@ using Mavalonia.Markdown.Rendering;
 
 MeasuredApplication.Start();
 WarmUp();
-foreach(var what in args.Length > 0 ? args : ["100", "1000", "links", "typing"])
+foreach(var what in args.Length > 0 ? args : ["100", "1000", "links", "typing", "drawn"])
 {
    if(what == "links") MeasureAViewWithManyLinks();
    else if(what == "typing") MeasureTypingInAnEditorWithManyLinks();
+   else if(what == "drawn") MeasureTypingInAnEditorWithDrawnLinks();
    else Measure(int.Parse(what, CultureInfo.InvariantCulture));
 }
 
@@ -117,9 +118,25 @@ static void MeasureTypingInAnEditorWithManyLinks()
          Console.WriteLine($"Typing in the {(showsSource ? "source" : "rendered")} view of an editor of {blocks} blocks: median {without[15]:0.0} ms a char, longest {without[^1]:0.0} ms; with {count} links {with[15]:0.0} ms, longest {with[^1]:0.0} ms; with the spelling checked too {withSpelling[15]:0.0} ms, longest {withSpelling[^1]:0.0} ms");
          editor.Close();
       }
-
-   static List<double> TimeTyping(AnEditorWithManyLinks editor) => [..Enumerable.Range(1, 30).Select(_ => Time(editor.TypeAChar)).Order()];
 }
+
+// Typing in the middle of a document with links that are written in the markdown: how much longer a char takes when the application draws them.
+static void MeasureTypingInAnEditorWithDrawnLinks()
+{
+   foreach(var blocks in new[] { 100, 1200 })
+   {
+      var editor = new AnEditorWithManyLinks(ADocumentWithManyLinks.WithTheLinksWritten(ADocumentWithManyLinks.Create(blocks)), showsSource: false);
+      TimeTyping(editor); // Warms up.
+      var asText = TimeTyping(editor);
+      var drawing = Time(editor.DrawTheLinks);
+      TimeTyping(editor);
+      var drawn = TimeTyping(editor);
+      Console.WriteLine($"Typing in an editor of {blocks} blocks with {editor.CountOfLinksWritten} links in the markdown: median {asText[15]:0.0} ms a char, longest {asText[^1]:0.0} ms; with the links drawn, which took {drawing:0} ms, {drawn[15]:0.0} ms, longest {drawn[^1]:0.0} ms");
+      editor.Close();
+   }
+}
+
+static List<double> TimeTyping(AnEditorWithManyLinks editor) => [..Enumerable.Range(1, 30).Select(_ => Time(editor.TypeAChar)).Order()];
 
 static double Time(Action action)
 {

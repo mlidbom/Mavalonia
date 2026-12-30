@@ -60,13 +60,12 @@ class DocumentLayout
       foreach(var block in visible) block.DrawText(context, viewport, StretchesIn(block.Block, links));
       foreach(var block in visible)
          foreach(var (_, word) in misspelledWords.In(block.Block)) block.MarkAsMisspelled(context, word);
-      if(selected is {} rangeOverImages)
-         foreach(var block in visible) block.DrawSelectionOverImages(context, rangeOverImages);
+      if(selected is {} rangeOverObjects)
+         foreach(var block in visible) block.DrawSelectionOverObjects(context, rangeOverObjects);
 
       foreach(var block in visible) block.DrawWhatIsBelow(context, viewport);
    }
 
-   //bug: A highlight over the description of an image can't be seen once the image is shown, which hides what is behind it. It's to be drawn over the image, as the selection is: see BlockLayout.DrawSelectionOverImages.
    ///<summary>Of those behind a diagram, only the uppermost: each is behind all of it, so that many seen through one another would hide what is under them.</summary>
    static IEnumerable<(IBrush Background, PartOfABlock Part)> HighlightsBehind(RenderedBlock block, PartsByBlock<IBrush> highlights) => block is DiagramBlock ? highlights.In(block).TakeLast(1) : highlights.In(block);
 
@@ -83,8 +82,11 @@ class DocumentLayout
 
    internal RenderedPosition PositionNearestTo(Point point) => _blocks.MinBy(it => DistanceBetween(it.BoundsWithWhatIsBelow, point))!.PositionNearestTo(point);
 
-   ///<summary>The position right before the image that is shown at <paramref name="point"/>. Null when none is there.</summary>
-   internal RenderedPosition? PositionOfTheImageAt(Point point) => _blocks.FirstOrDefault(it => it.Bounds.Contains(point))?.PositionOfTheImageAt(point);
+   ///<inheritdoc cref="BlockLayout.PositionOfTheObjectAt"/>
+   internal RenderedPosition? PositionOfTheObjectAt(Point point) => _blocks.FirstOrDefault(it => it.Bounds.Contains(point))?.PositionOfTheObjectAt(point);
+
+   ///<inheritdoc cref="BlockLayout.HasADrawnLinkAt"/>
+   internal bool HasADrawnLinkAt(Point point) => _blocks.FirstOrDefault(it => it.Bounds.Contains(point))?.HasADrawnLinkAt(point) == true;
 
    ///<summary>Where a part of a block is: a rectangle for each line of it.</summary>
    internal IEnumerable<Rect> BoundsOf(PartOfABlock part) => LayoutOf(part.Block).BoundsOf(part);

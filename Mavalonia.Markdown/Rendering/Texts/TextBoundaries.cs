@@ -3,7 +3,7 @@ using JetBrains.Annotations;
 
 namespace Mavalonia.Markdown.Rendering.Texts;
 
-///<summary>Where the characters and words of a text start and end, as a person sees them. They see an emoji as one character, however many <see cref="char"/>s it is, and an image as a word of its own.</summary>
+///<summary>Where the characters and words of a text start and end, as a person sees them. They see an emoji as one character, however many <see cref="char"/>s it is, and an <see cref="InlineObject"/> as a word of its own.</summary>
 public partial class TextBoundaries
 {
    readonly string _text;
@@ -46,11 +46,11 @@ public partial class TextBoundaries
    }
 
    ///<summary>Whether two chars, with none of another kind between them, are of the same word, punctuation or white space.</summary>
-   bool AreOfTheSameWord(int one, int another) => KindOf(one) == KindOf(another) && KindOf(one) != KindOfCharacter.Image;
+   bool AreOfTheSameWord(int one, int another) => KindOf(one) == KindOf(another) && KindOf(one) != KindOfCharacter.Object;
 
    KindOfCharacter KindOf(int index) => _text[index] switch
    {
-      InlineImage.StandIn => KindOfCharacter.Image,
+      InlineObject.StandIn => KindOfCharacter.Object,
       var it when char.IsWhiteSpace(it) => KindOfCharacter.WhiteSpace,
       var it when char.IsLetterOrDigit(it) || char.IsSurrogate(it) || it == '_' => KindOfCharacter.OfAWord,
       _ => KindOfCharacter.Punctuation

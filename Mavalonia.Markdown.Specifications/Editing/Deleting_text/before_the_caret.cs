@@ -18,6 +18,8 @@ public class before_the_caret
    [XF] public void that_leaves_a_number_sign_before_a_space_leaves_it_text() => From("#5‸ b").Must().Be("\\#‸ b");
    [XF] public void that_leaves_the_number_of_a_list_item_before_a_space_leaves_it_text() => From("1.5‸ b").Must().Be("1\\.‸ b");
    [XF] public void that_leaves_a_dash_before_a_space_in_a_heading_escapes_nothing() => From("# -5‸ b").Must().Be("# -‸ b");
+   [XF] public void that_leaves_an_exclamation_mark_before_a_link_leaves_it_a_link() => From("!a‸[b](c)").Must().Be("\\!‸[b](c)");
+   [XF] public void that_leaves_a_backslash_before_a_link_leaves_it_a_link() => From("\\a‸[b](c)").Must().Be("\\\\‸[b](c)");
    [XF] public void leaves_the_rest_bold_when_it_ends_with_a_space() => From("**a b‸**").Must().Be("**a** ‸");
    [XF] public void deletes_an_emoji_of_several_chars_as_one() => From("a👩‍👩‍👧‸b").Must().Be("a‸b");
    [XF] public void deletes_an_entity_as_one() => From("a&amp;‸b").Must().Be("a‸b");

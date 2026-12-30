@@ -213,6 +213,9 @@ class HeadlessWindow
    ///<summary>Where <paramref name="point"/> of <paramref name="visual"/> is in the window.</summary>
    public Point PointOf(Visual visual, Point point) => visual.TranslatePoint(point, _window)!.Value;
 
+   ///<summary>Where <paramref name="point"/> of the window is in <paramref name="visual"/>.</summary>
+   public Point PointIn(Visual visual, Point point) => _window.TranslatePoint(point, visual)!.Value;
+
    public RenderedFrame RenderFrame()
    {
       DoWhatIsPending();

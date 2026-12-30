@@ -69,7 +69,7 @@ sealed class TableHandlesView : Control, ICustomHitTest
       if(IsHandlePressedIn(layout)) return;
 
       PointedTable = PointedTable.Find(layout, point, Appearance);
-      _tips.PointAt(PointedHandle, layout.FindTableCell(point), point);
+      _tips.PointAt(PointedHandle, layout.HasADrawnLinkAt(point) ? null : layout.FindTableCell(point), point); // The application may have a tooltip about the link.
    }
 
    ///<summary>To be done when the pointer isn't over the view any more. What is dragged stays shown: it may be dragged out of the view.</summary>

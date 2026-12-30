@@ -38,6 +38,9 @@ public abstract partial class RenderedMarkdownView : Control
    ///<summary>Null when none are loaded.</summary>
    LoadedImages? _images;
 
+   ///<summary>Null when the application draws none.</summary>
+   LinkDrawings? _linkDrawings;
+
    Rect _viewport = new(0, 0, double.MaxValue, double.MaxValue);
 
    ///<summary>The part of the view that was drawn last. Scrolling inside it needs nothing to be drawn anew.</summary>
@@ -64,7 +67,11 @@ public abstract partial class RenderedMarkdownView : Control
       _pointer = new PointerInput(this);
       Cursor = Cursors.OfText;
       EffectiveViewportChanged += (_, change) => ShowWhatIsIn(change.EffectiveViewport);
-      ActualThemeVariantChanged += (_, _) => LayOutAnew();
+      ActualThemeVariantChanged += (_, _) =>
+      {
+         LayOutAnew();
+         RedrawLinks();
+      };
       ResourcesChanged += (_, _) => LayOutAnewWhenItLooksOtherwise();
    }
 
@@ -124,7 +131,29 @@ public abstract partial class RenderedMarkdownView : Control
       if(PropertiesThatTheLayoutDependsOn.Contains(change.Property)) ForgetTheLayout();
       else if(change.Property == CodeFilesProperty) IncludeCodeFrom(change.GetNewValue<ICodeFiles?>());
       else if(change.Property == LoadImageProperty) LoadAllImagesAnew();
+      else if(change.Property == DrawLinkProperty) RedrawLinks();
+
+      if(PropertiesThatLinksAreDrawnBy.Contains(change.Property) && _linkDrawings is not null) ShowOtherDrawnLinks();
    }
+
+   ///<summary>Asks <see cref="DrawLink"/> anew for what is drawn in place of each link: to be done when that is to look otherwise than it did, such as when something that links lead to has got another name.</summary>
+   ///<remarks>It's done without this when the theme or the font size changes, and when <see cref="DrawLink"/> is set to another.</remarks>
+   public void RedrawLinks()
+   {
+      if(DrawLink is null && _linkDrawings is null) return;
+
+      _linkDrawings = DrawLink is {} draw ? new LinkDrawings(draw) : null;
+      ForgetTheLayout(); // It has the drawings that there were.
+      ShowOtherDrawnLinks();
+   }
+
+   ///<summary>To be done when the application may draw other links than before.</summary>
+   private protected virtual void ShowOtherDrawnLinks() => LayOutAnewWithTheSameTexts();
+
+   ///<inheritdoc cref="LinkDrawings.FindDrawnLinks"/>
+   ///<remarks>None while the view is in no window: it doesn't have the font size yet that they're to be drawn in.</remarks>
+   private protected ImmutableHashSet<string> FindDrawnLinks(RenderedMarkdown rendered) =>
+      _linkDrawings is {} drawings && this.IsAttachedToVisualTree() && rendered.Objects.Count > 0 ? drawings.FindDrawnLinks(rendered, Appearance) : [];
 
    void LoadAllImagesAnew()
    {
@@ -173,6 +202,7 @@ public abstract partial class RenderedMarkdownView : Control
    {
       base.OnAttachedToVisualTree(e);
       _loadedCode?.FollowTheFiles();
+      if(_linkDrawings is not null) ShowOtherDrawnLinks();
    }
 
    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

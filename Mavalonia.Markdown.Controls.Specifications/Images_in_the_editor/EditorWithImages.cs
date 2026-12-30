@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.Objects_in_the_editor;
 using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Images_in_the_editor;
@@ -9,12 +10,6 @@ namespace Mavalonia.Markdown.Controls.Specifications.Images_in_the_editor;
 ///<summary>An <see cref="EditorInAWindow"/> whose application loads images: any but <c>missing.png</c>, each 60 wide and 40 high, but <c>wide.png</c>, which is far wider than the window.</summary>
 class EditorWithImages
 {
-   ///<summary>The char that an image that is shown is in the text.</summary>
-   internal const char StandIn = (char)0xFFFC;
-
-   ///<summary>What an image that is shown is said as, in place of <see cref="StandIn"/>.</summary>
-   internal const string Image = "▣";
-
    internal const double Width = 60;
    internal const double Height = 40;
 
@@ -31,8 +26,6 @@ class EditorWithImages
 
    internal static Task<IImage?> LoadUnlessMissing(string source) => Task.FromResult<IImage?>(source == "missing.png" ? null : new PictureInOneColour(Brushes.Orange) { Size = source == "wide.png" ? new Size(5000, 1000) : new Size(Width, Height) });
 
-   internal static string WithImagesAsSaid(string text) => text.Replace(StandIn.ToString(), Image, StringComparison.Ordinal);
-
    internal EditorInAWindow InAWindow { get; }
    internal MarkdownEditor Editor => InAWindow.Editor;
    internal HeadlessWindow Window => InAWindow.Window;
@@ -41,11 +34,11 @@ class EditorWithImages
    ///<summary>The addresses that the application was asked for, in that order.</summary>
    internal List<string> AskedFor { get; } = [];
 
-   ///<summary>The text that the rendered view shows, with <see cref="Image"/> for each image.</summary>
-   internal string Shown => WithImagesAsSaid(InAWindow.Shown);
+   ///<summary>The text that the rendered view shows, with <see cref="ObjectAsSaid.Object"/> for each image.</summary>
+   internal string Shown => ObjectAsSaid.In(InAWindow.Shown);
 
    ///<summary>What an application reads of the same text by itself, such as off the UI thread.</summary>
-   internal string ReadByTheApplication => WithImagesAsSaid(RenderedMarkdown.Of(Editor.Document.Text, Editor.EffectiveDialect).PlainText.Value);
+   internal string ReadByTheApplication => ObjectAsSaid.In(RenderedMarkdown.Of(Editor.Document.Text, Editor.EffectiveDialect).PlainText.Value);
 
    internal EditorWithImages Type(string text) => After(() => InAWindow.Type(text));
    internal EditorWithImages Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None, int times = 1) => After(() => InAWindow.Press(key, modifiers, times));
