@@ -59,16 +59,6 @@ to how the plugins were, publish the old code at a higher version.
 **To see what would be published,** leave out `--field publish=true`, and add `--ref <branch>` for a branch. The run then
 keeps the plugins and the two files as its artifacts, and publishes nothing.
 
-## While nuget.org keeps the account locked
-
-nuget.org has kept Magnus's account locked since 2026-12-10, so the nuget.org job of every release from 0.15.0 on has
-failed. Magnus paused publishing there until it's unlocked, not for good (2026-12-12).
-
-When he says that it's unlocked, publish only the newest version there: he doesn't need the ones between (2026-12-12, in
-[Compze's release checks: what they caught and what they cost](cloyt:topic?id=b31487ed146f4a018724239fe21d2bc7&entry=15)).
-Find its run with `gh run list --workflow publish.yml --limit 1`, and rerun that with `gh run rerun <run> --failed`. GitHub
-reruns a run for 30 days. After that, the next release publishes there by itself.
-
 ## Trusted Publishing
 
 For nuget.org, no API key is stored. GitHub gives the workflow a signed token that says which repository and workflow file it
