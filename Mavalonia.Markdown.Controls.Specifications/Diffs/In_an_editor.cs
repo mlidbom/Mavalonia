@@ -108,6 +108,12 @@ public abstract class In_an_editor
             _editor.AllSides.Count.Must().Be(0);
          }
 
+         [XFOnUIThread] public void it_stays_so_whatever_the_layout_of_the_others_becomes()
+         {
+            _editor.ShowDiffsAs(DiffLayout.Unified).AllSides.Count.Must().Be(0);
+            _editor.ShowDiffsAs(DiffLayout.SideBySide).AllSides.Count.Must().Be(0);
+         }
+
          public class and_then_side_by_side : once_its_switch_says_unified
          {
             public and_then_side_by_side()
@@ -115,6 +121,8 @@ public abstract class In_an_editor
                _editor.Click("+two").Press(PhysicalKey.End).Type("!");
                _editor.SwitchWhereItIsWritten("+two", "Side by side");
             }
+
+            [XFOnUIThread] public void it_stays_so_when_the_others_become_unified() => _editor.ShowDiffsAs(DiffLayout.Unified).Sides.LinesAfter.Single().Must().Be("+ two!");
 
             [XFOnUIThread] public void it_is_shown_so_as_it_is_written_now() => Sides.LinesAfter.Single().Must().Be("+ two!");
             [XFOnUIThread] public void what_is_typed_then_is_not_in_it() => _editor.Type("x").Markdown.Must().Satisfy(it => it.Contains("```diff\n-one\n+two!\n```", StringComparison.Ordinal));
@@ -134,12 +142,19 @@ public abstract class In_an_editor
 
    public class that_shows_diffs_as_they_are_written : In_an_editor
    {
-      readonly DiffInAnEditor _editor = new($"before\n\n{Diff}\n\n‸after") { Editor = { DiffLayout = DiffLayout.Unified } };
+      readonly DiffInAnEditor _editor = new($"before\n\n{Diff}\n\n‸after");
 
-      public that_shows_diffs_as_they_are_written() => _editor.Window.RenderFrame();
+      public that_shows_diffs_as_they_are_written() => _editor.ShowDiffsAs(DiffLayout.Unified);
 
       [XFOnUIThread] public void it_is_shown_so() => _editor.AllSides.Count.Must().Be(0);
       [XFOnUIThread] public void its_switch_shows_it_side_by_side() => _editor.SwitchWhereItIsWritten("+two", "Side by side").Sides.LinesAfter.Single().Must().Be("+ two");
+
+      [XFOnUIThread] public void one_that_is_switched_stays_side_by_side_whatever_the_others_become()
+      {
+         _editor.SwitchWhereItIsWritten("+two", "Side by side");
+         _editor.ShowDiffsAs(DiffLayout.SideBySide).AllSides.Count.Must().Be(1);
+         _editor.ShowDiffsAs(DiffLayout.Unified).AllSides.Count.Must().Be(1);
+      }
    }
 
    public class where_the_person_writes_one : In_an_editor

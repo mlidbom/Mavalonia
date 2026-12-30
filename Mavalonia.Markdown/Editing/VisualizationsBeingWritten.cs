@@ -38,7 +38,7 @@ class VisualizationsBeingWritten
       ShowAllBut(written: null);
    }
 
-   ///<summary>Shows diffs side by side, or as they're written, but for those that the person has switched to the other layout.</summary>
+   ///<summary>Shows diffs side by side, or as they're written, but for those that the person has switched: they stay as they are.</summary>
    ///<returns>Whether anything is shown otherwise than before.</returns>
    internal bool ShowDiffs(bool areSideBySide) => Show(_document.Visualizations with { Diffs = _document.Visualizations.Diffs with { AreSideBySide = areSideBySide } });
 

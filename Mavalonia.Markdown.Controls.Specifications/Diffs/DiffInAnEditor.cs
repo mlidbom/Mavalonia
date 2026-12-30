@@ -16,6 +16,14 @@ class DiffInAnEditor : EditorInAWindow
    ///<summary>The one diff that is shown side by side.</summary>
    internal SidesOfADifference Sides => AllSides.Single();
 
+   ///<summary>Sets the editor's <see cref="MarkdownEditor.DiffLayout"/>.</summary>
+   internal DiffInAnEditor ShowDiffsAs(DiffLayout layout)
+   {
+      Editor.DiffLayout = layout;
+      Window.RenderFrame();
+      return this;
+   }
+
    ///<summary>Clicks <paramref name="layout"/> in the switch at the diff that has <paramref name="line"/>, which is shown as it's written.</summary>
    internal DiffInAnEditor SwitchWhereItIsWritten(string line, string layout)
    {

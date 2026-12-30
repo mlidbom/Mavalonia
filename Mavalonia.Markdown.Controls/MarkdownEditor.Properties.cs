@@ -160,7 +160,7 @@ partial class MarkdownEditor
    ///</summary>
    public int? MaxLineLength { get => GetValue(MaxLineLengthProperty); set => SetValue(MaxLineLengthProperty, value); }
 
-   ///<summary>How the rendered view shows code in the language <c>diff</c>, when it says that something was removed or added, until a person switches the layout of one of them.</summary>
+   ///<summary>How the rendered view shows code in the language <c>diff</c>, when it says that something was removed or added, until a person switches the layout of one of them. That one then keeps the layout that they chose, also when this is set to another.</summary>
    ///<remarks>
    /// Side by side, a diff is only read: to the caret it's one thing, as a diagram is. A person edits it once they've switched it to <see cref="Mavalonia.Markdown.Controls.DiffLayout.Unified"/>, by the switch at it, or in the source view.<br/>
    /// One that a person writes is shown as it's written until the caret leaves it.
