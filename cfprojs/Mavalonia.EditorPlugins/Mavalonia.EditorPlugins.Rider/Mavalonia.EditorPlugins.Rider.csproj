@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+   <!-- Shows the files of the plugin for Rider in Mavalonia.slnx, new ones by themselves. It builds nothing: Gradle does that, by build.gradle.kts. -->
+   <PropertyGroup>
+      <!-- What Gradle generates. The folders of its caches begin with a dot, and those are left out anyway. -->
+      <DefaultItemExcludes>$(DefaultItemExcludes);build/**</DefaultItemExcludes>
+   </PropertyGroup>
+</Project>

@@ -1,11 +1,62 @@
 <Solution>
+   <!-- Everything in the repository. CI builds the solutions in the folder ci instead: a new sproj goes here and in the one of those that is to build it. -->
+   <Folder Name="/Mavalonia.EditorPlugins/">
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess/Mavalonia.EditorPlugins.EditorProcess.csproj" />
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.HiddenDesktops/Mavalonia.EditorPlugins.HiddenDesktops.csproj" />
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.Rider/Mavalonia.EditorPlugins.Rider.csproj" />
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio/Mavalonia.EditorPlugins.VisualStudio.csproj" />
+   </Folder>
+   <Folder Name="/Mavalonia.EditorPlugins/Solution Items/">
+      <File Path="cfprojs/Mavalonia.EditorPlugins/.editorconfig" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/.gitignore" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/Directory.Build.props" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/Directory.Build.targets" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/Directory.Packages.props" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/README.md" />
+      <File Path="cfprojs/Mavalonia.EditorPlugins/THIRD-PARTY-NOTICES.md" />
+   </Folder>
+   <Folder Name="/Mavalonia.EditorPlugins/Specifications/">
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess.Specifications/Mavalonia.EditorPlugins.EditorProcess.Specifications.csproj" />
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows/Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows.csproj" />
+      <Project Path="cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio.Specifications/Mavalonia.EditorPlugins.VisualStudio.Specifications.csproj" />
+   </Folder>
    <Folder Name="/Solution Items/">
       <File Path=".editorconfig" />
+      <File Path=".gitattributes" />
+      <File Path=".gitignore" />
+      <File Path=".mcp.json" />
+      <File Path="CHANGELOG.md" />
       <File Path="Directory.Build.props" />
+      <File Path="Directory.Build.targets" />
       <File Path="Directory.Packages.props" />
       <File Path="global.json" />
+      <File Path="LICENSE" />
       <File Path="Mavalonia.slnx.DotSettings" />
+      <File Path="nuget.config" />
       <File Path="README.md" />
+      <File Path="run-the-specifications.ps1" />
+      <File Path="the-warnings-of-every-sproj.ps1" />
+      <File Path="THIRD-PARTY-NOTICES.md" />
+   </Folder>
+   <Folder Name="/Solution Items/.github/" />
+   <Folder Name="/Solution Items/.github/workflows/">
+      <File Path=".github/workflows/build-and-test.yml" />
+      <File Path=".github/workflows/ci.yml" />
+      <File Path=".github/workflows/editor-plugins.yml" />
+      <File Path=".github/workflows/publish.yml" />
+   </Folder>
+   <Folder Name="/Solution Items/ci/">
+      <File Path="ci/Mavalonia.CI.EditorPlugins.slnx" />
+      <File Path="ci/Mavalonia.CI.Package.slnx" />
+   </Folder>
+   <Folder Name="/Solution Items/dev_docs/">
+      <File Path="dev_docs/backlog.md" />
+      <File Path="dev_docs/markdown-view.md" />
+      <File Path="dev_docs/releasing.md" />
+      <File Path="dev_docs/using-the-controls-in-an-application.md" />
+   </Folder>
+   <Folder Name="/Solution Items/images/">
+      <File Path="images/desktop-host.png" />
    </Folder>
    <Folder Name="/Specifications/">
       <Project Path="Mavalonia.Markdown.Controls.Specifications/Mavalonia.Markdown.Controls.Specifications.csproj" />

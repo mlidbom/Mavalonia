@@ -48,11 +48,15 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 
 ## Working with it
 
-- **Run the specifications:** `dotnet test --solution Mavalonia.slnx`
+- **Open `Mavalonia.slnx`:** it has everything in the repository, with the plugins for IDEs in a solution folder, `Mavalonia.EditorPlugins`.
+- **Add a new sproj to two solutions:** to `Mavalonia.slnx`, and to the one in `ci` that is to build it. CI builds only those two, never `Mavalonia.slnx`:
+  - `ci/Mavalonia.CI.Package.slnx` has the package Mavalonia, its specifications, and the programs that show and measure the controls. It must build before each release of the package, so nothing of the plugins belongs in it.
+  - `ci/Mavalonia.CI.EditorPlugins.slnx` has the plugins and their specifications, but for the plugin for Rider, which Gradle builds.
+- **Run all the specifications, also those of the plugins:** `dotnet test --solution Mavalonia.slnx`. Those of the package alone: `dotnet test --solution ci/Mavalonia.CI.Package.slnx`.
 - **Run one project's:** `dotnet test --project Mavalonia.Markdown.Controls.Specifications`
 - **Run some classes, from any folder:** `pwsh run-the-specifications.ps1 -Filter Text_shown_as_a_link` runs those whose names contain it. `dotnet test` itself works only from the repository's folder, where `global.json` opts it into Microsoft Testing Platform.
 - **Try the controls, reloading code changes:** `dotnet watch --project Mavalonia.DesktopHost`
-- **CI:** GitHub Actions builds the solution from a clean checkout and runs all the specifications on every push, on Windows: `.github/workflows/build-and-test.yml`. The build fails on any warning.
+- **CI:** GitHub Actions builds `ci/Mavalonia.CI.Package.slnx` from a clean checkout and runs all its specifications on every push, on Windows: `.github/workflows/build-and-test.yml`. The build fails on any warning. The plugins have a workflow of their own, `.github/workflows/editor-plugins.yml`, which runs when they or the controls change.
 - **See the warnings, all or of some rules:** `pwsh the-warnings-of-every-sproj.ps1 [-Rule CA2000] [-Counts]` builds every sproj anew and tells how many there are of each rule and in each sproj, then each warning. To fix a rule that `.editorconfig` turns off only until it's fixed, delete its line there and run this with `-Rule` and that rule.
 - **Measure how fast the controls are:** `dotnet run -c Release --project Mavalonia.Markdown.Controls.Measurements`, with how many messages of a chat as arguments, `links` for one view of a long document with 6,000 links, `typing` for typing in an editor of such a document, and `drawn` for typing in one whose links the application draws, or none for 100 and 1,000 messages and all of those
 - **Make the picture above again:** `dotnet run --project Mavalonia.DesktopHost -- --screenshot images/desktop-host.png`. It draws the window off the screen, at twice its size.

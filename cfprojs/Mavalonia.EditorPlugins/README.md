@@ -4,13 +4,13 @@ Plugins that let a person edit Markdown files with Mavalonia inside an IDE, in a
 editor. For Windows only.
 
 It's a cfproj: a candidate for a repository of its own, kept in this one for now since the plugins and Mavalonia's
-controls change together. It has a solution, build settings and package versions of its own. `Mavalonia.slnx` doesn't have
-it, so that a broken plugin can't stop a release of the package Mavalonia.
+controls change together. It has build settings and package versions of its own. `Mavalonia.slnx` has it in a solution folder,
+but the solution that CI builds before a release of the package Mavalonia doesn't, so that a broken plugin can't stop one.
 
 | Project | Responsibility |
 | --- | --- |
 | `Mavalonia.EditorPlugins.EditorProcess` | The process that shows `Controls.MarkdownEditor` in the windows of an IDE. One process serves all the tabs of an IDE. It knows nothing about any particular IDE. |
-| `Mavalonia.EditorPlugins.Rider` | The plugin for Rider, in Kotlin. A Gradle build of its own. |
+| `Mavalonia.EditorPlugins.Rider` | The plugin for Rider, in Kotlin. A Gradle build of its own. Its `.csproj` only shows the files in `Mavalonia.slnx`, and builds nothing. |
 | `Mavalonia.EditorPlugins.VisualStudio` | The extension for Visual Studio 2026. The build makes a `.vsix` of it. |
 | `Mavalonia.EditorPlugins.EditorProcess.Specifications` | Run without windows, against a simulated IDE |
 | `Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows` | Start the editor process itself, and type and click in it, on a desktop of Windows that is never shown |
@@ -239,8 +239,9 @@ opens Extensions > Manage Extensions, and asks before it installs them.
 
 ## Working with it
 
-- **Build the .NET part and run its specifications:** `dotnet test --solution Mavalonia.EditorPlugins.slnx`, in this folder.
-  No window shows up.
+- **Build the .NET part and run its specifications:** `dotnet test --solution ci/Mavalonia.CI.EditorPlugins.slnx`, in the
+  repository's folder. No window shows up.
+- **Add a new sproj** to both `Mavalonia.slnx` and `ci/Mavalonia.CI.EditorPlugins.slnx`: CI builds only the latter.
 - **Build the plugin for Rider:** `./gradlew test buildPlugin` in `Mavalonia.EditorPlugins.Rider`, with a JDK 21 in
   `JAVA_HOME`. The zip is in `build/distributions`. It builds against an installed Rider when `localIdePath` is set in
   `~/.gradle/gradle.properties`, and otherwise downloads one.

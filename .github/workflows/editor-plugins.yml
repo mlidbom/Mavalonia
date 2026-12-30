@@ -17,6 +17,7 @@ on:
       - 'Mavalonia.Markdown.Controls.Specifications/HeadlessAvalonia/**' # The specifications of the editor process use it.
       - 'Directory.*.props'
       - 'Directory.*.targets'
+      - 'ci/Mavalonia.CI.EditorPlugins.slnx'
       - '.github/workflows/editor-plugins.yml'
   workflow_dispatch:
     inputs:
@@ -51,10 +52,10 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Build, with warnings as errors
-        run: dotnet build Mavalonia.EditorPlugins.slnx -warnaserror
+        run: dotnet build ../../ci/Mavalonia.CI.EditorPlugins.slnx -warnaserror
 
       - name: Run the specifications
-        run: dotnet test --solution Mavalonia.EditorPlugins.slnx --no-build --filter-not-class "*with_the_diagram_editor_in_it*"
+        run: dotnet test --solution ../../ci/Mavalonia.CI.EditorPlugins.slnx --no-build --filter-not-class "*with_the_diagram_editor_in_it*"
 
       # All is run as an administrator here. Microsoft Edge WebView2 Runtime then
       # - starts on the ordinary desktop, whatever desktop the editor process is on, and can't show the page on another. So these

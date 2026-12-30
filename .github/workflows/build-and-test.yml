@@ -1,4 +1,4 @@
-# Builds the solution from a clean checkout, runs all the specifications, and packs the package to see that it packs:
+# Builds ci/Mavalonia.CI.Package.slnx from a clean checkout, runs all its specifications, and packs the package to see that it packs:
 # for every push (ci.yml), and before the package is published (publish.yml).
 # On Windows, as the controls are developed and used there, and the specifications that look at what is drawn depend on its fonts.
 name: Build and test
@@ -20,10 +20,10 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Build, with warnings as errors
-        run: dotnet build Mavalonia.slnx -warnaserror
+        run: dotnet build ci/Mavalonia.CI.Package.slnx -warnaserror
 
       - name: Run the specifications
-        run: dotnet test --solution Mavalonia.slnx --no-build
+        run: dotnet test --solution ci/Mavalonia.CI.Package.slnx --no-build
 
       - name: Pack the package (to see that it packs)
         run: dotnet pack Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj --configuration Release --output ./artifacts/package

@@ -1,0 +1,15 @@
+<Solution>
+   <!-- What .github/workflows/editor-plugins.yml builds, and runs the specifications of. To work on the code, open Mavalonia.slnx, which has everything. -->
+   <Folder Name="/Mavalonia/">
+      <Project Path="../Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj" />
+      <Project Path="../Mavalonia.Markdown/Mavalonia.Markdown.csproj" />
+   </Folder>
+   <Folder Name="/Specifications/">
+      <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess.Specifications/Mavalonia.EditorPlugins.EditorProcess.Specifications.csproj" />
+      <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows/Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows.csproj" />
+      <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio.Specifications/Mavalonia.EditorPlugins.VisualStudio.Specifications.csproj" />
+   </Folder>
+   <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.EditorProcess/Mavalonia.EditorPlugins.EditorProcess.csproj" />
+   <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.HiddenDesktops/Mavalonia.EditorPlugins.HiddenDesktops.csproj" />
+   <Project Path="../cfprojs/Mavalonia.EditorPlugins/Mavalonia.EditorPlugins.VisualStudio/Mavalonia.EditorPlugins.VisualStudio.csproj" />
+</Solution>
