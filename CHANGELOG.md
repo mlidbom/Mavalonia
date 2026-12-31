@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-31
+
 ### Added
 
 - **`MarkdownValidator` finds the errors in a markdown text,** each with its line, its column and often how to correct it: for an application to refuse a text
