@@ -1,6 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Mavalonia.Markdown.Diagrams;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
 
@@ -14,17 +16,15 @@ partial class DiagramPreview : UserControl
 
    public DiagramPreview() => InitializeComponent();
 
-   ///<param name="source">The source.</param>
+   ///<param name="drawn">What comes of drawing the source. Null while it isn't drawn yet.</param>
    ///<param name="appearance">What it's drawn with.</param>
-   ///<param name="whenOthersAreDrawn">What to do once the diagram may be drawn, when it isn't yet: to show it anew.</param>
-   internal void Show(string source, MarkdownAppearance appearance, Action whenOthersAreDrawn)
+   internal void Show(DrawnDiagram? drawn, MarkdownAppearance appearance)
    {
       Box.Background = ErrorBox.Background = appearance.BackgroundOfDiagrams;
       Error.Foreground = appearance.BrushOfErrors;
 
-      var drawn = string.IsNullOrWhiteSpace(source) ? DrawnDiagram.NotDrawnFor("There is no source.") : appearance.DiagramOf(source, whenOthersAreDrawn);
       if(drawn is { IsDrawn: true }) Show(drawn.Image, appearance);
-      ShowTheError(drawn?.Error);
+      ShowTheError(drawn?.Error, appearance.MonospaceFontFamily);
    }
 
    ///<summary>Where there's less room than it needs, it's made smaller.</summary>
@@ -35,10 +35,11 @@ partial class DiagramPreview : UserControl
    }
 
    ///<param name="error">Null when there is none, or it isn't known yet.</param>
-   void ShowTheError(string? error)
+   ///<param name="fontOfCode">The font of the code in it.</param>
+   void ShowTheError(DiagramError? error, FontFamily fontOfCode)
    {
       Diagram.OpacityMask = error is null ? null : MaskOfWhatIsOutdated;
-      Error.Text = error;
+      Error.Inlines = error is null ? null : [..error.Parts.Select(it => it.IsCode ? new Run(it.Text) { FontFamily = fontOfCode } : new Run(it.Text))];
       ErrorBox.IsVisible = error is not null;
    }
 }

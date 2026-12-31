@@ -1,24 +1,22 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Threading;
+using Mavalonia.Markdown.Diagrams;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 
 ///<summary>The diagrams that an application shows. Each is drawn off the UI thread when it's first asked for, one at a time, and kept while it's among those that were asked for latest. Used on the UI thread only.</summary>
 sealed class DrawnDiagrams
 {
-   ///<summary>Most diagrams are drawn in 5 to 20 ms, so they're shown at once, rather than after their code, which would then jump. The first of an application takes 300 ms, and a few with many arrows take seconds.</summary>
+   ///<summary>Most diagrams are drawn in 5 to 50 ms, so they're shown at once, rather than after their code, which would then jump. The first of an application takes most of a second, those after it about 100 ms, and a few with many arrows seconds.</summary>
    static readonly TimeSpan LongestThatTheUIThreadWaits = TimeSpan.FromMilliseconds(50);
-
-   ///<summary>For as many parts inside one another as the longest description has room for, four times over. Only what is used of it takes memory.</summary>
-   const int BytesOfTheStack = 128 * 1024 * 1024;
 
    static readonly ConditionalWeakTable<Application, DrawnDiagrams> OfApplications = [];
 
    internal static DrawnDiagrams OfTheApplication => OfApplications.GetValue(Application.Current!, _ => new DrawnDiagrams(new MermaidDiagramRenderer()));
 
    readonly IDiagramRenderer _renderer;
-   readonly LatestAskedFor<(string Description, DiagramLooks Looks), DrawnDiagram> _drawn = new(mostThatAreKept: 500);
+   readonly LatestAskedFor<(string Description, DiagramTheme Theme), DrawnDiagram> _drawn = new(mostThatAreKept: 500);
 
    ///<summary>What to do once the diagram that is being drawn is. What asked for another meanwhile is here too: it asks again then, if it still wants it, so that of a description that is being written, only what it has become is drawn.</summary>
    readonly HashSet<Action> _waiting = [];
@@ -29,21 +27,21 @@ sealed class DrawnDiagrams
    DrawnDiagrams(IDiagramRenderer renderer) => _renderer = renderer;
 
    ///<summary>What comes of drawing <paramref name="description"/>. Null while it isn't drawn yet: <paramref name="whenOthersAreDrawn"/> is then done once it may be.</summary>
-   internal DrawnDiagram? Of(string description, DiagramLooks looks, Action whenOthersAreDrawn)
+   internal DrawnDiagram? Of(string description, DiagramTheme theme, Action whenOthersAreDrawn)
    {
-      if(_drawn.Of((description, looks)) is {} drawn) return drawn;
+      if(_drawn.Of((description, theme)) is {} drawn) return drawn;
 
       if(!IsDrawing)
       {
-         var drawing = OnAThreadOfItsOwn(() => _renderer.Draw(description, looks));
+         var drawing = DeepStackThread.Run(() => _renderer.Draw(description, theme));
          if(IsDrawnInAMoment(drawing))
          {
-            _drawn.Keep((description, looks), drawing.Result);
+            _drawn.Keep((description, theme), drawing.Result);
             return drawing.Result;
          }
 
          IsDrawing = true;
-         KeepOnceItIsDrawn((description, looks), drawing).SurfaceExceptions();
+         KeepOnceItIsDrawn((description, theme), drawing).SurfaceExceptions();
       }
 
       _waiting.Add(whenOthersAreDrawn);
@@ -57,7 +55,7 @@ sealed class DrawnDiagrams
          return Task.WaitAny([drawing], LongestThatTheUIThreadWaits) == 0 && drawing.IsCompletedSuccessfully;
    }
 
-   async Task KeepOnceItIsDrawn((string Description, DiagramLooks Looks) diagram, Task<DrawnDiagram> drawing)
+   async Task KeepOnceItIsDrawn((string Description, DiagramTheme Theme) diagram, Task<DrawnDiagram> drawing)
    {
       try
       {
@@ -65,7 +63,7 @@ sealed class DrawnDiagrams
       }
       catch(Exception unexpected)
       {
-         _drawn.Keep(diagram, DrawnDiagram.NotDrawnFor($"It can't be drawn: {unexpected.Message}")); // Otherwise it would be asked for, and fail, again and again.
+         _drawn.Keep(diagram, DrawnDiagram.NotDrawnFor(new DiagramError(diagram.Description, Offset: null, $"It can't be drawn: {unexpected.Message}"))); // Otherwise it would be asked for, and fail, again and again.
          throw;
       }
       finally
@@ -80,12 +78,5 @@ sealed class DrawnDiagrams
       var waiting = _waiting.ToList();
       _waiting.Clear();
       foreach(var whenOthersAreDrawn in waiting) whenOthersAreDrawn();
-   }
-
-   static Task<TResult> OnAThreadOfItsOwn<TResult>(Func<TResult> work)
-   {
-      var task = new Task<TResult>(work, TaskCreationOptions.RunContinuationsAsynchronously);
-      new Thread(() => task.RunSynchronously(TaskScheduler.Default), BytesOfTheStack) { IsBackground = true, Name = "Mavalonia draws a diagram" }.Start();
-      return task;
    }
 }

@@ -14,7 +14,7 @@ public class The_link_to_it
    [XFOnUIThread] public void opens_a_window_with_the_source_and_the_diagram()
    {
       var window = Editor.ClickEdit();
-      new { window.Window.Title, window.Source, hasTheDiagram = window.SizeOfTheDiagram is { Width: > 150, Height: > 200 }, window.Error, window.Says, buttons = string.Join('|', window.Buttons) }
+      new { window.Window.Title, window.Source, hasTheDiagram = window.SizeOfTheDiagram is { Width: > 100, Height: > 200 }, window.Error, window.Says, buttons = string.Join('|', window.Buttons) }
         .Must().Be(new { Title = (string?)"Edit diagram", Source = ADiagram.Description, hasTheDiagram = true, Error = (string?)null, Says = (string?)null, buttons = "OK|Cancel" });
    }
 

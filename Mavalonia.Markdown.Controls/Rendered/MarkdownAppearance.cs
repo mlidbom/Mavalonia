@@ -5,6 +5,7 @@ using Avalonia.Media.TextFormatting;
 using Mavalonia.Markdown.Controls.Rendered.CodeColours;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
 using Mavalonia.Markdown.Controls.Rendered.Layouts;
+using Mavalonia.Markdown.Diagrams;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -34,7 +35,7 @@ record MarkdownAppearance(
    Func<CodeBlock, ColouredCode?> ColoursOf,
    Func<InlineImage, IImage?> ImageOf,
    Func<LinkToDraw, LinkDrawing?> DrawLink,
-   Func<string, DiagramLooks, Action, DrawnDiagram?> Draw,
+   Func<string, DiagramTheme, Action, DrawnDiagram?> Draw,
    Action WhenOtherDiagramsAreDrawn,
    Func<DiffBlock, double, Size> MeasureRoomForDiff,
    Func<RenderedBlock, IReadOnlyList<RenderedBlock>> ShownBelow)
@@ -50,17 +51,19 @@ record MarkdownAppearance(
    ///<summary>What is behind the buttons of code and the caption of a diagram, which may be over something else. Nothing is seen through it.</summary>
    internal IBrush BackgroundOfButtons => IsDark ? DarkBackgroundOfButtons : LightBackgroundOfButtons;
 
-   DiagramLooks LooksOfDiagrams => DiagramLooks.Of(this);
+   internal DiagramTheme DiagramTheme => IsDark ? DiagramTheme.Dark : DiagramTheme.Light;
 
    ///<summary>What is behind a diagram, or behind why there is none.</summary>
-   internal IBrush BackgroundOfDiagrams => new ImmutableSolidColorBrush(LooksOfDiagrams.Background);
+   internal IBrush BackgroundOfDiagrams => new ImmutableSolidColorBrush(ColourBehindDiagrams);
 
-   //performance: A diagram is drawn twice when a view is given its markdown before it's in a window: first with the font and the colour of links that the view has then, and again with those of the window's theme. That doubles the 5 to 20 ms of most, and the 5 s after which one is given up.
+   internal Color ColourBehindDiagrams => DiagramBackground.Of(CodeBackground, IsDark);
+
+   //performance: Where the theme is dark, a diagram is drawn twice when a view is given its markdown before it's in a window: first in the light theme, which the view has then.
    ///<summary>What comes of drawing the diagram that <paramref name="code"/> describes. Null while it isn't drawn yet.</summary>
    internal DrawnDiagram? DiagramOf(CodeBlock code) => DiagramOf(code.Text.Value, WhenOtherDiagramsAreDrawn);
 
    ///<summary>What comes of drawing the diagram that <paramref name="description"/> describes. Null while it isn't drawn yet: <paramref name="whenOthersAreDrawn"/> is then done once it may be.</summary>
-   internal DrawnDiagram? DiagramOf(string description, Action whenOthersAreDrawn) => Draw(description, LooksOfDiagrams, whenOthersAreDrawn);
+   internal DrawnDiagram? DiagramOf(string description, Action whenOthersAreDrawn) => Draw(description, DiagramTheme, whenOthersAreDrawn);
 
    ///<summary>The size that a diagram's <paramref name="image"/> has where there's room for it, for its text to be as large as that around it.</summary>
    internal Size SizeOfADiagram(IImage image) => image.Size * Scaled(1);

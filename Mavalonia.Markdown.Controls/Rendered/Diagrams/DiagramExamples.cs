@@ -165,6 +165,12 @@ static class DiagramExamples
               "Music": 20
       """,
       """
+      usecase
+          actor Customer
+          Customer --> "Place order"
+          Customer --> "Pay"
+      """,
+      """
       journey
           title Buy a book
           section Order

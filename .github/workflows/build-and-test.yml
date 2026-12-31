@@ -26,9 +26,11 @@ jobs:
         run: dotnet test --solution ci/Mavalonia.CI.Package.slnx --no-build
 
       - name: Pack the packages (to see that they pack)
+        shell: bash # Which stops at the first that fails. PowerShell would go on.
         run: |
-          dotnet pack Mavalonia.Markdown/Mavalonia.Markdown.csproj --configuration Release --output ./artifacts/packages
-          dotnet pack Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj --configuration Release --output ./artifacts/packages
+          for project in Mavalonia.Markdown Mavalonia.Markdown.Controls; do
+            dotnet pack $project/$project.csproj --configuration Release --output ./artifacts/packages
+          done
 
       - name: Keep the frames that the specifications saved
         if: failure()

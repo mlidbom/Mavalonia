@@ -7,7 +7,7 @@
       <PackageId>Mavalonia</PackageId>
       <Description>Controls for Avalonia for writing and reading messages in markdown, such as in an AI chat: MarkdownEditor, a WYSIWYG markdown editor that switches quickly between the markdown's source and the markdown rendered, and MarkdownView, which shows markdown to be read and copies what is selected in it as the text that is seen, with its markdown beside it, or as markdown.</Description>
       <PackageTags>avalonia;markdown;editor;wysiwyg;viewer;controls</PackageTags>
-      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownEditingInThePackage;PutMermaiderInThePackage</TargetsForTfmSpecificBuildOutput>
+      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownEditingInThePackage</TargetsForTfmSpecificBuildOutput>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Avalonia" />
@@ -18,12 +18,8 @@
       <!-- What Svg.Controls.Skia.Avalonia draws with. Referenced here so that it's of the same version as Avalonia: that package alone would settle for an older one. -->
       <PackageReference Include="Avalonia.Skia" />
       <PackageReference Include="TextMateSharp.Grammars" />
-      <!-- Diagrams: Mermaider makes an SVG of what describes one, and Svg.Controls.Skia.Avalonia an image of that. -->
+      <!-- Diagrams: Mermaid, which is in Mavalonia.Markdown, makes an SVG of what describes one, and Svg.Controls.Skia.Avalonia an image of that. -->
       <PackageReference Include="Svg.Controls.Skia.Avalonia" />
-      <!-- Private, so that the package holds it, and Sugiyama, which it's made with, instead of depending on them: they are our own fork,
-           which nuget.org doesn't have. What Mermaider depends on is referenced here, so that the package depends on it. -->
-      <PackageReference Include="Mermaider" PrivateAssets="all" />
-      <PackageReference Include="Microsoft.Extensions.ObjectPool" />
       <!-- Mavalonia.Markdown.Editing's own packages: referenced here so that the package depends on them, as it holds Mavalonia.Markdown.Editing. -->
       <PackageReference Include="AngleSharp" />
       <PackageReference Include="Markdig" />
@@ -58,20 +54,6 @@
    <Target Name="DependOnExactlyThisVersionOfMavaloniaMarkdown" AfterTargets="_GetProjectReferenceVersions">
       <ItemGroup>
          <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
-      </ItemGroup>
-   </Target>
-   <!-- The build puts what is private to a sproj beside its assembly only when that comes from another sproj. These come from packages, and are
-        needed there as much: those that reference this sproj find them there. -->
-   <Target Name="PutMermaiderBesideTheControls" AfterTargets="ResolvePackageAssets">
-      <ItemGroup>
-         <AssemblyOfMermaider Include="@(RuntimeCopyLocalItems->WithMetadataValue('NuGetPackageId', 'Mermaider'))" />
-         <AssemblyOfMermaider Include="@(RuntimeCopyLocalItems->WithMetadataValue('NuGetPackageId', 'Sugiyama'))" />
-         <ReferenceCopyLocalPaths Include="@(AssemblyOfMermaider)" />
-      </ItemGroup>
-   </Target>
-   <Target Name="PutMermaiderInThePackage" DependsOnTargets="ResolvePackageAssets">
-      <ItemGroup>
-         <BuildOutputInPackage Include="@(AssemblyOfMermaider)" />
       </ItemGroup>
    </Target>
 </Project>

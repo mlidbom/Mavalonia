@@ -181,7 +181,7 @@ public partial class In_an_editor
          public in_an_editor_of_ordinary_width() : base(690) {}
 
          [XFOnUIThread] public void a_click_anywhere_on_it_opens_it() => AClickAnywhereOnItOpensIt();
-         [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 38, "The caption of a diagram of one row in an editor");
+         [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 26, "The caption of a diagram of one row in an editor");
       }
 
       public class in_a_narrow_editor : where_the_boxes_of_the_diagram_are_in_one_row
@@ -189,7 +189,7 @@ public partial class In_an_editor
          public in_a_narrow_editor() : base(420) {}
 
          [XFOnUIThread] public void a_click_anywhere_on_it_opens_it() => AClickAnywhereOnItOpensIt();
-         [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 24, "The caption of a small diagram in a narrow editor");
+         [XFOnUIThread] public void it_is_seen_with_the_links_below_it() => ItIsSeenWithTheLinksBelowIt(height: 18, "The caption of a small diagram in a narrow editor");
       }
 
       public class in_a_very_narrow_editor : where_the_boxes_of_the_diagram_are_in_one_row
@@ -204,7 +204,7 @@ public partial class In_an_editor
    public class where_the_boxes_of_the_diagram_are_in_a_few_rows_and_drawn_small : In_an_editor
    {
       const string LastRow = "start --> box4x1 --> box4x2 --> box4x3 --> box4x4 --> box4x5";
-      const double HeightOfTheDiagram = 195;
+      const double HeightOfTheDiagram = 135;
 
       static readonly string Description = $"flowchart LR\n    {string.Join("\n    ", Enumerable.Range(1, 4).Select(it => LastRow.Replace("box4", $"box{it}", StringComparison.Ordinal)))}";
 

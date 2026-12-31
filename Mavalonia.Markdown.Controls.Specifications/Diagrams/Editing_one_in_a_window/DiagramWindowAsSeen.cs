@@ -32,7 +32,7 @@ class DiagramWindowAsSeen
    }
 
    ///<summary>Why no diagram can be drawn of the source. Null while one can.</summary>
-   internal string? Error => Window.Seen<TextBlock>().SingleOrDefault(it => it.Name == "Error")?.Text;
+   internal string? Error => Window.Seen<TextBlock>().SingleOrDefault(it => it.Name == "Error")?.Inlines!.Text;
 
    ///<summary>What is said in place of the diagram editor, in lines. Null while nothing is wrong with that.</summary>
    internal string? DiagramEditorFailureText => Window.Seen<StackPanel>().SingleOrDefault(it => it.Name == "FailureTexts") is {} failure ? string.Join('\n', Window.Seen<TextBlock>().Where(failure.IsVisualAncestorOf).Select(it => it.Text).Where(it => it is not null)) : null;

@@ -61,6 +61,9 @@ class ViewInAWindow
 
    internal Rect BoundsOf(string text) => View.BoundsOf(RangeOf(text))[0];
 
+   ///<summary>Whether <paramref name="description"/> is shown as the diagram that it describes: all of it is then in one place, while code is on lines of its own.</summary>
+   internal bool IsDrawnAsDiagram(string description) => View.BoundsOf(RangeOf(description)).Count == 1 && BoundsOf(description) == BoundsOf(description[..5]);
+
    ///<summary>Where <paramref name="text"/> is first in the <see cref="MarkdownView.PlainText"/> of the view.</summary>
    internal PlainTextRange RangeOf(string text) => new(View.PlainText.Value.IndexOf(text, StringComparison.Ordinal), text.Length);
 

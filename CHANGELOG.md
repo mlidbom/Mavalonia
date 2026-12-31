@@ -7,6 +7,45 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **`MarkdownValidator` finds the errors in a markdown text,** each with its line, its column and often how to correct it: for an application to refuse a text
+  with a diagram that can't be drawn before it's stored or shown. It needs no UI. See
+  [Finding errors in a text](dev_docs/using-the-controls-in-an-application.md#finding-errors-in-a-text).
+- **The package `Mavalonia.Markdown`,** which has that, and which the package `Mavalonia` depends on. A program without a UI can reference it alone, without
+  getting Avalonia.
+- **All types of diagrams that Mermaid 13 has are drawn,** such as use case diagrams, which Insert diagram has too, and in flowcharts also `click`,
+  `a@{ shape: ... }`, `a e1@--> b` and several statements on a line.
+- **The caption of a diagram knows ten more types,** such as fishbone diagrams, Wardley maps and swimlane diagrams, with links to pages on reading and writing
+  them.
+- **In the window for editing a diagram, a selected item has buttons to add another beside it,** in flowcharts, mind maps, Gantt charts, kanban boards and
+  timelines.
+
+### Changed
+
+- **Mermaid itself draws the diagrams,** so that one looks the same in the text as in the window where it's edited. Until now, a .NET library did, Mermaider.
+  - **They have Mermaid's own colours and fonts,** in the light or the dark theme, rather than those of the control.
+  - **Large ones are drawn much faster:** a flowchart of 120 boxes in 0.3 s rather than 2.3 s.
+  - **Some that were drawn are errors now,** as Mermaid is stricter. The most common is probably a label with brackets in it that isn't in quotes: it's
+    `A["Start (now)"]`, not `A[Start (now)]`.
+  - **They take more memory once a diagram is shown:** about 50 MB with the most common types, rather than 4 MB.
+- **An error in a diagram says where on the line it is, and usually how to write it instead,** and code in it is shown as code. The window for editing a diagram
+  says the same.
+- **An application with package source mapping has to map `Mavalonia.Markdown`** to the same sources as `Mavalonia`.
+- **In the window for editing a diagram, Ctrl and the mouse wheel zoom only once a person has clicked Pan & zoom,** or dragged what is behind the diagram. The Esc
+  key ends that first, and closes the window when it's pressed again.
+
+### Fixed
+
+- **In the window for editing a diagram:**
+  - An arrow that is drawn or deleted there doesn't move a box into a group, or out of one.
+  - In a flowchart with several statements on a line, changing one doesn't change another.
+  - Text from the emoji picker of Windows, or that is dictated, is in the right order.
+
+### Removed
+
+- **The dependency on Microsoft.Extensions.ObjectPool.** There is a new one, on Jint.
+
 ## [0.53.0] - 2026-12-30
 
 ### Added

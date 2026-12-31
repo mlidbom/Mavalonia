@@ -45,7 +45,7 @@ public abstract class Inserting_one_from_the_menu
       {
          var others = OpenMenuOf(_editor).ShownIn(OtherTypes);
          others.Must().SequenceEqual([..others.Order(StringComparer.OrdinalIgnoreCase)]);
-         others.Must().HaveCount(19);
+         others.Must().HaveCount(20);
       }
    }
 
@@ -71,7 +71,7 @@ public abstract class Inserting_one_from_the_menu
             window.Click("Cancel");
          }
 
-         (types.Count, string.Join('\n', failed)).Must().Be((24, ""));
+         (types.Count, string.Join('\n', failed)).Must().Be((25, ""));
       }
    }
 
@@ -147,7 +147,9 @@ public abstract class Inserting_one_from_the_menu
       [XFOnUIThread] public void has_what_is_typed_next_in_a_paragraph_after_it()
       {
          var editor = new EditorInAWindow("one‸ two");
-         Insert(editor).Click("OK");
+         var window = Insert(editor);
+         window.Window.RenderFramesUntil(() => window.SizeOfTheDiagram is not null); // Until it's drawn, what is typed goes in its code.
+         window.Click("OK");
          editor.Type("x");
          editor.Editor.Document.Text.Must().Be($"one\n\n{InTheText}\n\nx\n\ntwo");
       }

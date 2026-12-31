@@ -196,6 +196,13 @@ public class An_editor_process : IDisposable
             _process.Next<MessageToIde.Edit>().Replacements.Single().Inserted.Must().Be("[cd]");
          }
 
+         [XF] public async Task has_it_say_an_error_in_the_source_as_the_text_does()
+         {
+            _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+            _window.Type("[");
+            (await Page.WaitForError()).Must().Be("Line 2, column 3: Unclosed node label: the [ has no closing ]. Add ] to close it.");
+         }
+
          [XF] public async Task lets_it_load_nothing_from_the_network() => (await Page.FindBlockingPolicy(new Uri("http://127.0.0.1:9/image.png"))).Must().Be("img-src");
 
          [XF] public async Task ends_the_engine_once_it_is_closed()

@@ -1,8 +1,9 @@
-# Releasing the package Mavalonia
+# Releasing the packages Mavalonia and Mavalonia.Markdown
 
-The package `Mavalonia`, packed from `Mavalonia.Markdown.Controls` with `Mavalonia.Markdown` inside it, is published to
-the shared Lidbom Solutions feed and nuget.org by `.github/workflows/publish.yml` when a tag such as `v0.8.0` is pushed. Its version is the tag's, by MinVer;
-untagged builds are versioned as prereleases of the next one.
+The package `Mavalonia`, packed from `Mavalonia.Markdown.Controls` with `Mavalonia.Markdown.Editing` inside it, and the package
+`Mavalonia.Markdown` are published to the shared Lidbom Solutions feed and nuget.org by `.github/workflows/publish.yml` when a tag such
+as `v0.8.0` is pushed. The version of both is the tag's, by MinVer, and `Mavalonia` depends on exactly that version of
+`Mavalonia.Markdown`. Untagged builds are versioned as prereleases of the next one.
 
 A change Magnus agreed on, and a simple bug fix, are released as soon as they're merged, without asking him (Magnus,
 2026-12-18). He is told of a fix on a topic.
@@ -19,9 +20,9 @@ A change Magnus agreed on, and a simple bug fix, are released as soon as they're
 
 The workflow builds and runs the specifications, then packs once. The shared feed and nuget.org jobs download the
 same artifact. Consumers can restore as soon as the shared-feed job passes. Add the source
-`https://nuget.compze.net/index.json` beside nuget.org and map `Mavalonia` to both. The GitHub release job then
-creates the release, with the package attached. The nuget.org job obtains a short-lived API key and pushes the
-package. Nothing waits for it, so a release goes ahead when it fails, and the failed job is rerun later with
+`https://nuget.compze.net/index.json` beside nuget.org and map `Mavalonia` and `Mavalonia.Markdown` to both. The GitHub release job then
+creates the release, with the packages attached. The nuget.org job obtains a short-lived API key and pushes the
+packages. Nothing waits for it, so a release goes ahead when it fails, and the failed job is rerun later with
 `gh run rerun <run> --failed`.
 
 The shared feed keeps every version: see [nuget-feed](https://github.com/mlidbom/nuget-feed). The shared-feed job

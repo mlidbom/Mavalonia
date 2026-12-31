@@ -5,7 +5,6 @@ using Avalonia.Styling;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
-using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 
@@ -129,10 +128,10 @@ public class In_an_editor_that_hides_the_code
       ///<summary>As a word that a search has found is.</summary>
       [XFOnUIThread] public void a_highlight_over_a_word_of_its_code_is_behind_all_of_it()
       {
-         var corner = PixelPoint.FromPoint(Bounds.BottomLeft + new Point(10, -15), scale: 1);
-         var (without, area) = (_editor.Window.RenderFrame(), new PixelRect(corner, new PixelSize(100, 8)));
+         var corner = PixelPoint.FromPoint(Bounds.TopLeft + new Point(10, 1), scale: 1);
+         var (without, area) = (_editor.Window.RenderFrame(), new PixelRect(corner, new PixelSize(100, 4))); // Above its boxes, which nothing is seen through.
          _editor.Editor.Highlights = [new SourceHighlight(_editor.RangeOf("Total"), Brushes.Yellow)];
-         _editor.Window.RenderFrame().PixelsThatDifferFrom(without, area).Sum().Must().Be(100 * 8);
+         _editor.Window.RenderFrame().PixelsThatDifferFrom(without, area).Sum().Must().Be(100 * 4);
       }
 
       [XFOnUIThread] public void a_link_over_a_word_of_its_code_is_not_shown()

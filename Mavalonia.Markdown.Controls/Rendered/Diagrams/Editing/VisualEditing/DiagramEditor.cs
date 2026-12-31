@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Mavalonia.Markdown.Diagrams;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 
@@ -17,6 +18,7 @@ sealed class DiagramEditor : Panel
    ///<summary>What the page shows, or is to show once it's loaded.</summary>
    string _source = "";
 
+   DiagramError? _error;
    DiagramEditorLooks _looks;
    (bool CanUndo, bool CanRedo) _history;
    bool _isLoaded;
@@ -79,6 +81,15 @@ sealed class DiagramEditor : Panel
       if(_isLoaded) _protocol.SetSource(source);
    }
 
+   ///<param name="error">Why the source can't be drawn in the document. Null when it can.</param>
+   internal void ShowError(DiagramError? error)
+   {
+      if(error == _error) return;
+
+      _error = error;
+      if(_isLoaded) _protocol.SetError(error);
+   }
+
    void ShowLooks(DiagramEditorLooks looks)
    {
       if(looks == _looks) return;
@@ -126,6 +137,7 @@ sealed class DiagramEditor : Panel
    {
       _isLoaded = true;
       _protocol.Open(_source, _looks);
+      _protocol.SetError(_error);
       _protocol.SetHistory(_history.CanUndo, _history.CanRedo);
    }
 

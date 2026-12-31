@@ -41,6 +41,33 @@ public class In_the_diagram_itself
       _page.Source.Must().Be(Window.Source);
    }
 
+   public class an_error : In_the_diagram_itself
+   {
+      const string Error = "Line 5, column 25: Expected a line break or the end of the text, got `*`.";
+
+      public an_error()
+      {
+         Window.TypeAtTheEnd(" *--"); // A second arrow, with nothing between the two.
+         Window.Window.RenderFramesUntil(() => _page.Error is not null);
+      }
+
+      [XFOnUIThread] public void in_the_source_is_said_as_it_is_in_the_document() => _page.Error.Must().Be(Error);
+
+      [XFOnUIThread] public void goes_once_it_is_corrected()
+      {
+         Window.Press(PhysicalKey.Backspace, times: 4);
+         Window.Window.RenderFramesUntil(() => _page.Error is null);
+      }
+
+      [XFOnUIThread] public void is_said_when_the_page_is_loaded_again()
+      {
+         _page.FinishLoading();
+         _page.Error.Must().Be(Error);
+      }
+
+      [XFOnUIThread] public void is_that_there_is_no_source_when_there_is_none() => (Window.Write("").Source, _page.Error).Must().Be(("", "There is no source."));
+   }
+
    [XFOnUIThread] public void it_follows_the_theme()
    {
       _ = Window;
@@ -81,6 +108,13 @@ public class In_the_diagram_itself
          Window.Press(PhysicalKey.End, RawInputModifiers.Control);
          _page.Change(it => it.Replace("classDiagram", "classDiagram\n    direction LR", StringComparison.Ordinal));
          Window.Type("x").Source.Must().Be($"{ADiagram.Description.Replace("classDiagram", "classDiagram\n    direction LR", StringComparison.Ordinal)}x");
+      }
+
+      [XFOnUIThread] public void that_is_made_in_the_source_as_it_has_become_beside_it_is_in_that()
+      {
+         Window.TypeAtTheEnd("x");
+         _page.Change(Rename);
+         Window.Source.Must().Be($"{Renamed}x");
       }
 
       [XFOnUIThread] public void that_was_made_in_an_older_source_is_ignored_and_the_diagram_is_that_of_the_source_again()

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
+using Mavalonia.Markdown.Diagrams;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams;
 
@@ -8,7 +9,7 @@ sealed class DrawnDiagram
 {
    readonly Lazy<IImage>? _image;
 
-   DrawnDiagram(Lazy<IImage>? image, string? error)
+   DrawnDiagram(Lazy<IImage>? image, DiagramError? error)
    {
       _image = image;
       Error = error;
@@ -17,13 +18,12 @@ sealed class DrawnDiagram
    ///<param name="makeTheImage">Done on the UI thread when the image is first shown, as Avalonia's objects belong to the thread that makes them. The diagram is drawn on another.</param>
    internal static DrawnDiagram As(Func<IImage> makeTheImage) => new(new Lazy<IImage>(makeTheImage), error: null);
 
-   internal static DrawnDiagram NotDrawnFor(string error) => new(image: null, error);
+   internal static DrawnDiagram NotDrawnFor(DiagramError error) => new(image: null, error);
 
    ///<summary>As large as its text is to be read where text has a font size of 14.</summary>
    internal IImage? Image => _image?.Value;
 
-   ///<summary>Told to a person: where the error is, and what is wrong there.</summary>
-   internal string? Error { get; }
+   internal DiagramError? Error { get; }
 
    [MemberNotNullWhen(true, nameof(Image))]
    [MemberNotNullWhen(false, nameof(Error))]

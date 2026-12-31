@@ -4,9 +4,10 @@ Written for the aigents that put them into Cloyt, and for any other application.
 
 ## Getting them
 
-- Reference the package `Mavalonia`. It's on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has all from 0.15.0 on, each before nuget.org does: to use that, add it as a package source beside nuget.org. With package source mapping, map `Mavalonia` to both. It holds `Mavalonia.Markdown.Controls`, `Mavalonia.Markdown`, and what draws the diagrams, `Mermaider` and `Sugiyama`. The page in which a person edits a diagram is inside `Mavalonia.Markdown.Controls`.
-- In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown` too where its types are used: the controls' reference to it is private, so that the package holds it.
-- They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Microsoft.Extensions.ObjectPool 11.0.1, Svg.Controls.Skia.Avalonia 12.0.0.13, Avalonia.Controls.WebView 12.1.2. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
+- Reference the package `Mavalonia`. It's on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has all from 0.15.0 on, each before nuget.org does: to use that, add it as a package source beside nuget.org. With package source mapping, map `Mavalonia` and `Mavalonia.Markdown` to both. `Mavalonia` holds `Mavalonia.Markdown.Controls` and `Mavalonia.Markdown.Editing`, and depends on `Mavalonia.Markdown` of the very same version, which is a package of its own.
+- **A program without a UI references `Mavalonia.Markdown` alone,** to find the errors in a text: see [Finding errors in a text](#finding-errors-in-a-text). It brings neither Avalonia nor Skia.
+- In this repository, reference the project `Mavalonia.Markdown.Controls`, and `Mavalonia.Markdown.Editing` too where its types are used: the controls' reference to it is private, so that the package holds it.
+- They target `net11.0` and need at least: Avalonia and Avalonia.Skia 12.1.5, Avalonia.AvaloniaEdit 12.0.0, Markdig 1.6.0, Jint 4.19.0, AngleSharp 1.11.0, TextMateSharp.Grammars 2.0.5, Svg.Controls.Skia.Avalonia 12.0.0.13, Avalonia.Controls.WebView 12.1.2. Where an application pins a lower version centrally, raise it: Cloyt has Markdig 1.1.2.
 - Don't raise Svg.Controls.Skia.Avalonia above 12.0.0.13 as long as Avalonia is made for SkiaSharp 3: later versions bring SkiaSharp 4 in its place.
 - **On Windows, the application needs a manifest that says which versions of it are supported,** for a person to edit a diagram: see [Editing a diagram](#editing-a-diagram).
 - Any theme works. Where a brush isn't set, it's the one that the Fluent theme has, or else a fixed one.
@@ -136,11 +137,12 @@ erDiagram
 - **An Edit link in a `MarkdownEditor` opens a window to edit the diagram in,** with its source to the left of it: see [Editing a diagram](#editing-a-diagram). It's shown with the links on its type, while the pointer is at the diagram, and so is an Open link, which opens the diagram to be read: see [Code in a window](#code-in-a-window). OK puts the source in the document, as one step to undo. The window is a dialog of the `Window` that the editor is in. To show it otherwise, or where the editor is in no `Window`, set `ShowDiagramWindow`: it gets the window, and returns a task that ends once that is closed. The document may be changed meanwhile.
 - **Insert diagram in the menu of a `MarkdownEditor` opens that window for a new one,** with a small example of the type that is chosen. OK puts it in the document, in a block of its own where the caret was.
 - **To the caret, a diagram in a `MarkdownEditor` is one thing.** What is typed beside it goes in a paragraph of its own. Backspace after it, or Delete before it, selects it, and deletes it when pressed again.
-- **What it draws:** class, sequence, state and ER diagrams, flowcharts, C4 diagrams, and most others that [Mermaid](https://mermaid.js.org/intro/) has, but no use case diagrams. [Our fork](https://github.com/mlidbom/mermaider) of [Mermaider](https://github.com/nullean/mermaider) draws them.
-- **It never holds up the application.** A diagram that isn't drawn in a moment is shown as code until it is, such as the first one that an application shows. One that takes more than 5 seconds, or is longer than 50,000 characters, isn't drawn.
-- **Code that isn't a diagram is shown as code,** with the error and its line below it. Some that Mermaid itself takes is refused too: in flowcharts `click`, `a@{ shape: ... }`, `a e1@--> b` and two statements on a line.
+- **What it draws:** all types that [Mermaid](https://mermaid.js.org/intro/) 13 has, as Mermaid itself draws them. Math in a label is shown as it's written, and `look: handDrawn` and `layout: elk` change nothing.
+- **It never holds up the application.** A diagram that isn't drawn in a moment is shown as code until it is, such as the first one that an application shows, which takes most of a second. One that takes more than 5 seconds, or is longer than 50,000 characters, isn't drawn.
+- **It takes memory only once a diagram is shown:** about 50 MB with the most common types, and 120 MB with all.
+- **Code that isn't a diagram is shown as code,** with the error below it: where it is, what is wrong there, and often how to write it. The most common is probably a label with brackets in it that isn't in quotes: it's `A["Start (now)"]`, not `A[Start (now)]`. An application can find the errors before it shows a text: see [Finding errors in a text](#finding-errors-in-a-text).
 - **While a message is still being written,** the block is shown as code until the fence that ends it is there.
-- **It looks as what is around it:** in the colours of the theme, `Foreground`, `LinkForeground` and `CodeBackground`, in the fonts of text and of code, where they are installed, and larger with a larger `FontSize`.
+- **It has Mermaid's own looks,** in the light or the dark theme, as the control's theme is, on `CodeBackground`, and larger with a larger `FontSize`.
 - **One that is too wide is made smaller.** A click on it then opens it in a window of its own, in which it's as large as it is: see [Code in a window](#code-in-a-window).
 - **Its type is told while the pointer is at it,** such as `Class diagram`, with two links, and Edit and Open in an editor: How to read it, to a page on that type of diagram, and How to write it, to Mermaid's own page on it. In a `MarkdownView` they're above the diagram, and in a `MarkdownEditor` over its corner. Where the control is narrow, or they would hide much of the diagram, they're beside it or below it, and the room for them below it is kept while they're hidden too. They're there for code with an error too. A click on one raises `LinkClicked`, as on any link, so an application that opens web links from there needs nothing more. In an editor that opens only what is clicked with Ctrl, that goes for these too.
 - **To the application it's code:** `PlainText` and `DisplayedText` have the code. It's selected as a whole. A highlight over any of the code is drawn behind all of the diagram, so that a search shows that it found something there. A link over a part of the code is neither drawn nor clicked.
@@ -170,7 +172,21 @@ In the window that the Edit link opens, a person changes the source or the diagr
 - **It has files on the computer,** in `Mavalonia\DiagramEditor` in the person's local application data: 3 MB of its own, for each version, and what the engine stores, about 10 MB, for each program. The environment variable `WEBVIEW2_USER_DATA_FOLDER` gives the engine another folder.
 - **The engine runs only while a window is open,** in processes of its own, with about 200 MB of memory.
 - **It loads nothing from the network,** whatever the source says.
-- **It edits most types of diagrams that Mermaid has,** also some that aren't drawn in the document, where they're shown as code with an error. It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts.
+- **It edits most types of diagrams that Mermaid has.** It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts. Of the others, such as use case diagrams, only the source can be edited.
+- **It says the same errors as the document,** also where only that can't show the diagram, as it's too large.
+
+### Finding errors in a text
+
+`MarkdownValidator`, in the package `Mavalonia.Markdown`, finds what the controls would show an error for, such as for an application to refuse a text with a broken diagram before it stores that:
+
+```csharp
+IReadOnlyList<MarkdownError> errors = await MarkdownValidator.FindErrorsAsync(markdown);
+```
+
+- **Each error has its `Line` and `Column` in the whole text,** and a `Message`, in which code is between backticks. `ToString` has all of it, such as ``Line 14, column 11: Expected label text or `]`, got `(`; to use brackets in a label, put it in quotes, e.g. `A["a (b)"]`.``
+- **It finds each diagram that can't be drawn,** and, with the application's `ICodeFiles` as the second argument, each line that includes code that isn't there. Nothing else can be wrong, as any text is markdown.
+- **It can be called on any thread,** and needs no UI. It checks one diagram at a time, also when it's called for several texts at once.
+- **It takes about 10 ms for an ordinary diagram,** 5 s at most for one, and most of a second for the first in a program. Memory: about 50 MB once it has checked one. A text without diagrams takes neither.
 
 ## Diffs
 

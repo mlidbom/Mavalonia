@@ -56,20 +56,3 @@ change](cloyt:topic?id=9151ea0dbd044a8d9320a3cba38ad68d).
 - **The idea:** have the writer say which text it retains, as `Changes.MarkdownPart`s: `**`, then `two` as it was, and
   `**`. A `Writing.FormattedChar` would have to know which char of the source it was read from. How undo groups the edits
   stays as it is.
-
-## The visual diagram editor in the looks of Mavalonia's own diagrams
-
-Deferred by Magnus, 2026-12-28: "It is polish not needed to start with". Topic: [Make the visual diagram editor look like
-the diagrams in Mavalonia](cloyt:topic?id=f575730ae891444d91a17cd189d07cfe). It's about `VisualEditing.DiagramEditor`, in the
-window for editing a diagram.
-
-- **What it's about:** Mermaid itself draws the diagram in that window, and Mermaider in Mavalonia. So the same diagram has
-  other colours, fonts and sizes there. The trial saw it with class, sequence, state and ER diagrams.
-- **The idea:** give Mermaid the colours and fonts that Mavalonia draws diagrams with, in the light and the dark theme, and
-  again when the theme changes while the window is open. Give the same colours to what Visimer adds, such as its small menus
-  and the marking of what is selected. Nobody has tried it.
-- **Who does what:** Mavalonia says which colours and fonts, and [our fork of Visimer](https://github.com/mlidbom/visimer)
-  draws with them, as Magnus decided on [What belongs in our fork of Visimer, and what in
-  Mavalonia?](cloyt:topic?id=74dbae7e1d044d52a2b6d3f741e5eef2).
-- **What would still differ:** where things are placed, since two programs work out the layout, and some shapes, such as the
-  figure for a person in sequence diagrams and how the members of a class are lined up.

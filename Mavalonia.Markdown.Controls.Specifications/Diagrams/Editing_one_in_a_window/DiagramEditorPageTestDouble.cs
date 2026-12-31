@@ -29,6 +29,9 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
    ///<summary>The source of the diagram that it shows. Null before it's loaded.</summary>
    internal string? Source { get; private set; }
 
+   ///<summary>Why it says that the source can't be drawn. Null when it says nothing.</summary>
+   internal string? Error { get; private set; }
+
    internal string? Theme { get; private set; }
    internal bool CanUndo { get; private set; }
    internal bool CanRedo { get; private set; }
@@ -55,6 +58,7 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
             Theme = arguments[1].GetProperty("theme").GetString();
             break;
          case "setSource": Source = arguments[0].GetString(); break;
+         case "setError": Error = arguments[0].GetString(); break;
          case "setLooks": Theme = arguments[0].GetProperty("theme").GetString(); break;
          case "setHistory": (CanUndo, CanRedo) = (arguments[0].GetProperty("canUndo").GetBoolean(), arguments[0].GetProperty("canRedo").GetBoolean()); break;
          case "finishLabel" when Responds: FinishLabel(); break;

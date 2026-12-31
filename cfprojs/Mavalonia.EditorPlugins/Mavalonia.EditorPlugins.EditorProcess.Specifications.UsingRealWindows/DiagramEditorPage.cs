@@ -33,6 +33,9 @@ sealed class DiagramEditorPage : IDisposable
    ///<summary>Waits until <paramref name="label"/> is drawn in the diagram.</summary>
    internal Task WaitForLabel(string label) => FindCenter(label);
 
+   ///<summary>Waits until the page says why the source can't be drawn, and returns that.</summary>
+   internal async Task<string> WaitForError() => (await WaitFor("document.querySelector('#error:not([hidden])')?.textContent")).GetString()!;
+
    ///<summary>Double-clicks <paramref name="label"/> in the diagram, and types <paramref name="text"/> in place of it.</summary>
    internal async Task ReplaceLabel(string label, string text)
    {

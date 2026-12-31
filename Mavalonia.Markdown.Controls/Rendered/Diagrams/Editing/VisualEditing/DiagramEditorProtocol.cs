@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Mavalonia.Markdown.Diagrams;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
 
@@ -36,11 +37,15 @@ sealed class DiagramEditorProtocol
    internal void SetLooks(DiagramEditorLooks looks) => _page.Run($"diagramEditor.setLooks({ToJson(looks)})");
    internal void SetHistory(bool canUndo, bool canRedo) => _page.Run($"diagramEditor.setHistory({JsonSerializer.Serialize(new { canUndo, canRedo })})");
 
+   ///<summary>Has the page say why the source can't be drawn, until the next call. Null when it can.</summary>
+   ///<remarks>The page has its own copy of Mermaid, and would say that in other words, or not at all, as when the diagram is too large for the document.</remarks>
+   internal void SetError(DiagramError? error) => _page.Run($"diagramEditor.setError({JsonSerializer.Serialize(error?.Text)})");
+
    ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source. The page responds with <see cref="LabelFinished"/>, after the edit.</summary>
    internal void FinishLabel() => _page.Run("diagramEditor.finishLabel()");
 
    static string ToJson(string text) => JsonSerializer.Serialize(text);
-   static string ToJson(DiagramEditorLooks looks) => JsonSerializer.Serialize(new { theme = looks.Theme, background = looks.BackgroundInCss });
+   static string ToJson(DiagramEditorLooks looks) => JsonSerializer.Serialize(new { theme = looks.Theme.GetMermaidName(), background = looks.BackgroundInCss, fontFamily = DiagramFonts.Families });
 
    void Receive(JsonElement message)
    {
@@ -56,7 +61,7 @@ sealed class DiagramEditorProtocol
          case "redo": RedoRequested?.Invoke(); break;
          case "accept": AcceptRequested?.Invoke(); break;
          case "cancel": CancelRequested?.Invoke(); break;
-         case "drawn": break; // The page itself says when the source can't be drawn.
+         case "drawn": break; // It's the document that says whether the source can be drawn: see SetError.
       }
    }
 

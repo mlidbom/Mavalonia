@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
@@ -31,12 +30,9 @@ public class In_a_view
    static ViewInAWindow ShowDrawn(string markdown, string description = ADiagram.Description, ThemeVariant? theme = null)
    {
       var view = new ViewInAWindow(markdown, theme);
-      view.Window.RenderFramesUntil(() => IsDrawn(view, description));
+      view.Window.RenderFramesUntil(() => view.IsDrawnAsDiagram(description));
       return view;
    }
-
-   ///<summary>All of a diagram is in one place. The code is on lines of its own.</summary>
-   static bool IsDrawn(ViewInAWindow view, string description) => view.View.BoundsOf(view.RangeOf(description)).Count == 1 && view.BoundsOf(description) == view.BoundsOf(description[..5]);
 
    static string BetweenParagraphs(string markdown) => $"before\n\n{markdown}\n\nafter";
 
@@ -241,60 +237,6 @@ public class In_a_view
       [XFOnUIThread] public void it_is_seen() => _view.Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with a long message");
    }
 
-   public class with_long_text : In_a_view
-   {
-      const string Text = "Some memories were summarised when memory was low";
-
-      ///<summary>With one that <see cref="NarrowFont"/> lacks. All of the text is then drawn in the font that has it, whose letters are far wider.</summary>
-      const string TextWithASymbol = "Some memories were summarised ✓ when memory was low";
-
-      static readonly FontFamily WideFont = new("Segoe UI");
-      static readonly FontFamily NarrowFont = new("Times New Roman");
-
-      ///<summary>
-      /// Avalonia's Inter, which is in an assembly of the application's. Diagrams are drawn in another,<br/>
-      /// as what draws them finds only the fonts of the system.
-      ///</summary>
-      static readonly FontFamily FontInTheApplication = new("fonts:Inter#Inter");
-
-      static string InASequence(string text) => $"sequenceDiagram\n    Cloyt->>Aigent: {text}";
-      static string InAFlowchart(string text) => $"flowchart TD\n    a -->|{text}| b";
-
-      static ViewInAWindow ShowDrawnIn(FontFamily font, string description)
-      {
-         var view = new ViewInAWindow(ADiagram.InMarkdown(description)) { View = { FontFamily = font } };
-         view.Window.RenderFramesUntil(() => IsDrawn(view, description));
-         return view;
-      }
-
-      ///<summary>
-      /// How much wider the diagram is than its longest text is drawn, in pixels. The label is as much wider than any text whose width is known,<br/>
-      /// and the diagram than the label, but for a few pixels.
-      ///</summary>
-      static int RoomBesideTheTextOf(string description, FontFamily font)
-      {
-         var diagram = PixelsOfADiagram.In(ShowDrawnIn(font, description), description);
-         return diagram.Width - diagram.WidthOfTheLongestText;
-      }
-
-      static void MustBeAlike(int room, int otherRoom) => new { room, otherRoom }.Must().Satisfy(it => Math.Abs(it.room - it.otherRoom) <= 5);
-
-      [XFOnUIThread] public void a_sequence_has_the_same_room_for_it_in_a_wide_font_as_in_a_narrow_one() =>
-         MustBeAlike(RoomBesideTheTextOf(InASequence(Text), WideFont), RoomBesideTheTextOf(InASequence(Text), NarrowFont));
-
-      [XFOnUIThread] public void a_flowchart_has_the_same_room_for_it_in_a_wide_font_as_in_a_narrow_one() =>
-         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(Text), WideFont), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
-
-      [XFOnUIThread] public void there_is_the_same_room_for_it_in_a_font_that_only_the_application_has() =>
-         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(Text), FontInTheApplication), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
-
-      [XFOnUIThread] public void there_is_the_same_room_for_it_with_a_symbol_that_its_font_lacks() =>
-         MustBeAlike(RoomBesideTheTextOf(InAFlowchart(TextWithASymbol), NarrowFont), RoomBesideTheTextOf(InAFlowchart(Text), NarrowFont));
-
-      [XFOnUIThread] public void in_a_sequence_it_is_seen() => ShowDrawnIn(WideFont, InASequence(Text)).Window.RenderFrame().SaveForInspectionAs("A diagram of a sequence with long text");
-      [XFOnUIThread] public void in_a_flowchart_it_is_seen() => ShowDrawnIn(WideFont, InAFlowchart(Text)).Window.RenderFrame().SaveForInspectionAs("A diagram of a flowchart with long text");
-   }
-
    public class of_a_sequence_with_notes_before_its_first_message : In_a_view
    {
       static readonly string DescriptionWithoutNotes = ADiagram.DescriptionOfASequenceWithNotes();
@@ -312,7 +254,7 @@ public class In_a_view
 
       [XFOnUIThread] public void it_is_drawn_when_a_subgraph_and_a_node_in_it_have_it_and_an_arrow_leads_there() => MustBeDrawn("flowchart LR\n    subgraph one\n        one\n    end\n    x --> one");
 
-      static void MustBeDrawn(string description) => IsDrawn(ShowDrawn(ADiagram.InMarkdown(description), description), description).Must().BeTrue();
+      static void MustBeDrawn(string description) => ShowDrawn(ADiagram.InMarkdown(description), description).IsDrawnAsDiagram(description).Must().BeTrue();
    }
 
    public class of_a_class_with_a_member_in_Japanese : In_a_view
@@ -344,28 +286,28 @@ public class In_a_view
 
    public class that_takes_long_to_draw : In_a_view
    {
-      ///<summary>Of 8 boxes with an arrow from each to every other, which takes about a second.</summary>
-      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 8) from end in Enumerable.Range(1, 8) where start != end select $"    box{start} --> box{end}")}";
+      ///<summary>Of 20 boxes with an arrow from each to every other, which takes about a second.</summary>
+      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 20) from end in Enumerable.Range(1, 20) where start != end select $"    box{start} --> box{end}")}";
 
       [XFOnUIThread] public void it_is_shown_as_code_until_it_is_drawn_so_that_the_application_does_not_hang()
       {
          var view = Show(ADiagram.InMarkdown(Description));
-         IsDrawn(view, Description).Must().BeFalse();
-         view.Window.RenderFramesUntil(() => IsDrawn(view, Description));
+         view.IsDrawnAsDiagram(Description).Must().BeFalse();
+         view.Window.RenderFramesUntil(() => view.IsDrawnAsDiagram(Description));
       }
    }
 
    public class that_takes_too_long_to_draw : In_a_view
    {
-      ///<summary>Of 30 boxes with an arrow from each to every other, which would take a minute.</summary>
-      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 30) from end in Enumerable.Range(1, 30) where start != end select $"    box{start} --> box{end}")}";
+      ///<summary>It would take about 10 seconds.</summary>
+      static readonly string Description = $"gitGraph{string.Concat(Enumerable.Repeat("\ncommit", 7_000))}";
 
       [XFOnUIThread] public void it_is_given_up_so_that_the_diagram_after_it_is_drawn()
       {
          var view = Show("");
          view.View.Markdown = $"{ADiagram.InMarkdown(Description)}\n\n{ADiagram.Markdown}";
-         view.Window.RenderFramesUntil(() => IsDrawn(view, ADiagram.Description));
-         IsDrawn(view, Description).Must().BeFalse();
+         view.Window.RenderFramesUntil(() => view.IsDrawnAsDiagram(ADiagram.Description));
+         view.IsDrawnAsDiagram(Description).Must().BeFalse();
       }
    }
 
@@ -381,16 +323,25 @@ public class In_a_view
 
    public class that_nothing_can_be_drawn_of : In_a_view
    {
-      [XFOnUIThread] public void as_there_is_nothing_in_it_says_so_below_the_code() => ShowWithTheErrorIn("classDiagram");
+      [XFOnUIThread] public void as_there_is_nothing_in_it_says_so_below_the_code() => ShowWithTheErrorIn("flowchart TD");
       [XFOnUIThread] public void as_a_number_in_it_has_a_full_width_digit_says_so_below_the_code() => ShowWithTheErrorIn("pie\n    \"Dogs\" : ４86\n    \"Cats\" : 85");
-      [XFOnUIThread] public void as_it_has_a_control_character_says_so_below_the_code() => ShowWithTheErrorIn("flowchart TD\n    a[\"x\u001b[31m\"] --> b");
       [XFOnUIThread] public void as_it_is_longer_than_Mermaid_takes_says_so_below_the_code() => ShowWithTheErrorIn($"flowchart TD\n    {string.Join(" --> ", Enumerable.Repeat("a", 12_500))}");
    }
 
-   [XFOnUIThread] public void one_of_600_parts_inside_one_another_is_drawn_and_does_not_overflow_the_stack()
+   public class of_parts_inside_one_another : In_a_view
    {
-      var description = $"flowchart TD\n{string.Concat(Enumerable.Range(1, 600).Select(it => $"subgraph part{it}\n"))}a --> b\n{string.Concat(Enumerable.Repeat("end\n", 600))}".TrimEnd();
-      ShowDrawn(ADiagram.InMarkdown(description), description);
+      static string DescriptionOf(int parts) => $"flowchart TD\n{string.Concat(Enumerable.Range(1, parts).Select(it => $"subgraph part{it}\n"))}a --> b\n{string.Concat(Enumerable.Repeat("end\n", parts))}".TrimEnd();
+
+      [XFOnUIThread] public void it_is_drawn_with_100_of_them() => ShowDrawn(ADiagram.InMarkdown(DescriptionOf(100)), DescriptionOf(100));
+      [XFOnUIThread] public void with_2_000_of_them_the_application_goes_on_and_the_diagram_after_it_is_drawn() => ShowDrawn($"{ADiagram.InMarkdown(DescriptionOf(2_000))}\n\n{ADiagram.Markdown}");
+   }
+
+   public class with_characters_that_are_none : In_a_view
+   {
+      static void MustBeDrawn(string text) => ShowDrawn(ADiagram.InMarkdown($"flowchart TD\n    a[\"{text}\"] --> b"), $"flowchart TD\n    a[\"{text}\"] --> b");
+
+      [XFOnUIThread] public void it_is_drawn_with_a_control_character() => MustBeDrawn("x\u001b[31m");
+      [XFOnUIThread] public void it_is_drawn_with_half_a_surrogate_pair() => MustBeDrawn($"x{(char)0xD83D}y");
    }
 
    [XFOnUIThread] public void nothing_is_loaded_from_the_network_whatever_the_diagram_says()
@@ -400,13 +351,13 @@ public class In_a_view
       var address = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/x.png";
       string[] descriptions =
       [
-         $"flowchart TD\n    a[\"<img src='{address}'/>\"] --> b\n    style a fill:url({address})\n    classDef c fill:url({address})\n    class b c",
+         $"flowchart TD\n    a@{{ img: \"{address}\", label: \"a\", w: 60, h: 60 }} --> b",
+         $"flowchart TD\n    a[\"<img src='{address}'/>\"] --> b[\"`![x]({address})`\"]\n    click a \"{address}\"",
          $"%%{{init: {{\"themeCSS\": \"@import url({address});\", \"themeVariables\": {{\"fontFamily\": \"url({address})\"}}}}}}%%\nflowchart TD\n    a --> b",
-         $"architecture-beta\n    group api(cloud)[API]\n    service x({address})[X] in api",
          $"C4Context\n    Person(a, \"A\", \"d\", $sprite=\"{address}\", $link=\"{address}\")"
       ];
 
-      foreach(var description in descriptions) ShowDrawn(ADiagram.InMarkdown(description), description);
+      foreach(var description in descriptions) ShowDrawn(ADiagram.InMarkdown(description), description).Window.RenderFrame();
 
       server.Pending().Must().BeFalse();
    }

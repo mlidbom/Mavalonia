@@ -5,11 +5,13 @@ Controls for Avalonia®, for writing and reading messages in markdown, such as i
 - **`MarkdownEditor`**, a WYSIWYG markdown editor that switches quickly between showing the markdown source and showing it rendered.
 - **`MarkdownView`**, which shows markdown to be read. What a person selects in it is copied as the text that is seen, with its markdown beside it, which our editor pastes, or as markdown.
 
-Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/intro/) in the markdown, such as class, sequence and ER diagrams, and link each to pages on how to read and write its type.
+Both draw the diagrams that are described in [Mermaid](https://mermaid.js.org/intro/) in the markdown, such as class, sequence and ER diagrams, with Mermaid itself, and link each to pages on how to read and write its type.
+
+**`MarkdownValidator`** finds the errors in a markdown text before it's stored or shown, such as a diagram that can't be drawn. It's in a package of its own, `Mavalonia.Markdown`, for programs without a user interface.
 
 ![The desktop host: the MarkdownEditor on the left, and a MarkdownView on the right showing what is written in it](https://raw.githubusercontent.com/mlidbom/Mavalonia/main/images/desktop-host.png)
 
-They are in the package `Mavalonia`, on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has all from 0.15.0 on. To use them in an application, see [using the controls in an application](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/using-the-controls-in-an-application.md). Why `MarkdownView` is as it is: [MarkdownView](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/markdown-view.md). What each version changed: [CHANGELOG.md](https://github.com/mlidbom/Mavalonia/blob/main/CHANGELOG.md).
+The controls are in the package `Mavalonia`, on nuget.org, which has none of the versions from 0.15.0 to 0.48.0, and on the NuGet feed `https://nuget.compze.net/index.json`, which has all from 0.15.0 on. To use them in an application, see [using the controls in an application](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/using-the-controls-in-an-application.md). Why `MarkdownView` is as it is: [MarkdownView](https://github.com/mlidbom/Mavalonia/blob/main/dev_docs/markdown-view.md). What each version changed: [CHANGELOG.md](https://github.com/mlidbom/Mavalonia/blob/main/CHANGELOG.md).
 
 The links are whole URLs, as this file is the package's page on nuget.org too.
 
@@ -52,7 +54,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 
 - **Open `Mavalonia.slnx`:** it has everything in the repository, with the plugins for IDEs in a solution folder, `Mavalonia.EditorPlugins`.
 - **Add a new sproj to two solutions:** to `Mavalonia.slnx`, and to the one in `ci` that is to build it. CI builds only those two, never `Mavalonia.slnx`:
-  - `ci/Mavalonia.CI.Package.slnx` has the package Mavalonia, its specifications, and the programs that show and measure the controls. It must build before each release of the package, so nothing of the plugins belongs in it.
+  - `ci/Mavalonia.CI.Package.slnx` has the packages Mavalonia and Mavalonia.Markdown, their specifications, and the programs that show and measure the controls. It must build before each release of the packages, so nothing of the plugins belongs in it.
   - `ci/Mavalonia.CI.EditorPlugins.slnx` has the plugins and their specifications, but for the plugin for Rider, which Gradle builds.
 - **Run all the specifications, also those of the plugins:** `dotnet test --solution Mavalonia.slnx`. Those of the package alone: `dotnet test --solution ci/Mavalonia.CI.Package.slnx`.
 - **Run one project's:** `dotnet test --project Mavalonia.Markdown.Controls.Specifications`

@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing.VisualEditing;
+using Mavalonia.Markdown.Diagrams;
 using Mavalonia.Markdown.Editing;
 
 namespace Mavalonia.Markdown.Controls.Rendered.Diagrams.Editing;
@@ -83,7 +84,7 @@ partial class DiagramWindow : Window
    {
       base.OnOpened(e);
       if(_diagramEditor is null && CreateDiagramEditor(this) is {} diagramEditor) UseDiagramEditor(diagramEditor); // It has one already when the application has hidden it, and shows it again.
-      ShowTheDiagram();
+      else ShowTheDiagram();
       Source.TextArea.Focus();
    }
 
@@ -96,6 +97,7 @@ partial class DiagramWindow : Window
       diagramEditor.AcceptRequested += Accept;
       diagramEditor.CancelRequested += GoBackOneStep;
       Source.Document.UndoStack.PropertyChanged += (_, _) => diagramEditor.ShowHistory(Source.CanUndo, Source.CanRedo);
+      ShowTheDiagram(); // Before it's in the window, where it's loaded and shows what it has been given.
       DiagramHost.Child = diagramEditor;
    }
 
@@ -113,9 +115,18 @@ partial class DiagramWindow : Window
       var appearance = GetAppearance();
       Source.FontFamily = appearance.MonospaceFontFamily;
       Source.FontSize = appearance.FontSize;
-      if(_diagramEditor is null) Preview.Show(EditedSource, appearance, whenOthersAreDrawn: ShowTheDiagram);
-      else _diagramEditor.Show(EditedSource, appearance);
+      var drawn = Draw(EditedSource, appearance);
+      if(_diagramEditor is null) Preview.Show(drawn, appearance);
+      else
+      {
+         _diagramEditor.Show(EditedSource, appearance);
+         if(drawn is not null) _diagramEditor.ShowError(drawn.Error);
+      }
    }
+
+   ///<summary>As in the document. The <see cref="DiagramEditor"/> draws the source by itself, but one that is drawn there may be too large for the document. Null while it isn't drawn yet: it's then shown once it is.</summary>
+   DrawnDiagram? Draw(string source, MarkdownAppearance appearance) =>
+      string.IsNullOrWhiteSpace(source) ? DrawnDiagram.NotDrawnFor(new DiagramError(source, Offset: null, "There is no source.")) : appearance.DiagramOf(source, whenOthersAreDrawn: ShowTheDiagram);
 
    void Press(object? sender, KeyEventArgs e)
    {

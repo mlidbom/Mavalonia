@@ -1,6 +1,6 @@
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 
-///<summary>The pixels that a diagram is drawn on, in the light theme, where its text is black.</summary>
+///<summary>The pixels that a diagram is drawn on, in the light theme, where its text is nearly black.</summary>
 class PixelsOfADiagram
 {
    ///<summary>How much each pixel of each row differs from white, from the top row down and each row from its left.</summary>
@@ -15,22 +15,34 @@ class PixelsOfADiagram
       return new PixelsOfADiagram(view.Window.RenderFrame().DifferencesFrom(white, view.PixelsOf(description)));
    }
 
-   internal int Width => _rows[0].Count;
+   int Width => _rows[0].Count;
 
-   ///<summary>The width of the line of text with the most black pixels in one row.</summary>
-   internal int WidthOfTheLongestText
+   ///<summary>How many pixels there are on either side of the text.</summary>
+   internal (int Left, int Right) RoomBesideTheText
    {
       get
       {
-         const int rowsOnEitherSide = 4;
-         var rowWithTheMostText = Enumerable.Range(0, _rows.Count).MaxBy(row => _rows[row].Count(IsOfText));
-         var columnsOfText = _rows.Skip(rowWithTheMostText - rowsOnEitherSide)
-                                  .Take(2 * rowsOnEitherSide + 1)
-                                  .SelectMany(row => Enumerable.Range(0, row.Count).Where(column => IsOfText(row[column])))
-                                  .ToList();
-         return columnsOfText.Max() - columnsOfText.Min() + 1;
+         var columns = ColumnsWithTextIn(_rows);
+         return (columns[0], Width - columns[^1] - 1);
       }
    }
 
-   static bool IsOfText(int differenceFromWhite) => differenceFromWhite > 550; // Text is black. The lines around it are gray, which differs by 500.
+   ///<summary>How many words there are on the line of text with the most black pixels in one row.</summary>
+   internal int WordsOnTheLongestLine
+   {
+      get
+      {
+         const int rowsOnEitherSide = 20;
+         const int leastSpaceBetweenWords = 8; // Where text is three times as large as usual.
+         var rowWithTheMostText = Enumerable.Range(0, _rows.Count).MaxBy(row => _rows[row].Count(IsOfText));
+         var columns = ColumnsWithTextIn(_rows.Skip(rowWithTheMostText - rowsOnEitherSide).Take(2 * rowsOnEitherSide + 1));
+         return 1 + columns.Zip(columns.Skip(1)).Count(it => it.Second - it.First > leastSpaceBetweenWords);
+      }
+   }
+
+   ///<summary>From left to right.</summary>
+   static IReadOnlyList<int> ColumnsWithTextIn(IEnumerable<IReadOnlyList<int>> rows) => [..rows.SelectMany(row => Enumerable.Range(0, row.Count).Where(column => IsOfText(row[column]))).Distinct().Order()];
+
+   ///<summary>Text is nearly black. The lines around it are purple, which differs by 300 at most.</summary>
+   static bool IsOfText(int differenceFromWhite) => differenceFromWhite > 450;
 }
