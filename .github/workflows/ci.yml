@@ -41,11 +41,18 @@ jobs:
           if [ -n "$passed" ]; then echo "$GITHUB_SHA has passed already: $passed" | tee -a "$GITHUB_STEP_SUMMARY"; fi
 
   # On Windows, as the controls are developed and used there, and the specifications that look at what is drawn depend on its fonts.
-  build-and-test:
+  # Each machine builds, and runs one shard of the specifications: they run one at a time in a process, and more than two processes gain
+  # nothing on four processors. The number of machines is that of the shards: nothing else has to be changed with it.
+  specifications:
+    name: Specifications ${{ strategy.job-index }} of ${{ strategy.job-total }}
     needs: earlier-run
     if: ${{ !cancelled() && needs.earlier-run.outputs.has-passed != 'true' }} # Also when earlier-run was skipped, or failed.
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # So that a run shows all that fails.
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,19 +66,34 @@ jobs:
         run: dotnet build ci/Mavalonia.CI.Package.slnx -warnaserror
 
       - name: Run the specifications
-        run: dotnet test --solution ci/Mavalonia.CI.Package.slnx --no-build
-
-      - name: Pack the packages (to see that they pack)
-        shell: bash # Which stops at the first that fails. PowerShell would go on.
-        run: |
-          for project in Mavalonia.Markdown Mavalonia.Markdown.Controls; do
-            dotnet pack $project/$project.csproj --configuration Release --output ./artifacts/packages
-          done
+        run: ./run-the-specifications.ps1 -Solution ci/Mavalonia.CI.Package.slnx -NoBuild -Processes 2 -Shard ${{ strategy.job-index }} -ShardCount ${{ strategy.job-total }}
 
       - name: Keep the frames that the specifications saved
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: rendered-frames
+          name: rendered-frames-${{ strategy.job-index }}
           path: artifacts/rendered-frames
           if-no-files-found: ignore
+
+  # On Ubuntu, as publish.yml does it.
+  pack:
+    name: Pack the packages (to see that they pack)
+    needs: earlier-run
+    if: ${{ !cancelled() && needs.earlier-run.outputs.has-passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # MinVer takes the version from the tags
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Pack
+        run: |
+          for project in Mavalonia.Markdown Mavalonia.Markdown.Controls; do
+            dotnet pack $project/$project.csproj --configuration Release --output ./artifacts/packages
+          done
