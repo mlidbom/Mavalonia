@@ -286,8 +286,8 @@ public class In_a_view
 
    public class that_takes_long_to_draw : In_a_view
    {
-      ///<summary>Of 20 boxes with an arrow from each to every other, which takes about a second.</summary>
-      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 20) from end in Enumerable.Range(1, 20) where start != end select $"    box{start} --> box{end}")}";
+      ///<summary>Of 8 boxes with an arrow from each to every other. That takes several times as long as the UI thread waits for it, but far less than the 5 seconds after which it's given up, also on a slow machine.</summary>
+      static readonly string Description = $"flowchart TD\n{string.Join('\n', from start in Enumerable.Range(1, 8) from end in Enumerable.Range(1, 8) where start != end select $"    box{start} --> box{end}")}";
 
       [XFOnUIThread] public void it_is_shown_as_code_until_it_is_drawn_so_that_the_application_does_not_hang()
       {
