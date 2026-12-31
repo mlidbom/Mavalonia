@@ -42,9 +42,10 @@ jobs:
 
   # On Windows, as the controls are developed and used there, and the specifications that look at what is drawn depend on its fonts.
   # Each machine builds, and runs one shard of the specifications: they run one at a time in a process, and more than two processes gain
-  # nothing on four processors. The number of machines is that of the shards: nothing else has to be changed with it.
+  # nothing on four processors. Which shard a machine runs is the index of its job, not the number in the matrix, so that no mistake there can
+  # leave a shard out. To have another number of machines, only change the length of that list.
   specifications:
-    name: Specifications ${{ matrix.shard }} of ${{ strategy.job-total }}
+    name: Specifications ${{ strategy.job-index }} of ${{ strategy.job-total }}
     needs: earlier-run
     if: ${{ !cancelled() && needs.earlier-run.outputs.has-passed != 'true' }} # Also when earlier-run was skipped, or failed.
     runs-on: windows-latest
@@ -66,13 +67,13 @@ jobs:
         run: dotnet build ci/Mavalonia.CI.Package.slnx -warnaserror
 
       - name: Run the specifications
-        run: ./run-the-specifications.ps1 -Solution ci/Mavalonia.CI.Package.slnx -NoBuild -Processes 2 -Shard ${{ matrix.shard }} -ShardCount ${{ strategy.job-total }}
+        run: ./run-the-specifications.ps1 -Solution ci/Mavalonia.CI.Package.slnx -NoBuild -Processes 2 -Shard ${{ strategy.job-index }} -ShardCount ${{ strategy.job-total }}
 
       - name: Keep the frames that the specifications saved
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: rendered-frames-${{ matrix.shard }}
+          name: rendered-frames-${{ strategy.job-index }}
           path: artifacts/rendered-frames
           if-no-files-found: ignore
 

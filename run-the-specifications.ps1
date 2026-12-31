@@ -24,7 +24,8 @@ param(
    [string]$Solution = 'Mavalonia.slnx',
 
    # How many processes the specifications of the controls are divided among. More than one for every two processors gains nothing.
-   [ValidateRange(1, 64)][int]$Processes = [Math]::Clamp([Environment]::ProcessorCount / 4, 4, 8),
+   # One can't run them all: the names of all classes are longer than the arguments that Windows takes.
+   [ValidateRange(2, 64)][int]$Processes = [Math]::Clamp([Environment]::ProcessorCount / 4, 4, 8),
 
    # Runs only one shard of the classes, such as when several machines each run one: from 0 to -ShardCount less one.
    [int]$Shard = 0,
@@ -39,6 +40,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 $dividedSproj = 'Mavalonia.Markdown.Controls.Specifications'
 $results = Join-Path $PSScriptRoot artifacts/specification-results
+$startedProcesses = [Collections.Generic.List[Diagnostics.Process]]::new()
 
 if($Shard -notin 0..($ShardCount - 1)) { throw "There is no shard $Shard of $ShardCount`: they are 0 to $($ShardCount - 1)." }
 
@@ -98,10 +100,10 @@ function Start-SpecificationProcess([string]$program, [string[]]$classes, [strin
    $start.RedirectStandardError = $true
    $start.WorkingDirectory = $PSScriptRoot
    $resultFile = Join-Path $results "$name.xml"
-   #bug: All classes of the controls are more than the 32,767 characters that Windows takes as arguments, so with -Processes 1 it doesn't start.
    foreach($argument in @('-noColor', '-noLogo', '-xml', $resultFile) + @($classes | ForEach-Object { '-class', $_ })) { $start.ArgumentList.Add($argument) }
 
    $process = [Diagnostics.Process]::Start($start)
+   $startedProcesses.Add($process)
    [pscustomobject]@{
       Name = $name
       Process = $process
@@ -117,7 +119,7 @@ function Complete-Specifications([Collections.Generic.List[object]]$running)
 {
    while($running.Count -gt 0)
    {
-      $ended = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$running.Ended)
+      do { $ended = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$running.Ended, 500) } while($ended -lt 0) # Ctrl+C has no effect during a wait.
       Complete-SpecificationProcess $running[$ended]
       $running.RemoveAt($ended)
    }
@@ -166,5 +168,6 @@ try
 }
 finally
 {
+   $startedProcesses | Where-Object { !$_.HasExited } | ForEach-Object { $_.Kill($true) } # After an error, or Ctrl+C.
    Pop-Location
 }
