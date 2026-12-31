@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-31
+
+### Fixed
+
+- **In a `MarkdownEditor`, the box of an error in a diagram had a step at its lower left** when the diagram that there was before is hardly higher than the error,
+  such as a flowchart of a single row. Now the error covers a diagram of which less than half would be seen. 0.53.0 had it too, but seldom, as its errors were
+  shorter.
+
 ## [0.54.0] - 2026-12-31
 
 ### Added

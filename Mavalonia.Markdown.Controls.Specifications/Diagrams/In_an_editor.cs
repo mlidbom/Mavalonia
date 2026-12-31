@@ -116,6 +116,46 @@ public class In_an_editor
       }
    }
 
+   ///<summary>As a flowchart of a single row is, where the editor is so narrow that why it's outdated takes two lines.</summary>
+   public class that_is_a_few_pixels_higher_than_why_it_is_outdated : In_an_editor
+   {
+      const string LastLineOfTheCode = "a --> b";
+
+      readonly EditorInAWindow _editor = EditorInAWindow.WithCodeBeingWritten($"before\n\n```mermaid\nflowchart LR\n    {LastLineOfTheCode}‸\n```\n\nafter");
+      readonly double _after;
+
+      double Top(string text) => _editor.BoundsOf(text)[0].Top;
+
+      public that_is_a_few_pixels_higher_than_why_it_is_outdated()
+      {
+         _editor.Editor.Width = 420;
+         _editor.Editor.Background = Brushes.White;
+         _editor.Window.RenderFramesUntil(() => Top("after") - Top(LastLineOfTheCode) > 80);
+         _after = Top("after");
+         _editor.Type(" -->");
+      }
+
+      ///<summary>The box of the error is as wide as the editor, and the diagram behind it isn't: each row of pixels is the same at the left and at the right edge of that box, where there's no text, but for how its lower edge is smoothed.</summary>
+      [XFOnUIThread] public void nothing_of_it_sticks_out_below_that()
+      {
+         var frame = _editor.Window.RenderFramesUntil(() => ColoursAtTheEdges(_editor.Window.RenderFrame()).Any(it => it.Left == it.Right && it.Left != Colors.White));
+         frame.SaveForInspectionAs("An outdated diagram that is hardly higher than its error");
+         ColoursAtTheEdges(frame).Must().Satisfy(rows => rows.All(it => Math.Abs(it.Left.R - it.Right.R) < 8));
+      }
+
+      [XFOnUIThread] public void the_text_after_it_stays_where_it_was() => Top("after").Must().Be(_after);
+
+      ///<summary>In each row of pixels from below the code to the text after it.</summary>
+      IReadOnlyList<(Color Left, Color Right)> ColoursAtTheEdges(RenderedFrame frame)
+      {
+         const int intoTheBox = 6;
+         var left = (int)_editor.BoundsOf("before")[0].Left + intoTheBox;
+         var right = left + 400 - 2 * intoTheBox;
+         var top = (int)_editor.BoundsOf(LastLineOfTheCode)[0].Bottom + 14;
+         return [..Enumerable.Range(top, (int)Top("after") - top).Select(y => (frame.ColorAt(new PixelPoint(left, y)), frame.ColorAt(new PixelPoint(right, y))))];
+      }
+   }
+
    [XFOnUIThread] public void a_click_on_one_that_there_is_room_for_opens_nothing_as_it_would_be_no_larger()
    {
       var editor = EditorWithTheDiagramOf($"{ADiagram.Markdown[..^4]}‸\n```");
