@@ -7,6 +7,18 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-31
+
+### Fixed
+
+- **In a `MarkdownEditor`, the box of an error in a diagram had a step at its lower left** when the diagram that there was before is hardly higher than the error,
+  such as a flowchart of a single row. Now the error covers a diagram of which less than half would be seen. 0.53.0 had it too, but seldom, as its errors were
+  shorter.
+- **Three backticks typed in code in a `MarkdownEditor` made code of all the text after it,** as they ended the code before the fence that the editor had written.
+  - **On an empty last line of code, they end the code now,** as a person expects who is used to writing markdown: the caret goes to a new paragraph after it, as
+    with the Enter key there.
+  - **Anywhere else in code, and when they're pasted, they're code like any other.** The fences around the code are longer then, so that nothing after it changes.
+
 ## [0.54.0] - 2026-12-31
 
 ### Added

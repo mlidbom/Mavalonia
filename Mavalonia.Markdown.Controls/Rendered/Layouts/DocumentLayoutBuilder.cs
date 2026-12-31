@@ -156,7 +156,8 @@ class DocumentLayoutBuilder
       {
          var over = LayOutAt(diagram.Bounds.TopLeft, block);
          _top = Math.Max(_top, over.Bounds.Bottom);
-         return over;
+         var mostOfTheDiagramIsSeen = diagram.Bounds.Bottom - over.Bounds.Bottom >= over.Bounds.Height;
+         return mostOfTheDiagramIsSeen ? over : over.CoveringTheHeightOf(diagram); // What little is seen of it otherwise shows nothing, but looks like a step in the box.
       }
    }
 

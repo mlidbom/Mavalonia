@@ -11,7 +11,6 @@ class ReplacingCode
 {
    readonly RenderedMarkdown _rendered;
    readonly CodeBlock _block;
-   readonly string _code;
 
    ///<param name="rendered">What the block is in.</param>
    ///<param name="block">The block, which may be shown as a diagram.</param>
@@ -20,18 +19,10 @@ class ReplacingCode
    {
       _rendered = rendered;
       _block = block;
-      _code = code;
-      Change = BetweenTheFences() is var change && IsShownAsTheCode(change) ? change : WithOtherFences();
+      Change = new CodeReplacement(rendered, block is VisualizedCodeBlock visualization ? visualization.Code : block, block.Text.Source, InTheLinesOfTheBlock(code.Split('\n'))).Change();
    }
 
    internal SourceChange Change { get; }
-
-   SourceChange BetweenTheFences() => new CodeReplacement(_rendered, _block is VisualizedCodeBlock visualization ? visualization.Code : _block, _block.Text.Source, InTheLinesOfTheBlock(_code.Split('\n'))).Change();
-
-   bool IsShownAsTheCode(SourceChange change) => change.After.Blocks.Count == _rendered.Blocks.Count && BlockAfter(change) is CodeBlock after && after.Text.Value == _code;
-
-   ///<summary>For code with a line that would be the fence that ends the block: the fences are longer than any in it.</summary>
-   SourceChange WithOtherFences() => SourceChange.Replace(_rendered, _block.Source, InTheLinesOfTheBlock(MarkdownOfCode.Lines(_code, _rendered.WhatTheFenceSaysOf(_block))));
 
    ///<summary>Each line is indented as the fence is: that many spaces at its start aren't read as code.</summary>
    string InTheLinesOfTheBlock(IEnumerable<string> lines)

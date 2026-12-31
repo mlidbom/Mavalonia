@@ -19,21 +19,9 @@ class StartingANewLineOfCode
 
    RenderedMarkdown Rendered => _caret.Rendered;
 
-   internal SourceChange Change() => IsAtAnEmptyLineAtTheEnd ? LeaveTheCode() : SourceChange.Insert(Rendered, _caret.Position.Offset, LineBreaks.NewLine);
+   internal SourceChange Change() => IsAtAnEmptyLineAtTheEnd ? new LeavingCode(Rendered, _code).Change() : SourceChange.Insert(Rendered, _caret.Position.Offset, LineBreaks.NewLine);
 
    LineBreaksInside LineBreaks => new(Rendered, _code.Containers);
 
    bool IsAtAnEmptyLineAtTheEnd => _caret.IsAtTheEndOfItsBlock && _code.Text.Value.EndsWith('\n', StringComparison.Ordinal);
-
-   SourceChange LeaveTheCode()
-   {
-      var endOfCodeWithoutTheEmptyLine = _code.Text.Chars[^1].Source.Start;
-      return new GoingToAnEmptyParagraphAfter(Rendered, _code).AddAfterReplacing(new SourceRange(endOfCodeWithoutTheEmptyLine, _code.Source.End), by: EndOfTheBlock());
-   }
-
-   string EndOfTheBlock()
-   {
-      var afterTheCode = Rendered.Source[_code.Text.Source.End.._code.Source.End];
-      return string.IsNullOrWhiteSpace(afterTheCode) ? LineBreaks.NewLine + CodeBlock.Fence : afterTheCode;
-   }
 }

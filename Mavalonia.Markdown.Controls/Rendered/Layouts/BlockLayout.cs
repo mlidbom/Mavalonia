@@ -71,6 +71,9 @@ class BlockLayout
    ///<summary>The same block in the same place, but for where its <see cref="Bounds"/> end.</summary>
    internal BlockLayout EndingAt(double right) => new(this, Bounds.WithWidth(Math.Max(0, right - Bounds.Left)));
 
+   ///<summary>The same block in the same place, but no lower than <paramref name="other"/>, which starts where it does.</summary>
+   internal BlockLayout CoveringTheHeightOf(BlockLayout other) => new(this, Bounds.WithHeight(Math.Max(Bounds.Height, other.Bounds.Height)));
+
    ///<summary>The same block in the same place, with <paramref name="below"/> as what is <see cref="Below"/>.</summary>
    internal BlockLayout WithBelow(IReadOnlyList<BlockLayout> below) => new(this, Bounds) { Below = below };
 

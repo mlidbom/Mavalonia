@@ -105,6 +105,9 @@ class InsertionTarget
    ///<summary>Inserts <paramref name="text"/>, so that it's shown as it is formatted.</summary>
    internal TextReplacement ReplacementBy(FormattedText text) => _caret is {} caret ? new TextReplacement(caret, text) : new TextReplacement(Replaced, text);
 
+   ///<summary>Inserts <paramref name="code"/> in <paramref name="block"/>, which is the code that it's in.</summary>
+   internal SourceChange InsertCode(CodeBlock block, string code) => new CodeReplacement(Rendered, block, new SourceRange(Replaced.Start.Offset, Replaced.End.Offset), code).Change();
+
    ///<summary>Inserts <paramref name="markdown"/> as blocks of their own.</summary>
    internal SourceChange InsertBlocks(string markdown)
    {
