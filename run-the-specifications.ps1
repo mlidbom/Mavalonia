@@ -64,7 +64,30 @@ function Select-Shard([string[]]$items, [int]$shard, [int]$count)
    for($item = $shard; $item -lt $items.Count; $item += $count) { $items[$item] }
 }
 
-function Start-Specifications([string]$program, [string[]]$classes, [string]$name)
+# The classes of the program whose names match -Filter, and of those the ones of this shard.
+function Get-ClassesToRun([string]$program)
+{
+   Select-Shard @(Get-Listed $program classes | Where-Object { $_ -like "*$Filter*" }) $Shard $ShardCount
+}
+
+function Get-MethodsOf([string]$program, [string[]]$classes)
+{
+   $ofTheseClasses = [Collections.Generic.HashSet[string]]::new($classes)
+   Get-Listed $program methods | Where-Object { $ofTheseClasses.Contains($_.Substring(0, $_.LastIndexOf('.'))) }
+}
+
+# Starts the program for the classes: in several processes if they are divided, and otherwise in one.
+function Start-Specifications([string]$program, [string[]]$classes)
+{
+   $sproj = [IO.Path]::GetFileNameWithoutExtension($program)
+   $count = if($sproj -eq $dividedSproj) { [Math]::Min($Processes, $classes.Count) } else { 1 }
+   for($process = 0; $process -lt $count; $process++)
+   {
+      Start-SpecificationProcess $program @(Select-Shard $classes $process $count) ($count -eq 1 ? $sproj : "$sproj.$($process + 1)")
+   }
+}
+
+function Start-SpecificationProcess([string]$program, [string[]]$classes, [string]$name)
 {
    if(!$classes) { throw "$name has no classes, and without any the program would run all of them." }
 
@@ -75,6 +98,7 @@ function Start-Specifications([string]$program, [string[]]$classes, [string]$nam
    $start.RedirectStandardError = $true
    $start.WorkingDirectory = $PSScriptRoot
    $resultFile = Join-Path $results "$name.xml"
+   #bug: All classes of the controls are more than the 32,767 characters that Windows takes as arguments, so with -Processes 1 it doesn't start.
    foreach($argument in @('-noColor', '-noLogo', '-xml', $resultFile) + @($classes | ForEach-Object { '-class', $_ })) { $start.ArgumentList.Add($argument) }
 
    $process = [Diagnostics.Process]::Start($start)
@@ -88,8 +112,19 @@ function Start-Specifications([string]$program, [string[]]$classes, [string]$nam
    }
 }
 
+# The results of all of them, each shown as soon as it has ended.
+function Complete-Specifications([Collections.Generic.List[object]]$running)
+{
+   while($running.Count -gt 0)
+   {
+      $ended = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$running.Ended)
+      Complete-SpecificationProcess $running[$ended]
+      $running.RemoveAt($ended)
+   }
+}
+
 # The results of the process. All that it wrote is shown when it failed.
-function Complete-Specifications($run)
+function Complete-SpecificationProcess($run)
 {
    $tests = if(Test-Path $run.ResultFile) { @(([xml](Get-Content $run.ResultFile -Raw)).SelectNodes('//test')) } else { @() }
    $failed = @($tests | Where-Object result -eq 'Fail').Count
@@ -106,38 +141,26 @@ try
    if(Test-Path $results) { Remove-Item $results -Recurse -Force }
    $null = New-Item $results -ItemType Directory
 
-   $expected = [Collections.Generic.HashSet[string]]::new()
+   $expected = [Collections.Generic.List[string]]::new()
    $running = [Collections.Generic.List[object]]::new()
    foreach($program in Get-SpecificationPrograms)
    {
-      $sproj = [IO.Path]::GetFileNameWithoutExtension($program)
-      $classes = @(Select-Shard @(Get-Listed $program classes | Where-Object { $_ -like "*$Filter*" }) $Shard $ShardCount)
+      $classes = @(Get-ClassesToRun $program)
       if(!$classes) { continue }
 
-      $ofTheseClasses = [Collections.Generic.HashSet[string]]::new([string[]]$classes)
-      Get-Listed $program methods | Where-Object { $ofTheseClasses.Contains($_.Substring(0, $_.LastIndexOf('.'))) } | ForEach-Object { $null = $expected.Add($_) }
-
-      $processCount = if($sproj -eq $dividedSproj) { [Math]::Min($Processes, $classes.Count) } else { 1 }
-      for($process = 0; $process -lt $processCount; $process++)
-      {
-         $running.Add((Start-Specifications $program @(Select-Shard $classes $process $processCount) ($processCount -eq 1 ? $sproj : "$sproj.$($process + 1)")))
-      }
+      $expected.AddRange([string[]]@(Get-MethodsOf $program $classes))
+      $running.AddRange([object[]]@(Start-Specifications $program $classes))
    }
 
    if($running.Count -eq 0) { throw "No class of the specifications in $Solution has $Filter in its name." }
 
-   $completed = while($running.Count -gt 0)
-   {
-      $ended = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$running.Ended)
-      Complete-Specifications $running[$ended]
-      $running.RemoveAt($ended)
-   }
+   $completed = Complete-Specifications $running
 
    # A mistake in how they are divided would otherwise look as if all had passed.
-   $expected.ExceptWith([string[]]@($completed.Methods))
-   if($expected.Count -gt 0) { Write-Host "$($expected.Count) have no result:`n$($expected -join "`n")" }
+   $withoutResult = @([Linq.Enumerable]::Except([string[]]$expected, [string[]]@($completed.Methods)))
+   if($withoutResult) { Write-Host "$($withoutResult.Count) have no result:`n$($withoutResult -join "`n")" }
 
-   $failed = @($completed | Where-Object HasFailed).Count -gt 0 -or $expected.Count -gt 0
+   $failed = @($completed | Where-Object HasFailed).Count -gt 0 -or $withoutResult.Count -gt 0
    Write-Host ('{0}: {1} facts in {2:0} s' -f ($failed ? 'FAILED' : 'Passed'), ($completed | Measure-Object Facts -Sum).Sum, $watch.Elapsed.TotalSeconds)
    exit ($failed ? 1 : 0)
 }
