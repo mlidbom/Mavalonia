@@ -92,7 +92,7 @@ public class RenderedMarkdown
       return Source.StartOfLineAt(shownAt) == Source.StartOfLineAt(offset);
    }
 
-   ///<summary>As <see cref="OffsetWhereTextCanBeTyped"/>, but an offset with only spaces between it and what is shown before it on its line stays: they are shown once text is typed there. See <see cref="Editing.Caret.SpacesBeforeItThatAreNotShown"/>.</summary>
+   ///<summary>As <see cref="OffsetWhereTextCanBeTyped"/>, but an offset with only spaces between it and what is shown before it on its line stays: they are shown once text is typed there. See <c>Caret.SpacesBeforeItThatAreNotShown</c> of Mavalonia.Markdown.Editing.</summary>
    internal int OffsetWhereTypingCanContinue(int offset)
    {
       var shownAt = PositionAt(offset).Offset;

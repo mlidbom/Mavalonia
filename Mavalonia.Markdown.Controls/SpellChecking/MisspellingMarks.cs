@@ -1,4 +1,5 @@
 using AvaloniaEdit.Document;
+using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.SpellChecking;
 

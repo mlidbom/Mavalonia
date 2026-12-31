@@ -3,6 +3,7 @@ using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Editing.Edits.NewBlocks;
 

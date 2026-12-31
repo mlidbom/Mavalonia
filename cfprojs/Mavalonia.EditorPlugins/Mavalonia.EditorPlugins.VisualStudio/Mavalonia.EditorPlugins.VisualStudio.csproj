@@ -63,7 +63,7 @@
       <EditorProcessProject>..\Mavalonia.EditorPlugins.EditorProcess\Mavalonia.EditorPlugins.EditorProcess.csproj</EditorProcessProject>
    </PropertyGroup>
    <ItemGroup>
-      <SourceOfTheEditorProcess Include="..\Directory.*.*;..\Mavalonia.EditorPlugins.EditorProcess\**\*;..\..\..\Directory.*.*;..\..\..\Mavalonia.Markdown\**\*;..\..\..\Mavalonia.Markdown.Controls\**\*" Exclude="..\**\bin\**;..\**\obj\**;..\..\..\**\bin\**;..\..\..\**\obj\**" />
+      <SourceOfTheEditorProcess Include="..\Directory.*.*;..\Mavalonia.EditorPlugins.EditorProcess\**\*;..\..\..\Directory.*.*;..\..\..\Mavalonia.Markdown\**\*;..\..\..\Mavalonia.Markdown.Editing\**\*;..\..\..\Mavalonia.Markdown.Controls\**\*" Exclude="..\**\bin\**;..\**\obj\**;..\..\..\**\bin\**;..\..\..\**\obj\**" />
    </ItemGroup>
    <Target Name="PublishTheEditorProcess" Inputs="@(SourceOfTheEditorProcess)" Outputs="$(PublishedEditorProcess)Mavalonia.EditorPlugins.EditorProcess.exe">
       <RemoveDir Directories="$(PublishedEditorProcess)" />

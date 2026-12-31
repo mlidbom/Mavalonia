@@ -13,6 +13,7 @@ on:
     paths:
       - 'cfprojs/Mavalonia.EditorPlugins/**'
       - 'Mavalonia.Markdown/**'
+      - 'Mavalonia.Markdown.Editing/**'
       - 'Mavalonia.Markdown.Controls/**'
       - 'Mavalonia.Markdown.Controls.Specifications/HeadlessAvalonia/**' # The specifications of the editor process use it.
       - 'Directory.*.props'

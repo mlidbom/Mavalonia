@@ -9,6 +9,7 @@
       <PackageReference Include="Avalonia.Fonts.Inter" />
       <PackageReference Include="Avalonia.Themes.Fluent" />
       <ProjectReference Include="..\..\..\Mavalonia.Markdown.Controls\Mavalonia.Markdown.Controls.csproj" />
+      <ProjectReference Include="..\..\..\Mavalonia.Markdown.Editing\Mavalonia.Markdown.Editing.csproj" />
       <ProjectReference Include="..\..\..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
    <!-- Some packages have a file of notices for the code of others inside them. It's published beside their assemblies, named after the package: THIRD-PARTY-NOTICES.md refers to those files. -->

@@ -1,6 +1,6 @@
 using Mavalonia.Markdown.Differences;
 using Mavalonia.Markdown.Differences.Versions;
-using Mavalonia.Markdown.Editing.Writing;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Diffs.Versions;
 

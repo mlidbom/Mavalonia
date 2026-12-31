@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 
-namespace Mavalonia.Markdown.Editing.Writing;
+namespace Mavalonia.Markdown.Writing;
 
 ///<summary>Writes code as markdown that shows it as a <see cref="CodeBlock"/>.</summary>
 static partial class MarkdownOfCode

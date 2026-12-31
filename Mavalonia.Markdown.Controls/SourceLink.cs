@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using AvaloniaEdit.Document;
+using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Rendering;
 
 namespace Mavalonia.Markdown.Controls;

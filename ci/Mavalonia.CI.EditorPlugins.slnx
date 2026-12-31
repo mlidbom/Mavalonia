@@ -2,6 +2,7 @@
    <!-- What .github/workflows/editor-plugins.yml builds, and runs the specifications of. To work on the code, open Mavalonia.slnx, which has everything. -->
    <Folder Name="/Mavalonia/">
       <Project Path="../Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj" />
+      <Project Path="../Mavalonia.Markdown.Editing/Mavalonia.Markdown.Editing.csproj" />
       <Project Path="../Mavalonia.Markdown/Mavalonia.Markdown.csproj" />
    </Folder>
    <Folder Name="/Specifications/">

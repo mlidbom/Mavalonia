@@ -8,6 +8,7 @@
       <PackageReference Include="Avalonia.Fonts.Inter" />
       <PackageReference Include="Avalonia.Themes.Fluent" />
       <ProjectReference Include="..\Mavalonia.Markdown.Controls\Mavalonia.Markdown.Controls.csproj" />
+      <ProjectReference Include="..\Mavalonia.Markdown.Editing\Mavalonia.Markdown.Editing.csproj" />
       <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
    <ItemGroup>

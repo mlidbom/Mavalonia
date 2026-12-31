@@ -15,7 +15,8 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 
 | Project | Responsibility |
 | --- | --- |
-| `Mavalonia.Markdown` | Everything about markdown that needs no controls: reading it, rendering it and editing it. |
+| `Mavalonia.Markdown` | What needs neither controls nor editing: reading markdown, rendering it, and finding the errors in it. It's a package of its own, without Avalonia, for programs without a UI. |
+| `Mavalonia.Markdown.Editing` | Editing markdown, without controls. The package `Mavalonia` holds it. |
 | `Mavalonia.Markdown.Controls` | The Avalonia controls |
 | `Mavalonia.Markdown.Controls.Measurements` | Measures how fast the controls are. |
 | `Mavalonia.DesktopHost` | The application in which to try the controls by hand: an editor that starts with a sample of all it does, with a bar to find text in it and with the paths in it shown as links, and beside it tabs of what is written there as it's to be read and of sample documents to copy from. Each file in `Samples/Tabs` is a tab. |

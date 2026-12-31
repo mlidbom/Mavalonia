@@ -1,5 +1,5 @@
-# Publishes the same Mavalonia package to the Lidbom Solutions feed and nuget.org when a tag such as v0.8.0 is pushed: builds and tests it first, then packs
-# it at the tag's version, pushes it, and makes a GitHub release of it with that version's section of CHANGELOG.md.
+# Publishes the packages Mavalonia and Mavalonia.Markdown, the same files to the Lidbom Solutions feed and nuget.org, when a tag such as v0.8.0 is pushed: builds
+# and tests them first, then packs them at the tag's version, pushes them, and makes a GitHub release of them with that version's section of CHANGELOG.md.
 # How to release: dev_docs/releasing.md.
 name: Publish to NuGet
 
@@ -44,12 +44,11 @@ jobs:
 
       - name: Pack
         run: |
-          dotnet pack \
-            Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj \
-            --configuration Release \
-            --output ./artifacts
+          for project in Mavalonia.Markdown Mavalonia.Markdown.Controls; do
+            dotnet pack $project/$project.csproj --configuration Release --output ./artifacts
+          done
 
-      - name: Upload NuGet package artifact
+      - name: Upload the NuGet packages as an artifact
         uses: actions/upload-artifact@v7
         with:
           name: nuget-package

@@ -3,8 +3,8 @@ using Avalonia.Input;
 using JetBrains.Annotations;
 using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Rendered.Windows;
-using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Controls;
 

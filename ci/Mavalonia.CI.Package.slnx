@@ -8,5 +8,6 @@
    <Project Path="../Mavalonia.DesktopHost/Mavalonia.DesktopHost.csproj" />
    <Project Path="../Mavalonia.Markdown.Controls.Measurements/Mavalonia.Markdown.Controls.Measurements.csproj" />
    <Project Path="../Mavalonia.Markdown.Controls/Mavalonia.Markdown.Controls.csproj" />
+   <Project Path="../Mavalonia.Markdown.Editing/Mavalonia.Markdown.Editing.csproj" />
    <Project Path="../Mavalonia.Markdown/Mavalonia.Markdown.csproj" />
 </Solution>

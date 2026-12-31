@@ -1,18 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-   <!-- Packed as the package Mavalonia, with Mavalonia.Markdown inside it rather than a package of its own: the controls use
-        what is internal to it, so they must always come with the very build of it they were built with. -->
+   <!-- Packed as the package Mavalonia, with Mavalonia.Markdown.Editing inside it rather than a package of its own: the controls use
+        what is internal to it, so they must always come with the very build of it they were built with. The same goes for the package
+        Mavalonia.Markdown, so the package depends on exactly its own version of that. -->
    <PropertyGroup>
       <IsPackable>true</IsPackable>
       <PackageId>Mavalonia</PackageId>
       <Description>Controls for Avalonia for writing and reading messages in markdown, such as in an AI chat: MarkdownEditor, a WYSIWYG markdown editor that switches quickly between the markdown's source and the markdown rendered, and MarkdownView, which shows markdown to be read and copies what is selected in it as the text that is seen, with its markdown beside it, or as markdown.</Description>
-      <Authors>MagnusLidbom</Authors>
-      <Copyright>Copyright (c) Lidbom Solutions AB. All rights reserved.</Copyright>
-      <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-      <PackageReadmeFile>README.md</PackageReadmeFile>
-      <PackageProjectUrl>https://github.com/mlidbom/Mavalonia</PackageProjectUrl>
-      <RepositoryUrl>https://github.com/mlidbom/Mavalonia</RepositoryUrl>
       <PackageTags>avalonia;markdown;editor;wysiwyg;viewer;controls</PackageTags>
-      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownInThePackage;PutMermaiderInThePackage</TargetsForTfmSpecificBuildOutput>
+      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PutMavaloniaMarkdownEditingInThePackage;PutMermaiderInThePackage</TargetsForTfmSpecificBuildOutput>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Avalonia" />
@@ -29,14 +24,15 @@
            which nuget.org doesn't have. What Mermaider depends on is referenced here, so that the package depends on it. -->
       <PackageReference Include="Mermaider" PrivateAssets="all" />
       <PackageReference Include="Microsoft.Extensions.ObjectPool" />
-      <!-- Mavalonia.Markdown's own packages: referenced here so that the package depends on them, as it holds Mavalonia.Markdown. -->
+      <!-- Mavalonia.Markdown.Editing's own packages: referenced here so that the package depends on them, as it holds Mavalonia.Markdown.Editing. -->
       <PackageReference Include="AngleSharp" />
       <PackageReference Include="Markdig" />
       <!-- [PublicAPI] tells inspections that a member is the package's API: used outside this solution. Not a dependency of the package: the attributes are compiled away. -->
       <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
       <!-- Private, so that the package holds it instead of depending on a package of it. So it doesn't reach the projects
            that reference this one either: those that use its types reference it themselves. -->
-      <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" PrivateAssets="all" />
+      <ProjectReference Include="..\Mavalonia.Markdown.Editing\Mavalonia.Markdown.Editing.csproj" PrivateAssets="all" />
+      <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
    <!-- In the assembly, so that an application gets them with it, however it's built and published. Rendered.Diagrams.Editing.VisualEditing.DiagramEditorFiles writes them to a folder for the web view. -->
    <ItemGroup>
@@ -51,10 +47,17 @@
       <!-- Of what is in the files of the diagram editor. Also beside the assembly, for what is built with that rather than with the package, such as the plugins. -->
       <None Include="$(PkgVisimer)\THIRD-PARTY-NOTICES.md" Link="Visimer.THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="\Visimer.THIRD-PARTY-NOTICES.md" />
    </ItemGroup>
-   <!-- Puts Mavalonia.Markdown's assembly and its documentation in the package, beside the controls'. -->
-   <Target Name="PutMavaloniaMarkdownInThePackage" DependsOnTargets="ResolveReferences">
+   <!-- Puts Mavalonia.Markdown.Editing's assembly and its documentation in the package, beside the controls'. -->
+   <Target Name="PutMavaloniaMarkdownEditingInThePackage" DependsOnTargets="ResolveReferences">
       <ItemGroup>
-         <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+         <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference')->WithMetadataValue('Filename', 'Mavalonia.Markdown.Editing'))" />
+      </ItemGroup>
+   </Target>
+   <!-- Has the package depend on exactly this version of the package Mavalonia.Markdown, rather than on this or any later one: the controls use what is
+        internal to it. NuGet has no setting for that, so this changes what NuGet's own target found. -->
+   <Target Name="DependOnExactlyThisVersionOfMavaloniaMarkdown" AfterTargets="_GetProjectReferenceVersions">
+      <ItemGroup>
+         <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
       </ItemGroup>
    </Target>
    <!-- The build puts what is private to a sproj beside its assembly only when that comes from another sproj. These come from packages, and are

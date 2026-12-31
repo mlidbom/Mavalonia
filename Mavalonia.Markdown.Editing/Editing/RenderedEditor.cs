@@ -12,6 +12,7 @@ using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
 using Mavalonia.Markdown.SpellChecking;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Editing;
 

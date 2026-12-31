@@ -1,9 +1,9 @@
 using JetBrains.Annotations;
 using Mavalonia.Markdown.CodeInclusions;
-using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Html;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Editing;
 

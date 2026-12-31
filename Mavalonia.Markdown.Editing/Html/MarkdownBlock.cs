@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
+using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Html;
 

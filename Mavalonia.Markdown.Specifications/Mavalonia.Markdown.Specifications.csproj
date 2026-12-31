@@ -9,6 +9,7 @@
       <PackageReference Include="Compze.Must" />
       <PackageReference Include="Compze.xUnitBDD" />
       <PackageReference Include="xunit.v3" />
+      <ProjectReference Include="..\Mavalonia.Markdown.Editing\Mavalonia.Markdown.Editing.csproj" />
       <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
 </Project>
