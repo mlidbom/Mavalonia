@@ -8,18 +8,26 @@ as `v0.8.0` is pushed. The version of both is the tag's, by MinVer, and `Mavalon
 A change Magnus agreed on, and a simple bug fix, are released as soon as they're merged, without asking him (Magnus,
 2026-12-18). He is told of a fix on a topic.
 
-1. In `CHANGELOG.md`, move what is to be released from `## [Unreleased]` into a section `## [<version>] - <date>`. The
-   publish fails without that section, whose text becomes the GitHub release's notes.
-2. Commit, push, and see CI pass.
-3. `git tag v<version>`, then `git push origin v<version>`.
-4. When the shared feed serves the version, as `https://nuget.compze.net/flatcontainer/mavalonia/index.json` shows,
+1. On the branch, in `CHANGELOG.md`, move what is to be released from `## [Unreleased]` into a section
+   `## [<version>] - <date>`. The publish fails without that section, whose text becomes the GitHub release's notes. A
+   commit of its own for it on `main` would have CI run everything once more before the release.
+2. Commit, push, and see CI pass on the branch.
+3. Merge the branch into `main`. When that moves `main` to the commit that has passed, CI doesn't test it again. When it makes
+   a new commit, see CI pass for that.
+4. `git tag v<version>`, then `git push origin v<version>`. Never before CI has passed: if it then found a fault, there
+   would be a tag for a version that was never published.
+5. When the shared feed serves the version, as `https://nuget.compze.net/flatcontainer/mavalonia/index.json` shows,
    tell whoever waits for it. Don't wait for nuget.org.
-5. See that the plugins for Rider and Visual Studio are published too, 5 to 20 minutes later:
+6. See that the plugins for Rider and Visual Studio are published too, 5 to 20 minutes later:
    `gh run list --workflow editor-plugins.yml --limit 5` shows a run named `Editor plugins <version>, published`. Nobody
    else is told when it fails: see [the plugins](#the-plugins-for-rider-and-visual-studio).
 
-The workflow builds and runs the specifications, then packs once. The shared feed and nuget.org jobs download the
-same artifact. Consumers can restore as soon as the shared-feed job passes. Add the source
+The workflow doesn't run the specifications again. It looks up the CI runs of the tagged commit that a push started, and
+publishes only if one has passed. It waits for one that hasn't ended. If CI failed by chance, or its run was cancelled, rerun
+CI, and then the publish: `gh run rerun <run> --failed`.
+
+The workflow packs once. The shared feed and nuget.org jobs download the same artifact. Consumers can restore as soon as
+the shared-feed job passes. Add the source
 `https://nuget.compze.net/index.json` beside nuget.org and map `Mavalonia` and `Mavalonia.Markdown` to both. The GitHub release job then
 creates the release, with the packages attached. The nuget.org job obtains a short-lived API key and pushes the
 packages. Nothing waits for it, so a release goes ahead when it fails, and the failed job is rerun later with

@@ -1,5 +1,5 @@
-# Publishes the packages Mavalonia and Mavalonia.Markdown, the same files to the Lidbom Solutions feed and nuget.org, when a tag such as v0.8.0 is pushed: builds
-# and tests them first, then packs them at the tag's version, pushes them, and makes a GitHub release of them with that version's section of CHANGELOG.md.
+# Publishes the packages Mavalonia and Mavalonia.Markdown, the same files to the Lidbom Solutions feed and nuget.org, when a tag such as v0.8.0 is pushed: requires
+# that CI has passed for the tagged commit, then packs them at the tag's version, pushes them, and makes a GitHub release of them with that version's section of CHANGELOG.md.
 # How to release: dev_docs/releasing.md.
 name: Publish to NuGet
 
@@ -8,11 +8,30 @@ on:
     tags: ['v*']
 
 jobs:
-  build-and-test:
-    uses: ./.github/workflows/build-and-test.yml
+  # The specifications aren't run again here: ci.yml has run them on this very commit. Only runs that a push started count: that of a pull request
+  # tests the merged result, and with what the pull request makes of ci.yml.
+  # The tag is pushed once CI has passed (dev_docs/releasing.md). That this waits for a run that hasn't ended is only a safeguard.
+  ci-has-passed:
+    name: Require that CI has passed for this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while true; do
+            runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f event=push --jq '.workflow_runs[] | "\(if .status == "completed" then .conclusion else "unfinished" end) \(.html_url)"')
+            if grep '^success ' <<< "$runs"; then exit 0; fi
+            if ! grep '^unfinished ' <<< "$runs"; then break; fi
+            sleep 10
+          done
+          echo "::error::CI hasn't passed for $GITHUB_SHA, so nothing is published. Its runs: $(tr '\n' ' ' <<< "${runs:-none}"). Once CI has passed, rerun this: gh run rerun $GITHUB_RUN_ID --failed"
+          exit 1
 
   pack:
-    needs: build-and-test
+    needs: ci-has-passed
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}

@@ -1,4 +1,6 @@
-# Builds and tests every push to any branch, and every pull request. A tag such as v0.8.0 is built by publish.yml instead.
+# Builds ci/Mavalonia.CI.Package.slnx from a clean checkout, runs all its specifications, and packs both packages to see that they pack:
+# for every push to any branch, and every pull request. A tag such as v0.8.0 starts publish.yml instead, which publishes only a commit
+# that has passed here.
 name: CI
 
 on:
@@ -10,10 +12,66 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A push to a branch cancels the run of the commit before it. On main, each run is in a group of its own, so that none is cancelled:
+# publish.yml can't publish a commit whose run was. With one group for main and cancel-in-progress off, GitHub would still cancel a run
+# that waits when a newer one comes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # A branch is usually merged by moving main to its last commit, which has passed on the branch then. It isn't tested again.
+  # Only runs that a push started count: that of a pull request tests the merged result, and with what the pull request makes of this file.
+  earlier-run:
+    name: Look for an earlier run that passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      has-passed: ${{ steps.look.outputs.has-passed }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          passed=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f event=push -f status=success --jq '.workflow_runs[0].html_url // empty')
+          echo "has-passed=$([ -n "$passed" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ -n "$passed" ]; then echo "$GITHUB_SHA has passed already: $passed" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+
+  # On Windows, as the controls are developed and used there, and the specifications that look at what is drawn depend on its fonts.
   build-and-test:
-    uses: ./.github/workflows/build-and-test.yml
+    needs: earlier-run
+    if: ${{ !cancelled() && needs.earlier-run.outputs.has-passed != 'true' }} # Also when earlier-run was skipped, or failed.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # MinVer takes the version from the tags
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build, with warnings as errors
+        run: dotnet build ci/Mavalonia.CI.Package.slnx -warnaserror
+
+      - name: Run the specifications
+        run: dotnet test --solution ci/Mavalonia.CI.Package.slnx --no-build
+
+      - name: Pack the packages (to see that they pack)
+        shell: bash # Which stops at the first that fails. PowerShell would go on.
+        run: |
+          for project in Mavalonia.Markdown Mavalonia.Markdown.Controls; do
+            dotnet pack $project/$project.csproj --configuration Release --output ./artifacts/packages
+          done
+
+      - name: Keep the frames that the specifications saved
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rendered-frames
+          path: artifacts/rendered-frames
+          if-no-files-found: ignore

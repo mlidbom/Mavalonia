@@ -1,5 +1,5 @@
 <Solution>
-   <!-- What .github/workflows/build-and-test.yml builds, and runs the specifications of, on every push and before each release of the packages Mavalonia and Mavalonia.Markdown.
+   <!-- What .github/workflows/ci.yml builds, and runs the specifications of, on every push. The packages Mavalonia and Mavalonia.Markdown are released only from a commit that has passed there.
         The plugins for IDEs aren't here, so that a broken plugin can't stop a release. To work on the code, open Mavalonia.slnx, which has everything. -->
    <Folder Name="/Specifications/">
       <Project Path="../Mavalonia.Markdown.Controls.Specifications/Mavalonia.Markdown.Controls.Specifications.csproj" />
