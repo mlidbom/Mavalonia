@@ -15,7 +15,8 @@ class RenderedFrame
 
    const int BytesOfAPixel = 4;
 
-   readonly byte[] _png;
+   readonly PixelSize _size;
+   readonly Vector _dpi;
 
    ///<summary>Each pixel as blue, green, red and alpha, a row after another.</summary>
    readonly byte[] _pixels;
@@ -24,15 +25,15 @@ class RenderedFrame
 
    public RenderedFrame(Bitmap bitmap)
    {
-      using var png = new MemoryStream();
-      bitmap.Save(png, new PngBitmapEncoderOptions());
-      _png = png.ToArray();
+      (_size, _dpi) = (bitmap.PixelSize, bitmap.Dpi);
       (_pixels, _bytesOfARow) = PixelsOf(bitmap);
    }
 
+   static WriteableBitmap CreateBitmap(PixelSize size, Vector dpi) => new(size, dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+
    static (byte[] Pixels, int BytesOfARow) PixelsOf(Bitmap bitmap)
    {
-      using var copy = new WriteableBitmap(bitmap.PixelSize, bitmap.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+      using var copy = CreateBitmap(bitmap.PixelSize, bitmap.Dpi);
       using var locked = copy.Lock();
       bitmap.CopyPixels(locked);
       var pixels = new byte[locked.RowBytes * locked.Size.Height];
@@ -41,7 +42,7 @@ class RenderedFrame
    }
 
    ///<summary>The same for two frames exactly when they look the same.</summary>
-   public string Fingerprint => Convert.ToHexString(SHA256.HashData(_png));
+   public string Fingerprint => $"{_size} {Convert.ToHexString(SHA256.HashData(_pixels))}";
 
    ///<summary>How many pixels of each row of <paramref name="area"/> differ from those of <paramref name="other"/>, from its top row down: such as to see where something is drawn in a colour that differs between them.</summary>
    public IReadOnlyList<int> PixelsThatDifferFrom(RenderedFrame other, PixelRect area) => [..DifferencesFrom(other, area).Select(row => row.Count(it => it > 0))];
@@ -72,7 +73,10 @@ class RenderedFrame
    ///<summary>Saves the frame as <c>artifacts/rendered-frames/<paramref name="name"/>.png</c>, for a human or an agent to look at.</summary>
    public void SaveForInspectionAs(string name)
    {
+      using var bitmap = CreateBitmap(_size, _dpi);
+      using(var locked = bitmap.Lock()) Marshal.Copy(_pixels, 0, locked.Address, _pixels.Length);
       Directory.Create();
-      File.WriteAllBytes(Path.Combine(Directory.FullName, $"{name}.png"), _png);
+      using var file = File.Create(Path.Combine(Directory.FullName, $"{name}.png"));
+      bitmap.Save(file, new PngBitmapEncoderOptions());
    }
 }
