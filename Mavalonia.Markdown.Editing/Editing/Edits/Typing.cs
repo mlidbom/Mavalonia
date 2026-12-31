@@ -41,13 +41,11 @@ class Typing
 
    SourceChange TypeInTheBlock(string text) => _target.Block switch
    {
-      CodeBlock code => OfCode(code, text),
+      CodeBlock code => LeavingCode.ByTyping(text, _target)?.Change() ?? _target.InsertCode(code, text),
       ThematicBreak or SourceBlock => _target.Insert(text),
       TableCell => OfTheTextOfACell(text),
       _ => MakingACodeBlock.ByTyping(text, _target)?.Change() ?? OfOrdinaryText(text)
    };
-
-   SourceChange OfCode(CodeBlock block, string code) => new CodeReplacement(_target.Rendered, block, new SourceRange(_target.Replaced.Start.Offset, _target.Replaced.End.Offset), code).Change();
 
    SourceChange OfTheTextOfACell(string text)
    {

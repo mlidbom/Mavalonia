@@ -20,7 +20,7 @@ class Pasting
 
    internal SourceChange Of(string markdown) => Block switch
    {
-      CodeBlock => new Typing(_target, _target.Formatting).Of(InTheLinesOfTheBlock(markdown)),
+      CodeBlock code => _target.InsertCode(code, InTheLinesOfTheBlock(markdown)),
       TableCell => OfTextThatMayBeReadOtherwiseThere(OnOneLine(markdown).Replace("|", @"\|", StringComparison.Ordinal)) ?? new Typing(_target, _target.Formatting).Of(OnOneLine(markdown)),
       _ when IsTextOfOneParagraph(markdown) => OfTextThatMayBeReadOtherwiseThere(markdown) ?? OfTextThatMayEndInALineBreak(markdown),
       _ => _target.InsertBlocks(markdown)
