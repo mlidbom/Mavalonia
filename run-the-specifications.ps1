@@ -49,13 +49,21 @@ function Get-SpecificationPrograms
 {
    $solutionFile = Get-Item (Join-Path $PSScriptRoot $Solution)
    $sprojs = ([xml](Get-Content $solutionFile -Raw)).SelectNodes('//Project/@Path').Value | Where-Object { $_ -like '*.Specifications*' }
-   $sprojs | ForEach-Object -Parallel { dotnet msbuild (Join-Path $using:solutionFile.DirectoryName $_) -getProperty:RunCommand }
+   $found = $sprojs | ForEach-Object -Parallel { @{ Sproj = $_; Program = dotnet msbuild (Join-Path $using:solutionFile.DirectoryName $_) -getProperty:RunCommand } }
+   foreach($sproj in $sprojs)
+   {
+      $program = [string]($found | Where-Object { $_.Sproj -eq $sproj }).Program
+      if(!$program -or !(Test-Path $program -PathType Leaf)) { throw "$sproj has no program to run: '$program'. Is it built?" } # Otherwise it would be left out, and all look as if it had passed.
+      $program
+   }
 }
 
 # What the program lists, such as its classes. Sorted, so that every machine divides the same list.
 function Get-Listed([string]$program, [string]$what)
 {
    $listed = [string[]]@(& $program -list $what | Where-Object { $_ })
+   if(!$listed) { throw "$program lists no $what." }
+
    [Array]::Sort($listed, [StringComparer]::Ordinal)
    $listed
 }
