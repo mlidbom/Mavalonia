@@ -12,8 +12,11 @@ readonly record struct ShownLink(string Target, Rect Bounds)
    internal const string OnWritingClassDiagrams = "https://mermaid.js.org/syntax/classDiagram.html";
 
    ///<summary>Those that <paramref name="view"/>, whose markdown has no links, shows now, from left to right.</summary>
-   internal static IReadOnlyList<ShownLink> In(ViewInAWindow view) =>
-      [..FromLeftToRight(new LinkFinder(new Rect(view.View.Bounds.Size), view.View.TargetOfTheLinkAt).Find()).Select(it => it with { Bounds = InTheWindow(view, it.Bounds) })];
+   internal static IReadOnlyList<ShownLink> In(ViewInAWindow view)
+   {
+      var area = new Rect(view.Window.PointOf(view.View, default), view.View.Bounds.Size);
+      return FromLeftToRight(new LinkFinder(area, it => view.View.TargetOfTheLinkAt(it - area.TopLeft)).Find());
+   }
 
    ///<summary>Those that the rendered view of <paramref name="editor"/>, whose markdown has no links, shows while the pointer is in <paramref name="area"/>, from left to right: a click on each, with Ctrl, tells where it leads.</summary>
    internal static IReadOnlyList<ShownLink> In(EditorInAWindow editor, Rect area)
@@ -50,6 +53,4 @@ readonly record struct ShownLink(string Target, Rect Bounds)
       [..links.GroupBy(it => it.Target, it => it.Bounds)
               .Select(it => new ShownLink(it.Key, it.Aggregate((bounds, others) => bounds.Union(others))))
               .OrderBy(it => it.Bounds.Left)];
-
-   static Rect InTheWindow(ViewInAWindow view, Rect boundsInTheView) => new(view.Window.PointOf(view.View, boundsInTheView.TopLeft), boundsInTheView.Size);
 }
