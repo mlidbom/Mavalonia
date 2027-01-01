@@ -23,7 +23,9 @@ public class that_is_changed_anywhere
       "- a\n\n\t```\n\tb\n\t  c\n\t```\n\t- d\n\n\t\t```\n\t\te\n\t\t```",
       "- a\n\t- b\n\n\t\t| A | B |\n\t\t|---|---|\n\t\t| 1 | 2 |\n\t- c",
       "- a\n\n\t> b\n\t> c\n\t- d\n\n\t\t---\n\n\t\te",
-      "- a\n  - b\n\t- c\n\t  - d\n- e\n\t- f"
+      "- a\n  - b\n\t- c\n\t  - d\n- e\n\t- f",
+      "- a\n\t-\t- - b\n\t-\t---c",
+      "- a\n\t-\t[ ] ---\n\t-\tb"
    ];
 
    static readonly (string Name, Action<RenderedEditor> Make)[] Edits =

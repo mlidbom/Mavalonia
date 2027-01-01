@@ -100,15 +100,12 @@ class ExpandedTabs
    internal int InTheOriginal(int expanded) => InTheOriginal(expanded, it => it.OffsetAfterIt);
 
    ///<summary>What is in <paramref name="expanded"/>, a stretch of what is <see cref="Rendered"/>: stretches of the <see cref="Original"/>, and, in place of each tab, its spaces there.</summary>
-   ///<param name="expanded">The stretch.</param>
-   ///<param name="isAsFarIn">Whether it stays at its columns, so that a tab that all of is there stays a tab.</param>
-   internal IEnumerable<MarkdownPart> PartsOfTheOriginalIn(SourceRange expanded, bool isAsFarIn)
+   internal IEnumerable<MarkdownPart> PartsOfTheOriginalIn(SourceRange expanded)
    {
       var start = expanded.Start;
       for(var number = _tabs.BinarySearchForTheFirst(it => it.Spaces.End > expanded.Start); number < _tabs.Count && _tabs[number].Spaces.Start < expanded.End; number++)
       {
          var spaces = _tabs[number].Spaces;
-         if(isAsFarIn && start <= spaces.Start && spaces.End <= expanded.End) continue;
          if(start < spaces.Start) yield return new SourceRange(InTheOriginal(start), _tabs[number].Offset);
 
          var end = Math.Min(spaces.End, expanded.End);
@@ -118,6 +115,9 @@ class ExpandedTabs
 
       if(start < expanded.End) yield return new SourceRange(InTheOriginal(start), InTheOriginal(expanded.End));
    }
+
+   ///<summary>Where the spaces of the last tab end that all of is in <paramref name="expanded"/>, a stretch of what is <see cref="Rendered"/>. Null when there is none.</summary>
+   internal int? EndOfTheLastTabIn(SourceRange expanded) => LastTab(it => it.Spaces.End <= expanded.End) is {} tab && tab.Spaces.Start >= expanded.Start ? tab.Spaces.End : null;
 
    int InTheOriginal(int expanded, Func<ExpandedTab, int> insideATab)
    {

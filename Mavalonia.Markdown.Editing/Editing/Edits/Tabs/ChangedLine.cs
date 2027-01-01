@@ -61,12 +61,19 @@ class ChangedLine
       return isAsLong && Source.AsSpan(_indentation.Start).StartsWith(expanded.In(_tabs.Rendered.Source)) ? before : null;
    }
 
-   ///<summary>The line with <paramref name="retained"/>, the <see cref="FindRetainedIndentation">indentation</see> of a line of the text with the tabs.</summary>
+   ///<summary>The line with <paramref name="retained"/>, the <see cref="FindRetainedIndentation">indentation</see> of a line of the text with the tabs, and with what follows that there as far as the last tab: what was an item can be text or a line across the page now, and its marker no indentation.</summary>
    internal LineWithTabs WithIndentation(SourceRange retained)
    {
       var expanded = _tabs.Expand(retained);
-      var indentation = _indentation with { End = _indentation.Start + expanded.Length };
-      return new LineWithTabs(indentation, new Indentation(retained.In(_tabs.Original.Source)), [retained, ..PartsIn(new SourceRange(indentation.End, _end), lineBefore: expanded.Start)]);
+      var end = _indentation.Start + expanded.Length;
+      if(_change.PartsIn(new SourceRange(end, _end)).Take(1).ToList() is [{ Retained: {} following }] && following.Start == expanded.End)
+      {
+         expanded = expanded with { End = _tabs.EndOfTheLastTabIn(following) ?? expanded.End };
+         retained = _tabs.InTheOriginal(expanded);
+         end = _indentation.Start + expanded.Length;
+      }
+
+      return new LineWithTabs(_indentation with { End = end }, new Indentation(retained.In(_tabs.Original.Source)), [retained, ..PartsIn(new SourceRange(end, _end))]);
    }
 
    ///<summary>The line with its indentation written with tabs: see <see cref="Indentation.WithTabs"/>.</summary>
@@ -74,11 +81,11 @@ class ChangedLine
    {
       var withSpaces = new Indentation(_indentation.In(Source));
       var withTabs = withSpaces.WithTabs(use, isAligned);
-      return new LineWithTabs(_indentation, withTabs, [..PartsOfTheIndentation(), ..PartsIn(new SourceRange(_indentation.End, _end), lineBefore: null)]);
+      return new LineWithTabs(_indentation, withTabs, [..PartsOfTheIndentation(), ..PartsIn(new SourceRange(_indentation.End, _end))]);
 
       IEnumerable<MarkdownPart> PartsOfTheIndentation()
       {
-         if(withTabs == withSpaces) return PartsIn(_indentation, lineBefore: null);
+         if(withTabs == withSpaces) return PartsIn(_indentation);
          return IndentationBefore is {} before ? Rewrite(before, withTabs.Written) : [withTabs.Written];
       }
    }
@@ -94,22 +101,6 @@ class ChangedLine
       return [before with { End = before.Start + sameAtTheStart }, written[sameAtTheStart..^sameAtTheEnd], before with { Start = before.End - sameAtTheEnd }];
    }
 
-   ///<summary>What is in <paramref name="stretch"/> of the line, as parts of the text with the tabs. In place of what was a tab are its spaces, unless it's as far in on the line as it was.</summary>
-   ///<param name="stretch">The stretch, in the text after the change.</param>
-   ///<param name="lineBefore">Where the line starts, in the text with spaces before the change, whose indentation this one retains. Null when it retains none.</param>
-   IEnumerable<MarkdownPart> PartsIn(SourceRange stretch, int? lineBefore)
-   {
-      var start = stretch.Start;
-      foreach(var part in _change.PartsIn(stretch))
-      {
-         if(part.Retained is {} retained)
-         {
-            var isAsFarIn = retained.Start - lineBefore == start - _indentation.Start;
-            foreach(var partOfTheOriginal in _tabs.PartsOfTheOriginalIn(retained, isAsFarIn)) yield return partOfTheOriginal;
-         }
-         else yield return part;
-
-         start += part.Length;
-      }
-   }
+   ///<summary>What is in <paramref name="stretch"/> of the text after the change, as parts of the text with the tabs. In place of what was a tab are its spaces.</summary>
+   IEnumerable<MarkdownPart> PartsIn(SourceRange stretch) => _change.PartsIn(stretch).SelectMany(it => it.Retained is {} retained ? _tabs.PartsOfTheOriginalIn(retained) : [it]);
 }
