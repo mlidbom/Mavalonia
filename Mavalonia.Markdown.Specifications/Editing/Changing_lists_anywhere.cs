@@ -92,7 +92,7 @@ public class Changing_lists_anywhere
       }
    }
 
-   ///<summary>Where the Backspace key before the text of a list item, or the Delete key after the block before it, does anything else than to take the item's marker away: changes any text, or how many containers any other block is in.<br/>
+   ///<summary>Where the Backspace key before the text of a list item does anything else than to take the item's marker away: changes any text, or how many containers any other block is in.<br/>
    /// What is in the item can go one list further out with it.</summary>
    ///<remarks>Right under text, the marker of an empty item is a part of that text, and no item. Without what comes after it, it becomes one, so that is left out.</remarks>
    static IReadOnlyList<string> ExceptionsRemovingEachItem(IEnumerable<string> documents)
@@ -102,21 +102,23 @@ public class Changing_lists_anywhere
       static IEnumerable<string> ExceptionsIn(string document)
       {
          var before = RenderedMarkdown.Of(document);
-         foreach(var (number, block) in before.Blocks.Index().Skip(1).Where(it => it.Item.Containers.Innermost is ListItem item && before.Blocks[it.Index - 1] is var previous && !previous.IsInside(item) && !previous.Text.Value.EndsWith("\n- ", StringComparison.Ordinal)))
+         foreach(var (number, block) in before.Blocks.Index().Skip(1).Where(it => StartsAnItem(it.Item, previous: before.Blocks[it.Index - 1])))
          {
-            using var editor = new RenderedEditor(new TextDocument(document), TextSelection.CaretAt(RenderedPosition.AtTheStartOf(block).Offset));
+            var start = RenderedPosition.AtTheStartOf(block).Offset;
+            using var editor = new RenderedEditor(new TextDocument(document), TextSelection.CaretAt(start));
             editor.DeleteCharacterBefore();
 
             var others = before.Blocks.Where(it => it != block).ToList();
             var othersAfterwards = editor.Rendered.Blocks.Count == before.Blocks.Count ? [..editor.Rendered.Blocks.Where((_, index) => index != number)] : editor.Rendered.Blocks;
             var isRight = string.Concat(TextsOf(editor.Rendered)) == string.Concat(TextsOf(before))
                        && others.Count == othersAfterwards.Count
-                       && others.Zip(othersAfterwards).All(it => IsAsDeepAsItWas(it.First, it.Second) || (it.First.IsInside(block.Containers.Innermost!) && it.First.Containers.OutermostFirst.Count == it.Second.Containers.OutermostFirst.Count + 1));
-            if(!isRight) yield return $"{document.Insert(RenderedPosition.AtTheStartOf(block).Offset, "‸")} => {editor.Document.Text}";
+                       && others.Zip(othersAfterwards).All(it => CountOfContainersLeft(it.First, it.Second) is var count && (count == 0 || (count == 1 && it.First.IsInside(block.Containers.Innermost!))));
+            if(!isRight) yield return $"{document.Insert(start, "‸")} => {editor.Document.Text}";
          }
       }
 
-      static bool IsAsDeepAsItWas(RenderedBlock before, RenderedBlock afterwards) => before.Containers.OutermostFirst.Count == afterwards.Containers.OutermostFirst.Count;
+      static bool StartsAnItem(RenderedBlock block, RenderedBlock previous) => block.Containers.Innermost is ListItem item && !previous.IsInside(item) && !previous.Text.Value.EndsWith("\n- ", StringComparison.Ordinal);
+      static int CountOfContainersLeft(RenderedBlock before, RenderedBlock afterwards) => before.Containers.OutermostFirst.Count - afterwards.Containers.OutermostFirst.Count;
    }
 
    [XF] public void by_deleting_the_marker_of_an_item_changes_no_text_and_leaves_all_other_blocks_as_deep_as_they_were() => ExceptionsRemovingEachItem([..Documents, ..DocumentsWithListsThatAreFurtherInThanTheItemBefore]).Must().BeEmpty();

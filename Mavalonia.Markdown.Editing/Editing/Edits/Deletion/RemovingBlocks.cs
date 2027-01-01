@@ -9,7 +9,7 @@ namespace Mavalonia.Markdown.Editing.Edits.Deletion;
 
 ///<summary>Removes whole blocks. What separates the last of them from the block after it then separates that from the block before the first.<br/>
 /// Where that isn't enough for the block before to be shown, as when that is an empty paragraph, a blank line is written between them.<br/>
-/// A list item that they are the first blocks of, but not the only ones, stays: its marker comes before the block after them.<br/>
+/// A list item that they are the first blocks of, but not the only ones, stays: its marker comes before the block after them, or after the empty paragraphs that come first: see <see cref="LeavingEmptyParagraphsBeforeAListItem"/>.<br/>
 /// But an item without text, before a list inside it, goes away with its marker, where that list is then one inside the item before.<br/>
 /// What is after them stays in what it's in: it goes further out where its indentation would put it into an item before them.</summary>
 class RemovingBlocks

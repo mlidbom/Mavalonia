@@ -28,36 +28,36 @@ class LeavingEmptyParagraphsBeforeAListItem
    ///<summary>Null when <paramref name="removed"/> doesn't start a list item, or there is no empty paragraph after it, or nothing in the item after that.</summary>
    internal static LeavingEmptyParagraphsBeforeAListItem? ByRemoving(RenderedRange removed)
    {
-      var rendered = removed.Rendered;
-      var newStart = rendered.Blocks.Skip(rendered.NumberOf(removed.End.Block) + 1).FirstOrDefault(it => it is not Paragraph { Text.IsEmpty: true });
-      if(newStart is null || newStart == rendered.BlockAfter(removed.End.Block)) return null;
+      var (rendered, first, last) = (removed.Rendered, removed.Start.Block, removed.End.Block);
+      var newStart = rendered.Blocks.Skip(rendered.NumberOf(last) + 1).FirstOrDefault(it => it is not Paragraph { Text.IsEmpty: true });
+      if(newStart is null || newStart == rendered.BlockAfter(last)) return null;
 
-      var item = First(removed).Containers.SharedWith(newStart.Containers).OutermostFirst.OfType<ListItem>().FirstOrDefault(it => rendered.IsTheFirstBlockInside(it, First(removed)));
-      return item is null ? null : new LeavingEmptyParagraphsBeforeAListItem(removed, newStart, First(removed).Containers.Around(item));
+      var item = first.Containers.SharedWith(newStart.Containers).OutermostFirst.OfType<ListItem>().FirstOrDefault(it => rendered.IsTheFirstBlockInside(it, first));
+      return item is null ? null : new LeavingEmptyParagraphsBeforeAListItem(removed, newStart, first.Containers.Around(item));
    }
 
-   static RenderedBlock First(RenderedRange range) => range.Start.Block;
-
    RenderedMarkdown Rendered => _removed.Rendered;
-   int CountOfEmptyParagraphs => Rendered.NumberOf(_newStart) - Rendered.NumberOf(_removed.End.Block) - 1;
+   RenderedBlock First => _removed.Start.Block;
+   RenderedBlock Last => _removed.End.Block;
+   int CountOfEmptyParagraphs => Rendered.NumberOf(_newStart) - Rendered.NumberOf(Last) - 1;
 
    ///<summary>Null when it doesn't look right.</summary>
    internal SourceChange? Change()
    {
       var emptyParagraphs = Enumerable.Repeat(BlockLooks.OfAParagraph(_aroundTheItem, FormattedText.Empty), CountOfEmptyParagraphs);
       var change = PutTheMarkerBeforeTheNewStart();
-      return ExpectedLooks.OfReplacing(Rendered, First(_removed), Rendered.BlockBefore(_newStart)!, [..emptyParagraphs]).AreThoseOf(change.After) ? change : null;
+      return ExpectedLooks.OfReplacing(Rendered, First, Rendered.BlockBefore(_newStart)!, [..emptyParagraphs]).AreThoseOf(change.After) ? change : null;
    }
 
    SourceChange PutTheMarkerBeforeTheNewStart()
    {
-      var startOfTheFirstLine = Rendered.Source.StartOfLineAt(First(_removed).Source.Start);
+      var startOfTheFirstLine = Rendered.Source.StartOfLineAt(First.Source.Start);
       var startOfTheNewFirstLine = Rendered.Source.StartOfLineAt(_newStart.Source.Start);
-      var (startOfTheMarker, endOfTheMarker) = (WidthOf(_aroundTheItem), WidthOf(First(_removed).Containers.SharedWith(_newStart.Containers)));
+      var (startOfTheMarker, endOfTheMarker) = (WidthOf(_aroundTheItem), WidthOf(First.Containers.SharedWith(_newStart.Containers)));
 
       return SourceChange.Replace(
          Rendered,
-         new SourceRange(Rendered.BlockBefore(First(_removed))?.Source.End ?? startOfTheFirstLine, startOfTheNewFirstLine + endOfTheMarker),
+         new SourceRange(Rendered.BlockBefore(First)?.Source.End ?? startOfTheFirstLine, startOfTheNewFirstLine + endOfTheMarker),
          [
             SeparatorFromTheBlockBefore + _aroundTheItem.PrefixOfTheirLines,
             string.Concat(Enumerable.Repeat(new LineBreaksInside(Rendered, _aroundTheItem).BetweenParagraphs, CountOfEmptyParagraphs)),
@@ -67,5 +67,5 @@ class LeavingEmptyParagraphsBeforeAListItem
       int WidthOf(BlockContainers containers) => containers.EndOfTheirPrefixes(Rendered.Source, startOfTheNewFirstLine) - startOfTheNewFirstLine; // The marker of a list item is as wide as the spaces before its other lines.
    }
 
-   string SeparatorFromTheBlockBefore => Rendered.BlockBefore(First(_removed)) is {} previous ? new LineBreaksInside(Rendered, _aroundTheItem.SharedWith(previous.Containers)).BlankLine + Rendered.Source.LineBreak : "";
+   string SeparatorFromTheBlockBefore => Rendered.BlockBefore(First) is {} previous ? new LineBreaksInside(Rendered, _aroundTheItem.SharedWith(previous.Containers)).BlankLine + Rendered.Source.LineBreak : "";
 }

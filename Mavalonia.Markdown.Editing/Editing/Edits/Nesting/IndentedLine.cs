@@ -5,7 +5,7 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 
-///<summary>A line of a block in a list item, whose indentation is measured in columns as CommonMark does: a tab goes on to the next column that is a multiple of four.</summary>
+///<summary>A line whose indentation is measured in columns, as CommonMark does: a tab goes on to the next column that is a multiple of four.</summary>
 class IndentedLine
 {
    const int ColumnsOfATab = 4;
@@ -31,13 +31,14 @@ class IndentedLine
       var endOfLine = Math.Min(end, source.EndOfLineAt(start));
       return new IndentedLine(source, start, Math.Min(endOfLine, EndOfTheMarksOfQuotes()), endOfLine);
 
-      int EndOfTheMarksOfQuotes()
-      {
-         var endOfTheMarks = start;
-         foreach(var _ in containers.OutermostFirst.OfType<Quote>())
-            if(source.SkipSpaces(endOfTheMarks) is var mark && mark < endOfLine && source[mark] == '>') endOfTheMarks = mark + 1 < endOfLine && source[mark + 1] == ' ' ? mark + 2 : mark + 1;
+      int EndOfTheMarksOfQuotes() => containers.OutermostFirst.OfType<Quote>().Aggregate(start, (offset, _) => SkipTheMarkOfAQuote(offset));
 
-         return endOfTheMarks;
+      int SkipTheMarkOfAQuote(int offset)
+      {
+         var mark = source.SkipSpaces(offset);
+         if(mark >= endOfLine || source[mark] != '>') return offset;
+
+         return mark + 1 < endOfLine && source[mark + 1] == ' ' ? mark + 2 : mark + 1;
       }
    }
 
@@ -53,19 +54,21 @@ class IndentedLine
    internal int FirstColumn => ColumnAt(_startOfTheIndentation);
 
    ///<summary>The columns that its text can start at with all of the indentation that it has, or a part of it.</summary>
-   internal IEnumerable<int> ColumnsInItsIndentation => Enumerable.Range(_startOfTheIndentation, _startOfTheText - _startOfTheIndentation + 1).Select(ColumnAt);
+   internal IEnumerable<int> ColumnsInItsIndentation => OffsetsInItsIndentation.Select(ColumnAt);
 
    internal bool IsIndentedWithTabs => _source.AsSpan(_startOfTheIndentation.._startOfTheText).Contains('\t');
 
-   ///<summary>The line as it is.</summary>
    internal IReadOnlyList<MarkdownPart> AsItIs => [new SourceRange(_start, _end)];
 
    ///<summary>The line with its text at <paramref name="column"/>, which isn't after its own. It retains as much of its indentation as there is room for.</summary>
    internal IReadOnlyList<MarkdownPart> WithItsTextAt(int column)
    {
-      var endOfWhatIsRetained = Enumerable.Range(_startOfTheIndentation, _startOfTheText - _startOfTheIndentation + 1).Last(it => ColumnAt(it) <= column);
+      var endOfWhatIsRetained = OffsetsInItsIndentation.Last(it => ColumnAt(it) <= column);
       return [new SourceRange(_start, endOfWhatIsRetained), new string(' ', column - ColumnAt(endOfWhatIsRetained)), new SourceRange(_startOfTheText, _end)];
    }
+
+   ///<summary>From where it starts to where the text does.</summary>
+   IEnumerable<int> OffsetsInItsIndentation => Enumerable.Range(_startOfTheIndentation, _startOfTheText - _startOfTheIndentation + 1);
 
    int ColumnAt(int offset)
    {

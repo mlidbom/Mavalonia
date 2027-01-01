@@ -24,6 +24,8 @@ class JoiningABlockWithTheOneBefore
 
    RenderedPosition EndOfTheOneBefore => RenderedPosition.AtTheEndOf(_before);
 
+   //bug: When no way shows all of it right, the join is made alone, which can make text of a list: Backspace before b in "   - a\n- b\n\t- c" leaves "   - ab\n\t- c", where "- c" is a line of the text.
+   //   The list would have to go further in, as it does when it's indented with spaces. IndentedLines only tries it further out.
    internal SourceChange Change()
    {
       var join = Join();
@@ -35,13 +37,8 @@ class JoiningABlockWithTheOneBefore
          ? SourceChange.Remove(_rendered, new SourceRange(_before.Source.End, _block.Source.End))
          : new DeletingText(new RenderedRange(_rendered, EndOfTheOneBefore, RenderedPosition.AtTheStartOf(_block))).Change();
 
-   IEnumerable<SourceChange> WaysToFinish(SourceChange join)
-   {
-      return WithWhatIsAfterTheItemAsItIs().Concat(ListsAfterAListItem.After(_block, _rendered) is {} lists ? WithWhatIsAfterTheItemAsItIs().SelectMany(lists.WaysToGoFurtherOut) : []);
-
-      IEnumerable<SourceChange> WithWhatIsAfterTheItemAsItIs() =>
-         (RestOfAListItem.After(_block, _rendered)?.WaysToGoInto(ContainersOfTheRest, join) ?? [join]).SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, join) });
-   }
+   IEnumerable<SourceChange> WaysToFinish(SourceChange join) =>
+      new BlocksThatDependOnAListItem(_rendered, _block).WaysToGoAlongWith(join, ContainersOfTheRest, it => WithABlankLineAfterTheText(it, join));
 
    ///<summary>An empty list item that comes right under the text is shown only after a blank line.</summary>
    SourceChange WithABlankLineAfterTheText(SourceChange change, SourceChange join) =>

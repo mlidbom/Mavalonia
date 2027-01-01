@@ -18,11 +18,11 @@ class ListsAfterAListItem
       if(!rendered.StartsAListItem(block) || rendered.BlockAfter(rendered.Blocks.Last(it => it.IsInside(block.Containers.Innermost!))) is not {} next) return null;
 
       var columnOfTheItem = ColumnOf(block);
-      var last = rendered.Blocks.Skip(rendered.NumberOf(next)).TakeWhile(it => IsInAListWhereTheItemIs(it) && ColumnOf(it) > columnOfTheItem).LastOrDefault();
+      var last = rendered.Blocks.Skip(rendered.NumberOf(next)).TakeWhile(it => IsInAContainerBesideTheItem(it) && ColumnOf(it) > columnOfTheItem).LastOrDefault();
       return last is null ? null : new ListsAfterAListItem(new IndentedLines(rendered, new SourceRange(rendered.Source.StartOfLineAt(next.Source.Start), last.Source.End), block.Containers, furtherInThan: columnOfTheItem));
 
       int ColumnOf(RenderedBlock it) => IndentedLine.Of(it, rendered, block.Containers).Column;
-      bool IsInAListWhereTheItemIs(RenderedBlock it) => it.Containers.Count >= block.Containers.Count && it.Containers.SharedWith(block.Containers).Count == block.Containers.Count - 1;
+      bool IsInAContainerBesideTheItem(RenderedBlock it) => it.Containers.Count >= block.Containers.Count && it.Containers.SharedWith(block.Containers).Count == block.Containers.Count - 1;
    }
 
    ///<summary>The ways to make <paramref name="change"/>, which takes the item away, with the lists further out, the least far out first.</summary>

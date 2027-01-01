@@ -10,7 +10,7 @@ class IndentedLines
    readonly RenderedMarkdown _rendered;
    readonly SourceRange _range;
    readonly IReadOnlyList<IndentedLine> _lines;
-   readonly int _column;
+   readonly int _furtherInThan;
 
    ///<param name="rendered">What the lines are in.</param>
    ///<param name="range">Where they are, from the start of the first.</param>
@@ -21,12 +21,12 @@ class IndentedLines
       _rendered = rendered;
       _range = range;
       _lines = [..rendered.Source.StartsOfLinesFrom(range.Start).TakeWhile(it => it <= range.End).Select(it => IndentedLine.At(rendered.Source, it, containers, range.End))];
-      _column = furtherInThan;
+      _furtherInThan = furtherInThan;
    }
 
-   bool CanGoFurtherOut(IndentedLine line) => line.Column > _column;
+   bool CanGoFurtherOut(IndentedLine line) => line.Column > _furtherInThan;
 
-   ///<summary>The one that is the least far in of those that can go further out. Null when none can.</summary>
+   ///<summary>The one that is the least far in of those that can go further out: a blank one only when all of them are. Null when none can.</summary>
    IndentedLine? LeastFarIn => field ??= _lines.Where(CanGoFurtherOut).OrderBy(it => it.IsBlank).ThenBy(it => it.Column).FirstOrDefault();
 
    internal bool AreIndentedWithTabs => _lines.Any(it => !it.IsBlank && CanGoFurtherOut(it) && it.IsIndentedWithTabs);
