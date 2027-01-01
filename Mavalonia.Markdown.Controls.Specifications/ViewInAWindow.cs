@@ -2,9 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.Styling;
-using Mavalonia.Markdown.Controls.Rendered;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -30,7 +28,8 @@ class ViewInAWindow
    /// and then kept for all that the application shows. Known once the code is drawn otherwise than code without a language is.</summary>
    internal static async Task WorkOutTheColoursOf(string code, string language)
    {
-      var withoutColours = new ViewInAWindow($"```\n{code}\n```").Window.RenderFrame().Fingerprint;
+      var uncoloured = new ViewInAWindow($"```\n{code}\n```");
+      var withoutColours = uncoloured.Window.RenderFrame().Fingerprint;
       var coloured = new ViewInAWindow($"```{language}\n{code}\n```");
 
       var watch = Stopwatch.StartNew();
@@ -39,6 +38,9 @@ class ViewInAWindow
          if(watch.Elapsed > TimeSpan.FromSeconds(10)) throw new TimeoutException($"The colours of {language} weren't worked out in 10 seconds.");
          await Task.Delay(10);
       }
+
+      coloured.Window.Close();
+      uncoloured.Window.Close();
    }
 
    internal MarkdownView View { get; }

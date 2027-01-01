@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
@@ -28,9 +29,12 @@ public abstract class In_an_editor
 
       [XFOnUIThread] public void it_looks_otherwise_while_it_is_selected()
       {
-         var before = _editor.Window.RenderFrame().Fingerprint;
+         var before = _editor.Window.RenderFrame();
          _editor.Press(PhysicalKey.ArrowLeft).Press(PhysicalKey.Backspace);
-         _editor.Window.RenderFrame().Fingerprint.Must().NotBe(before);
+         var selected = _editor.Window.RenderFrame();
+         new { Before = IsOtherwise(Sides.Before, "one"), After = IsOtherwise(Sides.After, "two") }.Must().Be(new { Before = true, After = true });
+
+         bool IsOtherwise(MarkdownView side, string text) => selected.DiffersInMostOf(PixelRect.FromRect(Sides.InTheWindow(side, text), scale: 1), before);
       }
 
       [XFOnUIThread] public void what_is_typed_beside_it_goes_in_a_paragraph_of_its_own() => _editor.Press(PhysicalKey.ArrowLeft).Type("x").Markdown.Must().Be($"before\n\n{Diff}\n\nx‸\n\nafter");

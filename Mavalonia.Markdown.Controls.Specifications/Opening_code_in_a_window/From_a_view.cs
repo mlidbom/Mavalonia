@@ -95,8 +95,9 @@ public abstract class From_a_view
          opened.Window.IsOpen.Must().BeFalse();
       }
 
-      [XFOnUIThread] public void it_stays_open_and_as_it_is_when_the_view_is_gone()
+      [XFOnUIThread] public async Task it_stays_open_and_as_it_is_when_the_view_is_gone()
       {
+         await ViewInAWindow.WorkOutTheColoursOf(Code, "csharp");
          _view.View.FontSize = 21;
          var opened = Open(_view, "one");
          var before = opened.Window.RenderFrame().Fingerprint;

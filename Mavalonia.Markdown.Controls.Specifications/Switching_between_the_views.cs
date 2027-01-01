@@ -17,8 +17,8 @@ public class Switching_between_the_views
 
    public Switching_between_the_views()
    {
-      _rendered = _editor.Window.RenderFrame();
       _editor.Type("X");
+      _rendered = _editor.Window.RenderFrame();
       _editor.Editor.ShowsSource = true;
    }
 

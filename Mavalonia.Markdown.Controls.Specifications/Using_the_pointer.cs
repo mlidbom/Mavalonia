@@ -61,6 +61,7 @@ public class Using_the_pointer
       editor.Press(PhysicalKey.A, RawInputModifiers.Control);
       var after = editor.Window.RenderFrame();
       after.SaveForInspectionAs("All selected");
-      after.Fingerprint.Must().NotBe(before.Fingerprint);
+      string[] texts = ["one", "two", "three"];
+      texts.Where(it => after.DiffersInMostOf(editor.PixelsOf(it), before)).Must().SequenceEqual(texts);
    }
 }

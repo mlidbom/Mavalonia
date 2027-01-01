@@ -111,11 +111,11 @@ public partial class In_an_editor
       [XFOnUIThread] public void they_are_shown_while_the_pointer_is_at_the_error_too()
       {
          _editor.Window.MoveThePointerTo(_editor.BoundsOf("before")[0].Center);
-         var without = _editor.Window.RenderFrame().Fingerprint;
+         var without = _editor.Window.RenderFrame();
          _editor.Window.MoveThePointerTo(new Point(60, TopOf("after") - 30));
          var frame = _editor.Window.RenderFrame();
          frame.SaveForInspectionAs("The caption of code with an error in an editor");
-         frame.Fingerprint.Must().NotBe(without);
+         frame.PixelsThatDifferFrom(without, PixelRect.FromRect(BesideTheFirstLine, scale: 1)).Sum().Must().BeGreaterThan(0); // Only there, as the error and a diagram below it can be another meanwhile.
       }
    }
 

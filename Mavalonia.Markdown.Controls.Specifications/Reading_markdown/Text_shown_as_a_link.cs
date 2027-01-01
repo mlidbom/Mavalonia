@@ -163,13 +163,14 @@ public class Text_shown_as_a_link
       var withoutColours = new ViewInAWindow(Code) { View = { ColoursCode = false } }.Window.RenderFrame().Fingerprint;
       for(var time = 0; time < 400 && FrameOf(view) == withoutColours; time++) await Task.Delay(10);
 
+      var isColoured = FrameOf(view) != withoutColours; // Before it has the link, with which it looks otherwise anyway.
       var before = PixelsInTheColourOfLinks();
       view.View.Links = [new TextLink(view.RangeOf("return"), "x")];
       var linked = PixelsInTheColourOfLinks();
       view.Window.RenderFrame().SaveForInspectionAs("Code with a link");
 
-      new { IsColoured = FrameOf(view) != withoutColours, Before = before.Max(), MostOnARow = linked.Max(), view.PixelsOf("return").Width }
-        .Must().Satisfy(it => it.IsColoured && it.Before == 0 && it.MostOnARow >= it.Width * 0.9);
+      new { isColoured, Before = before.Max(), MostOnARow = linked.Max(), view.PixelsOf("return").Width }
+        .Must().Satisfy(it => it.isColoured && it.Before == 0 && it.MostOnARow >= it.Width * 0.9);
 
       // How many pixels on each row of where return is are drawn in the colour of links: those that change with it.
       IReadOnlyList<int> PixelsInTheColourOfLinks()

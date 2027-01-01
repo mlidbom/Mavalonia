@@ -61,6 +61,9 @@ class RenderedFrame
       return Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
    }
 
+   ///<summary>Whether most pixels of <paramref name="area"/> differ from those of <paramref name="other"/>, as where text is selected, and not where only the caret is another.</summary>
+   public bool DiffersInMostOf(PixelRect area, RenderedFrame other) => PixelsThatDifferFrom(other, area).Sum() > area.Width * area.Height / 2;
+
    static int DifferenceBetween(ReadOnlySpan<byte> pixel, ReadOnlySpan<byte> other)
    {
       var difference = 0;
