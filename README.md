@@ -69,7 +69,7 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
 
 ## Specifications that use controls
 
-- Put `[XFOnUIThread]` on them instead of `[XF]`: the constructors then run on the UI thread too.
+- Put `[XFOnUIThread]` on them instead of `[XF]`: the constructors and the disposal then run on the UI thread too.
 - `HeadlessWindow` clicks, types and renders frames. A rendered frame saved with `SaveForInspectionAs` ends up in `artifacts/rendered-frames`.
 - `Avalonia.Headless.XUnit` is not used: it [breaks on xunit.v3 4.x](https://github.com/AvaloniaUI/Avalonia/issues/22072), which Compze.xUnitBDD needs.
 
