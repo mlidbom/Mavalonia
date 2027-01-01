@@ -33,7 +33,7 @@ class HeadlessWindow
    ///<summary>A window of another program, such as an IDE, with <paramref name="content"/> in a part of it: that is in no <see cref="Avalonia.Controls.Window"/>.</summary>
    public static HeadlessWindow OfAnotherProgram(Control content)
    {
-#pragma warning disable CA2000 //review: As the windows, it's never closed: it ends with the process.
+#pragma warning disable CA2000 //review: Nothing closes it, unlike the windows of the application: it ends with the process.
       var root = new EmbeddableControlRoot(new Window { Width = Width, Height = Height }.PlatformImpl!) { Content = content, RequestedThemeVariant = ThemeVariant.Light }; // The headless platform has nothing else to embed it in.
 #pragma warning restore CA2000
       root.Prepare();

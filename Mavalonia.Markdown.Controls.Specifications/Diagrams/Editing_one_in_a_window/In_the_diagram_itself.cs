@@ -87,8 +87,9 @@ public class In_the_diagram_itself
       Window? shown = null;
       _editor.InAWindow.Editor.ShowDiagramWindow = window => _editor.InAWindow.Window.ShowOwned(shown = window);
       _ = Window;
-      shown!.Hide();
-      shown.Show();
+      var owner = (Window)shown!.Owner!;
+      shown.Hide();
+      shown.Show(owner);
       _page.Change(Rename);
       Window.Source.Must().Be(Renamed);
    }
