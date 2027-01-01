@@ -31,6 +31,7 @@ sealed class RunningEditorProcess : IDisposable
    public void Dispose()
    {
       _process.Process.Kill();
+      _process.Process.WaitForExit(LongEnough); // Until then, it may have a file in the folder open.
       _input.Dispose();
       _process.Dispose();
       _received.Dispose();
