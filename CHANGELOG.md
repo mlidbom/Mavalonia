@@ -7,6 +7,8 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.57.0] - 2027-01-01
+
 ### Added
 
 - **`MarkdownView.GetOffsetAt(point)`,** where in the markdown the caret goes when a person clicks at a point of the view to write there: for an application that
