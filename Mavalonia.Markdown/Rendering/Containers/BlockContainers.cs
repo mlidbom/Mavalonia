@@ -53,6 +53,14 @@ public class BlockContainers
    ///<summary>The column after the prefixes of the containers on the line that starts at <paramref name="startOfLine"/>, as far as they are there.</summary>
    internal LineColumn ColumnAfterTheirPrefixes(string markdown, int startOfLine) => ReadPrefixes(markdown, startOfLine).End;
 
+   ///<summary>As <see cref="ColumnAfterTheirPrefixes"/>, but null when the prefix of any of the containers isn't on the line.</summary>
+   internal LineColumn? ColumnAfterAllOfTheirPrefixes(string markdown, int startOfLine)
+   {
+      LineColumn? end = new LineColumn(startOfLine, 0);
+      for(var number = 0; number < Count && end is {} start; number++) end = OutermostFirst[number].EndOfItsPrefix(markdown, start);
+      return end;
+   }
+
    ///<summary>The offset after the prefixes of the containers on the line that starts at <paramref name="startOfLine"/>, as far as they are there. That of the tab, when they end inside one.</summary>
    internal int EndOfTheirPrefixes(string markdown, int startOfLine) => ColumnAfterTheirPrefixes(markdown, startOfLine).Offset;
 

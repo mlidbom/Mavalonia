@@ -59,7 +59,8 @@ class FencedCodeReader
 
    LineColumn StartOfCode(int startOfLine, int indentation)
    {
-      var isBlankLineWithoutThePrefix = _containers.OfTheLineAt(_markdown, startOfLine).Count < _containers.Count;
-      return isBlankLineWithoutThePrefix ? LineColumn.At(_markdown, _markdown.EndOfLineAt(startOfLine)) : _containers.ColumnAfterTheirPrefixes(_markdown, startOfLine).SkipSpaces(_markdown, indentation);
+      if(_containers.ColumnAfterAllOfTheirPrefixes(_markdown, startOfLine) is {} afterThePrefix) return afterThePrefix.SkipSpaces(_markdown, indentation);
+
+      return LineColumn.At(_markdown, _markdown.EndOfLineAt(startOfLine)); // It's blank.
    }
 }

@@ -71,10 +71,5 @@ class ListItemReader
    int ColumnAfterTheSpaceAfterTheMarker => _columnAfterTheMarker + 1;
 
    ///<summary>On a line that isn't the first one inside a container, text may start at another column than on the first.</summary>
-   int ColumnThatItIsIndentedFrom()
-   {
-      var startOfLine = _markdown.StartOfLineAt(_item.Span.Start);
-      var isOnALineWithAllPrefixes = _place.Containers.OfTheLineAt(_markdown, startOfLine).Count == _place.Containers.Count;
-      return isOnALineWithAllPrefixes ? _place.Containers.ColumnAfterTheirPrefixes(_markdown, startOfLine).Number : _place.Column;
-   }
+   int ColumnThatItIsIndentedFrom() => _place.Containers.ColumnAfterAllOfTheirPrefixes(_markdown, _markdown.StartOfLineAt(_item.Span.Start))?.Number ?? _place.Column;
 }

@@ -32,9 +32,5 @@ class IndentedCodeReader
    TextOfALine CodeOnTheLineAt(int startOfLine) => new(StartOfIndentation(startOfLine).SkipSpaces(_markdown, ColumnsOfIndentation), _markdown.EndOfLineAt(startOfLine));
 
    ///<summary>The prefixes of the containers aren't on a line that is the first of one of them, nor on a blank line.</summary>
-   LineColumn StartOfIndentation(int startOfLine)
-   {
-      var areAllPrefixesThere = _place.Containers.OfTheLineAt(_markdown, startOfLine).Count == _place.Containers.Count;
-      return areAllPrefixesThere ? _place.Containers.ColumnAfterTheirPrefixes(_markdown, startOfLine) : LineColumn.WithNumber(_place.Column, _markdown, startOfLine);
-   }
+   LineColumn StartOfIndentation(int startOfLine) => _place.Containers.ColumnAfterAllOfTheirPrefixes(_markdown, startOfLine) ?? LineColumn.WithNumber(_place.Column, _markdown, startOfLine);
 }

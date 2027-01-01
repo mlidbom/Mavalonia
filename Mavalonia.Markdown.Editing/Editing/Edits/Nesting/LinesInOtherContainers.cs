@@ -44,7 +44,7 @@ class LinesInOtherContainers
                             .Select(it => _source.SkipSpaces(it) - it)
                             .DefaultIfEmpty(0).Min();
 
-   bool IsInTheContainers(int startOfLine) => _before.OfTheLineAt(_source, startOfLine).Count == _before.Count;
+   bool IsInTheContainers(int startOfLine) => _before.ColumnAfterAllOfTheirPrefixes(_source, startOfLine) is not null;
 
    ///<summary>The line up to <paramref name="end"/>, if it goes on after that. One without the prefixes of all the containers it's inside, such as a blank line, or one that continues a paragraph without being indented, stays as it is.</summary>
    IReadOnlyList<MarkdownPart> LineAt(int startOfLine, int end, int indentationBefore, int indentation)
