@@ -33,8 +33,8 @@ class TextSplit
    internal FormattedText First => _text[.._endOfFirst];
    internal FormattedText Second => _text[_startOfSecond..];
 
-   ///<summary>The same with no text bold, italic, struck through or code. Not all that is of the whole text can be of each of its two parts, such as code of a single space.</summary>
-   internal TextSplit WithoutFormats => new(_caret, _text.Without(TextFormats.Bold | TextFormats.Italic | TextFormats.Strikethrough).Without(TextFormats.Code));
+   ///<summary>The same with no text bold, italic, struck through or code. A part of a formatted text can't always be formatted by itself, such as a single space as code.</summary>
+   internal TextSplit WithoutFormats => new(_caret, _text.Without(FormattedChar.FormatsWithDelimiters).Without(TextFormats.Code));
 
    ///<summary>The ways to put markdown between the two, the one that changes least first. The caret ends up <paramref name="caret"/> into the markdown.</summary>
    internal IEnumerable<SourceChange> With(string between, int caret) => [OnlyWith(between, caret), ..WithMarkupWrittenAnew(between, caret), ..WithTheRestOfTheBlockWrittenAnew(between, caret), ..WithTheWholeBlockWrittenAnew(between, caret)];

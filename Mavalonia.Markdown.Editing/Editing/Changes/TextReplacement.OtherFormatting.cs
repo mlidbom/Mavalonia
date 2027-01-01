@@ -11,34 +11,37 @@ namespace Mavalonia.Markdown.Editing.Changes;
 ///</remarks>
 partial class TextReplacement
 {
-   ///<summary>The formats that are written with the same characters before the text and after it, which are markup only beside certain others.</summary>
-   const TextFormats FormatsWithDelimiters = TextFormats.Bold | TextFormats.Italic | TextFormats.Strikethrough;
-
+   ///<summary>Those of <see cref="FormattedChar.FormatsWithDelimiters"/>.</summary>
    static readonly char[] DelimitersOfFormats = ['*', '_', '~'];
 
    ///<summary>The replacement of only the source of the range, if that shows all text, or else the least change that does, formatted as near to what it's to be as markdown can show it.<br/>
    /// Null when none does, or when nothing beside the new text has a format that is written with delimiters.</summary>
-   internal SourceChange? ThatShowsAllTextInOtherFormatting() => Plain() is var plain && ShowsAllText(plain) ? plain : InOtherFormatting().Select(it => it.ThatLooksRight() ?? it.AllEscapesWrittenAnew().FirstOrDefault(it.LooksRight)).FirstOrDefault(it => it is not null);
+   internal SourceChange? ThatShowsAllTextInOtherFormatting()
+   {
+      var plain = Plain();
+      return ShowsAllText(plain) ? plain : InOtherFormatting().Select(LeastChangeThatLooksRight).FirstOrDefault(it => it is not null);
+
+      static SourceChange? LeastChangeThatLooksRight(TextReplacement replacement) => replacement.ThatLooksRight() ?? replacement.AllEscapesWrittenAnew().FirstOrDefault(replacement.LooksRight);
+   }
 
    ///<summary>The best first: with the new text formatted as what is beside it, so that this stays as it was, and then with less and less of what is beside it formatted.</summary>
    IEnumerable<TextReplacement> InOtherFormatting()
    {
-      var formatsBefore = _textBefore.Length == 0 ? TextFormats.None : _textBefore.Chars[^1].Formatting.Formats & FormatsWithDelimiters;
-      var formatsAfter = _textAfter.Length == 0 ? TextFormats.None : _textAfter.Chars[0].Formatting.Formats & FormatsWithDelimiters;
+      var formatsBefore = _textBefore.Chars is [.., var last] ? last.Formatting.Formats & FormattedChar.FormatsWithDelimiters : TextFormats.None;
+      var formatsAfter = _textAfter.Chars is [var first, ..] ? first.Formatting.Formats & FormattedChar.FormatsWithDelimiters : TextFormats.None;
       if(formatsBefore == TextFormats.None && formatsAfter == TextFormats.None) yield break;
 
       if(!_text.IsWhiteSpace)
       {
-         yield return With(text: WithoutFormatsWithDelimiters(_text).With(formatsAfter));
-         yield return With(text: WithoutFormatsWithDelimiters(_text).With(formatsBefore));
+         yield return With(text: _text.Without(FormattedChar.FormatsWithDelimiters).With(formatsAfter));
+         yield return With(text: _text.Without(FormattedChar.FormatsWithDelimiters).With(formatsBefore));
       }
 
-      foreach(var (before, after) in new[] { (0, 1), (1, 0), (1, 1), (0, _textAfter.Length), (_textBefore.Length, 0), (_textBefore.Length, _textAfter.Length) }.Where(it => it.Item1 <= _textBefore.Length && it.Item2 <= _textAfter.Length))
-         yield return With(textBefore: _textBefore[..^before].Followed(by: WithoutFormatsWithDelimiters(_textBefore[^before..])), textAfter: WithoutFormatsWithDelimiters(_textAfter[..after]).Followed(by: _textAfter[after..]));
+      (int Before, int After)[] countsOfCharsWithoutFormats = [(0, 1), (1, 0), (1, 1), (0, _textAfter.Length), (_textBefore.Length, 0), (_textBefore.Length, _textAfter.Length)];
+      foreach(var (before, after) in countsOfCharsWithoutFormats.Where(it => it.Before <= _textBefore.Length && it.After <= _textAfter.Length))
+         yield return With(textBefore: _textBefore[..^before].Followed(by: _textBefore[^before..].Without(FormattedChar.FormatsWithDelimiters)), textAfter: _textAfter[..after].Without(FormattedChar.FormatsWithDelimiters).Followed(by: _textAfter[after..]));
    }
 
    TextReplacement With(FormattedText? text = null, FormattedText? textBefore = null, FormattedText? textAfter = null) =>
       new(new RenderedRange(_rendered, _start, _end), text ?? _text, _endOfSpacesAfterTheRange, textBefore ?? _textBefore, textAfter ?? _textAfter);
-
-   static FormattedText WithoutFormatsWithDelimiters(FormattedText text) => text.Select(it => it.Without(FormatsWithDelimiters));
 }

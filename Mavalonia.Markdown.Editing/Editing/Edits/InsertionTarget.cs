@@ -21,15 +21,16 @@ class InsertionTarget
    ///<summary>Null when there is text to replace.</summary>
    readonly Caret? _caret;
 
-   readonly Lazy<SourceChange?> _replacementByALetter;
-   readonly Lazy<SourceChange?> _replacementByALetterInOtherFormatting;
+   ///<summary>Null when no markdown shows the letter and what is beside it as they're to be formatted.</summary>
+   readonly Lazy<SourceChange?> _changeToALetterThatLooksRight;
+   readonly Lazy<SourceChange?> _changeToALetterInOtherFormatting;
 
    InsertionTarget(RenderedRange replaced, Caret? caret)
    {
       Replaced = replaced;
       _caret = caret;
-      _replacementByALetter = new Lazy<SourceChange?>(() => ReplacementBy(FormattedText.Typed(Letter, Formatting)).ThatLooksRight());
-      _replacementByALetterInOtherFormatting = new Lazy<SourceChange?>(() => ReplacementBy(FormattedText.Typed(Letter, Formatting)).ThatShowsAllTextInOtherFormatting());
+      _changeToALetterThatLooksRight = new Lazy<SourceChange?>(() => ReplacementByALetter.ThatLooksRight());
+      _changeToALetterInOtherFormatting = new Lazy<SourceChange?>(() => ReplacementByALetter.ThatShowsAllTextInOtherFormatting());
    }
 
    internal static InsertionTarget At(Caret caret) => new(caret.EmptyRange, caret);
@@ -74,9 +75,9 @@ class InsertionTarget
    internal InlineObject? ObjectAfterIt => Replaced.End.CharAfter?.ShownObject;
 
    ///<summary>Whether bold, italic or strikethrough starts or ends where text is inserted. What is right beside their delimiters decides whether those are markup.</summary>
-   internal bool IsBesideDelimitersOfAFormat => FormatsWithDelimiters(Replaced.Start.CharBefore) != FormatsWithDelimiters(Replaced.End.CharAfter);
+   internal bool IsBesideDelimitersOfAFormat => FormatsWithDelimitersOf(Replaced.Start.CharBefore) != FormatsWithDelimitersOf(Replaced.End.CharAfter);
 
-   static TextFormats FormatsWithDelimiters(RenderedChar? it) => it?.Formatting.Without(TextFormats.Code).Formats ?? TextFormats.None;
+   static TextFormats FormatsWithDelimitersOf(RenderedChar? renderedChar) => (renderedChar?.Formatting.Formats ?? TextFormats.None) & FormattedChar.FormatsWithDelimiters;
 
    ///<summary>Whether <paramref name="markdown"/>, inserted, is in a <see cref="PathOnWindows"/>, such as a word between the last two backslashes of <c>\\\</c>.</summary>
    internal bool IsInAPathWith(string markdown) => Insert(markdown) is var insertion && PathOnWindows.IsInATokenAtAnEndOf(insertion.Written, insertion.After.Source);
@@ -103,7 +104,7 @@ class InsertionTarget
    }
 
    ///<summary>Inserts <paramref name="text"/> as <paramref name="markdown"/>, which shows it by itself. Where that shows it otherwise there, it's written anew.<br/>
-   /// Where no markdown shows it as it's formatted, it gets the format of the text that it replaces too.</summary>
+   /// Where no markdown shows it as it's formatted, it gets the format of the text that it replaces too. Where none shows that either, all text is shown in other formatting.</summary>
    internal SourceChange InsertText(FormattedText text, string markdown)
    {
       var insertion = Insert(markdown);
@@ -136,7 +137,7 @@ class InsertionTarget
 
    SourceChange ReplaceBy(string markdown)
    {
-      var byALetter = ReplacementByALetter ?? (CanBeShownWhereALetterCannot() ? null : ReplacementByALetterInOtherFormatting) ?? ReplacementBy(FormattedText.Typed(Letter, Formatting)).Plain();
+      var byALetter = _changeToALetterThatLooksRight.Value ?? (CanBeShownWhereALetterCannot() ? null : _changeToALetterInOtherFormatting.Value) ?? ReplacementByALetter.Plain();
       var (replaced, replacement) = (byALetter.Replaced, byALetter.Replacement);
       var start = byALetter.Caret - Letter.Length;
       var (before, after) = (replacement[..(start - replaced.Start)], replacement[(start - replaced.Start + Letter.Length)..]);
@@ -147,7 +148,5 @@ class InsertionTarget
       bool CanBeShownWhereALetterCannot() => string.IsNullOrWhiteSpace(markdown) || ReplacementBy(FormattedText.Typed(markdown, Formatting)).ThatLooksRight() is not null;
    }
 
-   ///<summary>Null when no markdown shows the letter and what is beside it as they're to be formatted.</summary>
-   SourceChange? ReplacementByALetter => _replacementByALetter.Value;
-   SourceChange? ReplacementByALetterInOtherFormatting => _replacementByALetterInOtherFormatting.Value;
+   TextReplacement ReplacementByALetter => field ??= ReplacementBy(FormattedText.Typed(Letter, Formatting));
 }

@@ -12,6 +12,9 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
 {
    const string SpecialCharacters = @"\`*_~[]<>&|";
 
+   ///<summary>The formats whose markup is the same characters before the text and after it, such as <c>**</c>. What is right beside those decides whether they are markup.</summary>
+   internal const TextFormats FormatsWithDelimiters = TextFormats.Bold | TextFormats.Italic | TextFormats.Strikethrough;
+
    internal static FormattedChar Typed(char value, TextFormatting formatting) => new(value, formatting, value.ToString());
 
    internal static FormattedChar In(RenderedMarkdown rendered, RenderedChar renderedChar) =>
@@ -26,7 +29,7 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    ///<summary>Whether it's a link that the application draws.</summary>
    internal bool IsADrawnLink => ShownObject is DrawableLink;
 
-   ///<summary>Whether <paramref name="before"/>, written as it is right before it, would make something else of it: a backslash is a part of a line break after it, and escapes punctuation and what any markup starts with, an exclamation mark makes an image of a link, and see <see cref="InlineObject.IsBrokenBy"/>.</summary>
+   ///<summary>Whether <paramref name="before"/>, written as it is right before it, would make something else of it: a backslash is a part of a line break after it, and escapes punctuation and what any markup starts or ends with, an exclamation mark makes an image of a link, and see <see cref="InlineObject.IsBrokenBy"/>.</summary>
    internal bool IsBrokenBy(FormattedChar before) => ShownObject?.IsBrokenBy(before.Value) ?? before.Value switch
    {
       '\\' => IsLineBreak || IsPunctuationThatCanBeEscaped || Formatting != before.Formatting,

@@ -42,13 +42,16 @@ class Pasting
 
    SourceChange OfTextInACell(string markdown) => OfTextThatMayBeReadOtherwiseThere(markdown) ?? _target.Insert(markdown);
 
+   ///<summary>What <paramref name="markdown"/> shows by itself, verified to be shown there. Null when it's read there as it is by itself, or shows something else than text.</summary>
+   SourceChange? OfTextThatMayBeReadOtherwiseThere(string markdown) => MayBeReadOtherwiseThere(markdown) ? OfWhatIsShownBy(markdown) : null;
+
    ///<summary>
-   /// What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word, and an escape that is pasted into a path is none there. So what it shows by itself is verified to be shown.<br/>
-   /// Where bold or the like starts or ends, a letter may make text of the asterisks, as in <c>x**(a)**</c>. Beside an object, a backslash may escape that, and letters may keep markup around it from being any, such as the asterisks of <c>**![a](b)**</c>. An exclamation mark would make an image of a link that is pasted after it.<br/>
-   /// Null when there is none of that, so that it's read as it is by itself.
+   /// Whether what is there may make something else of <paramref name="markdown"/> than it is by itself.<br/>
+   /// What is a <see cref="PathOnWindows"/> by itself may be none where it's pasted, such as right after a word, and an escape that is pasted into a path is none there.<br/>
+   /// Where bold or the like starts or ends, a letter may make text of the asterisks, as in <c>x**(a)**</c>. Beside an object, a backslash may escape that, and letters may keep markup around it from being any, such as the asterisks of <c>**![a](b)**</c>. An exclamation mark would make an image of a link that is pasted after it.
    ///</summary>
-   SourceChange? OfTextThatMayBeReadOtherwiseThere(string markdown) =>
-      _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any() || _target.IsInAPathWith(markdown) || _target.IsBesideDelimitersOfAFormat || _target.IsBesideAnObject || _target.MakesAnImageOf(markdown) ? OfWhatIsShownBy(markdown) : null;
+   bool MayBeReadOtherwiseThere(string markdown) =>
+      _target.Replaced.TouchesATokenWithAPath || PathOnWindows.In(markdown).Any() || _target.IsInAPathWith(markdown) || _target.IsBesideDelimitersOfAFormat || _target.IsBesideAnObject || _target.MakesAnImageOf(markdown);
 
    ///<summary>After a line break that is pasted, there may be nothing left on the line that the caret is on, so that the line isn't shown. Then it's written so that it is.</summary>
    SourceChange OfTextThatMayEndInALineBreak(string markdown)
