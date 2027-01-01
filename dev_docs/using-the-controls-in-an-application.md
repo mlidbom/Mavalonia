@@ -342,6 +342,28 @@ A `MenuFlyout` without items in it when it first opens stays empty, also when it
 - **Pasting images** is the application's. The editor takes Ctrl+V also when there's only an image on the clipboard, and then inserts nothing: handle the key before it does, in the tunnel phase. To show what was pasted, save it, insert the markup of an image with its address into `Document`, and have `LoadImage` load it.
 - **An exception while using the clipboard,** such as when another program holds it, surfaces on the dispatcher as any other does.
 
+### Writing where a person clicks in a `MarkdownView`
+
+An application can show a text in a `MarkdownView`, and put a `MarkdownEditor` in its place once the person clicks in it to write there. `GetOffsetAt(point)` of the view says where the caret goes:
+
+```csharp
+void StartWriting(object? sender, TappedEventArgs e)
+{
+   var point = e.GetPosition(view);
+   if(view.IsAnythingSelected || view.TargetOfTheLinkAt(point) is not null) return; // The person has selected something, or followed a link.
+
+   var editor = new MarkdownEditor { Document = new TextDocument(view.Markdown), Selection = TextSelection.CaretAt(view.GetOffsetAt(point)) };
+   placeOfTheText.Content = editor;
+   editor.FocusTheView();
+}
+```
+
+- **It's where a click at the same place in the editor puts the caret.** To the right of a line, that's the end of the line, and below the text, the end of the text. So there's always a place.
+- **It's an offset in `Markdown`,** not in `PlainText`, which the other members of the view use. At the end of a bold word, it's before the `**`, so that what the person types there is bold too.
+- **A diagram, an image, a drawn link, a diff side by side and included code** have only a start and an end: it's the nearer one. Of a diagram and a diff, it's that of the code inside the fences. With the caret there, the editor still shows the diagram, and what the person types goes in a paragraph of its own before or after it. So it is with the `Label` of a link: it's the nearer end of the text that the label is over.
+- **At the box of a task,** it's the start of the text after the box.
+- **Give both controls the same `Padding`, fonts and properties,** such as `ReadsFrontMatter`, `DrawLink` and `LoadImage`, so that the text stays where it is. An editor shows a few things that a view doesn't: the line that includes code, above that code; comments; images that aren't loaded, as their markup; and empty lines at the start and the end of the text. Code is a little higher in an editor, as a view has room for its buttons above it.
+
 ## The language of new code: `AddedCodeLanguages`
 
 In the rendered view of a `MarkdownEditor`, the third backtick makes a block of code at once. A small box then opens beside the caret, in which a person types the language of the code, with a list of languages below it. It does so for a fence of tildes too, and when there is text after the fence, which becomes the code. It doesn't when code is pasted, nor when typing a fence is undone and redone, nor in the source view.

@@ -42,10 +42,7 @@ class RunsOfABlock
    internal TextOfABlock Text => TextOf(Runs);
 
    ///<summary>The box that the text starts with. Null when it isn't that of a task that is only read.</summary>
-   internal HangingBox? BoxBeforeTheText => field ??= _block.IsATaskThatIsOnlyRead ? new HangingBox(DrawnBoxAt(0, PropertiesOfPlainText), LengthOfTheBoxAndTheSpacesAfterIt, _widthOfTheBoxBeforeTheText) : null;
-
-   ///<summary>Without the spaces that the text of an <see cref="InlineObject"/> starts with: what is drawn is drawn instead of those too.</summary>
-   int LengthOfTheBoxAndTheSpacesAfterIt => 1 + _block.Text.Chars.Skip(1).TakeWhile(it => it is { Value: ' ', Formatting.InlineObject: null }).Count();
+   internal HangingBox? BoxBeforeTheText => field ??= _block.IsATaskThatIsOnlyRead ? new HangingBox(DrawnBoxAt(0, PropertiesOfPlainText), _block.Text.LengthOfTheBoxOfATaskAndTheSpacesAfterIt, _widthOfTheBoxBeforeTheText) : null;
 
    DrawnBox DrawnBoxAt(int index, TextRunProperties properties) => new(_block.Text.Value[index], properties);
 

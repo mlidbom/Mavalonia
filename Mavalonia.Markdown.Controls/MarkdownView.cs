@@ -154,6 +154,19 @@ public class MarkdownView : RenderedMarkdownView
    ///<remarks>While the pointer is at a diagram, the links to pages about its type are some too.</remarks>
    public string? TargetOfTheLinkAt(Point point) => FindLinkDestination(point)?.Target;
 
+   ///<summary>
+   /// Where in <see cref="Markdown"/> the caret goes when a person clicks at <paramref name="point"/> of the view to write there, such as in a <see cref="MarkdownEditor"/> that the application<br/>
+   /// puts in place of the view: the offset that a click at the same place in that puts its caret at. See <see cref="MarkdownEditor.Selection"/>.
+   ///</summary>
+   ///<remarks>
+   /// It's always a place in the text, the nearest one, also when the point is beside, above or below the text.<br/>
+   /// It's an offset in the markdown, not in <see cref="PlainText"/>: after the last letter of a bold word, it's before the <c>**</c>, so that what is typed there is bold too.<br/>
+   /// What is shown as a whole has only its start and its end, and the nearer one is returned: of a diagram or a diff side by side, those of its code, inside the fences; of an image, a drawn link<br/>
+   /// or included code, those of the markdown that it's shown in place of; and of a <see cref="TextLink.Label"/>, those of the text that it's over. At the box of a task, it's the start of the text after it.<br/>
+   /// Before the view is laid out, nothing is at any point yet. An offset in the text is returned then too, but which one says nothing.
+   ///</remarks>
+   public int GetOffsetAt(Point point) => _displayed.Rendered.OffsetToWriteAt(Layout.PositionNearestTo(point));
+
    ///<summary>What Copy link in the menu copies when it's opened at <paramref name="point"/>. Null when no link is there.</summary>
    internal string? FindCopiedTarget(Point point) => FindLinkDestination(point)?.CopiedTarget;
 

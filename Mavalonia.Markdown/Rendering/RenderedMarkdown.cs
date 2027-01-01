@@ -82,6 +82,24 @@ public class RenderedMarkdown
       return firstTextOnTheLine is {} text && text.Start > offset ? text.Start : OffsetWhereTextCanBeTyped(offset);
    }
 
+   ///<summary>Where the caret goes when a person who reads this clicks at <paramref name="clicked"/> to write there: where the same click in an editor of this markdown puts it.</summary>
+   ///<remarks>After a link that the application draws, that's after all of its markup, where <see cref="RenderedPosition.Offset"/> is still in its text.</remarks>
+   internal int OffsetToWriteAt(RenderedPosition clicked)
+   {
+      var position = clicked with { Index = clicked.Block.Text.IndexToWriteAt(clicked.Index) };
+      if(position.IsAtTheEndOfItsBlock && EndsWithSpacesThatOnlyAnEditorShows(position.Block)) return Source.EndOfLineAt(position.Block.Text.Source.End);
+
+      return position.CharBefore?.Formatting.InlineObject?.Markup.End ?? position.Offset;
+   }
+
+   ///<summary>Whether there are spaces after the text of <paramref name="block"/>, up to the end of its line. Where text is only read, they aren't shown. An editor shows them too, but for those in a table.</summary>
+   bool EndsWithSpacesThatOnlyAnEditorShows(RenderedBlock block)
+   {
+      var endOfTheText = block.Text.Source.End;
+      var endOfTheSpaces = Source.SkipSpaces(endOfTheText);
+      return block is not TableCell && endOfTheSpaces > endOfTheText && endOfTheSpaces == Source.EndOfLineAt(endOfTheText);
+   }
+
    ///<summary>The code that is shown as its visualization, such as a diagram, and that <paramref name="offset"/> is inside, where no caret can be. Null when it's inside none.</summary>
    internal SourceRange? CodeOfTheVisualizationAround(int offset) => PositionAt(offset).Block is VisualizedCodeBlock { Text.Source: var code } && code.Start < offset && offset < code.End ? code : null;
 

@@ -56,6 +56,10 @@ public class RenderedText
    ///<summary>The box stands for what it's written as, such as <c>[x]</c>. In what a person edits, no text has one: see <see cref="Blocks.TaskParagraph"/>.</summary>
    internal bool StartsWithTheBoxOfATask => !IsEmpty && Chars[0] is { Value: BoxOfATask.Empty or BoxOfATask.Ticked, Source.Length: > 1 };
 
+   ///<summary>How many chars the box of a task that the text starts with is, with the spaces after it. 0 when it starts with none.</summary>
+   ///<remarks>Without the spaces that the text of an <see cref="InlineObject"/> starts with: what is drawn is drawn instead of those too.</remarks>
+   internal int LengthOfTheBoxOfATaskAndTheSpacesAfterIt => StartsWithTheBoxOfATask ? 1 + Chars.Skip(1).TakeWhile(it => it is { Value: ' ', Formatting.InlineObject: null }).Count() : 0;
+
    ///<summary>Where the characters and words that a person sees in the text start and end.</summary>
    public TextBoundaries Boundaries => new(Value);
 
@@ -127,8 +131,26 @@ public class RenderedText
    ///<summary>The index of the first of the chars that stand for the same markdown as the char at <paramref name="index"/> does, as those of an image's description do. No caret can be between them.</summary>
    internal int StartOfCharsWithTheSameSourceAs(int index)
    {
-      while(index > 0 && index < Length && Chars[index - 1].Source == Chars[index].Source) index--;
+      while(AreForTheSameMarkdownAround(index)) index--;
       return index;
+   }
+
+   ///<summary>The index after the last of the chars that stand for the same markdown as the chars on both sides of <paramref name="index"/> do. That index, when those stand for different markdown.</summary>
+   int EndOfCharsWithTheSameSourceAround(int index)
+   {
+      while(AreForTheSameMarkdownAround(index)) index++;
+      return index;
+   }
+
+   bool AreForTheSameMarkdownAround(int index) => index > 0 && index < Length && Chars[index - 1].Source == Chars[index].Source;
+
+   ///<summary>The index nearest to <paramref name="index"/> that a person who is to write there has the caret at: not before the box of a task, nor between chars that stand for the same markdown, such as those of a link's label.</summary>
+   internal int IndexToWriteAt(int index)
+   {
+      var afterTheBox = Math.Max(index, LengthOfTheBoxOfATaskAndTheSpacesAfterIt);
+      var start = StartOfCharsWithTheSameSourceAs(afterTheBox);
+      var end = EndOfCharsWithTheSameSourceAround(afterTheBox);
+      return afterTheBox - start < end - afterTheBox ? start : end;
    }
 
    ///<summary>The formatting that text typed at <paramref name="offset"/> gets from the markup it is inside.</summary>

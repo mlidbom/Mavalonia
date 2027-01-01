@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- **`MarkdownView.GetOffsetAt(point)`,** where in the markdown the caret goes when a person clicks at a point of the view to write there: for an application that
+  shows a text, and puts a `MarkdownEditor` in its place once the person clicks in it. See
+  [Writing where a person clicks in a `MarkdownView`](dev_docs/using-the-controls-in-an-application.md#writing-where-a-person-clicks-in-a-markdownview).
+  - **It's the offset that a click at the same place in a `MarkdownEditor` puts its caret at,** and always a place in the text: beside or below it, the nearest one.
+  - **It's an offset in `Markdown`,** not in `PlainText`. At the end of a bold word, it's before the `**`, so that what is typed there is bold too.
+  - **What is shown as a whole has only its start and its end,** such as a diagram, an image, included code or the label of a link: it's the nearer one.
+
 ## [0.56.3] - 2027-01-01
 
 ### Fixed
