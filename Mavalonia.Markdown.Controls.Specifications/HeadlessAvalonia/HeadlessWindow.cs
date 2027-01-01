@@ -2,13 +2,14 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Embedding;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.AvaloniaBX.ControlsBX;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.AvaloniaBX.VisualTreeBX;
 using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -64,18 +65,7 @@ class HeadlessWindow
    public bool IsOpen => _window.IsVisible;
 
    ///<summary>What is in it or in a popup over it, such as a tooltip, and seen.</summary>
-   public IEnumerable<T> Seen<T>() where T : Control => WithItsPopups.SelectMany(it => it.GetVisualDescendants()).OfType<T>().Where(it => it.IsEffectivelyVisible);
-
-   ///<summary>The window, and each popup that is open over it, or over another popup of it. A popup is a window of its own, as on Windows, unless the application has it drawn inside the window.</summary>
-   IEnumerable<TopLevel> WithItsPopups
-   {
-      get
-      {
-         return _window.OpenedPopups.SelectMany(WithThoseOverIt).Select(it => TopLevel.GetTopLevel(it.Child)!).Prepend(_window).Distinct();
-
-         static IEnumerable<Popup> WithThoseOverIt(Popup popup) => popup.OpenedPopups.SelectMany(WithThoseOverIt).Prepend(popup);
-      }
-   }
+   public IEnumerable<T> Seen<T>() where T : Control => _window.GetSelfAndOpenedPopups().SelectMany(it => it.GetVisibleDescendants<T>());
 
    ///<summary>The button that says <paramref name="label"/>. Null when none is seen.</summary>
    public Button? FindButton(string label) => Seen<Button>().SingleOrDefault(it => it.Content as string == label);
@@ -271,9 +261,12 @@ class HeadlessWindow
    public RenderedFrame RenderFrame()
    {
       DoWhatIsPending();
-      using var frame = _window is Window window ? IDesktop.Current.CaptureScreenshot(window) : _window.CaptureRenderedFrame()!;
-      return new RenderedFrame(frame);
+      using var screenshot = CaptureScreenshot();
+      return new RenderedFrame(screenshot);
    }
+
+   ///<remarks>An <see cref="IDesktop"/> captures only a <see cref="Window"/>, which a popup and the window of another program are not. Those are captured without the popups over them.</remarks>
+   Bitmap CaptureScreenshot() => _window is Window window ? IDesktop.Current.CaptureScreenshot(window) : _window.CaptureRenderedFrame()!;
 
    ///<summary>Renders frames until <paramref name="isSeen"/>: what is worked out off the UI thread, such as a diagram, is shown some frames later.</summary>
    public RenderedFrame RenderFramesUntil(Func<bool> isSeen)
