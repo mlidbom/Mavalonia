@@ -25,6 +25,8 @@ readonly partial struct NativeWindow
    ///<summary>Where it is on the desktop, with its borders, in pixels.</summary>
    internal PixelRect Bounds => GetWindowRect(_handle, out var bounds) ? new PixelRect(new PixelPoint(bounds.Left, bounds.Top), new PixelPoint(bounds.Right, bounds.Bottom)) : throw new Win32Exception();
 
+   internal bool IsMaximized => IsZoomed(_handle);
+
    ///<summary>The window that it's in, that is in no other, or itself when it's in none.</summary>
    internal NativeWindow Outermost => new(GetAncestor(_handle, RootWindow));
 
@@ -106,6 +108,11 @@ readonly partial struct NativeWindow
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
    private static partial bool IsWindow(nint window);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   [return: MarshalAs(UnmanagedType.Bool)]
+   private static partial bool IsZoomed(nint window);
 
    [LibraryImport("user32.dll", SetLastError = true)]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
