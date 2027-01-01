@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- Makes the same edits with the last release of the editor and with that of the checkout, and prints where they differ. Run it after a change to an edit: see README.md. -->
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <ServerGarbageCollection>true</ServerGarbageCollection>
+   </PropertyGroup>
+   <ItemGroup>
+      <ProjectReference Include="..\Mavalonia.Markdown.Editing\Mavalonia.Markdown.Editing.csproj" />
+      <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
+   </ItemGroup>
+   <ItemGroup>
+      <!-- LastRelease.cs builds it when the program runs, in the program's own folder. -->
+      <None Include="LastRelease\LastRelease.csproj" CopyToOutputDirectory="PreserveNewest" />
+   </ItemGroup>
+</Project>
