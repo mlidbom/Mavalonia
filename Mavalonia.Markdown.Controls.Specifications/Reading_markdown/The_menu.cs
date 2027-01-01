@@ -12,11 +12,7 @@ namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
 public class The_menu
 {
-   static IMenu OpenMenuAt(string text, ViewInAWindow view)
-   {
-      view.Window.RightClick(view.CenterOf(text));
-      return IDesktop.Current.GetOpenMenu();
-   }
+   static IMenu OpenMenuAt(string text, ViewInAWindow view) => view.Window.OpenMenuAt(view.CenterOf(text));
 
    [XFOnUIThread] public void opens_with_the_right_button()
    {
@@ -33,8 +29,8 @@ public class The_menu
 
    [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard()
    {
-      var view = new ViewInAWindow("one\n\ntwo\n\nthree").Select("two", to: "two").Press(PhysicalKey.ContextMenu);
-      new { Menu = IDesktop.Current.GetOpenMenu().PlaceFrom(view.View), Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.BottomRight) < 5);
+      var view = new ViewInAWindow("one\n\ntwo\n\nthree").Select("two", to: "two");
+      new { Menu = view.Window.OpenMenuWithKeyboard().PlaceFrom(view.View), Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.BottomRight) < 5);
    }
 
    [XFOnUIThread] public void opens_where_the_pointer_is()
@@ -45,7 +41,13 @@ public class The_menu
 
    [XFOnUIThread] public void offers_to_copy_and_to_select_all() => OpenMenuAt("one", new ViewInAWindow("one two").Select("one", to: "two")).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    [XFOnUIThread] public void can_not_copy_when_nothing_is_selected() => OpenMenuAt("one", new ViewInAWindow("one two")).Choices.Must().SequenceEqual(["Select all"]);
-   [XFOnUIThread] public void can_choose_nothing_when_nothing_is_shown() => OpenedBesideTheText("").Choices.Must().BeEmpty();
+
+   [XFOnUIThread] public void can_choose_nothing_when_nothing_is_shown()
+   {
+      var view = new ViewInAWindow("");
+      view.Window.OpenMenuAt(view.Window.PointOf(view.View, new Point(5, 5))).Choices.Must().BeEmpty();
+   }
+
    [XFOnUIThread] public void offers_to_copy_a_link_that_it_is_opened_at() => OpenMenuAt("link", new ViewInAWindow("a [link](https://b.c)")).Choices.Must().SequenceEqual(["Copy link", "Select all"]);
    [XFOnUIThread] public void offers_to_copy_the_link_to_an_image_that_it_is_opened_at() => OpenMenuAt("image", new ViewInAWindow("an ![image](https://b.c)")).Choices.Must().SequenceEqual(["Copy link", "Select all"]);
 
@@ -53,8 +55,7 @@ public class The_menu
    {
       var view = new ViewInAWindow("[link](https://b.c)").Select("link", to: "link");
       OpenMenuAt("link", view);
-      view.Press(PhysicalKey.Escape).Press(PhysicalKey.ContextMenu);
-      IDesktop.Current.GetOpenMenu().Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
+      view.Press(PhysicalKey.Escape).Window.OpenMenuWithKeyboard().Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    }
 
    [XFOnUIThread] public async Task copies_the_text_that_is_seen_of_what_is_selected()
@@ -147,12 +148,5 @@ public class The_menu
       var view = new ViewInAWindow("one") { View = { ContextFlyout = null } };
       view.Window.RightClick(view.CenterOf("one"));
       IDesktop.Current.IsMenuOpen.Must().BeFalse();
-   }
-
-   static IMenu OpenedBesideTheText(string markdown)
-   {
-      var view = new ViewInAWindow(markdown);
-      view.Window.RightClick(view.Window.PointOf(view.View, new Point(5, 5)));
-      return IDesktop.Current.GetOpenMenu();
    }
 }

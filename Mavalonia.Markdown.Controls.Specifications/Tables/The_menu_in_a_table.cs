@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
@@ -12,8 +11,7 @@ public class The_menu_in_a_table
    static IMenu OpenMenuOf(EditorInAWindow editor)
    {
       editor.Editor.FocusTheView();
-      editor.Press(PhysicalKey.ContextMenu);
-      return IDesktop.Current.GetOpenMenu();
+      return editor.Window.OpenMenuWithKeyboard();
    }
 
    static string After(string item, string markdown = "| a | b |\n|---|---|\n| 1‸ | 2 |", bool inTheSource = false)

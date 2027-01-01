@@ -55,12 +55,8 @@ class SpellCheckingEditor
 
    internal bool IsMenuOpen => IDesktop.Current.IsMenuOpen;
 
-   ///<summary>Opens the menu with the keyboard, so that what is selected stays so.</summary>
-   internal IMenu OpenTheWholeMenu()
-   {
-      Press(PhysicalKey.ContextMenu);
-      return Menu;
-   }
+   ///<summary>Opens the menu of the editor, which has more than the one that Alt+Enter opens.</summary>
+   internal IMenu OpenTheWholeMenu() => Window.OpenMenuWithKeyboard();
 
    ///<summary>Those of <paramref name="words"/>, where each is first in the document, that are marked: that are drawn otherwise once the spelling isn't checked any more. It isn't afterwards.</summary>
    internal IReadOnlyList<string> Marked(params string[] words)

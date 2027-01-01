@@ -15,8 +15,7 @@ public class The_help
    static EditorInAWindow EditorWithItsHelpOpen(string markdown)
    {
       var editor = new EditorInAWindow(markdown);
-      editor.Press(PhysicalKey.ContextMenu);
-      IDesktop.Current.GetOpenMenu().Choose("Help");
+      editor.Window.OpenMenuWithKeyboard().Choose("Help");
       return editor;
    }
 

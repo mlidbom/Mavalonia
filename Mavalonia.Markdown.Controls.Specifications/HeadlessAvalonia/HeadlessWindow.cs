@@ -135,7 +135,7 @@ class HeadlessWindow
       }
    }
 
-   ///<summary>Clicks the button that says <paramref name="label"/>.</summary>
+   ///<summary>Clicks the button that says <paramref name="label"/>, or that programs that help people call that: see <see cref="IDesktop.Find{T}"/>.</summary>
    public void ClickButton(string label) => IDesktop.Current.Mouse.Click(IDesktop.Current.Find<Button>(label, OwnWindow));
 
    public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
@@ -189,6 +189,20 @@ class HeadlessWindow
       _window.MouseDown(point, MouseButton.Right, modifiers);
       _window.MouseUp(point, MouseButton.Right, modifiers);
       DoWhatIsPending();
+   }
+
+   ///<summary>Opens the menu of what is at <paramref name="point"/>, with the right button.</summary>
+   public IMenu OpenMenuAt(Point point)
+   {
+      RightClick(point);
+      return IDesktop.Current.GetOpenMenu();
+   }
+
+   ///<summary>Opens the menu of what has the keyboard, with the menu key: what is selected stays so.</summary>
+   public IMenu OpenMenuWithKeyboard()
+   {
+      Press(PhysicalKey.ContextMenu);
+      return IDesktop.Current.GetOpenMenu();
    }
 
    public void DragWithTheRightButton(Point from, Point to)

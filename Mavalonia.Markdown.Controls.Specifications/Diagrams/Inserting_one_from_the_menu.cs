@@ -16,17 +16,17 @@ public abstract class Inserting_one_from_the_menu
    const string MoreTypes = "More types";
 
    ///<summary>Opens the menu, and in that the one of the types of diagrams.</summary>
-   static IMenu OpenTypes(EditorInAWindow editor)
-   {
-      editor.Press(PhysicalKey.ContextMenu);
-      return IDesktop.Current.GetOpenMenu().OpenSubmenu("Insert diagram");
-   }
+   static IMenu OpenTypes(EditorInAWindow editor) => editor.Window.OpenMenuWithKeyboard().OpenSubmenu("Insert diagram");
 
    static IReadOnlyList<string> TypesIn(IMenu menu) => [..menu.Items.Select(it => it.Text)];
 
-   static DiagramWindowAsSeen Insert(EditorInAWindow editor, string type = "State diagram")
+   static DiagramWindowAsSeen Insert(EditorInAWindow editor) => Insert(editor, ["State diagram"]);
+
+   ///<param name="editor">The editor.</param>
+   ///<param name="choices">What a person chooses in the menu of the types, and then in each that it opens.</param>
+   static DiagramWindowAsSeen Insert(EditorInAWindow editor, string[] choices)
    {
-      OpenTypes(editor).Choose(type);
+      OpenTypes(editor).Choose(choices[0], choices[1..]);
       return new DiagramWindowAsSeen(editor.Window.OwnedWindows.Single());
    }
 
@@ -71,8 +71,7 @@ public abstract class Inserting_one_from_the_menu
          foreach(var choices in types)
          {
             var type = choices[^1];
-            OpenTypes(editor).Choose(choices[0], choices[1..]);
-            var window = new DiagramWindowAsSeen(editor.Window.OwnedWindows.Single());
+            var window = Insert(editor, choices);
             window.Window.RenderFramesUntil(() => window.SizeOfTheDiagram is not null || window.Error is not null);
             if(window.Error is {} error) failed.Add($"{type}: {error}");
             window.Window.RenderFrame().SaveForInspectionAs($"Inserting a diagram, {type}");

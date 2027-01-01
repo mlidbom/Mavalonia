@@ -18,11 +18,7 @@ public class When_a_person_switches_the_view : EditorsOfASimulatedIde
 
    void PressTheKeys() => Press(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
 
-   IMenu OpenTheMenu()
-   {
-      Window.RightClick(new Point(60, 27));
-      return IDesktop.Current.GetOpenMenu();
-   }
+   IMenu OpenTheMenu() => Window.OpenMenuAt(new Point(60, 27));
 
    [XFOnUIThread] public void it_is_the_rendered_view_at_first() => Editor.ShowsSource.Must().BeFalse();
 

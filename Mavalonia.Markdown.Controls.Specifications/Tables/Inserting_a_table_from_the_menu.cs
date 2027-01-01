@@ -18,8 +18,7 @@ public abstract class Inserting_a_table_from_the_menu
 
    protected Inserting_a_table_from_the_menu()
    {
-      _editor.Press(PhysicalKey.ContextMenu);
-      _picker = (TableSizePicker)IDesktop.Current.GetOpenMenu().OpenSubmenu("Insert table").Items.Single().Control;
+      _picker = (TableSizePicker)_editor.Window.OpenMenuWithKeyboard().OpenSubmenu("Insert table").Items.Single().Control;
       _menuOfTheSizes = HeadlessWindow.Around(_picker);
       _picker.Focus();
    }

@@ -21,12 +21,7 @@ public abstract class Using_the_menu
       return editor;
    }
 
-   ///<summary>Opens the menu with the keyboard, so that what is selected stays so.</summary>
-   static IMenu OpenMenuOf(EditorInAWindow editor)
-   {
-      editor.Press(PhysicalKey.ContextMenu);
-      return IDesktop.Current.GetOpenMenu();
-   }
+   static IMenu OpenMenuOf(EditorInAWindow editor) => editor.Window.OpenMenuWithKeyboard();
 
    static readonly string[] TheItemsWithTheKeysThatDoTheSame =
    [
@@ -37,19 +32,21 @@ public abstract class Using_the_menu
    ///<summary>Where what is seen is the markdown, so that Copy copies that.</summary>
    static readonly string[] TheItemsWithTheKeysThatDoTheSameInTheSourceView = [..TheItemsWithTheKeysThatDoTheSame.Where(it => !it.StartsWith("Copy as markdown", StringComparison.Ordinal))];
 
-   static async Task<(string Markdown, string? Clipboard)> Choose(string item, string into, bool inTheSource, string clipboard = "x")
+   static async Task<(string Markdown, string? Clipboard)> Choose(string item, string into, bool inTheSource)
    {
       var editor = Editor(into, inTheSource);
-      await editor.Window.Clipboard.SetTextAsync(clipboard);
+      await editor.Window.Clipboard.SetTextAsync("x");
       OpenMenuOf(editor).Choose(item);
       return (editor.Markdown, await editor.Window.Clipboard.TryGetTextAsync());
    }
 
    public class Opening : Using_the_menu
    {
+      static readonly Point InTheText = new(60, 18);
+
       static bool IsOpenAfterARightClick(EditorInAWindow editor)
       {
-         editor.Window.RightClick(new Point(60, 18));
+         editor.Window.RightClick(InTheText);
          return IDesktop.Current.IsMenuOpen;
       }
 
@@ -60,12 +57,6 @@ public abstract class Using_the_menu
       }
 
       static MenuItem[] ItemsOfTheApplication => [new() { Header = "Quote" }];
-
-      static void MustOpenTheMenuOfTheApplication(EditorInAWindow editor)
-      {
-         editor.Window.RightClick(new Point(60, 18));
-         IDesktop.Current.GetOpenMenu().Shown.Must().SequenceEqual(["Quote"]);
-      }
 
       [XFOnUIThread] public void is_done_with_the_right_button_in_the_rendered_view() => IsOpenAfterARightClick(Editor("one two‸")).Must().BeTrue();
       [XFOnUIThread] public void is_done_with_the_right_button_in_the_source_view() => IsOpenAfterARightClick(Editor("one two‸", inTheSource: true)).Must().BeTrue();
@@ -90,14 +81,14 @@ public abstract class Using_the_menu
       {
          var editor = Editor("one two‸");
          editor.Editor.ContextMenu = new ContextMenu { ItemsSource = ItemsOfTheApplication };
-         MustOpenTheMenuOfTheApplication(editor);
+         editor.Window.OpenMenuAt(InTheText).Shown.Must().SequenceEqual(["Quote"]);
       }
 
       [XFOnUIThread] public void opens_the_flyout_of_the_application_instead_when_there_is_one()
       {
          var editor = Editor("one two‸");
          editor.Editor.ContextFlyout = new MenuFlyout { ItemsSource = ItemsOfTheApplication };
-         MustOpenTheMenuOfTheApplication(editor);
+         editor.Window.OpenMenuAt(InTheText).Shown.Must().SequenceEqual(["Quote"]);
       }
 
       [XFOnUIThread] public void opens_none_when_the_application_wants_none()

@@ -9,7 +9,6 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
-using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams.Captions;
 
@@ -94,8 +93,7 @@ public abstract partial class In_a_view
 
       [XFOnUIThread] public async Task the_menu_copies_where_one_leads()
       {
-         _view.Window.RightClick(Links[1].Bounds.Center);
-         IDesktop.Current.GetOpenMenu().Choose("Copy link");
+         _view.Window.OpenMenuAt(Links[1].Bounds.Center).Choose("Copy link");
          (await _view.Window.Clipboard.TryGetTextAsync()).Must().Be(ShownLink.OnWritingClassDiagrams);
       }
 
