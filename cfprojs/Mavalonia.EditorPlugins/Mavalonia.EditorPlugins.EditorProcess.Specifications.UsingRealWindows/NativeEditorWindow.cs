@@ -1,11 +1,14 @@
-using System.Drawing;
 using System.Runtime.InteropServices;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows;
 
 ///<summary>A window of the editor process, such as the one that it has embedded in one of an IDE, as Windows and a person's hands deal with it.</summary>
+///<remarks>What a person does with a window is done by the thread that the window belongs to, so <see cref="Resize"/>, <see cref="Maximize"/> and <see cref="Restore"/> have that thread do it.<br/>
+/// When another thread does it, Windows changes the window before Avalonia is told of that. If Avalonia lays the window out in between, it undoes the change, such as by maximizing the window again.</remarks>
 sealed partial class NativeEditorWindow
 {
+   const uint SystemCommand = 0x0112;
+
    readonly WindowOfAnIde _ide;
    readonly nint _handle;
 
@@ -74,11 +77,21 @@ sealed partial class NativeEditorWindow
    ///<summary>How many pixels are as long as one of Avalonia's units.</summary>
    internal double Scale => GetDpiForWindow(_handle) / 96d;
 
-   ///<summary>As by dragging its lower right corner. <paramref name="size"/> is that with its borders.</summary>
+   Size SizeWithBorders
+   {
+      get
+      {
+         GetWindowRect(_handle, out var bounds);
+         return new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+      }
+   }
+
+   ///<summary>As by dragging its lower right corner, and waits until it's done. <paramref name="size"/> is that with its borders.</summary>
    internal void Resize(Size size)
    {
-      const uint noMove = 0x0002, noZOrder = 0x0004, noActivate = 0x0010;
-      SetWindowPos(_handle, 0, 0, 0, size.Width, size.Height, noMove | noZOrder | noActivate);
+      const uint noMove = 0x0002, noZOrder = 0x0004, noActivate = 0x0010, byItsOwnThread = 0x4000;
+      SetWindowPos(_handle, 0, 0, 0, size.Width, size.Height, noMove | noZOrder | noActivate | byItsOwnThread);
+      if(!SpinWait.SpinUntil(() => SizeWithBorders == size, TimeSpan.FromMinutes(1))) throw new TimeoutException($"Its size is {SizeWithBorders}, not {size}.");
    }
 
    internal bool IsMaximized => IsZoomed(_handle);
@@ -86,15 +99,15 @@ sealed partial class NativeEditorWindow
    ///<summary>As by the button in its title bar.</summary>
    internal void Maximize()
    {
-      const int maximize = 3;
-      ShowWindow(_handle, maximize);
+      const int maximize = 0xF030;
+      Send(SystemCommand, maximize, 0);
    }
 
    ///<summary>As by the button in its title bar, while it's maximized.</summary>
    internal void Restore()
    {
-      const int restore = 9;
-      ShowWindow(_handle, restore);
+      const int restore = 0xF120;
+      Send(SystemCommand, restore, 0);
    }
 
    ///<summary>Whether it has the keyboard focus among the windows of the IDE.</summary>
@@ -233,7 +246,7 @@ sealed partial class NativeEditorWindow
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
-   private static partial bool ShowWindow(nint window, int how);
+   private static partial bool GetWindowRect(nint window, out Bounds bounds);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

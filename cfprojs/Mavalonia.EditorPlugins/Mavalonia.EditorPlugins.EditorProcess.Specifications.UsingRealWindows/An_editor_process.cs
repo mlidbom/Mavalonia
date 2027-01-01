@@ -1,4 +1,3 @@
-using System.Drawing;
 using System.Drawing.Imaging;
 using Compze.Must;
 using Compze.xUnitBDD;
@@ -166,12 +165,12 @@ public class An_editor_process : IDisposable
          _window.Size.Must().Be(size);
 
          _window.Maximize();
-         IsSoon(() => _window.IsMaximized).Must().BeTrue();
          CloseWithEscape();
          _window = Open();
          _window.IsMaximized.Must().BeTrue();
+
          _window.Restore();
-         IsSoon(() => _window.Size == size).Must().BeTrue();
+         _window.Size.Must().Be(size);
       }
 
       void CloseWithEscape() => IsSoon(() =>
@@ -382,6 +381,7 @@ public class An_editor_process : IDisposable
          }
       }
 
+      //bug: This fails by chance on a developer's computer: the editor doesn't get the keyboard focus within 5 seconds. Of 12 runs on 2027-01-01, four at a time, one round of four failed. Nobody has found out yet whether the plugin is at fault or the specification.
       [XF] public void has_the_keyboard_focus_in_the_editor_too_when_the_IDE_is_busy_as_it_is_closed()
       {
          IsSoon(() => _window.HasTheFocus).Must().BeTrue();
