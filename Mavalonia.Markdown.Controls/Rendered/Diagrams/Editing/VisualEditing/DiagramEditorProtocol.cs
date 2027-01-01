@@ -25,6 +25,9 @@ sealed class DiagramEditorProtocol
    ///<summary>The response to <see cref="FinishLabel"/>: whether what was typed is a part of the source now. Otherwise the page says why it can't be, and the person can go on typing.</summary>
    internal event Action<bool>? LabelFinished;
 
+   ///<summary>The response to <see cref="CloseDialog"/>, once for each call: whether there was anything to close.</summary>
+   internal event Action<bool>? DialogClosed;
+
    internal event Action? UndoRequested;
    internal event Action? RedoRequested;
    internal event Action? AcceptRequested;
@@ -44,6 +47,9 @@ sealed class DiagramEditorProtocol
    ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source. The page responds with <see cref="LabelFinished"/>, after the edit.</summary>
    internal void FinishLabel() => _page.Run("diagramEditor.finishLabel()");
 
+   ///<summary>Closes the dialog that is open in the page, or else the label being typed there, and drops what was typed, unless that's in the source already. The page responds with <see cref="DialogClosed"/>, after an edit that was on its way.</summary>
+   internal void CloseDialog() => _page.Run("diagramEditor.closeDialog()");
+
    static string ToJson(string text) => JsonSerializer.Serialize(text);
    static string ToJson(DiagramEditorLooks looks) => JsonSerializer.Serialize(new { theme = looks.Theme.GetMermaidName(), background = looks.BackgroundInCss, fontFamily = DiagramFonts.Families });
 
@@ -57,6 +63,7 @@ sealed class DiagramEditorProtocol
             break;
          case "edited": Edited?.Invoke(ReadEdit(message)); break;
          case "finished": LabelFinished?.Invoke(message.GetProperty("isWritten").GetBoolean()); break;
+         case "dialogClosed": DialogClosed?.Invoke(message.GetProperty("wasOpen").GetBoolean()); break;
          case "undo": UndoRequested?.Invoke(); break;
          case "redo": RedoRequested?.Invoke(); break;
          case "accept": AcceptRequested?.Invoke(); break;

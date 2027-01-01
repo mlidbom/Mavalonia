@@ -202,6 +202,84 @@ public class In_the_diagram_itself
       }
    }
 
+   ///<summary>In the diagram, it's the page that deals with it.</summary>
+   public class the_Escape_key_in_the_source : In_the_diagram_itself
+   {
+      const string Question = "Discard your changes?";
+
+      public the_Escape_key_in_the_source() => _ = Window;
+
+      void PressEscape(int times = 1) => Window.Press(PhysicalKey.Escape, times: times);
+
+      [XFOnUIThread] public void closes_the_window_when_nothing_is_open_in_the_diagram()
+      {
+         PressEscape();
+         _editor.IsOpen.Must().BeFalse();
+      }
+
+      [XFOnUIThread] public void asks_about_a_change_when_nothing_is_open_in_the_diagram()
+      {
+         _page.Change(Rename);
+         PressEscape();
+         (Window.Says, _editor.IsOpen).Must().Be((Question, true));
+      }
+
+      [XFOnUIThread] public void asks_about_a_change_in_the_diagram_that_is_still_on_its_way()
+      {
+         _page.ChangeLater(Rename);
+         PressEscape();
+         (Window.Source, Window.Says, _editor.IsOpen).Must().Be((Renamed, Question, true));
+      }
+
+      public class while_a_dialog_is_open_in_the_diagram : the_Escape_key_in_the_source
+      {
+         public while_a_dialog_is_open_in_the_diagram() => _page.HasDialog = true;
+
+         [XFOnUIThread] public void closes_that_and_not_the_window()
+         {
+            PressEscape();
+            (_page.HasDialog, _editor.IsOpen).Must().Be((false, true));
+         }
+
+         [XFOnUIThread] public void asks_nothing_about_a_change()
+         {
+            _page.Change(Rename);
+            PressEscape();
+            (Window.Says, _editor.IsOpen).Must().Be(((string?)null, true));
+         }
+
+         [XFOnUIThread] public void leaves_the_keyboard_focus_in_the_source()
+         {
+            PressEscape();
+            Window.Type("x").Source.Must().Be($"x{ADiagram.Description}");
+         }
+
+         [XFOnUIThread] public void closes_the_window_when_it_is_pressed_again()
+         {
+            PressEscape(times: 2);
+            _editor.IsOpen.Must().BeFalse();
+         }
+
+         [XFOnUIThread] public void closes_the_window_when_it_is_pressed_again_before_the_dialog_is_closed()
+         {
+            _page.Responds = false;
+            PressEscape(times: 2);
+            var before = _editor.IsOpen;
+            _page.RespondAfterAll();
+            (before, _editor.IsOpen).Must().Be((true, false));
+         }
+
+         [XFOnUIThread] public void goes_back_from_a_question_first()
+         {
+            _page.Change(Rename);
+            Window.Click("Cancel");
+            var asked = Window.Says;
+            PressEscape();
+            (asked, Window.Says, _page.HasDialog, _editor.IsOpen).Must().Be((Question, (string?)null, true, true));
+         }
+      }
+   }
+
    public class when_it_does_not_work : In_the_diagram_itself
    {
       const string SourceCanBeEdited = "You can still edit the source to the left.";
@@ -289,6 +367,61 @@ public class In_the_diagram_itself
          {
             Window.Click("OK");
             (Document, _editor.IsOpen).Must().Be((Markdown.Replace(ADiagram.Description, $"{ADiagram.Description}x", StringComparison.Ordinal), false));
+         }
+      }
+
+      public class the_Escape_key_in_the_source_closes_the_window : when_it_does_not_work
+      {
+         [XFOnUIThread] public void at_once_before_it_is_loaded()
+         {
+            _page.Responds = false;
+            Window.Press(PhysicalKey.Escape);
+            _editor.IsOpen.Must().BeFalse();
+         }
+
+         [XFOnUIThread] public void at_once_when_it_has_stopped()
+         {
+            _ = Window;
+            _page.Fail(DiagramEditorFailureKind.Stopped, "BrowserProcessExited");
+            Window.Press(PhysicalKey.Escape);
+            _editor.IsOpen.Must().BeFalse();
+         }
+
+         [XFOnUIThread] public void when_it_stops_before_it_has_responded()
+         {
+            _page.HasDialog = true;
+            _ = Window;
+            _page.Responds = false;
+            Window.Press(PhysicalKey.Escape);
+            _page.Fail(DiagramEditorFailureKind.Stopped, "BrowserProcessExited");
+            _editor.IsOpen.Must().BeFalse();
+         }
+
+         [XFOnUIThread] public void when_it_is_loaded_again_before_it_has_responded()
+         {
+            _ = Window;
+            _page.Responds = false;
+            Window.Press(PhysicalKey.Escape);
+            _page.FinishLoading();
+            _editor.IsOpen.Must().BeFalse();
+         }
+
+         [XFOnUIThread] public void when_it_does_not_respond_in_time()
+         {
+            var window = Open(Short);
+            _page.Responds = false;
+            window.Press(PhysicalKey.Escape);
+            _editor.InAWindow.Window.RenderFramesUntil(() => !_editor.IsOpen);
+         }
+
+         [XFOnUIThread] public void and_asks_about_a_change_once_for_all_presses_that_it_does_not_respond_to()
+         {
+            var window = Open(Short);
+            _page.Change(Rename);
+            _page.Responds = false;
+            window.Press(PhysicalKey.Escape, times: 2);
+            window.Window.RenderFramesUntil(() => window.DiagramEditorFailureText is not null);
+            (window.Says, _editor.IsOpen).Must().Be(("Discard your changes?", true));
          }
       }
    }

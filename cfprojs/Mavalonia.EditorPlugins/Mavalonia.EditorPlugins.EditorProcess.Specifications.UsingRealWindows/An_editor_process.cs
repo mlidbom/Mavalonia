@@ -325,6 +325,28 @@ public class An_editor_process : IDisposable
                   InsertedByTheNextEdit().Must().Be("Chair");
                }
 
+               [XF] public async Task closes_only_the_dialog_with_the_Escape_key_in_the_source_and_goes_on_there()
+               {
+                  await Page.Type("price");
+                  IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+                  _window.PressTogether(VirtualKey.Escape);
+                  await Page.WaitUntilDialogIsClosed();
+                  _window.HasTheFocus.Must().BeTrue();
+                  _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+                  _window.Type(" ");
+                  _window.PressTogether(VirtualKey.Control, VirtualKey.Enter);
+                  InsertedByTheNextEdit().Must().Be(" ");
+               }
+
+               [XF] public async Task closes_the_window_with_another_press_of_the_Escape_key_in_the_source()
+               {
+                  await Page.Type("price");
+                  _window.PressTogether(VirtualKey.Escape);
+                  await Page.WaitUntilDialogIsClosed();
+                  _window.PressTogether(VirtualKey.Escape);
+                  IsSoon(() => !_window.Exists).Must().BeTrue();
+               }
+
                [XF] public async Task closes_the_dialog_and_adds_no_property_when_something_is_typed_in_the_source()
                {
                   await Page.Type("price");

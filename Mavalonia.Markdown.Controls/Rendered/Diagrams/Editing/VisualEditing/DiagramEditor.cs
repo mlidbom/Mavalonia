@@ -26,6 +26,9 @@ sealed class DiagramEditor : Panel
    ///<summary>Completed once the page has responded whether the label being typed is a part of the source. Null while no response is awaited.</summary>
    TaskCompletionSource<bool>? _labelFinished;
 
+   ///<summary>One for each <see cref="DiagramEditorProtocol.CloseDialog"/> that the page hasn't responded to, in the order of the calls. Completed once it has, or once that isn't to be awaited any more.</summary>
+   readonly Queue<TaskCompletionSource<bool>> _dialogClosings = new();
+
    internal DiagramEditor(IDiagramEditorPage page)
    {
       _page = page;
@@ -35,6 +38,7 @@ sealed class DiagramEditor : Panel
       _protocol.Loaded += Open;
       _protocol.Edited += HandleEdit;
       _protocol.LabelFinished += isWritten => _labelFinished?.TrySetResult(isWritten);
+      _protocol.DialogClosed += HandleDialogClosed;
       Children.Add(page.Control);
       Children.Add(_failureView);
    }
@@ -117,22 +121,49 @@ sealed class DiagramEditor : Panel
       if(_labelFinished is not null) return false;
 
       _labelFinished = new TaskCompletionSource<bool>();
+      _protocol.FinishLabel();
+      var isWritten = await AwaitResponse(_labelFinished);
+      _labelFinished = null;
+      if(!isWritten && !HasFailed) _page.Focus();
+      return isWritten;
+   }
+
+   ///<summary>Closes the dialog that is open in the diagram, or drops what the person has typed there that isn't a part of the source. Leaves the keyboard focus where it is.</summary>
+   ///<remarks>To be called only while the page doesn't have the keyboard focus: nothing that is being typed in it is a part of the source yet.</remarks>
+   ///<returns>False when there was neither, and also when that isn't known, as the page isn't loaded, has failed or doesn't respond.</returns>
+   internal async Task<bool> TryCloseDialog()
+   {
+      if(!_isLoaded || HasFailed) return false;
+
+      var closed = new TaskCompletionSource<bool>();
+      _dialogClosings.Enqueue(closed);
+      _protocol.CloseDialog();
+      return await AwaitResponse(closed);
+   }
+
+   ///<returns>False when the page doesn't respond in time, which is a failure.</returns>
+   async Task<bool> AwaitResponse(TaskCompletionSource<bool> response)
+   {
       try
       {
-         _protocol.FinishLabel();
-         var isWritten = await _labelFinished.Task.WaitAsync(ResponseTimeout);
-         if(!isWritten && !HasFailed) _page.Focus();
-         return isWritten;
+         return await response.Task.WaitAsync(ResponseTimeout);
       }
       catch(TimeoutException)
       {
          Fail(new DiagramEditorFailure(DiagramEditorFailureKind.NotResponding));
          return false;
       }
-      finally
-      {
-         _labelFinished = null;
-      }
+   }
+
+   ///<summary>Each call gets its own response, also one that is no longer awaited, so that a later call doesn't get that.</summary>
+   void HandleDialogClosed(bool wasOpen)
+   {
+      if(_dialogClosings.TryDequeue(out var closed)) closed.TrySetResult(wasOpen); // There is none for a call that was made before the page was loaded again.
+   }
+
+   void StopAwaitingDialogClosings()
+   {
+      foreach(var closed in _dialogClosings) closed.TrySetResult(false);
    }
 
    void Open()
@@ -141,6 +172,8 @@ sealed class DiagramEditor : Panel
       _protocol.Open(_source, _looks);
       _protocol.SetError(_error);
       _protocol.SetHistory(_history.CanUndo, _history.CanRedo);
+      StopAwaitingDialogClosings();
+      _dialogClosings.Clear(); // The page that was to respond is gone, when this one is loaded in place of it.
    }
 
    ///<summary>Ignores an edit that was made in another source than there is by now: what was typed in that would be lost.<br/>
@@ -164,6 +197,7 @@ sealed class DiagramEditor : Panel
       _failureView.Show(failure);
       SetHasFailed(true);
       _labelFinished?.TrySetResult(false);
+      StopAwaitingDialogClosings();
    }
 
    void HideFailure()

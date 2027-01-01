@@ -7,6 +7,15 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.56.1] - 2027-01-01
+
+### Fixed
+
+- **In the window for editing a diagram, the Esc key closes a dialog that is open in the diagram first, wherever it's pressed.** That's the dialog for the name of
+  a new property in JSON and YAML. Until now, Esc closed the whole window when the person had clicked in the source meanwhile, and the name was lost without a
+  question. Another press closes the window.
+  - **A text in the diagram that can't be used is dropped first too,** such as the coordinate `7` in a Wardley map.
+
 ## [0.56.0] - 2027-01-01
 
 ### Added

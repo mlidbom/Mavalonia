@@ -136,19 +136,29 @@ partial class DiagramWindow : Window
       action();
    }
 
-   ///<summary>The Escape key goes back one step: from the search in the source, which does that itself while the person is there, or from a message, and otherwise out of the window.</summary>
+   ///<summary>The Escape key goes back one step: from the search in the source, which does that itself while the person is there, from a message, or from a dialog in the diagram, and otherwise out of the window.</summary>
+   ///<remarks>A key that is pressed in the diagram doesn't come here: the page has the keyboard focus of Windows then, and deals with the key itself.</remarks>
    Action? ActionOf(KeyEventArgs e) => (e.Key, e.KeyModifiers) switch
    {
       (Key.Enter, var modifiers) when modifiers == PlatformKeys.ControlOrCommand => Accept,
       (Key.Escape, KeyModifiers.None) when Source is { SearchPanel.IsOpened: true, IsKeyboardFocusWithin: true } => null,
-      (Key.Escape, KeyModifiers.None) => GoBackOneStep,
+      (Key.Escape, KeyModifiers.None) when Message.IsVisible => KeepEditing,
+      (Key.Escape, KeyModifiers.None) => () => CloseDialogOrWindow().SurfaceExceptions(),
       _ => null
    };
 
+   ///<summary>For the Escape key in the diagram when nothing is open there.</summary>
    void GoBackOneStep()
    {
       if(Message.IsVisible) KeepEditing();
       else Close();
+   }
+
+   ///<summary>Closes the dialog that is open in the diagram. When there is none, or the diagram doesn't respond, closes the window.</summary>
+   async Task CloseDialogOrWindow()
+   {
+      var isDialogClosed = _diagramEditor is not null && await _diagramEditor.TryCloseDialog();
+      if(!isDialogClosed && IsVisible) Close(); // They may have closed the window meanwhile.
    }
 
    void ClickOk(object? sender, RoutedEventArgs e) => Accept();
