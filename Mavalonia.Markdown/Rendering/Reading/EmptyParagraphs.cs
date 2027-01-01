@@ -30,7 +30,7 @@ class EmptyParagraphs
    IEnumerable<RenderedBlock> Before(RenderedBlock first)
    {
       var blankLines = _markdown.StartsOfLinesFrom(0).TakeWhile(it => it < _markdown.StartOfLineAt(first.Source.Start)).ToList();
-      return EveryOther(blankLines, first: 0).Take(blankLines.Count / 2).Select(it => EmptyAt(it, first.Containers));
+      return EveryOther(blankLines, first: 0).Take(blankLines.Count / 2).Select(it => EmptyAt(it, ContainersBefore(first, it, BlockContainers.None, blankLines)));
    }
 
    IEnumerable<RenderedBlock> BlockAndWhatIsBeforeTheNext(RenderedBlock block, RenderedBlock next)
@@ -41,8 +41,18 @@ class EmptyParagraphs
                 ? EmptyParagraphsOn(blankLines[1..]).Prepend(WithAnEmptyLastLine(paragraph, blankLines[0]))
                 : EmptyParagraphsOn(blankLines).Prepend(block);
 
-      IEnumerable<RenderedBlock> EmptyParagraphsOn(IReadOnlyList<int> lines) => EveryOther(lines.SkipLast(1), first: 1).Select(it => EmptyAt(it, block.Containers, next.Containers));
+      IEnumerable<RenderedBlock> EmptyParagraphsOn(IReadOnlyList<int> lines) => EveryOther(lines.SkipLast(1), first: 1).Select(it => EmptyAt(it, block.Containers, ContainersBefore(next, it, block.Containers, blankLines)));
    }
+
+   ///<summary>Those of <paramref name="next"/> that the blank line before it that starts at <paramref name="startOfLine"/> can be inside. A list item that none of the lines before that starts is none of them, however far in the line is.</summary>
+   ///<param name="next">The block after the line.</param>
+   ///<param name="startOfLine">Where the line starts.</param>
+   ///<param name="containersBefore">Those of the block before the line.</param>
+   ///<param name="blankLines">The lines between the two blocks. Of an item that starts with an empty quote, the marker is on one.</param>
+   BlockContainers ContainersBefore(RenderedBlock next, int startOfLine, BlockContainers containersBefore, IEnumerable<int> blankLines) =>
+      blankLines.TakeWhile(it => it < startOfLine).Any(HasAMarker) ? next.Containers : next.Containers.WithoutItemsAfter(containersBefore);
+
+   bool HasAMarker(int startOfLine) => _markdown.AsSpan(startOfLine.._markdown.EndOfLineAt(startOfLine)).IndexOfAnyExcept(" \t>") >= 0;
 
    IEnumerable<RenderedBlock> LastBlockAndWhatIsAfterIt(RenderedBlock last)
    {
@@ -65,9 +75,7 @@ class EmptyParagraphs
       return paragraph.With(new RenderedText([..text.Chars, lineBreak], text.Markups, text.Source with { End = end }, text.Objects));
    }
 
-   //bug: On a line with spaces on it before a list, it's put inside the item that only starts after it, as in "a\n\n  \n\n- b": the spaces are as wide as the item's marker. The item's bullet is then shown before the empty paragraph,
-   //   and b isn't the first block of its item, so that the commands of lists and tasks don't find the item there. On a line without spaces between two blocks of an item, it's put outside the item, as in "- a\n\n\n\n  b":
-   //   RenderedMarkdown.IsTheFirstBlockInside then takes b for the first block of an item, and those commands take it for one.
+   //bug: On a line without spaces between two blocks of an item, it's put outside the item, as in "- a\n\n\n\n  b": RenderedMarkdown.IsTheFirstBlockInside then takes b for the first block of an item, and the commands of lists and tasks take it for one.
    ///<summary>An empty paragraph on the line that starts at <paramref name="startOfLine"/>. It is inside those containers of the blocks around it whose prefixes are on the line.</summary>
    Paragraph EmptyAt(int startOfLine, params IReadOnlyList<BlockContainers> containersOfTheBlocksAroundIt) =>
       Paragraph.EmptyAt(_markdown.EndOfLineAt(startOfLine), containersOfTheBlocksAroundIt.Select(it => it.OfTheLineAt(_markdown, startOfLine)).MaxBy(it => it.Count)!);

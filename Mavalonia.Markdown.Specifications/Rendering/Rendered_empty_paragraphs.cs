@@ -28,6 +28,9 @@ public class Rendered_empty_paragraphs
    [XF] public void are_outside_the_quote_whose_mark_is_not_on_their_line() => Rendered("> a\n\n", "quote > paragraph \"a\"", "paragraph \"\"");
    [XF] public void are_inside_the_list_item_for_a_marker_and_a_space() => Rendered("- a\n- ", "• > paragraph \"a\"", "• > paragraph \"\"");
    [XF] public void are_inside_the_list_item_whose_indentation_is_on_their_line() => Rendered("- a\n\n  ", "• > paragraph \"a\"", "• > paragraph \"\"");
+   [XF] public void are_outside_a_list_that_starts_after_them_though_there_are_spaces_on_their_line() => Rendered("a\n\n  \n\n- b", "paragraph \"a\"", "paragraph \"\"", "• > paragraph \"b\"");
+   [XF] public void are_outside_a_list_that_starts_after_them_at_the_start_of_the_text() => Rendered("  \n\n- a", "paragraph \"\"", "• > paragraph \"a\"");
+   [XF] public void are_inside_an_item_that_starts_with_an_empty_quote_before_them() => Rendered("- a\n- >\n  >\n  >\n  > b", "• > paragraph \"a\"", "• > quote > paragraph \"\"", "• > quote > paragraph \"b\"");
    [XF] public void are_inside_a_list_inside_a_quote() => Rendered("> - a\n> - ", "quote > • > paragraph \"a\"", "quote > • > paragraph \"\"");
    [XF] public void are_inside_a_list_item_whose_marker_is_alone_on_its_line_before_a_list_in_the_item() => Rendered("- a\n- \n  - b", "• > paragraph \"a\"", "• > paragraph \"\"", "• > • > paragraph \"b\"");
    [XF] public void are_inside_such_an_item_without_a_space_after_its_marker_too() => Rendered("1. a\n2.\n   - b", "1. > paragraph \"a\"", "2. > paragraph \"\"", "2. > • > paragraph \"b\"");

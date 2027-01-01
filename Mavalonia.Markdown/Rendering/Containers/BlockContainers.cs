@@ -30,6 +30,9 @@ public class BlockContainers
    ///<summary>What is shown before the first line of <paramref name="item"/>, one of these containers: its number, such as <c>1.</c>, or a bullet, which tells how many lists it is inside.</summary>
    internal string MarkerOf(ListItem item) => item.ShownNumber ?? Bullets[Around(item).OutermostFirst.OfType<ListItem>().Count() % Bullets.Length];
 
+   ///<summary>The containers that a line before the block that is inside them can be inside too, where <paramref name="previous"/> are those of the block before. A list item that isn't one of those starts with the block.</summary>
+   internal BlockContainers WithoutItemsAfter(BlockContainers previous) => Outermost(OutermostFirst.TakeWhile(it => it is not ListItem || previous.OutermostFirst.Contains(it)).Count());
+
    ///<summary>The containers that <paramref name="others"/> has too.</summary>
    internal BlockContainers SharedWith(BlockContainers others) => Outermost(OutermostFirst.Zip(others.OutermostFirst).TakeWhile(it => it.First == it.Second).Count());
 
