@@ -8,11 +8,11 @@ namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.WindowSizes;
 
 public class When_a_person_closes_a_window : IDisposable
 {
-   readonly DirectoryInfo _parent = Directory.CreateTempSubdirectory("mavalonia-window-sizes-");
+   readonly WindowSizesFolder _parent = new();
 
    public void Dispose()
    {
-      _parent.Delete(recursive: true);
+      _parent.Dispose();
       GC.SuppressFinalize(this);
    }
 
