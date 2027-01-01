@@ -24,7 +24,7 @@
       <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13" />
       <PackageVersion Include="TextMateSharp.Grammars" Version="2.0.5" />
       <!-- Our fork, https://github.com/mlidbom/visimer, from the shared feed: nuget.config. -->
-      <PackageVersion Include="Visimer" Version="2.2.1-compze.1" />
+      <PackageVersion Include="Visimer" Version="2.2.1-compze.2" />
       <PackageVersion Include="xunit.v3" Version="4.0.3" />
    </ItemGroup>
 </Project>
