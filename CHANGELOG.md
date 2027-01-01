@@ -7,6 +7,14 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.56.3] - 2027-01-01
+
+### Fixed
+
+- **In the window for editing a diagram, a name that is undone in the source no longer comes back.** Until now, a person who renamed something in the
+  diagram, and then pressed Ctrl+Z in the source beside it, got the new name again by OK, and it was put in the document.
+  - **That was so in** flowcharts, state diagrams, swimlane diagrams and agent flows, for boxes and some of the arrows.
+
 ## [0.56.1] - 2027-01-01
 
 ### Fixed

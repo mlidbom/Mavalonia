@@ -254,11 +254,38 @@ public class An_editor_process : IDisposable
             IsSoon(() => !_window.Exists).Must().BeTrue();
          }
 
+         [XF] public async Task tells_the_IDE_nothing_of_a_label_that_is_undone_in_the_source_when_the_diagram_is_accepted_with_OK()
+         {
+            ClickInTheDiagram();
+            await Page.ReplaceLabel("ab", "cd");
+            ClickInTheSource(); // The label is written, and stays open.
+            await Page.WaitUntilUndoIsEnabled();
+            _window.PressTogether(VirtualKey.Control, 'Z');
+            ClickOk();
+            IsSoon(() => _editor.HasTheFocus).Must().BeTrue();
+            _editor.PressTogether(VirtualKey.Control, VirtualKey.End);
+            _editor.Type("x");
+            InsertedByTheNextEdit().Must().Be("x");
+         }
+
          void ClickInTheDiagram()
          {
             IsSoon(() => _window.HasTheFocus).Must().BeTrue();
             WaitFor(() => _window.FindPart("Chrome_RenderWidgetHostHWND")).Click(new Point(5, 200));
             IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
+         }
+
+         void ClickInTheSource()
+         {
+            const int fromTheLeftAndTheTop = 100; // In Avalonia's units.
+            var distance = (int)(fromTheLeftAndTheTop * _window.Scale);
+            _window.Click(new Point(distance, distance));
+         }
+
+         void ClickOk()
+         {
+            const int fromTheRight = 155, fromTheBottom = 28; // Its middle, left of Cancel, in Avalonia's units.
+            _window.Click(new Point((int)(_window.Size.Width - fromTheRight * _window.Scale), (int)(_window.Size.Height - fromTheBottom * _window.Scale)));
          }
 
          public class and_JSON_as_the_diagram : with_the_diagram_editor_in_it
@@ -285,12 +312,6 @@ public class An_editor_process : IDisposable
                {
                   await base.InitializeAsync();
                   await Page.OpenDialogForNewProperty();
-               }
-
-               void ClickOk()
-               {
-                  const int fromTheRight = 155, fromTheBottom = 28; // Its middle, left of Cancel, in Avalonia's units.
-                  _window.Click(new Point((int)(_window.Size.Width - fromTheRight * _window.Scale), (int)(_window.Size.Height - fromTheBottom * _window.Scale)));
                }
 
                [XF] public async Task tells_the_IDE_of_the_property_when_the_diagram_is_accepted_with_the_keyboard()

@@ -61,6 +61,9 @@ sealed class DiagramEditorPage : IDisposable
 
    internal Task WaitUntilDialogIsClosed() => WaitFor("!document.querySelector('dialog[open]')");
 
+   ///<summary>Waits until the page's button for undo is enabled: the source has been changed then.</summary>
+   internal Task WaitUntilUndoIsEnabled() => WaitFor("document.querySelector('#bar button[title=\"Undo (Ctrl+Z)\"]')?.disabled === false");
+
    ///<summary>Types <paramref name="text"/> where the caret is in the page.</summary>
    internal Task Type(string text) => Do("Input.insertText", new { text });
 
