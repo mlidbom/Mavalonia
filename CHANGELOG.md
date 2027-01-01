@@ -7,6 +7,23 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.57.1] - 2027-01-01
+
+### Fixed
+
+- **In a `MarkdownEditor`, edits of a list that is indented with tabs do the same as in one that is indented with spaces.** Until now, many put items in the wrong
+  list. For example, after Enter in such a list, the items below the new one ended up inside it. It was so with Enter, Tab, Shift+Tab, Backspace, Delete and the
+  buttons for lists and tasks. The editor counted a tab as a single space.
+  - **Text that isn't edited keeps its tabs,** and a new or a moved line gets tabs where the lines beside it have them.
+  - **Tables, quotes and code in such lists** keep their tabs too, and what is pasted there gets them.
+  - **A list with tabs that is copied from inside another, pasted into another or quoted** keeps its levels.
+- **Code in a list that is indented with tabs is shown.** In a list in a list, it was shown as empty, in a `MarkdownView` too.
+- **In a `MarkdownEditor`, Enter in a list puts the new item right below the one before it, also when the list is further in than it has to be,** such as by four
+  spaces. So far, the new bullet was further out, and a blank line could follow it. Pressing Enter once more could then make plain text of the next item.
+- **In a `MarkdownEditor`, an empty line with spaces on it right before a list is no longer shown as part of that list.** The commands for lists and tasks did nothing
+  there, or changed the wrong item.
+- **A list with other lists in it that is pasted into an indented paragraph of a `MarkdownEditor` keeps its levels.**
+
 ## [0.57.0] - 2027-01-01
 
 ### Added
