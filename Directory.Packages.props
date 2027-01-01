@@ -23,7 +23,7 @@
       <PackageVersion Include="Compze.xUnitBDD" Version="0.19.2-beta" />
       <!-- The latest that is made for SkiaSharp 3.119, as Avalonia is, up to 12.2.2 at least. From 12.0.0.14 on it needs SkiaSharp 4, which would replace Avalonia's own in every application. -->
       <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13" />
-      <PackageVersion Include="Testalonia" Version="0.7.0" />
+      <PackageVersion Include="Testalonia" Version="0.7.1" />
       <PackageVersion Include="TextMateSharp.Grammars" Version="2.0.5" />
       <!-- Our fork, https://github.com/mlidbom/visimer, from the shared feed: nuget.config. -->
       <PackageVersion Include="Visimer" Version="2.2.1-compze.4" />
