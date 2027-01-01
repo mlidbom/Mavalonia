@@ -21,4 +21,7 @@ interface IDiagramEditorPage
 
    ///<summary>Has the page run <paramref name="script"/>, once it's loaded.</summary>
    void Run(string script);
+
+   ///<summary>Gives the page the keyboard focus. What had it in the page when that lost it has it again.</summary>
+   void Focus();
 }

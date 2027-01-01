@@ -109,7 +109,7 @@ sealed class DiagramEditor : Panel
    }
 
    ///<summary>Has what the person is typing in the diagram, if they are, become a part of the source, which raises <see cref="Edited"/>.</summary>
-   ///<returns>False when it can't be a part of it, or that isn't known. The diagram then says why, and the person can go on. Also false when this is called again before that is known: the first caller goes on then.</returns>
+   ///<returns>False when it can't be a part of it, or that isn't known. The diagram then says why, and has the keyboard focus, for the person to go on. Also false when this is called again before that is known: the first caller goes on then.</returns>
    internal async Task<bool> TryFinishLabel()
    {
       if(!_isLoaded || HasFailed) return true;
@@ -120,7 +120,9 @@ sealed class DiagramEditor : Panel
       try
       {
          _protocol.FinishLabel();
-         return await _labelFinished.Task.WaitAsync(ResponseTimeout);
+         var isWritten = await _labelFinished.Task.WaitAsync(ResponseTimeout);
+         if(!isWritten && !HasFailed) _page.Focus();
+         return isWritten;
       }
       catch(TimeoutException)
       {

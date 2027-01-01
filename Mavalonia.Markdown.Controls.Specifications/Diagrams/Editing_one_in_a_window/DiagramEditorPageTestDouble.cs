@@ -14,7 +14,7 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
    ///<summary>What becomes of the source once the label being typed is a part of it. Null when none is being typed.</summary>
    Func<string, string>? _label;
 
-   public Control Control { get; } = new Border();
+   public Control Control { get; } = new Border { Focusable = true };
    public Color Background { set {} }
 
    public event Action<string>? MessageReceived;
@@ -73,6 +73,8 @@ class DiagramEditorPageTestDouble : IDiagramEditorPage
       var start = script.IndexOf('(', StringComparison.Ordinal);
       return (script[page.Length..start], JsonElement.Parse($"[{script[(start + 1)..^1]}]"));
    }
+
+   public void Focus() => Control.Focus();
 
    void FinishLabel()
    {

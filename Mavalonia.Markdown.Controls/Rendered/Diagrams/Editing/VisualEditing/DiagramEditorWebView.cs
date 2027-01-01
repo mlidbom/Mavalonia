@@ -65,6 +65,8 @@ sealed class DiagramEditorWebView : IDiagramEditorPage
       }
    }
 
+   public void Focus() => _webView.Focus();
+
    ///<summary>Avalonia's web view keeps the keyboard focus of Windows, and so gets all the keys, when another control in the window gets the focus, such as a button that asks something.</summary>
    void ReleaseKeyboardFocus(TopLevel window, FocusChangedEventArgs focus)
    {

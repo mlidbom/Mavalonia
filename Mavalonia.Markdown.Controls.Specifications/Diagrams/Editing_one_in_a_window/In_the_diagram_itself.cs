@@ -187,13 +187,18 @@ public class In_the_diagram_itself
          (Document, _editor.IsOpen).Must().Be((Markdown.Replace(ADiagram.Description, Renamed, StringComparison.Ordinal), false));
       }
 
-      [XFOnUIThread] public void changes_nothing_when_it_can_be_no_label()
+      public class that_can_be_no_label : accepting_while_a_label_is_being_typed
       {
-         var window = Window;
-         _page.TypeLabel(Rename);
-         _page.IsLabelValid = false;
-         window.Click("OK");
-         (Document, _editor.IsOpen).Must().Be((Markdown, true));
+         public that_can_be_no_label()
+         {
+            var window = Window;
+            _page.TypeLabel(Rename);
+            _page.IsLabelValid = false;
+            window.Click("OK");
+         }
+
+         [XFOnUIThread] public void changes_nothing() => (Document, _editor.IsOpen).Must().Be((Markdown, true));
+         [XFOnUIThread] public void gives_the_diagram_the_keyboard_focus_for_the_person_to_go_on_with_the_label() => _page.Control.IsFocused.Must().BeTrue();
       }
    }
 
