@@ -61,6 +61,8 @@ sealed class AskingForTheLanguage
    }
 
    ///<summary>Whether the box has the keyboard focus, or had it until it was closed, such as by a click elsewhere: nothing has it then.</summary>
+   //review: Is GetFocusedElement() is null needed? All specifications pass without it with Avalonia 12.1.5, whether the box is a window of its own or drawn inside that of the editor.
+   // As the box that has the focus is closed, Avalonia's FocusManager gives the focus back to what had it last in the editor's window, which is the view. So nothing was seen to be without the focus here.
    bool HasTheFocus => _box.IsKeyboardFocusWithin || TopLevel.GetTopLevel(_view)?.FocusManager.GetFocusedElement() is null;
 
    void StopIfThereIsNothingToSayItOf(object? sender, EventArgs e)
