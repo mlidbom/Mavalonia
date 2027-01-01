@@ -32,10 +32,22 @@ class LeavingAContainer
    {
       var move = new BlockMove(Rendered, Block, containers);
       var dependents = new BlocksThatDependOnAListItem(Rendered, Block);
-      var change = FirstWayToFinish(it => KeepsAllBlocks(it) && KeepsWhatIsAfterTheBlockInItsContainers(it, containers)) ?? FirstWayToFinish(KeepsAllBlocks) ?? move.Ways().FirstOrDefault(KeepsAllBlocksButForEmptyLines) ?? move.Change();
+      var change = BestWayToFinish() ?? move.Ways().FirstOrDefault(KeepsAllBlocksButForEmptyLines) ?? move.Change();
       return change.WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
 
-      SourceChange? FirstWayToFinish(Func<SourceChange, bool> isRight) => move.Ways().SelectMany(WaysToFinish).FirstOrDefault(isRight);
+      // The first that also keeps what is after the block in its containers, or else the first that keeps all blocks.
+      SourceChange? BestWayToFinish()
+      {
+         SourceChange? firstThatKeepsAllBlocks = null;
+         foreach(var way in move.Ways().DistinctBy(it => it.Replacement).SelectMany(WaysToFinish).Where(KeepsAllBlocks))
+         {
+            if(KeepsWhatIsAfterTheBlockInItsContainers(way, containers)) return way;
+            firstThatKeepsAllBlocks ??= way;
+         }
+
+         return firstThatKeepsAllBlocks;
+      }
+
       IEnumerable<SourceChange> WaysToFinish(SourceChange way) => dependents.WaysToGoAlongWith(way, containers, it => WithABlankLineAfterTheText(it, way, containers));
    }
 
