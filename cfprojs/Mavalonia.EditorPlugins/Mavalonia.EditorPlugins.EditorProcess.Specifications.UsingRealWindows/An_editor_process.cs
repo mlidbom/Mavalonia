@@ -72,6 +72,7 @@ public class An_editor_process : IDisposable
    }
 
    ///<summary>Its markup isn't a link, so the IDE is asked for its file only once the image is shown.</summary>
+   ///<remarks>Until the image is loaded, its markup is there as text. A click in that would leave the caret in it, and an image whose markup the caret is in is being written, and isn't loaded. So the markup is too short to reach to where the clicks are.</remarks>
    [XF] public void shows_an_image_that_is_in_the_folder_of_the_document()
    {
       const int editorOfTheImage = 4;
@@ -79,7 +80,7 @@ public class An_editor_process : IDisposable
       try
       {
          using(var image = new Bitmap(300, 200)) image.Save(Path.Combine(folder.FullName, "shot.png"), ImageFormat.Png);
-         _process.Tell(new MessageFromIde.Open(editorOfTheImage, "![a](shot.png)", "\n", folder.FullName));
+         _process.Tell(new MessageFromIde.Open(editorOfTheImage, "![a][i]\n\n[i]: shot.png", "\n", folder.FullName));
          var editor = Show(editorOfTheImage);
 
          _process.NextAfterRepeating<MessageToIde.OpenFile>(() =>
