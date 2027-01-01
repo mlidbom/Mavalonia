@@ -24,7 +24,7 @@ class RestOfAListItem
       var endOfThePrefixesOfTheList = _containers.WithoutTheInnermost.EndOfTheirPrefixes(rendered.Source, rendered.Source.StartOfLineAt(firstBlock.Source.Start));
       _indentationOfTheItem = rendered.Source.SkipSpaces(endOfThePrefixesOfTheList) - endOfThePrefixesOfTheList;
       _range = new SourceRange(rendered.Source.StartOfLineAt(rendered.BlockAfter(firstBlock)!.Source.Start), lastBlock.Source.End);
-      _lines = IndentedLines.After(rendered, firstBlock, _range);
+      _lines = new IndentedLines(rendered, _range, _containers, furtherInThan: IndentedLine.Of(firstBlock, rendered, _containers).Column);
    }
 
    ///<summary>Null when <paramref name="block"/> doesn't start a list item, or is all that is in it.</summary>

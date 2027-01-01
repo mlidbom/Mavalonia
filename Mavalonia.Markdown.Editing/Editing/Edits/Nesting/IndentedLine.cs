@@ -1,5 +1,6 @@
 using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
@@ -39,6 +40,9 @@ class IndentedLine
          return endOfTheMarks;
       }
    }
+
+   ///<summary>The line that <paramref name="block"/> starts on, as far as the block.</summary>
+   internal static IndentedLine Of(RenderedBlock block, RenderedMarkdown rendered, BlockContainers containers) => At(rendered.Source, rendered.Source.StartOfLineAt(block.Source.Start), containers, block.Source.Start);
 
    internal bool IsBlank => _startOfTheText == _end;
 

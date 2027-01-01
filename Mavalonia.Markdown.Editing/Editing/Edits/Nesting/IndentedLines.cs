@@ -5,45 +5,37 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 
-///<summary>Lines after the one that a list item starts on. Those that are further in than its marker can be written further out, all by as many columns.</summary>
+///<summary>Lines after a list item's marker, or after a list, of which those that are further in than some column can be written further out, all by as many columns.</summary>
 class IndentedLines
 {
    readonly RenderedMarkdown _rendered;
    readonly SourceRange _range;
    readonly IReadOnlyList<IndentedLine> _lines;
-   readonly IReadOnlyList<IndentedLine> _furtherInThanTheItem;
-   readonly int _columnOfTheItem;
+   readonly int _column;
 
-   IndentedLines(RenderedMarkdown rendered, SourceRange range, IReadOnlyList<IndentedLine> lines, int columnOfTheItem)
+   ///<param name="rendered">What the lines are in.</param>
+   ///<param name="range">Where they are, from the start of the first.</param>
+   ///<param name="containers">Those that are around what may go further out.</param>
+   ///<param name="furtherInThan">The column that the lines are further in than that can go further out. Any other continues a paragraph without being indented, or is blank.</param>
+   internal IndentedLines(RenderedMarkdown rendered, SourceRange range, BlockContainers containers, int furtherInThan)
    {
       _rendered = rendered;
       _range = range;
-      _lines = lines;
-      _columnOfTheItem = columnOfTheItem;
-      _furtherInThanTheItem = [..lines.Where(IsFurtherInThanTheItem)];
+      _lines = [..rendered.Source.StartsOfLinesFrom(range.Start).TakeWhile(it => it <= range.End).Select(it => IndentedLine.At(rendered.Source, it, containers, range.End))];
+      _column = furtherInThan;
    }
 
-   ///<summary>The lines of <paramref name="range"/>, which starts at the start of a line.</summary>
-   ///<param name="rendered">What the lines are in.</param>
-   ///<param name="firstBlock">The block that the item starts with.</param>
-   ///<param name="range">Where the lines are.</param>
-   internal static IndentedLines After(RenderedMarkdown rendered, RenderedBlock firstBlock, SourceRange range)
-   {
-      var source = rendered.Source;
-      return new IndentedLines(rendered, range, [..source.StartsOfLinesFrom(range.Start).TakeWhile(it => it <= range.End).Select(it => LineAt(it, range.End))], LineAt(source.StartOfLineAt(firstBlock.Source.Start), firstBlock.Source.Start).Column);
+   bool CanGoFurtherOut(IndentedLine line) => line.Column > _column;
 
-      IndentedLine LineAt(int start, int end) => IndentedLine.At(source, start, firstBlock.Containers, end);
-   }
+   ///<summary>The one that is the least far in of those that can go further out. Null when none can.</summary>
+   IndentedLine? LeastFarIn => field ??= _lines.Where(CanGoFurtherOut).OrderBy(it => it.IsBlank).ThenBy(it => it.Column).FirstOrDefault();
 
-   ///<summary>One that isn't is blank, or continues a paragraph without being indented, or is after all that is in the item.</summary>
-   bool IsFurtherInThanTheItem(IndentedLine line) => !line.IsBlank && line.Column > _columnOfTheItem;
-
-   internal bool AreIndentedWithTabs => _furtherInThanTheItem.Any(it => it.IsIndentedWithTabs);
+   internal bool AreIndentedWithTabs => _lines.Any(it => !it.IsBlank && CanGoFurtherOut(it) && it.IsIndentedWithTabs);
 
    ///<summary>The ways to make <paramref name="change"/> with the lines as far in as they are or further out, the furthest out first: with the least far in of them where a part of its own indentation ends, such as after a tab, and then at any other column.</summary>
    internal IEnumerable<SourceChange> WaysToGoAsFarOutAsTheyCan(SourceChange change)
    {
-      if(_furtherInThanTheItem.MinBy(it => it.Column) is not {} leastFarIn) return [];
+      if(LeastFarIn is not {} leastFarIn) return [];
 
       var columns = leastFarIn.ColumnsInItsIndentation.Union(Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn));
       return columns.Select(column => FurtherOut(change, by: leastFarIn.Column - column));
@@ -51,10 +43,10 @@ class IndentedLines
 
    ///<summary>The ways to make <paramref name="change"/> with the lines further out, the least far out first.</summary>
    internal IEnumerable<SourceChange> WaysToGoFurtherOut(SourceChange change) =>
-      _furtherInThanTheItem.MinBy(it => it.Column) is {} leastFarIn ? Enumerable.Range(1, leastFarIn.Column - leastFarIn.FirstColumn).Select(by => FurtherOut(change, by)) : [];
+      LeastFarIn is {} leastFarIn ? Enumerable.Range(1, leastFarIn.Column - leastFarIn.FirstColumn).Select(by => FurtherOut(change, by)) : [];
 
    SourceChange FurtherOut(SourceChange change, int by) =>
-      Replace(change, [.._lines.Select(it => IsFurtherInThanTheItem(it) ? it.WithItsTextAt(it.Column - by) : it.AsItIs).SelectMany((line, number) => number == 0 ? line : [_rendered.Source.LineBreak, ..line])]);
+      Replace(change, [.._lines.Select(it => CanGoFurtherOut(it) ? it.WithItsTextAt(Math.Max(it.FirstColumn, it.Column - by)) : it.AsItIs).SelectMany((line, number) => number == 0 ? line : [_rendered.Source.LineBreak, ..line])]);
 
    ///<summary>Makes <paramref name="change"/>, which changes only what is before the lines, and puts <paramref name="lines"/> in place of them.</summary>
    internal SourceChange Replace(SourceChange change, IReadOnlyList<MarkdownPart> lines) =>

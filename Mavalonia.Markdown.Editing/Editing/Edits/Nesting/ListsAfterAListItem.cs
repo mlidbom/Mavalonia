@@ -17,12 +17,12 @@ class ListsAfterAListItem
    {
       if(!rendered.StartsAListItem(block) || rendered.BlockAfter(rendered.Blocks.Last(it => it.IsInside(block.Containers.Innermost!))) is not {} next) return null;
 
-      var containersOfTheList = block.Containers.WithoutTheInnermost;
-      var last = rendered.Blocks.Skip(rendered.NumberOf(next)).TakeWhile(it => it.Containers.SharedWith(containersOfTheList).Count == containersOfTheList.Count && it.Containers.Count > containersOfTheList.Count && IsFurtherInThanTheItem(it)).LastOrDefault();
-      return last is null ? null : new ListsAfterAListItem(IndentedLines.After(rendered, block, new SourceRange(rendered.Source.StartOfLineAt(next.Source.Start), last.Source.End)));
+      var columnOfTheItem = ColumnOf(block);
+      var last = rendered.Blocks.Skip(rendered.NumberOf(next)).TakeWhile(it => IsInAListWhereTheItemIs(it) && ColumnOf(it) > columnOfTheItem).LastOrDefault();
+      return last is null ? null : new ListsAfterAListItem(new IndentedLines(rendered, new SourceRange(rendered.Source.StartOfLineAt(next.Source.Start), last.Source.End), block.Containers, furtherInThan: columnOfTheItem));
 
-      bool IsFurtherInThanTheItem(RenderedBlock it) => LineOf(it).Column > LineOf(block).Column;
-      IndentedLine LineOf(RenderedBlock it) => IndentedLine.At(rendered.Source, rendered.Source.StartOfLineAt(it.Source.Start), block.Containers, it.Source.Start);
+      int ColumnOf(RenderedBlock it) => IndentedLine.Of(it, rendered, block.Containers).Column;
+      bool IsInAListWhereTheItemIs(RenderedBlock it) => it.Containers.Count >= block.Containers.Count && it.Containers.SharedWith(block.Containers).Count == block.Containers.Count - 1;
    }
 
    ///<summary>The ways to make <paramref name="change"/>, which takes the item away, with the lists further out, the least far out first.</summary>
