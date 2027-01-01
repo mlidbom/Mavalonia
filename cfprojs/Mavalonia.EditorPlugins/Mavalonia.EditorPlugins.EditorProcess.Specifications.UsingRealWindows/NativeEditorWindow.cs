@@ -65,6 +65,9 @@ sealed partial class NativeEditorWindow
       }
    }
 
+   ///<summary>How many pixels are as long as one of Avalonia's units.</summary>
+   internal double Scale => GetDpiForWindow(_handle) / 96d;
+
    ///<summary>As by dragging its lower right corner. <paramref name="size"/> is that with its borders.</summary>
    internal void Resize(Size size)
    {
@@ -207,6 +210,10 @@ sealed partial class NativeEditorWindow
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    [return: MarshalAs(UnmanagedType.Bool)]
    private static partial bool GetClientRect(nint window, out Bounds bounds);
+
+   [LibraryImport("user32.dll")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial uint GetDpiForWindow(nint window);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

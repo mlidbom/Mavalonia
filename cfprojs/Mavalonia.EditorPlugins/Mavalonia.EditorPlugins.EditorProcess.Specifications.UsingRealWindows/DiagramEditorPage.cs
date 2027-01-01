@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.WebSockets;
 using System.Text.Json;
 
@@ -40,29 +41,52 @@ sealed class DiagramEditorPage : IDisposable
    internal async Task ReplaceLabel(string label, string text)
    {
       var center = await FindCenter(label);
-      foreach(var clicks in new[] { 1, 2 })
-      foreach(var type in new[] { "mousePressed", "mouseReleased" })
-         await Do("Input.dispatchMouseEvent", new { type, x = center.X, y = center.Y, button = "left", clickCount = clicks });
+      foreach(var clicks in new[] { 1, 2 }) await Click(center, clicks);
 
       await WaitFor("document.activeElement.isContentEditable");
       await Evaluate("document.execCommand('selectAll')");
-      await Do("Input.insertText", new { text });
+      await Type(text);
    }
+
+   ///<summary>Opens the dialog that asks for the name of a new property, of the only object in a diagram of JSON.</summary>
+   internal async Task OpenDialogForNewProperty()
+   {
+      await Click(await FindPoint("document.querySelector('#canvas .json-box-outline')", heightFraction: 1)); // The rest of the box is its properties.
+      await Click(await FindPoint("document.querySelector('#canvas button[title=\"Add property\"]')"));
+      await WaitFor("document.activeElement.matches('dialog input')");
+   }
+
+   ///<summary>Waits until the dialog says why the name in it can't be used, and returns that.</summary>
+   internal async Task<string> WaitForRefusalInDialog() => (await WaitFor("document.querySelector('dialog[open] [role=alert]')?.textContent")).GetString()!;
+
+   internal Task WaitUntilDialogIsClosed() => WaitFor("!document.querySelector('dialog[open]')");
+
+   ///<summary>Types <paramref name="text"/> where the caret is in the page.</summary>
+   internal Task Type(string text) => Do("Input.insertText", new { text });
 
    internal Task PressCtrlAndEnter() => Press("Enter", virtualKey: 13, modifiers: 2);
    internal Task PressEscape() => Press("Escape", virtualKey: 27);
 
    Task Press(string key, int virtualKey, int modifiers = 0) => Do("Input.dispatchKeyEvent", new { type = "rawKeyDown", key, code = key, windowsVirtualKeyCode = virtualKey, modifiers });
 
-   async Task<(double X, double Y)> FindCenter(string label)
+   async Task Click((double X, double Y) point, int clickCount = 1)
    {
-      var center = await WaitFor($$"""
-                                   (() => {
-                                     const found = [...document.querySelectorAll('#canvas svg *')].filter(it => !it.children.length && it.textContent.trim() === {{JsonSerializer.Serialize(label)}}).at(-1)?.getBoundingClientRect()
-                                     return found?.width && [found.x + found.width / 2, found.y + found.height / 2]
-                                   })()
-                                   """);
-      return (center[0].GetDouble(), center[1].GetDouble());
+      foreach(var type in new[] { "mousePressed", "mouseReleased" })
+         await Do("Input.dispatchMouseEvent", new { type, x = point.X, y = point.Y, button = "left", clickCount });
+   }
+
+   Task<(double X, double Y)> FindCenter(string label) => FindPoint($"[...document.querySelectorAll('#canvas svg *')].filter(it => !it.children.length && it.textContent.trim() === {JsonSerializer.Serialize(label)}).at(-1)");
+
+   ///<summary>Waits until the page shows <paramref name="element"/>, an expression in JavaScript, and returns the point in the middle of its width, at <paramref name="heightFraction"/> of its height.</summary>
+   async Task<(double X, double Y)> FindPoint(string element, double heightFraction = 0.5)
+   {
+      var point = await WaitFor($$"""
+                                  (() => {
+                                    const found = {{element}}?.getBoundingClientRect()
+                                    return found?.width && [found.x + found.width / 2, found.y + found.height * {{heightFraction.ToString(CultureInfo.InvariantCulture)}}]
+                                  })()
+                                  """);
+      return (point[0].GetDouble(), point[1].GetDouble());
    }
 
    ///<summary>Waits until JavaScript takes the value of <paramref name="expression"/> as true, and returns it.</summary>

@@ -172,7 +172,8 @@ In the window that the Edit link opens, a person changes the source or the diagr
 - **It has files on the computer,** in `Mavalonia\DiagramEditor` in the person's local application data: 3 MB of its own, for each version, and what the engine stores, about 10 MB, for each program. The environment variable `WEBVIEW2_USER_DATA_FOLDER` gives the engine another folder.
 - **The engine runs only while a window is open,** in processes of its own, with about 200 MB of memory.
 - **It loads nothing from the network,** whatever the source says.
-- **It edits most types of diagrams that Mermaid has.** It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts. Of the others, such as use case diagrams, only the source can be edited.
+- **It edits all types of diagrams that Mermaid has,** but many of them only in part. It has buttons for adding to class, sequence, state and ER diagrams and to flowcharts. In the others, what can be changed has buttons beside it once it's selected, and the rest is changed in the source. Of JSON, for example, the values can be changed and properties added there, but none deleted.
+- **It refuses what it can't write,** such as a label with a `"` or a `#` in some types, and says so. The source stays as it was, and the person can go on typing.
 - **It says the same errors as the document,** also where only that can't show the diagram, as it's too large.
 
 ### Finding errors in a text

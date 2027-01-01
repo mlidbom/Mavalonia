@@ -7,6 +7,29 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.55.0] - 2027-01-01
+
+### Added
+
+- **In the window for editing a diagram, 14 more types can be edited in the diagram itself,** on Windows. Until now, only their source could: swimlane diagrams,
+  use case diagrams, event models, C4 diagrams in Mermaid's newer syntax, JSON, YAML, tree views, fishbone diagrams, Venn diagrams, Wardley maps, Cynefin
+  frameworks, railroad diagrams, agent flows and ZenUML sequence diagrams.
+  - **A person renames and adds things** by the buttons beside what is selected.
+  - **Connect, above the diagram,** is for swimlane, use case and newer C4 diagrams and for Wardley maps too, and the direction for swimlane diagrams.
+  - **Nothing can be deleted there** but the arrows of a swimlane diagram, nor can the text on a connection in a C4 diagram be changed. That's done in the source.
+  - **Many of these types take no special characters in a label,** such as `"`, `#` and `<`. The diagram then says that it can't be written, and the person can
+    correct it.
+  - **Some diagrams of these types can still be edited only in the source:**
+    - A railroad diagram with more in it than texts and choices between them, such as `"a" | "b"`.
+    - A ZenUML diagram that has calls with a body, such as `A->B.save() { … }`, or a label with letters such as `å` for a participant.
+    - A Wardley map that has a name in quotes, which one with letters such as `å` needs.
+- **In a flowchart with several statements on a line,** the boxes can be renamed in the diagram too.
+
+### Fixed
+
+- **In the window for editing a diagram, a person can go on typing when what they type in the diagram can't be used as they click OK.** Until now, OK kept the
+  keyboard focus, so that the Esc key closed the window, though the diagram says that it only ends the typing.
+
 ## [0.54.1] - 2026-12-31
 
 ### Fixed

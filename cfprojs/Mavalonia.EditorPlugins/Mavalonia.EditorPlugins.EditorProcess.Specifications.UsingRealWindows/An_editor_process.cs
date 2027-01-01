@@ -101,9 +101,12 @@ public class An_editor_process : IDisposable
       readonly NativeEditorWindow _editor;
       NativeEditorWindow _window;
 
-      public that_shows_the_window_in_which_a_diagram_is_edited()
+      public that_shows_the_window_in_which_a_diagram_is_edited() : this("graph TD\nab") {}
+
+      ///<param name="source">That of the diagram.</param>
+      protected that_shows_the_window_in_which_a_diagram_is_edited(string source)
       {
-         _process.Tell(new MessageFromIde.Open(EditorOfTheDiagram, "```mermaid\ngraph TD\nab\n```\n\nafter", "\n"));
+         _process.Tell(new MessageFromIde.Open(EditorOfTheDiagram, $"```mermaid\n{source}\n```\n\nafter", "\n"));
          _editor = Show(EditorOfTheDiagram);
          _window = Open();
       }
@@ -175,12 +178,20 @@ public class An_editor_process : IDisposable
       ///<summary>That the page and Mavalonia fit together. What a person can do in the diagram is specified in our fork of Visimer.</summary>
       public class with_the_diagram_editor_in_it : that_shows_the_window_in_which_a_diagram_is_edited, IAsyncLifetime
       {
+         readonly string _label = "ab";
+
+         public with_the_diagram_editor_in_it() {}
+
+         ///<param name="source">That of the diagram.</param>
+         ///<param name="label">One in the diagram, which is seen once that is drawn.</param>
+         protected with_the_diagram_editor_in_it(string source, string label) : base(source) => _label = label;
+
          DiagramEditorPage Page => _engine.Page;
 
-         public async ValueTask InitializeAsync()
+         public virtual async ValueTask InitializeAsync()
          {
             await _engine.WaitForPage();
-            await Page.WaitForLabel("ab");
+            await Page.WaitForLabel(_label);
          }
 
          public ValueTask DisposeAsync()
@@ -244,6 +255,82 @@ public class An_editor_process : IDisposable
             IsSoon(() => _window.HasTheFocus).Must().BeTrue();
             WaitFor(() => _window.FindPart("Chrome_RenderWidgetHostHWND")).Click(new Point(5, 200));
             IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
+         }
+
+         public class and_JSON_as_the_diagram : with_the_diagram_editor_in_it
+         {
+            public and_JSON_as_the_diagram() : base("json\n{ \"name\": \"Lamp\" }", "Lamp") {}
+
+            async Task ReplaceLampAndAccept()
+            {
+               await Page.ReplaceLabel("Lamp", "Chair");
+               await Page.PressCtrlAndEnter();
+            }
+
+            [XF] public async Task tells_the_IDE_what_is_changed_in_it_once_that_is_accepted()
+            {
+               await ReplaceLampAndAccept();
+               InsertedByTheNextEdit().Must().Be("Chair");
+            }
+
+            public class whose_dialog_for_a_new_property_is_open : and_JSON_as_the_diagram
+            {
+               const string NewProperty = ", \"price\": \"New value\"";
+
+               public override async ValueTask InitializeAsync()
+               {
+                  await base.InitializeAsync();
+                  await Page.OpenDialogForNewProperty();
+               }
+
+               void ClickOk()
+               {
+                  const int fromTheRight = 155, fromTheBottom = 28; // Its middle, left of Cancel, in Avalonia's units.
+                  _window.Click(new Point((int)(_window.Size.Width - fromTheRight * _window.Scale), (int)(_window.Size.Height - fromTheBottom * _window.Scale)));
+               }
+
+               [XF] public async Task tells_the_IDE_of_the_property_when_the_diagram_is_accepted_with_the_keyboard()
+               {
+                  await Page.Type("price");
+                  await Page.PressCtrlAndEnter();
+                  InsertedByTheNextEdit().Must().Be(NewProperty);
+               }
+
+               [XF] public async Task tells_the_IDE_of_the_property_when_the_diagram_is_accepted_with_OK()
+               {
+                  await Page.Type("price");
+                  ClickOk();
+                  InsertedByTheNextEdit().Must().Be(NewProperty);
+               }
+
+               [XF] public async Task has_the_keyboard_focus_in_the_dialog_when_the_diagram_is_accepted_with_OK_and_the_name_is_taken()
+               {
+                  await Page.Type("name");
+                  IsSoon(() => _window.HasTheFocus).Must().BeTrue();
+                  ClickOk();
+                  (await Page.WaitForRefusalInDialog()).Must().Be("A property with this name already exists.");
+                  IsSoon(() => !_window.HasTheFocus).Must().BeTrue(); // The engine's own window in it has it then.
+               }
+
+               [XF] public async Task goes_back_to_the_diagram_with_the_Escape_key()
+               {
+                  await Page.Type("price");
+                  await Page.PressEscape();
+                  await Page.WaitUntilDialogIsClosed();
+                  await ReplaceLampAndAccept();
+                  InsertedByTheNextEdit().Must().Be("Chair");
+               }
+
+               [XF] public async Task closes_the_dialog_and_adds_no_property_when_something_is_typed_in_the_source()
+               {
+                  await Page.Type("price");
+                  _window.PressTogether(VirtualKey.Control, VirtualKey.End);
+                  _window.Type(" ");
+                  await Page.WaitUntilDialogIsClosed();
+                  _window.PressTogether(VirtualKey.Control, VirtualKey.Enter);
+                  InsertedByTheNextEdit().Must().Be(" ");
+               }
+            }
          }
       }
 
