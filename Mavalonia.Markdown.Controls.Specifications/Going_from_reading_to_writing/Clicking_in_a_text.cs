@@ -16,6 +16,7 @@ public static class Clicking_in_a_text
       [XFOnUIThread] public void to_the_right_of_a_line_is_at_its_end() => _view.RightOf("one").Must().Be("one two‸\nthree\n\nfour");
       [XFOnUIThread] public void above_the_text_is_in_its_first_line() => _view.AboveTheText.Must().Be("one two‸\nthree\n\nfour");
       [XFOnUIThread] public void below_the_text_is_in_its_last_line() => _view.BelowTheText.Must().Be("one two\nthree\n\nfour‸");
+      [XFOnUIThread] public void below_a_letter_of_the_last_line_is_at_that_letter() => _view.At(new Point(_view.PointOn("ur", part: 0).X, _view.View.Bounds.Height)).Must().Be("one two\nthree\n\nfo‸ur");
    }
 
    public class with_formatted_words

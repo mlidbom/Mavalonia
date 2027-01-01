@@ -358,7 +358,7 @@ void StartWriting(object? sender, TappedEventArgs e)
 }
 ```
 
-- **It's where a click at the same place in the editor puts the caret.** To the right of a line, that's the end of the line, and below the text, the end of the text. So there's always a place.
+- **It's where a click at the same place in the editor puts the caret.** To the right of a line, that's the end of the line. Below the text, it's the place on the last line that is the nearest to the click. So there's always a place.
 - **It's an offset in `Markdown`,** not in `PlainText`, which the other members of the view use. At the end of a bold word, it's before the `**`, so that what the person types there is bold too.
 - **A diagram, an image, a drawn link, a diff side by side and included code** have only a start and an end: it's the nearer one. Of a diagram and a diff, it's that of the code inside the fences. With the caret there, the editor still shows the diagram, and what the person types goes in a paragraph of its own before or after it. So it is with the `Label` of a link: it's the nearer end of the text that the label is over.
 - **At the box of a task,** it's the start of the text after the box.
