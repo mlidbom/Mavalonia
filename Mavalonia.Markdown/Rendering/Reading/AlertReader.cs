@@ -23,7 +23,8 @@ class AlertReader
    ///<summary>The alert, or an ordinary quote, when it's an alert of a kind that there isn't.</summary>
    internal Quote Container { get; }
 
-   internal int EndOfTheQuoteMark => Container.EndOfItsPrefix(_markdown, _alert.Span.Start) ?? _alert.Span.Start;
+   ///<summary>Where the blocks in the alert are, which is at <paramref name="place"/>.</summary>
+   internal PlaceOfBlocks PlaceOfItsBlocks(PlaceOfBlocks place) => place.In(Container, _markdown, _alert.Span.Start);
 
    SourceRange SourceOfTheTitle
    {

@@ -2,7 +2,6 @@ using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
-using Mavalonia.Markdown.Writing;
 
 namespace Mavalonia.Markdown.Editing.Edits;
 
@@ -19,16 +18,19 @@ class ReplacingCode
    {
       _rendered = rendered;
       _block = block;
-      Change = new CodeReplacement(rendered, block is VisualizedCodeBlock visualization ? visualization.Code : block, block.Text.Source, InTheLinesOfTheBlock(code.Split('\n'))).Change();
+      Change = PartOfADocument.WorkOut(rendered, block, block, part => Replace(part.Rendered, (CodeBlock)part.BlockWithNumber(rendered.NumberOf(block)), code));
    }
+
+   static SourceChange Replace(RenderedMarkdown rendered, CodeBlock block, string code) =>
+      new CodeReplacement(rendered, block is VisualizedCodeBlock visualization ? visualization.Code : block, block.Text.Source, InTheLinesOf(block, rendered, code.Split('\n'))).Change();
 
    internal SourceChange Change { get; }
 
    ///<summary>Each line is indented as the fence is: that many spaces at its start aren't read as code.</summary>
-   string InTheLinesOfTheBlock(IEnumerable<string> lines)
+   static string InTheLinesOf(CodeBlock block, RenderedMarkdown rendered, IEnumerable<string> lines)
    {
-      var indentation = _rendered.Source[_rendered.StartOfTheIndentationOf(_block).._block.Source.Start];
-      return new LineBreaksInside(_rendered, _block.Containers).Between(lines.Select((line, number) => number == 0 || line.Length == 0 ? line : indentation + line));
+      var indentation = rendered.Source[rendered.StartOfTheIndentationOf(block)..block.Source.Start];
+      return new LineBreaksInside(rendered, block.Containers).Between(lines.Select((line, number) => number == 0 || line.Length == 0 ? line : indentation + line));
    }
 
    RenderedBlock BlockAfter(SourceChange change) => change.After.Blocks[_rendered.NumberOf(_block)];

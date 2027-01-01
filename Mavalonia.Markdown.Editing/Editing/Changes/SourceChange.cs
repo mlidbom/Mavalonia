@@ -79,6 +79,15 @@ class SourceChange
 
    internal SourceChange WithTheCaretAt(int offset) => new(Replaced, Replacement, _retained, Written, After, offset);
 
+   ///<summary>Says that what the change writes is in <paramref name="written"/>, a range of the markdown afterwards: see <see cref="Written"/>.</summary>
+   internal SourceChange WithWritten(SourceRange written) => new(Replaced, Replacement, _retained, written.IncludingWholeLineBreaksIn(After.Source), After, Caret);
+
+   ///<summary>What is in <paramref name="afterwards"/>, a range of the markdown after the change: the stretches of the markdown before it that are retained there, and the new text between them.</summary>
+   internal IEnumerable<MarkdownPart> PartsIn(SourceRange afterwards) => _retained.PartsIn(afterwards, After.Source);
+
+   ///<summary>Where the character at <paramref name="offset"/> of the markdown after the change was before it. Null when it's new.</summary>
+   internal int? OffsetBefore(int offset) => PartsIn(new SourceRange(offset, offset + 1)).Single().Retained?.Start;
+
    ///<summary>Says that the text in <paramref name="inserted"/>, a range of the markdown afterwards, is what the change inserts, and puts the caret after it.</summary>
    internal SourceChange WithInserted(SourceRange inserted)
    {

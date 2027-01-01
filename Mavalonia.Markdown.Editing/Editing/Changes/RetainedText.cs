@@ -49,6 +49,22 @@ class RetainedText
    internal RetainedText FollowedBy(RetainedText next) =>
       new(_stretches.SelectMany(_ => next._stretches, (first, second) => first.FollowedBy(second)).OfType<Stretch>(), _lengthBefore, next._lengthAfterwards);
 
+   ///<summary>What is in <paramref name="range"/> of <paramref name="textAfterwards"/>: the stretches of the text before that are there, and the new text between them.</summary>
+   internal IEnumerable<MarkdownPart> PartsIn(SourceRange range, string textAfterwards)
+   {
+      var start = range.Start;
+      foreach(var stretch in _stretches.Skip(_stretches.BinarySearchForTheFirst(it => it.EndAfterwards > range.Start)).TakeWhile(it => it.StartAfterwards < range.End))
+      {
+         if(start < stretch.StartAfterwards) yield return textAfterwards[start..stretch.StartAfterwards];
+
+         var retained = new SourceRange(Math.Max(start, stretch.StartAfterwards), Math.Min(stretch.EndAfterwards, range.End));
+         yield return new SourceRange(stretch.StartBefore + retained.Start - stretch.StartAfterwards, stretch.StartBefore + retained.End - stretch.StartAfterwards);
+         start = retained.End;
+      }
+
+      if(start < range.End) yield return textAfterwards[start..range.End];
+   }
+
    ///<summary>What is retained of a document of <paramref name="lengthOfTheDocument"/> by a change of <paramref name="part"/> of it that retains this of the part: that, and all that is around the part.</summary>
    ///<remarks>What is after the part's own text, such as the definitions of its links, isn't in the document there.</remarks>
    internal RetainedText InTheDocument(SourceRange part, int lengthOfTheDocument)

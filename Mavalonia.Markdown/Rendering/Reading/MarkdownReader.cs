@@ -139,20 +139,18 @@ class MarkdownReader
 
    void ReadQuote(QuoteBlock quote, PlaceOfBlocks place)
    {
-      var inTheQuote = place.In(new Quote(), _markdown.ColumnAt(EndOfTheQuoteMark()));
+      var inTheQuote = place.In(new Quote(), _markdown, quote.Span.Start);
 
       if(quote.Count == 0)
          _blocks.Add(Paragraph.EmptyAt(_markdown.EndOfLineAt(Math.Min(quote.Span.End + 1, _markdown.Length)), inTheQuote.Containers));
       else
          ReadBlocksIn(quote, inTheQuote);
-
-      int EndOfTheQuoteMark() => new Quote().EndOfItsPrefix(_markdown, quote.Span.Start) ?? quote.Span.Start;
    }
 
    void ReadAlert(AlertBlock alert, PlaceOfBlocks place)
    {
       var reader = new AlertReader(_markdown, alert);
-      var inTheAlert = place.In(reader.Container, _markdown.ColumnAt(reader.EndOfTheQuoteMark));
+      var inTheAlert = reader.PlaceOfItsBlocks(place);
 
       _blocks.Add(reader.ReadTitle(inTheAlert.Containers));
       ReadBlocksIn(alert, inTheAlert);

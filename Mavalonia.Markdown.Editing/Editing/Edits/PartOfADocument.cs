@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits.Tabs;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
@@ -21,19 +22,24 @@ partial class PartOfADocument
    readonly int _numberOfTheFirstBlock;
    readonly int _countOfBlocks;
    readonly SourceRange _range;
+   readonly RenderedMarkdown _original;
+
+   ///<summary>Null when no line of the part is indented with a tab.</summary>
+   readonly ExpandedTabs? _tabs;
 
    ///<param name="document">The document.</param>
    ///<param name="numberOfTheFirstBlock">The number in the document of the first block of the part.</param>
    ///<param name="countOfBlocks">How many of the document's blocks the part is of.</param>
    ///<param name="range">Where those are in the document.</param>
-   ///<param name="rendered">The part.</param>
-   PartOfADocument(RenderedMarkdown document, int numberOfTheFirstBlock, int countOfBlocks, SourceRange range, RenderedMarkdown rendered)
+   ///<param name="original">The part, as it's written in the document.</param>
+   PartOfADocument(RenderedMarkdown document, int numberOfTheFirstBlock, int countOfBlocks, SourceRange range, RenderedMarkdown original)
    {
       _document = document;
       _numberOfTheFirstBlock = numberOfTheFirstBlock;
       _countOfBlocks = countOfBlocks;
       _range = range;
-      Rendered = rendered;
+      _original = original;
+      _tabs = ExpandedTabs.Of(original);
    }
 
    ///<summary>As <see cref="WorkOut{TChange}(RenderedMarkdown,RenderedBlock,RenderedBlock,Func{PartOfADocument,TChange})"/>, for an edit of <paramref name="range"/>, which is given the same range of the part.</summary>
@@ -44,16 +50,32 @@ partial class PartOfADocument
    ///<returns>Null when <paramref name="edit"/> returns null.</returns>
    internal static TChange WorkOut<TChange>(RenderedMarkdown document, RenderedBlock first, RenderedBlock last, Func<PartOfADocument, TChange> edit) where TChange : SourceChange?
    {
-      if(Around(document, first, last) is not {} part) return edit(AllOf(document));
+      if(Around(document, first, last) is not {} part) return WorkOutInAllOf(document, edit);
 
       var change = edit(part);
-      return change is null ? change : (TChange?)part.InTheDocument(change) ?? edit(AllOf(document));
+      return change is null ? change : (TChange?)part.InTheDocument(part.WithTabs(change)) ?? WorkOutInAllOf(document, edit);
    }
 
-   ///<summary>What the part is rendered as. The link definitions that its blocks refer to may come after them.</summary>
-   internal RenderedMarkdown Rendered { get; }
+   static TChange WorkOutInAllOf<TChange>(RenderedMarkdown document, Func<PartOfADocument, TChange> edit) where TChange : SourceChange?
+   {
+      var all = AllOf(document);
+      var change = edit(all);
+      return change is null ? change : (TChange)all.WithTabs(change);
+   }
 
-   internal Caret CaretAt(Caret inTheDocument) => new(Rendered, inTheDocument.Offset - _range.Start);
+   ///<summary>What the part is rendered as, with spaces in place of the tabs that its lines are indented with. The link definitions that its blocks refer to may come after them.</summary>
+   internal RenderedMarkdown Rendered => _tabs?.Rendered ?? _original;
+
+   SourceChange WithTabs(SourceChange change) => _tabs is null ? change : new ChangeWithTabs(_tabs, change).Change();
+
+   internal Caret CaretAt(Caret inTheDocument)
+   {
+      var offset = inTheDocument.Offset - _range.Start;
+      if(_tabs is null) return new Caret(Rendered, offset);
+
+      var (caret, shownAt) = (new Caret(Rendered, _tabs.Expand(offset)), NumbersOf(inTheDocument.Position));
+      return Rendered.NumbersOf(caret.Position) == shownAt ? caret : new Caret(Rendered, Rendered.PositionNearestTo(shownAt).Offset); // That at the start of code that starts inside a tab is before the tab.
+   }
 
    internal RenderedRange RangeOf(RenderedRange inTheDocument) => new RangeByNumbers(NumbersOf(inTheDocument.Start), NumbersOf(inTheDocument.End)).In(Rendered);
 
@@ -111,10 +133,10 @@ partial class PartOfADocument
    }
 
    bool IsReadAsInTheDocument() =>
-      Rendered.Blocks.Count >= _countOfBlocks
-   && Rendered.Blocks.Skip(_countOfBlocks).All(it => it is SourceBlock)
-   && Rendered.Source.LineBreak == _document.Source.LineBreak
-   && _document.Blocks.Skip(_numberOfTheFirstBlock).Zip(Rendered.Blocks).Take(_countOfBlocks).All(it => IsTheSame(it.First, it.Second));
+      _original.Blocks.Count >= _countOfBlocks
+   && _original.Blocks.Skip(_countOfBlocks).All(it => it is SourceBlock)
+   && _original.Source.LineBreak == _document.Source.LineBreak
+   && _document.Blocks.Skip(_numberOfTheFirstBlock).Zip(_original.Blocks).Take(_countOfBlocks).All(it => IsTheSame(it.First, it.Second));
 
    bool IsTheSame(RenderedBlock inTheDocument, RenderedBlock inThePart) =>
       inTheDocument.LooksLike(inThePart)

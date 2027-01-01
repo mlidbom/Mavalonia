@@ -8,15 +8,12 @@ public class Quote : BlockContainer
    internal override string PrefixOfItsFirstLine => "> ";
    internal override string PrefixOfItsOtherLines => "> ";
 
-   internal override int? EndOfItsPrefix(string markdown, int offset)
+   internal override LineColumn? EndOfItsPrefix(string markdown, LineColumn start)
    {
-      var mark = offset;
-      while(mark < markdown.Length && markdown[mark] == ' ' && mark - offset < MostSpacesBeforeTheMark) mark++;
+      var mark = start.SkipSpaces(markdown, MostSpacesBeforeTheMark);
+      if(mark.Offset >= markdown.Length || markdown[mark.Offset] != '>') return null;
 
-      if(mark >= markdown.Length || markdown[mark] != '>') return null;
-
-      var afterTheMark = mark + 1;
-      return afterTheMark < markdown.Length && markdown[afterTheMark] == ' ' ? afterTheMark + 1 : afterTheMark;
+      return mark.AfterTheCharacter(markdown).SkipSpaces(markdown, 1);
    }
 
    internal override bool LooksLike(BlockContainer other) => other is Quote;

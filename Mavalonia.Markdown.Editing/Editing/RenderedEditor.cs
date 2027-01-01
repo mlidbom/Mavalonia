@@ -318,8 +318,8 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    {
       DeleteTheSelection();
       SeparateTheCaretFromTheMarkerBeforeIt();
-      if(new AddingBlocks(Caret) is { IsPossible: false } elsewhere) Make(elsewhere.GoToWhereItIsPossible());
-      return Make(insert(new AddingBlocks(Caret).Of(markdown)));
+      if(!new AddingBlocks(Caret).IsPossible) Make(WorkOut(caret => new AddingBlocks(caret).GoToWhereItIsPossible()));
+      return Make(WorkOut(caret => insert(new AddingBlocks(caret).Of(markdown))));
    });
 
    ///<summary>Formats the selected text, or takes the format away when all of it has it. With nothing selected, it's the text typed next that gets or loses the format.</summary>
@@ -453,7 +453,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(Selection.IsEmpty || IsAllOfSeveralBlocks(selected) || deleting.TextAtItsStart is not {} text)
       {
          DeleteTheSelection();
-         if(GoingBesideAVisualization.At(Caret) is {} going) Make(going.Change());
+         if(Caret.Block is VisualizedCodeBlock) Make(WorkOut(caret => GoingBesideAVisualization.At(caret)!.Change()));
          SeparateTheCaretFromTheMarkerBeforeIt();
          return InsertionTarget.At(Caret);
       }

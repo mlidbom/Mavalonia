@@ -31,20 +31,17 @@ class TableRearrangement
       return change.WithTheCaretAt(RenderedPosition.AtTheEndOf(GetTableAfter(change).GetNearestCell(row, column)).Offset);
    }
 
-   ///<summary>The caret is in the text that it's in now.</summary>
-   ///<param name="caret">Where it is. It isn't in a row or a column that is deleted.</param>
-   internal SourceChange CreateChangeRetainingCaret(Caret caret)
+   ///<summary>The caret is in the text that it's in now: at <paramref name="index"/> of that of <paramref name="cell"/>, which isn't in a row or a column that is deleted.</summary>
+   internal SourceChange CreateChangeRetainingCaretIn(TableCell cell, int index)
    {
       var change = CreateChange();
-      if(caret.Block is not TableCell cell || cell.Table != _table) return change.WithTheCaretAt(change.Move(caret.Offset));
-
       var cellAfterwards = GetTableAfter(change).GetNearestCell(_arrangement.Rows.IndexOf(cell.Row), _arrangement.Columns.IndexOf(cell.Column));
-      return change.WithTheCaretAt(new RenderedPosition(cellAfterwards, caret.Index).Offset);
+      return change.WithTheCaretAt(new RenderedPosition(cellAfterwards, index).Offset);
    }
 
    Table GetTableAfter(SourceChange change) => ((TableCell)change.After.Blocks[_rendered.NumberOf(_table.FirstCell)]).Table;
 
-   SourceChange CreateChange()
+   internal SourceChange CreateChange()
    {
       var rearranged = new RearrangedTable(_rendered, _table, _arrangement);
       var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _table.FirstCell, _table.LastCell, rearranged.Looks);

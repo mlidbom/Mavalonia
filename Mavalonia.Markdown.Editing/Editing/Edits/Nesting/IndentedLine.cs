@@ -5,11 +5,9 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 
-///<summary>A line whose indentation is measured in columns, as CommonMark does: a tab goes on to the next column that is a multiple of four.</summary>
+///<summary>A line, with how far in its text is.</summary>
 class IndentedLine
 {
-   const int ColumnsOfATab = 4;
-
    readonly string _source;
    readonly int _start;
    readonly int _startOfTheIndentation;
@@ -53,27 +51,14 @@ class IndentedLine
    ///<summary>The first column that its text can start at.</summary>
    internal int FirstColumn => ColumnAt(_startOfTheIndentation);
 
-   ///<summary>The columns that its text can start at with all of the indentation that it has, or a part of it.</summary>
-   internal IEnumerable<int> ColumnsInItsIndentation => OffsetsInItsIndentation.Select(ColumnAt);
-
-   internal bool IsIndentedWithTabs => _source.AsSpan(_startOfTheIndentation.._startOfTheText).Contains('\t');
-
    internal IReadOnlyList<MarkdownPart> AsItIs => [new SourceRange(_start, _end)];
 
    ///<summary>The line with its text at <paramref name="column"/>. It retains as much of its indentation as there is room for.</summary>
    internal IReadOnlyList<MarkdownPart> WithItsTextAt(int column)
    {
-      var endOfWhatIsRetained = OffsetsInItsIndentation.Last(it => ColumnAt(it) <= column);
+      var endOfWhatIsRetained = Math.Min(_startOfTheText, LineColumn.WithNumber(column, _source, _start).Offset);
       return [new SourceRange(_start, endOfWhatIsRetained), new string(' ', column - ColumnAt(endOfWhatIsRetained)), new SourceRange(_startOfTheText, _end)];
    }
 
-   ///<summary>From where it starts to where the text does.</summary>
-   IEnumerable<int> OffsetsInItsIndentation => Enumerable.Range(_startOfTheIndentation, _startOfTheText - _startOfTheIndentation + 1);
-
-   int ColumnAt(int offset)
-   {
-      var column = 0;
-      foreach(var character in _source.AsSpan(_start..offset)) column += character == '\t' ? ColumnsOfATab - column % ColumnsOfATab : 1;
-      return column;
-   }
+   int ColumnAt(int offset) => LineColumn.At(_source, offset).Number;
 }

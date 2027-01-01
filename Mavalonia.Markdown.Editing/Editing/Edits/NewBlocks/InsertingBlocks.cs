@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits.Tabs;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -17,7 +18,7 @@ class InsertingBlocks
    internal InsertingBlocks(Caret caret, string markdown)
    {
       _caret = caret;
-      _markdown = markdown;
+      _markdown = caret.Block.Containers.Count == 0 ? markdown : ExpandedTabs.In(markdown);
    }
 
    RenderedMarkdown Rendered => _caret.Rendered;

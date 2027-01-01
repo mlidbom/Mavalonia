@@ -50,15 +50,18 @@ public class BlockContainers
    ///<summary>The outermost of the containers: those whose prefixes are on the line that starts at <paramref name="startOfLine"/>.</summary>
    internal BlockContainers OfTheLineAt(string markdown, int startOfLine) => ReadPrefixes(markdown, startOfLine).Containers;
 
-   ///<summary>The offset after the prefixes of the containers on the line that starts at <paramref name="startOfLine"/>, as far as they are there.</summary>
-   internal int EndOfTheirPrefixes(string markdown, int startOfLine) => ReadPrefixes(markdown, startOfLine).End;
+   ///<summary>The column after the prefixes of the containers on the line that starts at <paramref name="startOfLine"/>, as far as they are there.</summary>
+   internal LineColumn ColumnAfterTheirPrefixes(string markdown, int startOfLine) => ReadPrefixes(markdown, startOfLine).End;
+
+   ///<summary>The offset after the prefixes of the containers on the line that starts at <paramref name="startOfLine"/>, as far as they are there. That of the tab, when they end inside one.</summary>
+   internal int EndOfTheirPrefixes(string markdown, int startOfLine) => ColumnAfterTheirPrefixes(markdown, startOfLine).Offset;
 
    ///<summary>The offset at which the text starts on the line after that of <paramref name="offset"/>: after the prefixes of the containers, and the spaces after those.</summary>
    internal int StartOfTextOnTheLineAfter(string markdown, int offset) => markdown.SkipSpaces(EndOfTheirPrefixes(markdown, markdown.StartOfLineAfter(offset) ?? markdown.Length));
 
-   (BlockContainers Containers, int End) ReadPrefixes(string markdown, int startOfLine)
+   (BlockContainers Containers, LineColumn End) ReadPrefixes(string markdown, int startOfLine)
    {
-      var (count, end) = (0, startOfLine);
+      var (count, end) = (0, new LineColumn(startOfLine, 0));
       while(count < Count && OutermostFirst[count].EndOfItsPrefix(markdown, end) is {} endOfPrefix) (count, end) = (count + 1, endOfPrefix);
 
       return (Outermost(count), end);

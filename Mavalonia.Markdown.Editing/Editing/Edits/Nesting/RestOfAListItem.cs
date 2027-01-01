@@ -34,8 +34,7 @@ class RestOfAListItem
    ///<summary>The ways to make <paramref name="change"/>, which takes the first block out of the item, with the rest going into <paramref name="containers"/>, the best first.<br/>
    /// Where it was, the rest could be further in than what it's in then, and four spaces make code of a list.</summary>
    ///<remarks>
-   /// In another item, it's as far in from that as it was. Without one, a list in it takes the place of the item, and has to be in line with the items after that to be in one list with them.<br/>
-   /// A <see cref="ListItem"/> counts a tab as a single space, so <see cref="LinesInOtherContainers"/> doesn't find lines that are indented with tabs to be inside it, and leaves them where they are. So those are tried at other columns first.
+   /// In another item, it's as far in from that as it was. Without one, a list in it takes the place of the item, and has to be in line with the items after that to be in one list with them.
    ///</remarks>
    internal IEnumerable<SourceChange> WaysToGoInto(BlockContainers containers, SourceChange change)
    {
@@ -45,9 +44,7 @@ class RestOfAListItem
       var goesIntoAnotherItem = containers.Count == _containers.Count;
 
       IReadOnlyList<MarkdownPart>[] theBestFirst = goesIntoAnotherItem ? [asFarInAsItWas, inLineWithTheItem] : [inLineWithTheItem, asFarInAsItWas];
-      var byItsContainers = theBestFirst.Select(it => _lines.Replace(change, it));
-      var atAnyColumn = _lines.WaysToGoToAnyColumn(change);
-      return _lines.AreIndentedWithTabs ? atAnyColumn.Concat(byItsContainers) : byItsContainers.Concat(atAnyColumn);
+      return theBestFirst.Select(it => _lines.Replace(change, it)).Concat(_lines.WaysToGoToAnyColumn(change));
    }
 
    LinesInOtherContainers LinesIn(BlockContainers containers) => new(_rendered.Source, before: _containers, afterwards: containers);

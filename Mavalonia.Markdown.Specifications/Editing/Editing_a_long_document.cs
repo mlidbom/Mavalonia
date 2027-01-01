@@ -15,7 +15,7 @@ public class Editing_a_long_document
    ///<summary>What is edited, with too little around it for the edit to be worked out in a part of it.</summary>
    static readonly string[] Documents =
    [
-      "- a\n  - b\n    - c\n  - d\n- e", "- a\n\t- b\n\t\t- c\n\n\t\t\td\n\t- e", "1. a\n2. b\n   1. c\n3. d", "- a\n    1. b\n      - c\n- d", "* a\n* ---\n\n  \n\n  b\n* c", "- a\n\n---\n\n  b\n\n  c", "- [ ] a\n- [x] b\n  - [ ] c",
+      "- a\n  - b\n    - c\n  - d\n- e", "- a\n\t- b\n\t\t- c\n\n\t\t\td\n\t- e", "1. a\n2. b\n\t1. c\n\t2. \n\n\t```\n\td\n\t```\n3. e", "1. a\n2. b\n   1. c\n3. d", "- a\n    1. b\n      - c\n- d", "* a\n* ---\n\n  \n\n  b\n* c", "- a\n\n---\n\n  b\n\n  c", "- [ ] a\n- [x] b\n  - [ ] c",
       "> a\n>\n> - b\n>   - c\n>\n> d", "a **b (c)** d\\\n*C:\\d\\_e* `f` g", "# a *b*\n\n\n\nc\n\n", "| a | **b** |\n|---|---|\n| c |  |", "```\na\n\nb\n```\n<div>\nc\n</div>", "a\n\n\n\n- b\n\n\n\n  c"
    ];
 

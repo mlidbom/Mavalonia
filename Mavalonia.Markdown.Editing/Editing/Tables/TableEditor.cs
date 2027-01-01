@@ -1,4 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
+using Mavalonia.Markdown.Editing.Edits;
 using Mavalonia.Markdown.Editing.Edits.Deletion;
 using Mavalonia.Markdown.Editing.Edits.Tables;
 using Mavalonia.Markdown.Rendering;
@@ -45,11 +46,11 @@ public sealed class TableEditor
 
    ///<summary>Inserts empty rows, the first of them as row number <paramref name="index"/>, and puts the caret in that, in <paramref name="caretColumn"/>.</summary>
    public void InsertRows(Table table, int index, int count = 1, int caretColumn = 0) =>
-      _make(Rearrange(table, TableArrangement.From(table).InsertRows(index, count)).CreateChangeWithCaretIn(index, caretColumn));
+      _make(Rearrange(table, TableArrangement.From(table).InsertRows(index, count), it => it.CreateChangeWithCaretIn(index, caretColumn)));
 
    ///<summary>Inserts empty columns, the first of them as column number <paramref name="index"/>, and puts the caret in that, in <paramref name="caretRow"/>.</summary>
    public void InsertColumns(Table table, int index, int count = 1, int caretRow = 0) =>
-      _make(Rearrange(table, TableArrangement.From(table).InsertColumns(index, count)).CreateChangeWithCaretIn(caretRow, index));
+      _make(Rearrange(table, TableArrangement.From(table).InsertColumns(index, count), it => it.CreateChangeWithCaretIn(caretRow, index)));
 
    ///<summary>Deletes the rows of the <see cref="SelectedCells"/>, of which there must be some, and with all of its rows the table.</summary>
    public void DeleteSelectedRows()
@@ -69,7 +70,7 @@ public sealed class TableEditor
    void DeleteAllBut(TableArrangement remaining, SelectedCells deleted)
    {
       if(remaining.IsEmpty) Delete(deleted.Table);
-      else _make(Rearrange(deleted.Table, remaining).CreateChangeWithCaretIn(Math.Min(deleted.FirstRow, remaining.Rows.Count - 1), Math.Min(deleted.FirstColumn, remaining.Columns.Count - 1)));
+      else _make(Rearrange(deleted.Table, remaining, it => it.CreateChangeWithCaretIn(Math.Min(deleted.FirstRow, remaining.Rows.Count - 1), Math.Min(deleted.FirstColumn, remaining.Columns.Count - 1))));
    }
 
    ///<summary>Deletes all of <paramref name="table"/>. The caret goes to what was after it, or else to the end of what was before.</summary>
@@ -77,7 +78,8 @@ public sealed class TableEditor
    {
       AssertIsRendered(table);
       var number = Rendered.NumberOf(table.FirstCell);
-      _make(new RemovingBlocks(RenderedRange.OfAll(Rendered, table.FirstCell, table.LastCell)).Change().WithTheCaretAt(PositionByNumbers.AtTheStartOf(number)));
+      var removal = PartOfADocument.WorkOut(RenderedRange.OfAll(Rendered, table.FirstCell, table.LastCell), it => new RemovingBlocks(it).Change());
+      _make(removal.WithTheCaretAt(PositionByNumbers.AtTheStartOf(number)));
    }
 
    ///<summary>Has row number <paramref name="from"/> be number <paramref name="to"/> instead. The caret stays in the text that it's in.</summary>
@@ -86,12 +88,23 @@ public sealed class TableEditor
    ///<summary>Has column number <paramref name="from"/> be number <paramref name="to"/> instead. The caret stays in the text that it's in.</summary>
    public void MoveColumn(Table table, int from, int to) => Move(table, TableArrangement.From(table).MoveColumn(from, to));
 
-   void Move(Table table, TableArrangement arrangement) => _make(Rearrange(table, arrangement).CreateChangeRetainingCaret(_editor.Caret));
+   void Move(Table table, TableArrangement arrangement)
+   {
+      var caret = _editor.Caret;
+      var cell = caret.Block as TableCell;
+      if(cell?.Table == table) _make(Rearrange(table, arrangement, it => it.CreateChangeRetainingCaretIn(cell, caret.Index)));
+      else
+      {
+         var change = Rearrange(table, arrangement, it => it.CreateChange());
+         _make(change.WithTheCaretAt(change.Move(caret.Offset)));
+      }
+   }
 
-   TableRearrangement Rearrange(Table table, TableArrangement arrangement)
+   SourceChange Rearrange(Table table, TableArrangement arrangement, Func<TableRearrangement, SourceChange> createChange)
    {
       AssertIsRendered(table);
-      return new TableRearrangement(Rendered, table, arrangement);
+      var number = Rendered.NumberOf(table.FirstCell);
+      return PartOfADocument.WorkOut(Rendered, table.FirstCell, table.LastCell, part => createChange(new TableRearrangement(part.Rendered, ((TableCell)part.BlockWithNumber(number)).Table, arrangement)));
    }
 
    ///<summary>What another table says of where it is in the markdown is of an earlier text.</summary>

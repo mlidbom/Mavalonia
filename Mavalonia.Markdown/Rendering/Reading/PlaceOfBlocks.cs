@@ -10,4 +10,11 @@ readonly record struct PlaceOfBlocks(BlockContainers Containers, int Column)
    internal static readonly PlaceOfBlocks OutsideAllContainers = new(BlockContainers.None, 0);
 
    internal PlaceOfBlocks In(BlockContainer container, int column) => new(Containers.Inside(container), column);
+
+   ///<summary>In <paramref name="quote"/>, which starts at <paramref name="start"/>.</summary>
+   internal PlaceOfBlocks In(Quote quote, string markdown, int start)
+   {
+      var column = LineColumn.At(markdown, start);
+      return In(quote, (quote.EndOfItsPrefix(markdown, column) ?? column).Number);
+   }
 }

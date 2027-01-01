@@ -1,3 +1,4 @@
+using Mavalonia.Markdown.Editing.Edits.Tabs;
 using Mavalonia.Markdown.Editing.Writing;
 using Mavalonia.Markdown.Rendering;
 using Mavalonia.Markdown.Rendering.Blocks;
@@ -13,8 +14,8 @@ class MarkdownOfASelection
 
    internal MarkdownOfASelection(RenderedRange selected)
    {
-      _rendered = selected.Rendered;
-      _selected = selected;
+      _selected = selected.ContainersAllOfItIsInside.Count == 0 ? selected : ExpandedTabs.In(selected);
+      _rendered = _selected.Rendered;
    }
 
    internal string Markdown => WithDefinitionsOfLinksAndImages(_selected.IsInOneBlock ? MarkdownOfTextIn(_selected.Start.Block) : MarkdownOfSeveralBlocks());

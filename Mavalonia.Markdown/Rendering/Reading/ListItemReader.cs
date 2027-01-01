@@ -16,6 +16,7 @@ class ListItemReader
    readonly PlaceOfBlocks _place;
    readonly Func<TextReader> _readerOfText;
    readonly string _marker;
+   readonly int _columnAfterTheMarker;
 
    internal ListItemReader(string markdown, ListItemBlock item, int? number, PlaceOfBlocks place, Func<TextReader> readerOfText)
    {
@@ -25,6 +26,7 @@ class ListItemReader
       _place = place;
       _readerOfText = readerOfText;
       _marker = ReadMarker();
+      _columnAfterTheMarker = LineColumn.At(markdown, EndOfMarker).Number;
    }
 
    string ReadMarker()
@@ -56,24 +58,22 @@ class ListItemReader
    PlaceOfBlocks InTheItem(int column)
    {
       var start = ColumnThatItIsIndentedFrom();
-      var indentation = Math.Max(0, _markdown.ColumnAt(_item.Span.Start) - start);
-      var width = Math.Max(indentation + _marker.Length + 1, column - start); // No item is narrower than its marker and a space. That has to be said, since Markdig counts tabs in other ways than as chars.
-      return _place.In(new ListItem(indentation, _marker, _number, width), column);
+      return _place.In(new ListItem(_columnAfterTheMarker - _marker.Length - start, _marker, _number, column - start), column);
    }
 
    int ColumnOfItsFirstBlock()
    {
-      var startOfText = _markdown.SkipSpaces(EndOfMarker);
-      return startOfText < EndOfLine && startOfText - EndOfMarker <= MostSpacesAfterTheMarker ? _markdown.ColumnAt(startOfText) : ColumnAfterTheSpaceAfterTheMarker;
+      var startOfText = LineColumn.At(_markdown, _markdown.SkipSpaces(EndOfMarker));
+      return startOfText.Offset < EndOfLine && startOfText.Number - _columnAfterTheMarker <= MostSpacesAfterTheMarker ? startOfText.Number : ColumnAfterTheSpaceAfterTheMarker;
    }
 
-   int ColumnAfterTheSpaceAfterTheMarker => _markdown.ColumnAt(EndOfMarker) + 1;
+   int ColumnAfterTheSpaceAfterTheMarker => _columnAfterTheMarker + 1;
 
    ///<summary>On a line that isn't the first one inside a container, text may start at another column than on the first.</summary>
    int ColumnThatItIsIndentedFrom()
    {
       var startOfLine = _markdown.StartOfLineAt(_item.Span.Start);
       var isOnALineWithAllPrefixes = _place.Containers.OfTheLineAt(_markdown, startOfLine).Count == _place.Containers.Count;
-      return isOnALineWithAllPrefixes ? _markdown.ColumnAt(_place.Containers.EndOfTheirPrefixes(_markdown, startOfLine)) : _place.Column;
+      return isOnALineWithAllPrefixes ? _place.Containers.ColumnAfterTheirPrefixes(_markdown, startOfLine).Number : _place.Column;
    }
 }

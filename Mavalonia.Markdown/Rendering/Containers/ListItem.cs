@@ -16,7 +16,7 @@ public class ListItem : BlockContainer
    ///<param name="indentation">How many columns are before the marker in what the list is inside.</param>
    ///<param name="marker">What the item is written with, such as <c>-</c> or <c>1.</c>.</param>
    ///<param name="number">The item's number, or null when it is bulleted.</param>
-   ///<param name="width">How far the text of the item is indented by the item, with what is before the marker.</param>
+   ///<param name="width">How many columns the text of the item is indented by the item, those before the marker included.</param>
    internal ListItem(int indentation, string marker, int? number, int width)
    {
       _indentation = indentation;
@@ -45,14 +45,7 @@ public class ListItem : BlockContainer
    internal override string PrefixOfItsFirstLine => (new string(' ', _indentation) + _marker).PadRight(_width);
    internal override string PrefixOfItsOtherLines => new(' ', _width);
 
-   //bug: A tab is counted as a single space, though it goes on to the next column that is a multiple of four, and so is the width of an item that is indented with tabs. So in a list indented with tabs,
-   //   Enter after b in "- a\n\t- b\n\t- c" writes an item that c is then inside, Indent leaves an item where it was, the commands that make or end a list leave other items in it,
-   //   and a fence two tabs in is shown as empty code. What is before the text of a line would have to be measured, and written, in columns, as IndentedLine of Mavalonia.Markdown.Editing does.
-   internal override int? EndOfItsPrefix(string markdown, int offset)
-   {
-      var end = offset + _width;
-      return end <= markdown.Length && markdown.AsSpan(offset, _width).IsWhiteSpaceWithoutLineBreak() ? end : null;
-   }
+   internal override LineColumn? EndOfItsPrefix(string markdown, LineColumn start) => start.SkipAllOf(markdown, _width);
 
    internal override bool LooksLike(BlockContainer other) => other is ListItem item && item.Delimiter == Delimiter;
 

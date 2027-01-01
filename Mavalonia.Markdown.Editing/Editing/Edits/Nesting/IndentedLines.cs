@@ -32,20 +32,18 @@ class IndentedLines
    ///<summary>The one that is the least far in of those that can go further out: a blank one only when all of them are. Null when none can.</summary>
    IndentedLine? LeastFarIn => field ??= _lines.Where(CanGoFurtherOut).OrderBy(it => it.IsBlank).ThenBy(it => it.Column).FirstOrDefault();
 
-   internal bool AreIndentedWithTabs => _lines.Any(it => !it.IsBlank && CanGoFurtherOut(it) && it.IsIndentedWithTabs);
-
    ///<summary>Whether all that <paramref name="change"/> replaces is before the lines. The first of them isn't after a block that ends on it, such as text that a table is read from the last line of.</summary>
    internal bool AreAfter(SourceChange change) => change.Replaced.End <= _range.Start;
 
    ///<summary>
-   /// The ways to make <paramref name="change"/> with the lines at any column, the furthest out first: with the least far in of them where a part of its own indentation ends, such as after a tab, and then at any other column.<br/>
+   /// The ways to make <paramref name="change"/> with the lines at any column, the furthest out first.<br/>
    /// Further in than they are comes last. They have to go there to stay in an item whose text is further in than the text of the one that they were in.
    ///</summary>
    internal IEnumerable<SourceChange> WaysToGoToAnyColumn(SourceChange change)
    {
       if(LeastFarIn is not {} leastFarIn || !AreAfter(change)) return [];
 
-      var columns = leastFarIn.ColumnsInItsIndentation.Union(Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn + MostColumnsFurtherIn + 1));
+      var columns = Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn + MostColumnsFurtherIn + 1);
       return columns.Select(column => FurtherOut(change, by: leastFarIn.Column - column));
    }
 
