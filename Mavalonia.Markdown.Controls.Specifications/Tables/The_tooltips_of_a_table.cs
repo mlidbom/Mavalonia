@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Drawn_links;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Tables;
 
@@ -83,13 +84,13 @@ public class The_tooltips_of_a_table
    {
       const string Theirs = "Press F1 for help";
 
-      static Task WaitUntilItIsShown(Control control) => TableInEditor.WaitUntil(() => ToolTip.GetIsOpen(control));
+      static void WaitUntilItIsShown(Control control) => IDesktop.Current.WaitUntil(() => ToolTip.GetIsOpen(control), "the tooltip of the application is shown");
 
-      [XFOnUIThread] public async Task leave_that_of_the_editor_to_be_shown_outside_a_table()
+      [XFOnUIThread] public void leave_that_of_the_editor_to_be_shown_outside_a_table()
       {
          ToolTip.SetTip(_table.Editor.Editor, Theirs);
          _table.PointAt(new Point(12, 16));
-         await WaitUntilItIsShown(_table.Editor.Editor);
+         WaitUntilItIsShown(_table.Editor.Editor);
          ToolTip.GetIsOpen(_table.Editor.Editor).Must().BeTrue();
       }
 
@@ -100,12 +101,12 @@ public class The_tooltips_of_a_table
          ToolTip.GetIsOpen(_table.Editor.Editor).Must().BeFalse();
       }
 
-      [XFOnUIThread] public async Task leave_that_of_a_button_beside_the_editor_to_be_hidden_as_the_pointer_comes_to_the_editor()
+      [XFOnUIThread] public void leave_that_of_a_button_beside_the_editor_to_be_hidden_as_the_pointer_comes_to_the_editor()
       {
          var button = new Button { Content = "a", Height = 30, [ToolTip.TipProperty] = Theirs, [DockPanel.DockProperty] = Dock.Top };
          var window = new HeadlessWindow(new DockPanel { Children = { button, new MarkdownEditor() } });
          window.MoveThePointerTo(new Point(5, 5));
-         await WaitUntilItIsShown(button);
+         WaitUntilItIsShown(button);
          window.MoveThePointerTo(new Point(100, 300));
          ToolTip.GetIsOpen(button).Must().BeFalse();
       }

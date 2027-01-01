@@ -43,7 +43,7 @@ public class The_languages_in_the_list
       string? SelectedBy(string typed)
       {
          editor.TextBox.Text = typed;
-         editor.Editor.UpdateLayout();
+         editor.Box.UpdateLayout();
          return editor.Seen!.Selected;
       }
    }

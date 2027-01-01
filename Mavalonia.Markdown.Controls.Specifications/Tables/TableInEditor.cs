@@ -92,7 +92,7 @@ class TableInEditor
    }
 
    ///<summary>Waits until <paramref name="isTrue"/>, or for two seconds, as what is shown after a while is shown by a timer.</summary>
-   internal static async Task WaitUntil(Func<bool> isTrue)
+   static async Task WaitUntil(Func<bool> isTrue)
    {
       for(var time = 0; time < 200 && !isTrue(); time++) await Task.Delay(10);
    }
