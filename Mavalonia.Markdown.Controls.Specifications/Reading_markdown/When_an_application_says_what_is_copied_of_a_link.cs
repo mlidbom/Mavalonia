@@ -1,6 +1,7 @@
 using Avalonia.Input.Platform;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
@@ -27,7 +28,7 @@ public class When_an_application_says_what_is_copied_of_a_link
    async Task<string?> CopiedByTheMenuAt(string text)
    {
       _view.Window.RightClick(_view.CenterOf(text));
-      await new MenuOfAControl(_view.View).Choose("Copy link");
+      IDesktop.Current.GetOpenMenu().Choose("Copy link");
       return await _view.Window.Clipboard.TryGetTextAsync();
    }
 

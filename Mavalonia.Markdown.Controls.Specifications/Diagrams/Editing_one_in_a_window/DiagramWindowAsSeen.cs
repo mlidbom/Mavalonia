@@ -48,7 +48,7 @@ class DiagramWindowAsSeen
 
    internal DiagramWindowAsSeen Click(string button)
    {
-      Window.ClickTheCenterOf(ShownButtons.Single(it => TextOf(it) == button));
+      Window.ClickButton(button);
       return this;
    }
 

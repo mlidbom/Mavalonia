@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 
@@ -19,13 +20,13 @@ public class The_menu_of_the_editor
    [XFOnUIThread] public void starts_with_the_suggestions_for_the_word_that_the_right_button_is_pressed_on()
    {
       var editor = new SpellCheckingEditor("teh one‸");
-      editor.Do(() => editor.Window.RightClick(new Avalonia.Point(20, 18))).Menu!.Sections[0].Must().Be("the, ten");
+      editor.Do(() => editor.Window.RightClick(new Avalonia.Point(20, 18))).Menu.Sections[0].Must().Be("the, ten");
    }
 
-   [XFOnUIThread] public async Task corrects_the_word()
+   [XFOnUIThread] public void corrects_the_word()
    {
       var editor = new SpellCheckingEditor("one t‸eh two");
-      await editor.OpenTheWholeMenu().Choose("ten");
+      editor.OpenTheWholeMenu().Choose("ten");
       editor.Markdown.Must().Be("one ten‸ two");
    }
 
@@ -37,10 +38,10 @@ public class The_menu_of_the_editor
       new { editor.Markdown, editor.IsMenuOpen }.Must().Satisfy(it => it is { Markdown: "one ten‸ two", IsMenuOpen: false });
    }
 
-   [XFOnUIThread] public async Task adds_the_word_to_the_dictionary()
+   [XFOnUIThread] public void adds_the_word_to_the_dictionary()
    {
       var editor = new SpellCheckingEditor("one t‸eh two");
-      await editor.OpenTheWholeMenu().Choose("Add to dictionary");
+      editor.OpenTheWholeMenu().Choose("Add to dictionary");
       editor.Marked("teh").Must().BeEmpty();
    }
 

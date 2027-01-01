@@ -2,10 +2,10 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
-using Mavalonia.EditorPlugins.EditorProcess.Keys;
 using Mavalonia.EditorPlugins.EditorProcess.Protocol;
-using Mavalonia.Markdown.Controls.Specifications;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
+using Testalonia;
 
 namespace Mavalonia.EditorPlugins.EditorProcess.Specifications.Editors;
 
@@ -18,10 +18,10 @@ public class When_a_person_switches_the_view : EditorsOfASimulatedIde
 
    void PressTheKeys() => Press(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
 
-   MenuOfAControl OpenTheMenu()
+   IMenu OpenTheMenu()
    {
       Window.RightClick(new Point(60, 27));
-      return new MenuOfAControl(Editor);
+      return IDesktop.Current.GetOpenMenu();
    }
 
    [XFOnUIThread] public void it_is_the_rendered_view_at_first() => Editor.ShowsSource.Must().BeFalse();
@@ -90,11 +90,11 @@ public class When_a_person_switches_the_view : EditorsOfASimulatedIde
       }
    }
 
-   [XFOnUIThread] public async Task in_the_menu_the_source_is_shown_and_what_is_typed_goes_to_where_the_menu_was_opened()
+   [XFOnUIThread] public void in_the_menu_the_source_is_shown_and_what_is_typed_goes_to_where_the_menu_was_opened()
    {
       var menu = OpenTheMenu();
       PutTheCaretAt(7);
-      await menu.Choose(SwitchInTheMenu);
+      menu.Choose(SwitchInTheMenu);
       Editor.ShowsSource.Must().BeTrue();
       Type("x");
       Ide.Text.Must().Be("one **txwo** three");

@@ -1,4 +1,3 @@
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -62,7 +61,7 @@ class EditorWithAFindBar
    ///<summary>Clicks the button of the bar that programs that help people call <paramref name="description"/>.</summary>
    internal EditorWithAFindBar ClickTheButton(string description)
    {
-      Window.ClickTheCenterOf(FindBar.GetVisualDescendants().OfType<Button>().Single(it => AutomationProperties.GetName(it) == description));
+      Window.ClickButton(description);
       return this;
    }
 

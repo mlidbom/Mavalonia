@@ -2,22 +2,24 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Tables;
 
 public class The_menu_in_a_table
 {
-   static MenuOfAControl OpenMenuOf(EditorInAWindow editor)
+   static IMenu OpenMenuOf(EditorInAWindow editor)
    {
       editor.Editor.FocusTheView();
       editor.Press(PhysicalKey.ContextMenu);
-      return new MenuOfAControl(editor.Editor);
+      return IDesktop.Current.GetOpenMenu();
    }
 
-   static async Task<string> After(string item, string markdown = "| a | b |\n|---|---|\n| 1‸ | 2 |", bool inTheSource = false)
+   static string After(string item, string markdown = "| a | b |\n|---|---|\n| 1‸ | 2 |", bool inTheSource = false)
    {
       var editor = new EditorInAWindow(markdown) { Editor = { ShowsSource = inTheSource } };
-      await OpenMenuOf(editor).Choose(item);
+      OpenMenuOf(editor).Choose(item);
       return editor.Markdown;
    }
 
@@ -37,14 +39,14 @@ public class The_menu_in_a_table
 
    [XFOnUIThread] public void has_nothing_of_the_table_when_more_than_that_is_selected() => OpenMenuOf(new EditorInAWindow("⟦a\n\n| b⟧ |\n|---|")).Choices.Must().Satisfy(it => !it.Contains("Delete table") && it.Contains("Insert table"));
 
-   [XFOnUIThread] public async Task inserts_a_row_above() => (await After("Insert row above")).Must().Be("| a | b |\n|---|---|\n| ‸ |  |\n| 1 | 2 |");
-   [XFOnUIThread] public async Task inserts_a_row_below() => (await After("Insert row below")).Must().Be("| a | b |\n|---|---|\n| 1 | 2 |\n| ‸ |  |");
-   [XFOnUIThread] public async Task inserts_a_column_to_the_left() => (await After("Insert column left")).Must().Be("|  | a | b |\n|---|---|---|\n| ‸ | 1 | 2 |");
-   [XFOnUIThread] public async Task inserts_a_column_to_the_right() => (await After("Insert column right")).Must().Be("| a |  | b |\n|---|---|---|\n| 1 | ‸ | 2 |");
-   [XFOnUIThread] public async Task deletes_the_row() => (await After("Delete row")).Must().Be("| a‸ | b |\n|---|---|");
-   [XFOnUIThread] public async Task deletes_the_column() => (await After("Delete column")).Must().Be("| b |\n|---|\n| 2‸ |");
-   [XFOnUIThread] public async Task deletes_the_table() => (await After("Delete table")).Must().Be("‸");
-   [XFOnUIThread] public async Task does_the_same_in_the_source_view() => (await After("Delete column", inTheSource: true)).Must().Be("| b |\n|---|\n| 2‸ |");
+   [XFOnUIThread] public void inserts_a_row_above() => After("Insert row above").Must().Be("| a | b |\n|---|---|\n| ‸ |  |\n| 1 | 2 |");
+   [XFOnUIThread] public void inserts_a_row_below() => After("Insert row below").Must().Be("| a | b |\n|---|---|\n| 1 | 2 |\n| ‸ |  |");
+   [XFOnUIThread] public void inserts_a_column_to_the_left() => After("Insert column left").Must().Be("|  | a | b |\n|---|---|---|\n| ‸ | 1 | 2 |");
+   [XFOnUIThread] public void inserts_a_column_to_the_right() => After("Insert column right").Must().Be("| a |  | b |\n|---|---|---|\n| 1 | ‸ | 2 |");
+   [XFOnUIThread] public void deletes_the_row() => After("Delete row").Must().Be("| a‸ | b |\n|---|---|");
+   [XFOnUIThread] public void deletes_the_column() => After("Delete column").Must().Be("| b |\n|---|\n| 2‸ |");
+   [XFOnUIThread] public void deletes_the_table() => After("Delete table").Must().Be("‸");
+   [XFOnUIThread] public void does_the_same_in_the_source_view() => After("Delete column", inTheSource: true).Must().Be("| b |\n|---|\n| 2‸ |");
 
    public class with_items_that_the_application_adds : The_menu_in_a_table
    {

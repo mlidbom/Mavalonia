@@ -20,7 +20,6 @@
    <ItemGroup>
       <!-- What runs a specification on Avalonia's UI thread, and a window in memory to use as a person would: the same as the specifications of the controls have. -->
       <Compile Include="$(HeadlessAvalonia)\**\*.cs" Exclude="$(HeadlessAvalonia)\When_*.cs" LinkBase="HeadlessAvalonia" />
-      <Compile Include="..\..\..\Mavalonia.Markdown.Controls.Specifications\MenuOfAControl.cs" LinkBase="HeadlessAvalonia" />
       <Compile Include="..\..\..\Mavalonia.Markdown.Controls.Specifications\Diagrams\Editing_one_in_a_window\DiagramWindowAsSeen.cs" LinkBase="HeadlessAvalonia" />
       <AssemblyMetadata Include="RenderedFramesDirectory" Value="$(MSBuildThisFileDirectory)..\artifacts\rendered-frames" />
    </ItemGroup>

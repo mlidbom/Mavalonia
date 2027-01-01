@@ -1,12 +1,12 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Menus;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Tables;
 
@@ -19,36 +19,29 @@ public abstract class Inserting_a_table_from_the_menu
    protected Inserting_a_table_from_the_menu()
    {
       _editor.Press(PhysicalKey.ContextMenu);
-      var insertTable = ((MenuFlyout)_editor.Editor.ContextFlyout!).Items.OfType<MenuItem>().Single(it => (string?)it.Header == "Insert table");
-      insertTable.IsSubMenuOpen = true;
-      HeadlessWindow.DoWhatIsPending();
-      _picker = (TableSizePicker)insertTable.Items.Single()!;
+      _picker = (TableSizePicker)IDesktop.Current.GetOpenMenu().OpenSubmenu("Insert table").Items.Single().Control;
       _menuOfTheSizes = HeadlessWindow.Around(_picker);
       _picker.Focus();
    }
 
    string? ChosenSize => AutomationProperties.GetName(_picker);
 
-   ///<summary>The square of a cell, in the grid of squares.</summary>
-   Point SquareOf(int column, int row)
-   {
-      var grid = _picker.GetVisualDescendants().OfType<TableSizeGrid>().Single();
-      return _menuOfTheSizes.PointOf(grid, new Point((column + 0.5) * grid.Bounds.Width / 8, (row + 0.5) * grid.Bounds.Height / 6));
-   }
+   TableSizeGrid Grid => _picker.GetVisualDescendants().OfType<TableSizeGrid>().Single();
+
+   ///<summary>The square of a cell, in the <see cref="Grid"/>.</summary>
+   Point SquareOf(int column, int row) => new((column + 0.5) * Grid.Bounds.Width / 8, (row + 0.5) * Grid.Bounds.Height / 6);
 
    public class with_the_pointer : Inserting_a_table_from_the_menu
    {
       [XFOnUIThread] public void tells_the_size_that_is_pointed_at()
       {
-         _menuOfTheSizes.MoveThePointerTo(SquareOf(column: 3, row: 2));
+         IDesktop.Current.Mouse.MoveTo(Grid, SquareOf(column: 3, row: 2));
          ChosenSize.Must().Be("4 columns, 3 rows with the header");
       }
 
       [XFOnUIThread] public void inserts_a_table_of_the_size_that_is_clicked_and_puts_the_caret_in_its_first_cell()
       {
-         var square = SquareOf(column: 2, row: 1);
-         _menuOfTheSizes.MoveThePointerTo(square);
-         _menuOfTheSizes.Click(square);
+         IDesktop.Current.Mouse.Click(Grid, position: SquareOf(column: 2, row: 1));
          _editor.Markdown.Must().Be("a\n\n| ‸ |  |  |\n|---|---|---|\n|  |  |  |");
       }
    }
@@ -58,7 +51,7 @@ public abstract class Inserting_a_table_from_the_menu
    {
       [XFOnUIThread] public void inserts_a_table_of_the_size_that_is_touched()
       {
-         _menuOfTheSizes.Click(SquareOf(column: 2, row: 1));
+         _menuOfTheSizes.Click(_menuOfTheSizes.PointOf(Grid, SquareOf(column: 2, row: 1)));
          _editor.Markdown.Must().Be("a\n\n| ‸ |  |  |\n|---|---|---|\n|  |  |  |");
       }
    }

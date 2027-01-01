@@ -82,7 +82,9 @@ public abstract class From_a_view
 
       [XFOnUIThread] public void several_can_be_open()
       {
-         var (first, second) = (Open(_view, "one"), Open(_view, "two"));
+         var first = Open(_view, "one");
+         _view.Window.SwitchTo(); // It's behind the first.
+         var second = Open(_view, "two");
          (first.Window.IsOpen, second.Window.IsOpen).Must().Be((true, true));
       }
 

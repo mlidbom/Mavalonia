@@ -92,7 +92,7 @@ public class The_draft_that_an_application_can_store
          {
             public and_the_application_ends()
             {
-               _editor.InAWindow.Window.Close();
+               ((Window)TopLevel.GetTopLevel(Editor)!).Close(); // Not as by its button, which a person can't click while the dialog is open.
                _changes = 0;
             }
 

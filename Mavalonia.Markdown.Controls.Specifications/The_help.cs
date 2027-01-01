@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Help;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
@@ -11,12 +12,11 @@ public class The_help
 {
    static HelpView? FindHelp(EditorInAWindow editor) => editor.Editor.ShownHelp?.Popup.Child as HelpView;
 
-   static async Task<EditorInAWindow> EditorWithItsHelpOpen(string markdown)
+   static EditorInAWindow EditorWithItsHelpOpen(string markdown)
    {
       var editor = new EditorInAWindow(markdown);
       editor.Press(PhysicalKey.ContextMenu);
-      await new MenuOfAControl(editor.Editor).Choose("Help");
-      HeadlessWindow.DoWhatIsPending();
+      IDesktop.Current.GetOpenMenu().Choose("Help");
       return editor;
    }
 
@@ -24,39 +24,39 @@ public class The_help
    static string FirstSection(string markdown) => SectionsOf(new EditorInAWindow(markdown))[0].Title;
    static string? Way(EditorInAWindow editor, string action) => SectionsOf(editor).SelectMany(it => it.Entries).SingleOrDefault(it => it.Action == action)?.Way;
 
-   [XFOnUIThread] public async Task is_opened_from_the_menu() => FindHelp(await EditorWithItsHelpOpen("a‸")).Must().NotBeNull();
+   [XFOnUIThread] public void is_opened_from_the_menu() => FindHelp(EditorWithItsHelpOpen("a‸")).Must().NotBeNull();
 
-   [XFOnUIThread] public async Task shows_what_a_person_can_do()
+   [XFOnUIThread] public void shows_what_a_person_can_do()
    {
-      var texts = FindHelp(await EditorWithItsHelpOpen("| a‸ |\n|---|"))!.GetVisualDescendants().OfType<TextBlock>().Select(it => it.Text).ToList();
+      var texts = FindHelp(EditorWithItsHelpOpen("| a‸ |\n|---|"))!.GetVisualDescendants().OfType<TextBlock>().Select(it => it.Text).ToList();
       texts.Must().Satisfy(it => it.Contains("Tables") && it.Contains("Next cell") && it.Contains("Tab. In the last cell, it adds a row"));
    }
 
-   [XFOnUIThread] public async Task breaks_no_line_inside_the_example_of_a_table()
+   [XFOnUIThread] public void breaks_no_line_inside_the_example_of_a_table()
    {
-      var text = FindHelp(await EditorWithItsHelpOpen("| a‸ |\n|---|"))!.GetVisualDescendants().OfType<TextBlock>().Single(it => it.Text!.Contains("Price", StringComparison.Ordinal));
+      var text = FindHelp(EditorWithItsHelpOpen("| a‸ |\n|---|"))!.GetVisualDescendants().OfType<TextBlock>().Single(it => it.Text!.Contains("Price", StringComparison.Ordinal));
       text.TextLayout.TextLines.Select(it => string.Concat(text.Text!.Skip(it.FirstTextSourceIndex).Take(it.Length))).Must().Satisfy(lines => lines.Any(it => it.Contains("Name", StringComparison.Ordinal) && it.Contains("Price", StringComparison.Ordinal)));
    }
 
-   [XFOnUIThread] public async Task closes_with_Escape_and_gives_the_keyboard_back_to_the_editor()
+   [XFOnUIThread] public void closes_with_Escape_and_gives_the_keyboard_back_to_the_editor()
    {
-      var editor = await EditorWithItsHelpOpen("a‸");
+      var editor = EditorWithItsHelpOpen("a‸");
       HeadlessWindow.Around(FindHelp(editor)!).Press(PhysicalKey.Escape);
       editor.Editor.ShownHelp.Must().BeNull();
       editor.Type("b").Markdown.Must().Be("ab‸");
    }
 
-   [XFOnUIThread] public async Task closes_with_its_button()
+   [XFOnUIThread] public void closes_with_its_button()
    {
-      var editor = await EditorWithItsHelpOpen("a‸");
+      var editor = EditorWithItsHelpOpen("a‸");
       var help = FindHelp(editor)!;
-      HeadlessWindow.Around(help).ClickTheCenterOf(help.GetVisualDescendants().OfType<Button>().First());
+      IDesktop.Current.Mouse.Click(help.GetVisualDescendants().OfType<Button>().First());
       editor.Editor.ShownHelp.Must().BeNull();
    }
 
-   [XFOnUIThread] public async Task scrolls_with_the_keys()
+   [XFOnUIThread] public void scrolls_with_the_keys()
    {
-      var help = FindHelp(await EditorWithItsHelpOpen("a‸"))!;
+      var help = FindHelp(EditorWithItsHelpOpen("a‸"))!;
       var scroller = help.GetVisualDescendants().OfType<ScrollViewer>().First();
       var window = HeadlessWindow.Around(help);
 
@@ -80,9 +80,9 @@ public class The_help
       editor.Editor.ShownHelp.Must().BeNull();
    }
 
-   [XFOnUIThread] public async Task closes_when_the_editor_is_taken_out_of_its_window()
+   [XFOnUIThread] public void closes_when_the_editor_is_taken_out_of_its_window()
    {
-      var editor = await EditorWithItsHelpOpen("a‸");
+      var editor = EditorWithItsHelpOpen("a‸");
       editor.Window.Content = new Panel();
       editor.Editor.ShownHelp.Must().BeNull();
    }

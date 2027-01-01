@@ -1,26 +1,20 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
 using Mavalonia.Markdown.Specifications;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 
 ///<summary>An <see cref="EditorInAWindow"/> with a <see cref="SpellCheckerTestDouble"/>.</summary>
 class SpellCheckingEditor
 {
-   ///<summary>The menu that is open, of whichever editor. It has no other place where it can be found. A closed one isn't kept here, as it would keep its editor alive.</summary>
-   static MenuFlyout? _openMenu;
-
-   static SpellCheckingEditor() => FlyoutBase.IsOpenProperty.Changed.AddClassHandler<MenuFlyout>((menu, _) => _openMenu = menu.IsOpen ? menu : _openMenu == menu ? null : _openMenu);
-
    readonly EditorInAWindow _editor;
 
    internal SpellCheckingEditor(string markdown, bool inTheSource = false, bool readsFrontMatter = false, ICodeFiles? codeFiles = null)
    {
-      _openMenu = null;
       _editor = new EditorInAWindow(markdown, readsFrontMatter, codeFiles);
       if(inTheSource) _editor.ShowTheSourceOf(markdown);
       _editor.Editor.SpellChecker = SpellChecker;
@@ -56,17 +50,16 @@ class SpellCheckingEditor
       return box;
    }
 
-   ///<summary>The menu that is open, as Alt+Enter and the menu key open one. Null when none is.</summary>
-   internal MenuOfAControl? Menu => _openMenu is null ? null : new MenuOfAControl(Editor, _openMenu);
+   ///<summary>The menu that is open, as Alt+Enter and the menu key open one.</summary>
+   internal IMenu Menu => IDesktop.Current.GetOpenMenu();
 
-   ///<summary>For what is asserted: a failure shows all of its subject, and <see cref="Menu"/> is a whole window.</summary>
-   internal bool IsMenuOpen => Menu is not null;
+   internal bool IsMenuOpen => IDesktop.Current.IsMenuOpen;
 
    ///<summary>Opens the menu with the keyboard, so that what is selected stays so.</summary>
-   internal MenuOfAControl OpenTheWholeMenu()
+   internal IMenu OpenTheWholeMenu()
    {
       Press(PhysicalKey.ContextMenu);
-      return Menu!;
+      return Menu;
    }
 
    ///<summary>Those of <paramref name="words"/>, where each is first in the document, that are marked: that are drawn otherwise once the spelling isn't checked any more. It isn't afterwards.</summary>

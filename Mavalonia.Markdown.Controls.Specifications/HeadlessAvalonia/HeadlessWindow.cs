@@ -71,11 +71,7 @@ class HeadlessWindow
    public Button? FindButton(string label) => Seen<Button>().SingleOrDefault(it => it.Content as string == label);
 
    ///<summary>As by the button in its corner.</summary>
-   public void Close()
-   {
-      OwnWindow.Close();
-      DoWhatIsPending();
-   }
+   public void Close() => IDesktop.Current.GetFrame(OwnWindow).ClickCloseButton();
 
    ///<summary>As by its title bar, until its corner is at <paramref name="position"/> on the screen.</summary>
    public void MoveTo(PixelPoint position) => IDesktop.Current.GetFrame(OwnWindow).MoveTo(position);
@@ -140,7 +136,7 @@ class HeadlessWindow
    }
 
    ///<summary>Clicks the button that says <paramref name="label"/>.</summary>
-   public void ClickButton(string label) => ClickTheCenterOf(FindButton(label) ?? throw new InvalidOperationException($"No button that says {label} is seen."));
+   public void ClickButton(string label) => IDesktop.Current.Mouse.Click(IDesktop.Current.Find<Button>(label, OwnWindow));
 
    public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
 

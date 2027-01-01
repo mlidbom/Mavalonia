@@ -1,6 +1,7 @@
 using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Checking_the_spelling;
 
@@ -68,18 +69,18 @@ public abstract class The_menu_that_Alt_Enter_opens
          var editor = new SpellCheckingEditor("t‸eh");
          editor.SpellChecker.HoldAnswers();
          editor.PressAltEnter().OpenTheWholeMenu();
-         editor.Do(editor.SpellChecker.ReleaseAnswers).Menu!.Sections.Must().Satisfy(it => it.Count > 2);
+         editor.Do(editor.SpellChecker.ReleaseAnswers).Menu.Sections.Must().Satisfy(it => it.Count > 2);
       }
    }
 
    public class Has : The_menu_that_Alt_Enter_opens
    {
-      static IReadOnlyList<string> Sections(string markdown) => AltEnterIn(markdown).Menu!.Sections;
+      static IReadOnlyList<string> Sections(string markdown) => AltEnterIn(markdown).Menu.Sections;
 
       [XFOnUIThread] public void the_suggestions_and_Add_to_dictionary() => Sections("t‸eh").Must().SequenceEqual(["the, ten", "Add to dictionary"]);
       [XFOnUIThread] public void no_more_than_ten_suggestions() => Sections("w‸rod")[0].Split(", ").Must().HaveCount(10);
       [XFOnUIThread] public void a_line_that_says_that_there_are_no_suggestions() => Sections("a‸igent").Must().SequenceEqual(["No suggestions", "Add to dictionary"]);
-      [XFOnUIThread] public void looks_like_this() => AltEnterIn("w‸rod").Menu!.RenderFrame().SaveForInspectionAs("The menu that Alt+Enter opens");
+      [XFOnUIThread] public void looks_like_this() => AltEnterIn("w‸rod").Menu.RenderFrame().SaveForInspectionAs("The menu that Alt+Enter opens");
    }
 
    public class lets_a_person_choose : The_menu_that_Alt_Enter_opens

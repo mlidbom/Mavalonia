@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mavalonia.Markdown.Controls.Specifications.Differences;
 
@@ -41,7 +40,7 @@ class DiffInAnEditor : EditorInAWindow
    DiffInAnEditor ClickInTheSwitch(string layout)
    {
       Window.RenderFrame();
-      Window.ClickTheCenterOf(Window.Seen<Button>().Single(it => it.Content as string == layout));
+      Window.ClickButton(layout);
       Window.RenderFrame();
       return this;
    }

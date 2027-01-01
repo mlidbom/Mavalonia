@@ -2,6 +2,7 @@ using AvaloniaEdit.Document;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Editing;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
@@ -57,7 +58,7 @@ public class When_a_markdown_editor_is_shown
    {
       public and_a_person_clicks_it_and_types()
       {
-         _window.ClickTheCenterOf(_editor);
+         IDesktop.Current.Mouse.Click(_editor);
          _window.Type("# A **heading**");
       }
 

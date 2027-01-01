@@ -3,6 +3,8 @@ using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Diagrams.Editing_one_in_a_window;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
 
@@ -11,18 +13,20 @@ public abstract class Inserting_one_from_the_menu
    const string Example = "stateDiagram-v2\n    [*] --> Open\n    Open --> Paid : pay\n    Paid --> [*]";
    static readonly string InTheText = ADiagram.InMarkdown(Example);
 
-   static readonly string[] Types = ["Insert diagram"];
-   static readonly string[] OtherTypes = ["Insert diagram", "More types"];
+   const string MoreTypes = "More types";
 
-   static MenuOfAControl OpenMenuOf(EditorInAWindow editor)
+   ///<summary>Opens the menu, and in that the one of the types of diagrams.</summary>
+   static IMenu OpenTypes(EditorInAWindow editor)
    {
       editor.Press(PhysicalKey.ContextMenu);
-      return new MenuOfAControl(editor.Editor);
+      return IDesktop.Current.GetOpenMenu().OpenSubmenu("Insert diagram");
    }
+
+   static IReadOnlyList<string> TypesIn(IMenu menu) => [..menu.Items.Select(it => it.Text)];
 
    static DiagramWindowAsSeen Insert(EditorInAWindow editor, string type = "State diagram")
    {
-      OpenMenuOf(editor).ChooseIn(Types, type);
+      OpenTypes(editor).Choose(type);
       return new DiagramWindowAsSeen(editor.Window.OwnedWindows.Single());
    }
 
@@ -39,33 +43,35 @@ public abstract class Inserting_one_from_the_menu
    {
       readonly EditorInAWindow _editor = new("one‸");
 
-      [XFOnUIThread] public void has_the_types_that_the_diagram_editor_has_buttons_for_first() => OpenMenuOf(_editor).ShownIn(Types).Must().SequenceEqual(["Class diagram", "Sequence diagram", "State diagram", "ER diagram", "Flowchart", "More types"]);
+      [XFOnUIThread] public void has_the_types_that_the_diagram_editor_has_buttons_for_first() => TypesIn(OpenTypes(_editor)).Must().SequenceEqual(["Class diagram", "Sequence diagram", "State diagram", "ER diagram", "Flowchart", MoreTypes]);
 
       [XFOnUIThread] public void has_the_others_by_their_names()
       {
-         var others = OpenMenuOf(_editor).ShownIn(OtherTypes);
+         var others = TypesIn(OpenTypes(_editor).OpenSubmenu(MoreTypes));
          others.Must().SequenceEqual([..others.Order(StringComparer.OrdinalIgnoreCase)]);
          others.Must().HaveCount(31);
       }
 
-      [XFOnUIThread] public void tells_the_two_syntaxes_of_C4_apart() => OpenMenuOf(_editor).ShownIn(OtherTypes).Where(it => it.StartsWith("C4", StringComparison.Ordinal)).Must().SequenceEqual(["C4 diagram", "C4 diagram, newer syntax"]);
+      [XFOnUIThread] public void tells_the_two_syntaxes_of_C4_apart() => TypesIn(OpenTypes(_editor).OpenSubmenu(MoreTypes)).Where(it => it.StartsWith("C4", StringComparison.Ordinal)).Must().SequenceEqual(["C4 diagram", "C4 diagram, newer syntax"]);
    }
 
    public class each_type : Inserting_one_from_the_menu
    {
-      static IEnumerable<(string[] Path, string Type)> All(MenuOfAControl menu) => [..menu.ShownIn(Types).SkipLast(1).Select(it => (Types, it)), ..menu.ShownIn(OtherTypes).Select(it => (OtherTypes, it))];
+      ///<summary>What a person chooses for each type, in the menu of the types and then in the one of the others.</summary>
+      static IReadOnlyList<string[]> AllIn(IMenu types) => [..TypesIn(types).Where(it => it != MoreTypes).Select(it => new[] { it }), ..TypesIn(types.OpenSubmenu(MoreTypes)).Select(it => new[] { MoreTypes, it })];
 
       ///<summary>A picture is all that there is in a window that exists only in memory. It's drawn as the text draws it.</summary>
       [XFOnUIThread] public void starts_with_an_example_of_it_that_can_be_drawn()
       {
          var editor = new EditorInAWindow("‸");
-         var types = All(OpenMenuOf(editor)).ToList();
-         new MenuOfAControl(editor.Editor).Close();
+         var types = AllIn(OpenTypes(editor));
+         while(IDesktop.Current.IsMenuOpen) editor.Press(PhysicalKey.Escape); // One closes one menu.
 
          var failed = new List<string>();
-         foreach(var (path, type) in types)
+         foreach(var choices in types)
          {
-            OpenMenuOf(editor).ChooseIn(path, type);
+            var type = choices[^1];
+            OpenTypes(editor).Choose(choices[0], choices[1..]);
             var window = new DiagramWindowAsSeen(editor.Window.OwnedWindows.Single());
             window.Window.RenderFramesUntil(() => window.SizeOfTheDiagram is not null || window.Error is not null);
             if(window.Error is {} error) failed.Add($"{type}: {error}");
@@ -217,9 +223,10 @@ public abstract class Inserting_one_from_the_menu
          {
             HeadlessWindow? other = null;
             _editor.Editor.ShowDiagramWindow = window => (other = new HeadlessWindow(new Panel())).ShowOwned(window);
-            OpenMenuOf(_editor).ChooseIn(Types, "State diagram");
+            OpenTypes(_editor).Choose("State diagram");
             new DiagramWindowAsSeen(other!.OwnedWindows.Single()).TypeAtTheEnd("x");
             other.Close();
+            _editor.Editor.FocusTheView(); // As the person does who goes on there. Avalonia leaves the focus with nothing once a window without a control that had it is closed.
             _editor.Editor.ShowDiagramWindow = null;
          }
 

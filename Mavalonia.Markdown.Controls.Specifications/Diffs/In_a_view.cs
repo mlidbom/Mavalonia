@@ -39,7 +39,7 @@ public abstract class In_a_view
       {
          _view.Window.MoveThePointerTo(_view.CenterOf(ADiff.Code));
          _view.Window.RenderFrame();
-         _view.Window.ClickTheCenterOf(ButtonSaying("diff · Copy"));
+         _view.Window.ClickButton("diff · Copy");
          (await _view.Window.Clipboard.TryGetTextAsync()).Must().Be(ADiff.Code);
       }
 
@@ -143,11 +143,9 @@ public abstract class In_a_view
       {
          _view.Window.MoveThePointerTo(_view.CenterOf("Shop"));
          _view.Window.RenderFrame();
-         _view.Window.ClickTheCenterOf(ButtonSaying(to));
+         _view.Window.ClickButton(to);
          _view.Window.RenderFrame();
       }
-
-      Button ButtonSaying(string text) => _view.Window.Seen<Button>().Single(it => it.Content as string == text);
    }
 
    public class of_a_file_whose_name_git_writes_in_quotes : In_a_view

@@ -5,35 +5,42 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Reading_markdown;
 
 public class The_menu
 {
-   static MenuOfAControl OpenMenuAt(string text, ViewInAWindow view)
+   static IMenu OpenMenuAt(string text, ViewInAWindow view)
    {
       view.Window.RightClick(view.CenterOf(text));
-      return new MenuOfAControl(view.View);
+      return IDesktop.Current.GetOpenMenu();
    }
 
-   [XFOnUIThread] public void opens_with_the_right_button() => OpenMenuAt("one", new ViewInAWindow("one")).IsOpen.Must().BeTrue();
+   [XFOnUIThread] public void opens_with_the_right_button()
+   {
+      var view = new ViewInAWindow("one");
+      view.Window.RightClick(view.CenterOf("one"));
+      IDesktop.Current.IsMenuOpen.Must().BeTrue();
+   }
 
    [XFOnUIThread] public void opens_with_the_menu_key()
    {
-      var view = new ViewInAWindow("one two").Select("one", to: "one").Press(PhysicalKey.ContextMenu);
-      new MenuOfAControl(view.View).IsOpen.Must().BeTrue();
+      new ViewInAWindow("one two").Select("one", to: "one").Press(PhysicalKey.ContextMenu);
+      IDesktop.Current.IsMenuOpen.Must().BeTrue();
    }
 
    [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard()
    {
       var view = new ViewInAWindow("one\n\ntwo\n\nthree").Select("two", to: "two").Press(PhysicalKey.ContextMenu);
-      new { Menu = new MenuOfAControl(view.View).Place, Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.BottomRight) < 5);
+      new { Menu = IDesktop.Current.GetOpenMenu().PlaceFrom(view.View), Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.BottomRight) < 5);
    }
 
    [XFOnUIThread] public void opens_where_the_pointer_is()
    {
       var view = new ViewInAWindow("one\n\ntwo\n\nthree");
-      new { Menu = OpenMenuAt("two", view).Place, Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.Center) < 5);
+      new { Menu = OpenMenuAt("two", view).PlaceFrom(view.View), Text = view.BoundsOf("two") }.Must().Satisfy(it => Point.Distance(it.Menu, it.Text.Center) < 5);
    }
 
    [XFOnUIThread] public void offers_to_copy_and_to_select_all() => OpenMenuAt("one", new ViewInAWindow("one two").Select("one", to: "two")).Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
@@ -45,39 +52,36 @@ public class The_menu
    [XFOnUIThread] public void offers_no_link_when_it_is_opened_with_the_keyboard()
    {
       var view = new ViewInAWindow("[link](https://b.c)").Select("link", to: "link");
-      var menu = OpenMenuAt("link", view);
-      menu.Close();
-
-      view.View.Focus();
-      view.Press(PhysicalKey.ContextMenu);
-      menu.Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
+      OpenMenuAt("link", view);
+      view.Press(PhysicalKey.Escape).Press(PhysicalKey.ContextMenu);
+      IDesktop.Current.GetOpenMenu().Shown.Must().SequenceEqual(["Copy (Ctrl+C)", "Copy as markdown (Ctrl+Shift+C)", "Select all (Ctrl+A)"]);
    }
 
    [XFOnUIThread] public async Task copies_the_text_that_is_seen_of_what_is_selected()
    {
       var view = new ViewInAWindow("a **b** c").Select("b", to: "b");
-      await OpenMenuAt("b", view).Choose("Copy");
+      OpenMenuAt("b", view).Choose("Copy");
       (await view.Window.Clipboard.TryGetTextAsync()).Must().Be("b");
    }
 
    [XFOnUIThread] public async Task copies_the_markdown_of_what_is_selected()
    {
       var view = new ViewInAWindow("a **b** c").Select("b", to: "b");
-      await OpenMenuAt("b", view).Choose("Copy as markdown");
+      OpenMenuAt("b", view).Choose("Copy as markdown");
       (await view.Window.Clipboard.TryGetTextAsync()).Must().Be("**b**");
    }
 
    [XFOnUIThread] public async Task copies_a_link()
    {
       var view = new ViewInAWindow("a [link](https://b.c)");
-      await OpenMenuAt("link", view).Choose("Copy link");
+      OpenMenuAt("link", view).Choose("Copy link");
       (await view.Window.Clipboard.TryGetTextAsync()).Must().Be("https://b.c");
    }
 
-   [XFOnUIThread] public async Task selects_all()
+   [XFOnUIThread] public void selects_all()
    {
       var view = new ViewInAWindow("# a\n\nb");
-      await OpenMenuAt("b", view).Choose("Select all");
+      OpenMenuAt("b", view).Choose("Select all");
       view.View.SelectedMarkdown.Must().Be("# a\n\nb");
    }
 
@@ -106,12 +110,10 @@ public class The_menu
    {
       var view = new ViewInAWindow("a [link](https://b.c)");
       string? target = null;
-      var menuOfTheApplication = new ContextMenu { ItemsSource = new[] { new MenuItem { Header = "Copy link" } } };
-      view.View.ContextMenu = menuOfTheApplication;
+      view.View.ContextMenu = new ContextMenu { ItemsSource = new[] { new MenuItem { Header = "Copy link" } } };
       view.View.AddHandler(InputElement.ContextRequestedEvent, (_, request) => target = request.TryGetPosition(view.View, out var point) ? view.View.TargetOfTheLinkAt(point) : null, RoutingStrategies.Tunnel);
 
-      var ours = OpenMenuAt("link", view);
-      new { Theirs = menuOfTheApplication.IsOpen, Ours = ours.IsOpen, target }.Must().Satisfy(it => it.Theirs && !it.Ours && it.target == "https://b.c");
+      (string.Join(", ", OpenMenuAt("link", view).Shown), target).Must().Be(("Copy link", "https://b.c"));
    }
 
    [XFOnUIThread] public void shows_the_items_that_the_application_adds_where_it_puts_them()
@@ -142,17 +144,15 @@ public class The_menu
 
    [XFOnUIThread] public void is_not_opened_when_the_application_wants_none()
    {
-      var view = new ViewInAWindow("one");
-      var ours = new MenuOfAControl(view.View);
-      view.View.ContextFlyout = null;
+      var view = new ViewInAWindow("one") { View = { ContextFlyout = null } };
       view.Window.RightClick(view.CenterOf("one"));
-      ours.IsOpen.Must().BeFalse();
+      IDesktop.Current.IsMenuOpen.Must().BeFalse();
    }
 
-   static MenuOfAControl OpenedBesideTheText(string markdown)
+   static IMenu OpenedBesideTheText(string markdown)
    {
       var view = new ViewInAWindow(markdown);
       view.Window.RightClick(view.Window.PointOf(view.View, new Point(5, 5)));
-      return new MenuOfAControl(view.View);
+      return IDesktop.Current.GetOpenMenu();
    }
 }

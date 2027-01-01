@@ -7,6 +7,8 @@ using Avalonia.VisualTree;
 using AvaloniaEdit;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications;
 
@@ -20,10 +22,10 @@ public abstract class Using_the_menu
    }
 
    ///<summary>Opens the menu with the keyboard, so that what is selected stays so.</summary>
-   static MenuOfAControl OpenMenuOf(EditorInAWindow editor)
+   static IMenu OpenMenuOf(EditorInAWindow editor)
    {
       editor.Press(PhysicalKey.ContextMenu);
-      return new MenuOfAControl(editor.Editor);
+      return IDesktop.Current.GetOpenMenu();
    }
 
    static readonly string[] TheItemsWithTheKeysThatDoTheSame =
@@ -39,7 +41,7 @@ public abstract class Using_the_menu
    {
       var editor = Editor(into, inTheSource);
       await editor.Window.Clipboard.SetTextAsync(clipboard);
-      await OpenMenuOf(editor).Choose(item);
+      OpenMenuOf(editor).Choose(item);
       return (editor.Markdown, await editor.Window.Clipboard.TryGetTextAsync());
    }
 
@@ -48,55 +50,61 @@ public abstract class Using_the_menu
       static bool IsOpenAfterARightClick(EditorInAWindow editor)
       {
          editor.Window.RightClick(new Point(60, 18));
-         return new MenuOfAControl(editor.Editor).IsOpen;
+         return IDesktop.Current.IsMenuOpen;
+      }
+
+      static bool IsOpenAfterTheMenuKey(EditorInAWindow editor)
+      {
+         editor.Press(PhysicalKey.ContextMenu);
+         return IDesktop.Current.IsMenuOpen;
+      }
+
+      static MenuItem[] ItemsOfTheApplication => [new() { Header = "Quote" }];
+
+      static void MustOpenTheMenuOfTheApplication(EditorInAWindow editor)
+      {
+         editor.Window.RightClick(new Point(60, 18));
+         IDesktop.Current.GetOpenMenu().Shown.Must().SequenceEqual(["Quote"]);
       }
 
       [XFOnUIThread] public void is_done_with_the_right_button_in_the_rendered_view() => IsOpenAfterARightClick(Editor("one two‸")).Must().BeTrue();
       [XFOnUIThread] public void is_done_with_the_right_button_in_the_source_view() => IsOpenAfterARightClick(Editor("one two‸", inTheSource: true)).Must().BeTrue();
-      [XFOnUIThread] public void is_done_with_the_menu_key_in_the_rendered_view() => OpenMenuOf(Editor("one‸")).IsOpen.Must().BeTrue();
-      [XFOnUIThread] public void is_done_with_the_menu_key_in_the_source_view() => OpenMenuOf(Editor("one‸", inTheSource: true)).IsOpen.Must().BeTrue();
+      [XFOnUIThread] public void is_done_with_the_menu_key_in_the_rendered_view() => IsOpenAfterTheMenuKey(Editor("one‸")).Must().BeTrue();
+      [XFOnUIThread] public void is_done_with_the_menu_key_in_the_source_view() => IsOpenAfterTheMenuKey(Editor("one‸", inTheSource: true)).Must().BeTrue();
 
       [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard()
       {
          var editor = Editor("one\n\n‸two");
-         var place = OpenMenuOf(editor).Place;
+         var place = OpenMenuOf(editor).PlaceFrom(editor.Editor);
          place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 17 + 14 + 17)) < 8);
       }
 
       [XFOnUIThread] public void opens_below_the_caret_when_it_is_opened_with_the_keyboard_in_the_source_view()
       {
          var editor = Editor("one\n\n‸two", inTheSource: true);
-         var place = OpenMenuOf(editor).Place;
+         var place = OpenMenuOf(editor).PlaceFrom(editor.Editor);
          place.Must().Satisfy(it => Point.Distance(it, new Point(10, 10 + 3 * 19)) < 8);
       }
 
       [XFOnUIThread] public void opens_the_menu_of_the_application_instead_when_there_is_one()
       {
          var editor = Editor("one two‸");
-         var menuOfTheApplication = new ContextMenu { ItemsSource = new[] { new MenuItem { Header = "Quote" } } };
-         editor.Editor.ContextMenu = menuOfTheApplication;
-         var ours = new MenuOfAControl(editor.Editor);
-         editor.Window.RightClick(new Point(60, 18));
-         new { Theirs = menuOfTheApplication.IsOpen, Ours = ours.IsOpen }.Must().Satisfy(it => it.Theirs && !it.Ours);
+         editor.Editor.ContextMenu = new ContextMenu { ItemsSource = ItemsOfTheApplication };
+         MustOpenTheMenuOfTheApplication(editor);
       }
 
       [XFOnUIThread] public void opens_the_flyout_of_the_application_instead_when_there_is_one()
       {
          var editor = Editor("one two‸");
-         var ours = new MenuOfAControl(editor.Editor);
-         var flyoutOfTheApplication = new MenuFlyout { ItemsSource = new[] { new MenuItem { Header = "Quote" } } };
-         editor.Editor.ContextFlyout = flyoutOfTheApplication;
-         editor.Window.RightClick(new Point(60, 18));
-         new { Theirs = flyoutOfTheApplication.IsOpen, Ours = ours.IsOpen }.Must().Satisfy(it => it.Theirs && !it.Ours);
+         editor.Editor.ContextFlyout = new MenuFlyout { ItemsSource = ItemsOfTheApplication };
+         MustOpenTheMenuOfTheApplication(editor);
       }
 
       [XFOnUIThread] public void opens_none_when_the_application_wants_none()
       {
          var editor = Editor("one two‸");
-         var ours = new MenuOfAControl(editor.Editor);
          editor.Editor.ContextFlyout = null;
-         editor.Window.RightClick(new Point(60, 18));
-         ours.IsOpen.Must().BeFalse();
+         IsOpenAfterARightClick(editor).Must().BeFalse();
       }
    }
 
@@ -164,16 +172,16 @@ public abstract class Using_the_menu
          OpenMenuOf(_editor).Shown.Must().SequenceEqual([..TheItemsWithTheKeysThatDoTheSameInTheSourceView, "Edit in a window"]);
       }
 
-      [XFOnUIThread] public async Task do_what_the_application_has_them_do()
+      [XFOnUIThread] public void do_what_the_application_has_them_do()
       {
-         await OpenMenuOf(_editor).Choose("Edit in a window");
+         OpenMenuOf(_editor).Choose("Edit in a window");
          _chosen.Must().SequenceEqual(["Edit in a window"]);
       }
 
       [XFOnUIThread] public void are_asked_for_once_each_time_the_menu_opens()
       {
-         OpenMenuOf(_editor).Close();
-         _editor.Editor.FocusTheView();
+         OpenMenuOf(_editor);
+         _editor.Press(PhysicalKey.Escape);
          OpenMenuOf(_editor);
          _timesAsked.Must().Be(2);
       }
@@ -280,15 +288,15 @@ public abstract class Using_the_menu
       [XFOnUIThread] public async Task Paste_as_quote_pastes_a_quote() => (await Choose("Paste as quote", "a‸", inTheSource: false)).Markdown.Must().Be("a\n\n> x\n\n‸");
       [XFOnUIThread] public async Task Select_all_selects_all() => (await Choose("Select all", "a‸\n\nb", inTheSource: false)).Markdown.Must().Be("⟦a\n\nb⟧");
       [XFOnUIThread] public async Task Bold_makes_what_is_selected_bold() => (await Choose("Bold", "a ⟦b⟧ c", inTheSource: false)).Markdown.Must().Be("a ⟦**b⟧** c");
-      [XFOnUIThread] public async Task Code_makes_what_is_typed_next_code() => (await ChooseAndType("Code", "a ‸", "b")).Must().Be("a `b‸`");
+      [XFOnUIThread] public void Code_makes_what_is_typed_next_code() => ChooseAndType("Code", "a ‸", "b").Must().Be("a `b‸`");
       [XFOnUIThread] public async Task Bulleted_list_makes_the_paragraph_an_item_of_a_bulleted_list() => (await Choose("Bulleted list", "a‸", inTheSource: false)).Markdown.Must().Be("- a‸");
       [XFOnUIThread] public async Task Numbered_list_takes_the_item_out_of_its_numbered_list() => (await Choose("Numbered list", "1. a‸", inTheSource: false)).Markdown.Must().Be("a‸");
       [XFOnUIThread] public async Task Task_list_makes_the_item_of_a_numbered_list_a_task() => (await Choose("Task list", "1. a‸", inTheSource: false)).Markdown.Must().Be("1. [ ] a‸");
 
-      static async Task<string> ChooseAndType(string item, string into, string text)
+      static string ChooseAndType(string item, string into, string text)
       {
          var editor = Editor(into);
-         await OpenMenuOf(editor).Choose(item);
+         OpenMenuOf(editor).Choose(item);
          return editor.Type(text).Markdown;
       }
    }

@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Laying_out_what_is_read;
 
@@ -75,7 +76,7 @@ public class The_width_of_a_view_with_code
       var view = Show(CodeWithoutALanguage, canOpen: false);
       var before = WidthOf(view);
       WidthWithThePointerOver("x", view);
-      view.Window.ClickTheCenterOf(ButtonsIn(view).Single());
+      IDesktop.Current.Mouse.Click(ButtonsIn(view).Single());
 
       var after = WidthOf(view);
       ButtonsIn(view).Single().Must().Satisfy(it => it.Content as string == "Copied" && RightOf(it, view) <= after);

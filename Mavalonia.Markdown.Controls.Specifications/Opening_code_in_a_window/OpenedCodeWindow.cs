@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using Mavalonia.Markdown.Controls.Specifications.Differences;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Rendering.Texts;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Opening_code_in_a_window;
 
@@ -29,7 +30,7 @@ class OpenedCodeWindow
    }
 
    ///<summary>The window that a click on Open opens in <paramref name="window"/>, where the pointer is at some code.</summary>
-   internal static OpenedCodeWindow ClickOpen(HeadlessWindow window) => OpenBy(() => window.ClickTheCenterOf(FindOpenButton(window)!));
+   internal static OpenedCodeWindow ClickOpen(HeadlessWindow window) => OpenBy(() => IDesktop.Current.Mouse.Click(FindOpenButton(window)!));
 
    ///<summary>The button in <paramref name="window"/> that says Open. Null when none is seen.</summary>
    internal static Button? FindOpenButton(HeadlessWindow window)
