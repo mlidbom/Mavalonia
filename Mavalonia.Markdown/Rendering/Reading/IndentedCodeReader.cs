@@ -29,7 +29,7 @@ class IndentedCodeReader
       return new CodeBlock(_place.Containers, TextOfLines.Read(_markdown, lines, Formatting), source, language: "", hasNoLine: false);
    }
 
-   (LineColumn Start, int End) CodeOnTheLineAt(int startOfLine) => (StartOfIndentation(startOfLine).SkipSpaces(_markdown, ColumnsOfIndentation), _markdown.EndOfLineAt(startOfLine));
+   TextOfALine CodeOnTheLineAt(int startOfLine) => new(StartOfIndentation(startOfLine).SkipSpaces(_markdown, ColumnsOfIndentation), _markdown.EndOfLineAt(startOfLine));
 
    ///<summary>The prefixes of the containers aren't on a line that is the first of one of them, nor on a blank line.</summary>
    LineColumn StartOfIndentation(int startOfLine)

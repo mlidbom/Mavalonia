@@ -6,22 +6,23 @@ namespace Mavalonia.Markdown.Rendering.Reading;
 static class TextOfLines
 {
    ///<summary>The text of <paramref name="lines"/>, of which there must be at least one. What is between two lines stands for the line break.</summary>
-   internal static RenderedText Read(string markdown, IReadOnlyList<SourceRange> lines, TextFormatting formatting) => Read(markdown, [..lines.Select(it => (LineColumn.At(markdown, it.Start), it.End))], formatting);
+   internal static RenderedText Read(string markdown, IReadOnlyList<SourceRange> lines, TextFormatting formatting) => Read(markdown, [..lines.Select(it => new TextOfALine(LineColumn.At(markdown, it.Start), it.End))], formatting);
 
-   ///<summary>As the other, for lines that may start inside a tab. What is left of that is shown as spaces.</summary>
-   internal static RenderedText Read(string markdown, IReadOnlyList<(LineColumn Start, int End)> lines, TextFormatting formatting)
+   ///<summary>As the other, for lines whose text may start inside a tab.</summary>
+   internal static RenderedText Read(string markdown, IReadOnlyList<TextOfALine> lines, TextFormatting formatting)
    {
-      var chars = lines.SelectMany((line, index) => index == 0 ? CharsOf(line.Start, line.End) : CharsOf(line.Start, line.End).Prepend(LineBreakBetween(lines[index - 1].End, line.Start.Offset)));
+      var chars = lines.SelectMany((line, index) => index == 0 ? CharsOf(line) : CharsOf(line).Prepend(LineBreakBetween(lines[index - 1], line)));
       return new RenderedText([..chars], [], new SourceRange(lines[0].Start.Offset, lines[^1].End));
 
-      IEnumerable<RenderedChar> CharsOf(LineColumn start, int end)
+      IEnumerable<RenderedChar> CharsOf(TextOfALine line)
       {
-         var countOfSpaces = start.ColumnsLeftOfATab(markdown);
-         return countOfSpaces == 0 ? CharsBetween(start.Offset, end) : Enumerable.Repeat(CharAt(start.Offset) with { Value = ' ' }, countOfSpaces).Concat(CharsBetween(start.Offset + 1, end));
+         var start = line.Start.Offset;
+         var countOfSpaces = line.Start.ColumnsLeftOfATab(markdown);
+         return countOfSpaces == 0 ? CharsBetween(start, line.End) : Enumerable.Repeat(CharAt(start) with { Value = ' ' }, countOfSpaces).Concat(CharsBetween(start + 1, line.End));
       }
 
       IEnumerable<RenderedChar> CharsBetween(int start, int end) => Enumerable.Range(start, end - start).Select(CharAt);
       RenderedChar CharAt(int offset) => new(markdown[offset], new SourceRange(offset, offset + 1), formatting);
-      RenderedChar LineBreakBetween(int endOfLine, int startOfNext) => new('\n', new SourceRange(endOfLine, startOfNext), formatting);
+      RenderedChar LineBreakBetween(TextOfALine line, TextOfALine next) => new('\n', new SourceRange(line.End, next.Start.Offset), formatting);
    }
 }

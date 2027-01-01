@@ -24,7 +24,7 @@ partial class PartOfADocument
    readonly SourceRange _range;
    readonly RenderedMarkdown _original;
 
-   ///<summary>Null when no line of the part is indented with a tab.</summary>
+   ///<summary>Null when the part is edited as it's written: see <see cref="ExpandedTabs.Of"/>.</summary>
    readonly ExpandedTabs? _tabs;
 
    ///<param name="document">The document.</param>
@@ -70,11 +70,8 @@ partial class PartOfADocument
 
    internal Caret CaretAt(Caret inTheDocument)
    {
-      var offset = inTheDocument.Offset - _range.Start;
-      if(_tabs is null) return new Caret(Rendered, offset);
-
-      var (caret, shownAt) = (new Caret(Rendered, _tabs.Expand(offset)), NumbersOf(inTheDocument.Position));
-      return Rendered.NumbersOf(caret.Position) == shownAt ? caret : new Caret(Rendered, Rendered.PositionNearestTo(shownAt).Offset); // That at the start of code that starts inside a tab is before the tab.
+      var inThePart = new Caret(_original, inTheDocument.Offset - _range.Start);
+      return _tabs?.Expand(inThePart) ?? inThePart;
    }
 
    internal RenderedRange RangeOf(RenderedRange inTheDocument) => new RangeByNumbers(NumbersOf(inTheDocument.Start), NumbersOf(inTheDocument.End)).In(Rendered);

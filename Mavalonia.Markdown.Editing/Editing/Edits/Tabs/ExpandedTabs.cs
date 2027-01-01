@@ -25,7 +25,7 @@ class ExpandedTabs
    internal static RenderedRange In(RenderedRange selected) => Of(selected.Rendered) is {} tabs ? selected.ByNumbers.In(tabs.Rendered) : selected;
 
    //performance: In a single list of 3,000 lines that are indented with tabs, a letter typed took 43 ms rather than 9: all of the list is rendered with spaces first, and with the tabs again for the result.
-   ///<summary>Those of <paramref name="original"/>. Null when none of its lines is indented with a tab.</summary>
+   ///<summary>Those of <paramref name="original"/>. Null when none of its lines is indented with a tab, and when it isn't shown the same with spaces.</summary>
    internal static ExpandedTabs? Of(RenderedMarkdown original)
    {
       if(!original.Source.Contains('\t', StringComparison.Ordinal)) return null;
@@ -34,8 +34,7 @@ class ExpandedTabs
       var tabs = TabsIn(original.Source, indentation).ToList();
       if(tabs.Count == 0) return null;
 
-      var dialect = tabs.Aggregate(original.Dialect, (it, tab) => it.AfterReplacing(new SourceRange(tab.Spaces.Start, tab.Spaces.Start + 1), tab.Spaces.Length));
-      var rendered = RenderedMarkdown.Of(SourceWithSpaces(), dialect);
+      var rendered = RenderedMarkdown.Of(SourceWithSpaces(), DialectWithSpaces());
       return rendered.LooksLike(original) ? new ExpandedTabs(original, indentation, tabs, rendered) : null;
 
       string SourceWithSpaces()
@@ -49,6 +48,8 @@ class ExpandedTabs
 
          return source.Append(original.Source, end, original.Source.Length - end).ToString();
       }
+
+      MarkdownDialect DialectWithSpaces() => tabs.Aggregate(original.Dialect, (dialect, tab) => dialect.AfterReplacing(new SourceRange(tab.Spaces.Start, tab.Spaces.Start + 1), tab.Spaces.Length));
    }
 
    static IEnumerable<ExpandedTab> TabsIn(string source, IndentationOfLines indentation)
@@ -80,6 +81,17 @@ class ExpandedTabs
 
    ///<summary>Where <paramref name="offset"/> of the <see cref="Original"/> is in what is <see cref="Rendered"/>.</summary>
    internal int Expand(int offset) => LastTab(it => it.Offset < offset) is {} tab ? tab.Spaces.End + offset - tab.OffsetAfterIt : offset;
+
+   ///<summary>Where <paramref name="stretch"/> of the <see cref="Original"/> is in what is <see cref="Rendered"/>.</summary>
+   internal SourceRange Expand(SourceRange stretch) => new(Expand(stretch.Start), Expand(stretch.End));
+
+   ///<summary>The caret in what is <see cref="Rendered"/> that is shown where <paramref name="caret"/> is in the <see cref="Original"/>.</summary>
+   ///<remarks>The start of code that starts inside a tab is before the tab, but not before all of its spaces.</remarks>
+   internal Caret Expand(Caret caret)
+   {
+      var (expanded, shownAt) = (new Caret(Rendered, Expand(caret.Offset)), Original.NumbersOf(caret.Position));
+      return Rendered.NumbersOf(expanded.Position) == shownAt ? expanded : new Caret(Rendered, Rendered.PositionNearestTo(shownAt).Offset);
+   }
 
    ///<summary>The stretch of the <see cref="Original"/> that is at <paramref name="expanded"/> in what is <see cref="Rendered"/>, with all of a tab that only some of the spaces of are there.</summary>
    internal SourceRange InTheOriginal(SourceRange expanded) => new(InTheOriginal(expanded.Start, it => it.Offset), InTheOriginal(expanded.End, it => it.OffsetAfterIt));

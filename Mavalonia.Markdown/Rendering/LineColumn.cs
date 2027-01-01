@@ -5,7 +5,7 @@ namespace Mavalonia.Markdown.Rendering;
 ///<param name="Number">How many columns are before it on its line.</param>
 readonly record struct LineColumn(int Offset, int Number)
 {
-   const int ColumnsOfATab = 4;
+   internal const int ColumnsOfATab = 4;
 
    ///<summary>The first column of the character at <paramref name="offset"/>.</summary>
    internal static LineColumn At(string markdown, int offset)
@@ -39,7 +39,8 @@ readonly record struct LineColumn(int Offset, int Number)
    ///<summary>The column <paramref name="columns"/> further in. Null when something else than spaces and tabs is before it, or the line ends there.</summary>
    internal LineColumn? SkipAllOf(string markdown, int columns) => SkipSpaces(markdown, columns) is var column && column.Number == Number + columns ? column : null;
 
-   bool IsAtASpace(string markdown) => Offset < markdown.Length && markdown[Offset] is ' ' or '\t';
+   ///<summary>Whether a space or a tab is there.</summary>
+   internal bool IsAtASpace(string markdown) => Offset < markdown.Length && markdown[Offset] is ' ' or '\t';
 
    ///<summary>How many columns are left of the tab that it is inside. None, when it is at the start of a character.</summary>
    internal int ColumnsLeftOfATab(string markdown) => Offset < markdown.Length && markdown[Offset] == '\t' && At(markdown, Offset).Number < Number ? AfterTheCharacter(markdown).Number - Number : 0;

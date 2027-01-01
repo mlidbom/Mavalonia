@@ -58,7 +58,8 @@ class ListItemReader
    PlaceOfBlocks InTheItem(int column)
    {
       var start = ColumnThatItIsIndentedFrom();
-      return _place.In(new ListItem(_columnAfterTheMarker - _marker.Length - start, _marker, _number, column - start), column);
+      var columnOfTheMarker = _columnAfterTheMarker - _marker.Length;
+      return _place.In(new ListItem(columnOfTheMarker - start, _marker, _number, column - start), column);
    }
 
    int ColumnOfItsFirstBlock()

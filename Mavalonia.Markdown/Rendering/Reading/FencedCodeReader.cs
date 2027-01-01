@@ -35,7 +35,7 @@ class FencedCodeReader
              };
    }
 
-   IEnumerable<(LineColumn Start, int End)> LinesOf(FencedCodeBlock code)
+   IEnumerable<TextOfALine> LinesOf(FencedCodeBlock code)
    {
       var indentation = IndentationOf(code);
       var startOfLine = code.Span.Start;
@@ -43,7 +43,7 @@ class FencedCodeReader
       for(var number = 0; number < code.Lines.Count || IsTheEmptyLastLineThatMarkdigLeavesOut(); number++)
       {
          startOfLine = _markdown.StartOfLineAfter(startOfLine)!.Value;
-         yield return (StartOfCode(startOfLine, indentation), _markdown.EndOfLineAt(startOfLine));
+         yield return new TextOfALine(StartOfCode(startOfLine, indentation), _markdown.EndOfLineAt(startOfLine));
       }
 
       // The last line of the document, in code that no fence ends.

@@ -32,7 +32,10 @@ class IndentationOfLines
       if((block is VisualizedCodeBlock visualization ? visualization.Code : block)?.Text is not {} text || text.Source.Start >= startOfLine) return null;
 
       var index = text.IndexAt(startOfLine - 1); // That of the line break, with which the indentation goes.
-      if(index == text.Length || text.Chars[index].Source is var lineBreak && (lineBreak.Start >= startOfLine || lineBreak.End < startOfLine)) return null;
+      if(index == text.Length) return null;
+
+      var lineBreak = text.Chars[index].Source;
+      if(lineBreak.Start >= startOfLine || lineBreak.End < startOfLine) return null;
 
       return StartsInsideATab(text, index + 1) ? lineBreak.End + 1 : lineBreak.End;
    }

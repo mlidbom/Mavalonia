@@ -13,7 +13,7 @@ public class with_other_blocks_in_it
    const string ListWithATable = "- a\n\t- b\n\n\t\t| A | B |\n\t\t|---|---|\n\t\t| ‸1 | 2 |";
 
    [XF] public void gets_a_row_of_a_table_with_tabs() => Of(ListWithATable, editor => InTheTable(editor, it => editor.Tables.InsertRows(it, 2))).Must().Be("- a\n\t- b\n\n\t\t| A | B |\n\t\t|---|---|\n\t\t| 1 | 2 |\n\t\t| ‸ |  |");
-   [XF] public void has_its_tabs_when_a_column_of_a_table_is_moved() => Of(ListWithATable, editor => InTheTable(editor, it => editor.Tables.MoveColumn(it, 0, 1))).Must().Be("- a\n\t- b\n\n\t\t| B | A |\n\t\t|---|---|\n\t\t| 2 | 1‸ |".Replace("1‸", "‸1", StringComparison.Ordinal));
+   [XF] public void has_its_tabs_when_a_column_of_a_table_is_moved() => Of(ListWithATable, editor => InTheTable(editor, it => editor.Tables.MoveColumn(it, 0, 1))).Must().Be("- a\n\t- b\n\n\t\t| B | A |\n\t\t|---|---|\n\t\t| 2 | ‸1 |");
    [XF] public void has_its_tabs_when_a_table_is_deleted() => Of(ListWithATable + "\n\n\t\tc", editor => InTheTable(editor, editor.Tables.Delete)).Must().Be("- a\n\t- b\n\n\t\t‸c");
    [XF] public void gets_a_table_with_tabs() => Of("- a\n\t- b‸", it => it.AddTable(1, 2)).Must().Be("- a\n\t- b\n\n\t\t| ‸ |\n\t\t|---|\n\t\t|  |");
    [XF] public void gets_a_quote_with_tabs() => Of("- a\n\t- b‸", it => it.Quote("x\ny")).Must().Be("- a\n\t- b\n\n\t\t> x\n\t\t> y\n\n\t\t‸");

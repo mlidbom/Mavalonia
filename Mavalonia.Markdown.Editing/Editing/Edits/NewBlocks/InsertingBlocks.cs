@@ -31,7 +31,7 @@ class InsertingBlocks
    ///<summary>What <paramref name="insert"/> does, without the indentation of the block where that would make text of them.</summary>
    SourceChange WhereTheyAreBlocks(Func<InsertingBlocks, SourceChange> insert)
    {
-      if(!_caret.IsAtTheStartOfItsBlock || IndentationOfTheBlock.Length <= MostSpacesBeforeABlock) return insert(this);
+      if(IndentationOfTheFirst.Length <= MostSpacesBeforeABlock) return insert(this);
 
       var removal = SourceChange.Remove(Rendered, IndentationOfTheBlock);
       return removal.FollowedBy(insert(new InsertingBlocks(new Caret(removal.After, removal.Move(_caret.Offset)), _markdown)));
