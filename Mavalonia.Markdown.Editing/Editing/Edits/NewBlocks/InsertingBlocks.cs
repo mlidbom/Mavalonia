@@ -8,6 +8,9 @@ namespace Mavalonia.Markdown.Editing.Edits.NewBlocks;
 ///<summary>Inserts blocks where the caret is in a paragraph or a heading. The text before and after the caret become blocks of their own.</summary>
 class InsertingBlocks
 {
+   ///<summary>After more, the marker of a list item or the mark of a quote is text.</summary>
+   const int MostSpacesBeforeABlock = 3;
+
    readonly Caret _caret;
    readonly string _markdown;
 
@@ -22,7 +25,16 @@ class InsertingBlocks
    LineBreaksInside LineBreaks => new(Rendered, Block.Containers);
 
    ///<summary>Inserts the blocks, and puts the caret at the end of them.</summary>
-   internal SourceChange WithTheCaretAtTheirEnd() => Insert(upToTheCaret: LinesOfTheBlocks, SeparatorFromTextAfter);
+   internal SourceChange WithTheCaretAtTheirEnd() => WhereTheyAreBlocks(it => it.Insert(upToTheCaret: it.LinesOfTheBlocks, it.SeparatorFromTextAfter));
+
+   ///<summary>What <paramref name="insert"/> does, without the indentation of the block where that would make text of them.</summary>
+   SourceChange WhereTheyAreBlocks(Func<InsertingBlocks, SourceChange> insert)
+   {
+      if(!_caret.IsAtTheStartOfItsBlock || IndentationOfTheBlock.Length <= MostSpacesBeforeABlock) return insert(this);
+
+      var removal = SourceChange.Remove(Rendered, IndentationOfTheBlock);
+      return removal.FollowedBy(insert(new InsertingBlocks(new Caret(removal.After, removal.Move(_caret.Offset)), _markdown)));
+   }
 
    ///<summary>Inserts the blocks, which end with a table, and puts the caret in the first cell of that. Where the table is no table, such as after a comment that isn't ended, the caret is at their end.</summary>
    internal SourceChange WithCaretInFirstCell()
@@ -34,7 +46,9 @@ class InsertingBlocks
    }
 
    ///<summary>Inserts the blocks, and puts the caret after them: in what was the text after the caret, or else in an empty paragraph.</summary>
-   internal SourceChange WithTheCaretAfterThem()
+   internal SourceChange WithTheCaretAfterThem() => WhereTheyAreBlocks(it => it.InsertBeforeTheCaret());
+
+   SourceChange InsertBeforeTheCaret()
    {
       var insertion = Insert(upToTheCaret: LinesOfTheBlocks + LineBreaks.BetweenParagraphs, _caret.IsAtTheEndOfItsBlock ? SeparatorFromNext : "");
       if(insertion.PutsTheCaretOnALineThatIsShown) return insertion;
@@ -104,7 +118,12 @@ class InsertingBlocks
       return RenderedMarkdown.TextOf(Rendered.Blocks.Take(number)) + split.First.Value + RenderedMarkdown.Of(_markdown, Rendered.Dialect.OfAPart).Text + split.Second.Value + RenderedMarkdown.TextOf(Rendered.Blocks.Skip(number + 1));
    }
 
-   string LinesOfTheBlocks => LineBreaks.Between(_markdown.Trim('\r', '\n').ReplaceLineEndings("\n").Split('\n'));
+   string LinesOfTheBlocks => LineBreaks.Between(_markdown.Trim('\r', '\n').ReplaceLineEndings("\n").Split('\n').Select((line, number) => number == 0 || line.Length == 0 ? line : IndentationOfTheFirst + line));
+
+   ///<summary>What the first line of the blocks is indented by where it takes the place of the start of the block. The others are indented by as much, or the blocks would be inside one another otherwise than they are.</summary>
+   string IndentationOfTheFirst => _caret.IsAtTheStartOfItsBlock ? IndentationOfTheBlock.In(Rendered.Source) : "";
+
+   SourceRange IndentationOfTheBlock => new(Rendered.StartOfTheIndentationOf(Block), Block.Source.Start);
 
    string SeparatorFromTextAfter => _caret.IsAtTheEndOfItsBlock ? SeparatorFromNext : LineBreaks.BetweenParagraphs;
 

@@ -15,6 +15,9 @@ public class Pasting
    [XF] public void several_lines_into_a_quote_puts_them_all_in_the_quote() => Paste("x\ny", into: "> a ‸").Must().Be("> a x\n> y‸");
    [XF] public void several_paragraphs_into_an_empty_paragraph_of_a_quote_puts_them_all_in_the_quote() => Paste("x\n\ny", into: "> a\n>\n> ‸").Must().Be("> a\n>\n> x\n>\n> y‸");
    [XF] public void a_list_into_an_empty_paragraph_adds_the_list() => Paste("- x\n- y", into: "a\n\n‸").Must().Be("a\n\n- x\n- y‸");
+   [XF] public void a_list_in_a_list_into_an_empty_paragraph_that_is_further_in_than_it_has_to_be_leaves_it_in_that_list() => Paste("- x\n  - y", into: "- a\n\n    ‸").Must().Be("- a\n\n    - x\n      - y‸");
+   [XF] public void a_list_in_a_list_before_a_paragraph_that_is_further_in_than_it_has_to_be_leaves_it_in_that_list() => Paste("- x\n  - y", into: "- a\n\n    ‸b").Must().Be("- a\n\n    - x\n      - y‸\n\n  b");
+   [XF] public void a_list_into_a_paragraph_that_is_as_far_in_as_code_would_be_adds_the_list() => Paste("- x\n  - y", into: "a\n\n    ‸b").Must().Be("a\n\n- x\n  - y‸\n\nb");
    [XF] public void a_list_in_the_middle_of_a_paragraph_puts_it_between_the_two_halves() => Paste("- x\n- y", into: "a‸b").Must().Be("a\n\n- x\n- y‸\n\nb");
    [XF] public void a_table_into_a_quote_puts_it_in_the_quote() => Paste("| A |\n|---|\n| 1 |", into: "> a‸").Must().Be("> a\n>\n> | A |\n> |---|\n> | 1 |‸");
    [XF] public void several_lines_into_code_in_a_quote_puts_them_all_in_the_code() => Paste("x\n- y", into: "> ```\n> ‸\n> ```").Must().Be("> ```\n> x\n> - y‸\n> ```");
@@ -40,9 +43,9 @@ public class Pasting
    [XF] public void a_dash_over_the_first_word_shows_the_dash() => Paste("-", into: "⟦Here⟧ the").Must().Be("\\-‸ the");
    [XF] public void a_dash_over_the_first_line_of_a_paragraph_leaves_it_one_paragraph() => Paste("-", into: "⟦Here⟧\nb").Must().Be("\\-‸\nb");
    [XF] public void the_number_of_a_list_item_alone_over_the_first_word_shows_it() => Paste("1.", into: "⟦Here⟧ the").Must().Be("1\\.‸ the");
-   [XF] public void a_list_over_the_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "⟦Here⟧ the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
+   [XF] public void a_list_over_the_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "⟦Here⟧ the").Must().Be(" - x\n - y‸\n\nthe");
 
-   [XF] public void a_list_over_a_bold_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "**⟦Here⟧** the").Must().Satisfy(it => it.TrimStart() == "- x\n- y‸\n\nthe");
+   [XF] public void a_list_over_a_bold_first_word_puts_it_before_the_rest() => Paste("- x\n- y", into: "**⟦Here⟧** the").Must().Be(" - x\n - y‸\n\nthe");
 
    [XF] public void a_link_after_an_exclamation_mark_leaves_it_a_link() => Paste("[x](y)", into: "a!‸").Must().Be("a\\![x](y)‸");
    [XF] public void a_link_after_an_exclamation_mark_in_code_shows_it_as_it_is_written() => Paste("[x](y)", into: "`a!‸`").Must().Be("`a![x](y)‸`");
