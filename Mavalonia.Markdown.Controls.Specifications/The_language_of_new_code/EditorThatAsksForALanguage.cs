@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.AvaloniaBX.VisualTreeBX;
 using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code;
@@ -49,35 +50,19 @@ class EditorThatAsksForALanguage
 
    internal ListBox List => Box.GetVisualDescendants().OfType<ListBox>().Single();
 
-   ///<summary>What a person sees of the box. Null while there is none.</summary>
-   internal LanguageBoxAsSeen? Seen => IsAsking ? new LanguageBoxAsSeen(TextBox.Text ?? "", Selected, Says) : null;
+   LanguageList Languages => new(List);
 
-   ///<summary>The language that is selected in the list, as it's <see cref="Listed"/>. Null when none is, and while the box shows no list.</summary>
-   string? Selected => List is { IsEffectivelyVisible: true, SelectedItem: not null } ? TextOf(List.ContainerFromIndex(List.SelectedIndex)!) : null;
+   ///<inheritdoc cref="LanguageList.Listed"/>
+   internal IReadOnlyList<string> Listed => Languages.Listed;
+
+   ///<inheritdoc cref="LanguageList.ListedNames"/>
+   internal IReadOnlyList<string> ListedNames => Languages.ListedNames;
+
+   ///<summary>What a person sees of the box. Null while there is none.</summary>
+   internal LanguageBoxAsSeen? Seen => IsAsking ? new LanguageBoxAsSeen(TextBox.Text ?? "", Languages.Selected, Says) : null;
 
    ///<summary>What the box says in place of the list. Null while it shows the list.</summary>
-   string? Says => List.IsEffectivelyVisible ? null : TextsIn(Box).Where(it => it.FindAncestorOfType<TextBox>() is null).Select(it => it.Text!).DefaultIfEmpty().Aggregate((all, it) => $"{all} {it}");
-
-   ///<summary>Every language that the list has, from the first to the last, also those that a person has to scroll to.</summary>
-   internal IReadOnlyList<string> Listed => [..Items.Select(TextOf)];
-
-   ///<summary>As <see cref="Listed"/>, but only what people call them.</summary>
-   internal IReadOnlyList<string> ListedNames => [..Items.Select(it => TextsIn(it).First().Text!)];
-
-   ///<summary>The items of the list, from the first to the last. Each is there only while it's looked at, as the list is scrolled to one after another. None while the box shows no list.</summary>
-   IEnumerable<Control> Items => Enumerable.Range(0, List.IsEffectivelyVisible ? List.ItemCount : 0).Select(ItemAt);
-
-   Control ItemAt(int number)
-   {
-      List.ScrollIntoView(number);
-      Editor.UpdateLayout();
-      return List.ContainerFromIndex(number)!;
-   }
-
-   ///<summary>An item as it's seen: the name, and then the word that the fence gets where that is another.</summary>
-   static string TextOf(Control item) => string.Join(' ', TextsIn(item).Select(it => it.Text).Where(it => !string.IsNullOrEmpty(it)));
-
-   static IEnumerable<TextBlock> TextsIn(Visual visual) => visual.GetVisualDescendants().OfType<TextBlock>().Where(it => it.IsEffectivelyVisible);
+   string? Says => Languages.IsShown ? null : Box.GetVisibleDescendants<TextBlock>().Where(it => it.FindAncestorOfType<TextBox>() is null).Select(it => it.Text!).DefaultIfEmpty().Aggregate((all, it) => $"{all} {it}");
 
    internal EditorThatAsksForALanguage Type(string text)
    {
@@ -109,7 +94,7 @@ class EditorThatAsksForALanguage
    ///<summary>Clicks the language that is listed as <paramref name="listed"/>.</summary>
    internal EditorThatAsksForALanguage ClickInTheList(string listed)
    {
-      IDesktop.Current.Mouse.Click(ItemListedAs(listed));
+      IDesktop.Current.Mouse.Click(Languages.ItemListedAs(listed));
       return this;
    }
 
@@ -120,7 +105,6 @@ class EditorThatAsksForALanguage
       return this;
    }
 
-   internal Button? RemovalOf(string listed) => ItemListedAs(listed).GetVisualDescendants().OfType<Button>().SingleOrDefault(it => it.IsEffectivelyVisible);
-
-   Control ItemListedAs(string listed) => Items.First(it => TextOf(it) == listed);
+   ///<inheritdoc cref="LanguageList.RemovalOf"/>
+   internal Button? RemovalOf(string listed) => Languages.RemovalOf(listed);
 }
