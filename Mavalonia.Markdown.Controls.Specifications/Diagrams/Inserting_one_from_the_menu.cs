@@ -65,7 +65,8 @@ public abstract class Inserting_one_from_the_menu
       {
          var editor = new EditorInAWindow("‸");
          var types = AllIn(OpenTypes(editor));
-         while(IDesktop.Current.IsMenuOpen) editor.Press(PhysicalKey.Escape); // One closes one menu.
+         editor.Press(PhysicalKey.Escape, times: 3); // Once for each menu: that of the other types, that of the types, and that of the editor.
+         IDesktop.Current.IsMenuOpen.Must().BeFalse();
 
          var failed = new List<string>();
          foreach(var choices in types)

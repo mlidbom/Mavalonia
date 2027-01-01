@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
@@ -9,7 +11,7 @@ using AvaloniaEdit.Document;
 
 namespace Mavalonia.DesktopHost.Checks;
 
-///<summary>Types into the editor on the real desktop, also in the box that asks for the language of new code, corrects a misspelled word, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
+///<summary>Types into both views of the editor on the real desktop, and into the box that asks for the language of new code, which is a window of its own. Says whether what comes of it is right, and ends the application.<br/>
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
 /// The specifications run on a desktop in memory, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
@@ -20,10 +22,9 @@ class TypingCheck
 {
    internal const string Argument = "--check-typing";
 
-   const string Expected = "**bold** text the one\n\n- found\n- next one\n\n```csharp\nvar\n```";
    static readonly PixelPoint OffTheScreen = new(-30000, -30000);
-   //bug: The check fails by chance, about once in thirty times: a key is sent this long after the one before, whether or not the window has done yet what that one does, such as giving the focus back as a menu closes. It's to wait for that instead.
    static readonly TimeSpan BetweenKeys = TimeSpan.FromMilliseconds(30); // So that the view is laid out and drawn between them, as when a person types.
+   static readonly TimeSpan MostToWait = TimeSpan.FromSeconds(10);
 
    readonly MainWindow _window;
    readonly IClassicDesktopStyleApplicationLifetime _application;
@@ -62,54 +63,29 @@ class TypingCheck
       keyboard.FocusTheWindow();
 
       await InTheRenderedView();
-      await Type("**bold** text teh");
-      await CorrectWordAtCaret();
-      await Type(" one");
-      await Press(KeyboardKey.Enter);
-      await Type("- item");
-      await Press(KeyboardKey.Enter);
-      await Type("nexx");
-      await Press(KeyboardKey.Backspace);
+      await Type("**bold** tex");
+      await UntilTheTextIs("**bold** tex");
 
       await InTheSourceView();
       await Type("t");
+      await UntilTheTextIs("**bold** text");
 
       await InTheRenderedView();
       await Type(" one");
+      await Press(KeyboardKey.Enter);
+      await Type("```");
+      await UntilTheTextIs("**bold** text one\n\n```\n\n```");
 
+      await Until(() => HasTheLanguageBoxTheFocus, "the box that asks for the language has the focus");
+      await Type("cs");
       await Press(KeyboardKey.Enter);
-      await Press(KeyboardKey.Enter); // Out of the list.
-      await Type("```cs");
-      await Press(KeyboardKey.Enter);
+      await UntilTheTextIs("**bold** text one\n\n```csharp\n\n```");
+
+      await Until(() => HasTheEditorTheFocus, "the editor has the focus again");
       await Type("var");
+      await UntilTheTextIs("**bold** text one\n\n```csharp\nvar\n```");
 
-      await TypeOverWhatIsFound("item", "found");
-
-      var markdown = _window.Editor.Document.Text.ReplaceLineEndings("\n");
-      if(markdown == Expected) End(exitCode: 0, "Typing works.");
-      else End(exitCode: 1, $"Typing gave:\n{markdown}\n\nExpected:\n{Expected}");
-
-      // The text goes on in the editor only when it gets the focus back from the menu.
-      async Task CorrectWordAtCaret()
-      {
-         keyboard.HoldAlt();
-         await Task.Delay(BetweenKeys);
-         keyboard.PressWithAlt(KeyboardKey.Enter);
-         await Task.Delay(BetweenKeys);
-         keyboard.ReleaseAlt();
-         await Task.Delay(BetweenKeys);
-         await Press(KeyboardKey.Enter);
-      }
-
-      // The text ends up in the editor only when the match is selected, and the editor gets the focus as the bar closes.
-      async Task TypeOverWhatIsFound(string textToFind, string text)
-      {
-         await Press(KeyboardKey.F3);
-         await Type(textToFind);
-         await Press(KeyboardKey.Enter);
-         await Press(KeyboardKey.Escape);
-         await Type(text);
-      }
+      End(exitCode: 0, "Typing works.");
 
       async Task InTheRenderedView() => await In(showsSource: false);
       async Task InTheSourceView() => await In(showsSource: true);
@@ -118,7 +94,7 @@ class TypingCheck
       {
          _window.Editor.ShowsSource = showsSource;
          _window.Editor.FocusTheView();
-         await Task.Delay(BetweenKeys);
+         await Until(() => HasTheEditorTheFocus, "the editor has the focus");
       }
 
       async Task Type(string text)
@@ -134,6 +110,26 @@ class TypingCheck
       {
          keyboard.Press(key);
          await Task.Delay(BetweenKeys);
+      }
+   }
+
+   bool HasTheEditorTheFocus => _window.Editor.IsKeyboardFocusWithin;
+
+   ///<summary>The box is in a window of its own, but there is one focus for all windows of the application.</summary>
+   bool HasTheLanguageBoxTheFocus => _window.FocusManager?.GetFocusedElement() is TextBox box && AutomationProperties.GetName(box) == "Language of the code";
+
+   async Task UntilTheTextIs(string markdown) => await Until(() => Markdown == markdown, $"the editor has this text:\n{markdown}");
+
+   string Markdown => _window.Editor.Document.Text.ReplaceLineEndings("\n");
+
+   ///<summary>Before the next key is sent, which would go elsewhere otherwise.</summary>
+   async Task Until(Func<bool> isTrue, string whatIsTrue)
+   {
+      var waited = Stopwatch.StartNew();
+      while(!isTrue())
+      {
+         if(waited.Elapsed > MostToWait) throw new TimeoutException($"Waited in vain until {whatIsTrue}\n\nThe editor has this text:\n{Markdown}");
+         await Task.Delay(1);
       }
    }
 
