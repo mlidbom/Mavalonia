@@ -56,6 +56,12 @@ sealed partial class NativeEditorWindow
       }
    }
 
+   internal string GetTitle()
+   {
+      var title = new char[100];
+      return new string(title, 0, GetWindowText(_handle, title, title.Length));
+   }
+
    internal Size Size
    {
       get
@@ -205,6 +211,10 @@ sealed partial class NativeEditorWindow
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    private static partial uint GetWindowThreadProcessId(nint window, out int process);
+
+   [LibraryImport("user32.dll", EntryPoint = "GetWindowTextW", StringMarshalling = StringMarshalling.Utf16)]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   private static partial int GetWindowText(nint window, [Out] char[] text, int length);
 
    [LibraryImport("user32.dll")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

@@ -111,14 +111,18 @@ public class An_editor_process : IDisposable
          _window = Open();
       }
 
-      ///<summary>The window, opened by a click on the link at the diagram, or the one that is open already.</summary>
+      ///<summary>The window, opened by a click on the link Edit at the diagram, or the one that is open already.</summary>
       NativeEditorWindow Open() => WaitFor(() =>
       {
          ClickAlongTheTopOfTheDiagram();
-         return NativeEditorWindow.InFrontOf(_ide);
+         var window = NativeEditorWindow.InFrontOf(_ide);
+         if(window is null || window.GetTitle() == "Edit diagram") return window;
+
+         window.PressTogether(VirtualKey.Escape); // The link Open beside Edit has opened it, to read the code in.
+         return null;
       });
 
-      ///<summary>Where the link is, once the diagram is drawn, while the pointer is at that.</summary>
+      ///<summary>Where the links are, once the diagram is drawn, while the pointer is at that. A click misses a link when Windows has told before it that the pointer has left.</summary>
       void ClickAlongTheTopOfTheDiagram()
       {
          for(var x = 100; x < 400 && NativeEditorWindow.InFrontOf(_ide) is null; x += 12) ClickAndWait(new Point(x, 32));
