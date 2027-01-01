@@ -1,8 +1,10 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 using static Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code.EditorThatAsksForALanguage;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code;
@@ -22,6 +24,14 @@ public class Leaving_the_box
       var editor = AfterAFence("one\n\n‸").Type("cs");
       editor.Window.Click(new Point(300, 18));
       (editor.IsAsking, editor.Type("x").Markdown).Must().Be((false, "onex‸\n\n```\n\n```"));
+   }
+
+   [XFOnUIThread] public void by_going_to_another_window_and_back_goes_to_the_code_without_a_language()
+   {
+      var editor = AfterAFence().Type("cs");
+      _ = new HeadlessWindow(new TextBox()); // Is in front, and has the keyboard.
+      editor.Window.SwitchTo();
+      AfterTypingInTheCode(editor).Must().SequenceEqual(WithoutALanguage);
    }
 
    [XFOnUIThread] public async Task by_pasting_several_lines_puts_them_in_the_code_without_a_language()
@@ -49,7 +59,7 @@ public class Leaving_the_box
    [XFOnUIThread] public void is_not_done_by_the_right_button_which_opens_no_menu()
    {
       var editor = AfterAFence();
-      editor.Window.RightClick(editor.BoundsOf(editor.TextBox).Center);
+      IDesktop.Current.Mouse.RightClick(editor.TextBox);
       editor.Type("cs").Seen.Must().Be(new LanguageBoxAsSeen("cs", Selected: "C# csharp"));
    }
 

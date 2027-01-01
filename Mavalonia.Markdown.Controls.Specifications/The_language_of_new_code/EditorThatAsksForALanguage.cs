@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code;
 
@@ -33,9 +34,7 @@ class EditorThatAsksForALanguage
    internal HeadlessWindow Window => _editor.Window;
    internal string Markdown => _editor.Markdown;
 
-   Visual Everything => TopLevel.GetTopLevel(Editor)!;
-
-   TextBox? TextBoxOrNull => Everything.GetVisualDescendants().OfType<TextBox>().SingleOrDefault(it => AutomationProperties.GetName(it) == "Language of the code");
+   TextBox? TextBoxOrNull => Window.Seen<TextBox>().SingleOrDefault(it => AutomationProperties.GetName(it) == "Language of the code");
 
    internal TextBox TextBox => TextBoxOrNull ?? throw new InvalidOperationException("It doesn't ask for a language.");
 
@@ -110,14 +109,14 @@ class EditorThatAsksForALanguage
    ///<summary>Clicks the language that is listed as <paramref name="listed"/>.</summary>
    internal EditorThatAsksForALanguage ClickInTheList(string listed)
    {
-      Window.ClickTheCenterOf(ItemListedAs(listed));
+      IDesktop.Current.Mouse.Click(ItemListedAs(listed));
       return this;
    }
 
    ///<summary>Clicks the ✕ of the language that is listed as <paramref name="listed"/>.</summary>
    internal EditorThatAsksForALanguage RemoveFromTheList(string listed)
    {
-      Window.ClickTheCenterOf(RemovalOf(listed)!);
+      IDesktop.Current.Mouse.Click(RemovalOf(listed)!);
       return this;
    }
 

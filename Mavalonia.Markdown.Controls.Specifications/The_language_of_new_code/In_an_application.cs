@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
@@ -14,6 +15,7 @@ public class In_an_application
 {
    readonly EditorThatAsksForALanguage _editor = new();
    readonly TextBox _other = new() { [DockPanel.DockProperty] = Dock.Bottom };
+   readonly Border _withoutTheKeyboard = new() { Height = 30, Background = Brushes.Gray, [DockPanel.DockProperty] = Dock.Top };
    readonly DockPanel _application = new();
    readonly List<string> _seen = [];
 
@@ -21,6 +23,7 @@ public class In_an_application
    {
       _editor.Window.Content = new Panel(); // The editor can't be put in the application's panel before it's out of the window.
       _application.Children.Add(_other);
+      _application.Children.Add(_withoutTheKeyboard);
       _application.Children.Add(_editor.Editor);
       _editor.Window.Content = _application;
       _editor.Editor.FocusTheView();
@@ -117,6 +120,12 @@ public class In_an_application
    [XFOnUIThread] public void that_gives_the_keyboard_to_the_editor_closes_the_box()
    {
       _editor.Editor.FocusTheView();
+      (_editor.IsAsking, _editor.Type("x").Markdown).Must().Be((false, "```\nx‸\n```"));
+   }
+
+   [XFOnUIThread] public void where_something_is_clicked_that_does_not_take_the_keyboard_the_box_closes_and_the_code_has_it()
+   {
+      _editor.Window.ClickTheCenterOf(_withoutTheKeyboard);
       (_editor.IsAsking, _editor.Type("x").Markdown).Must().Be((false, "```\nx‸\n```"));
    }
 

@@ -1,11 +1,11 @@
 using Avalonia;
-using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
-///<summary>The Avalonia application that specifications run in. It has no desktop: its windows exist only in memory.</summary>
+///<summary>The Avalonia application that specifications run in. Its windows exist only in memory, on an <see cref="IDesktop"/>. There, each window, dialog, menu and tooltip is a window of its own, and behaves as on Windows.</summary>
 class HeadlessApplication : Application
 {
    public override void Initialize()
@@ -18,6 +18,6 @@ class HeadlessApplication : Application
    // ReSharper disable once UnusedMember.Global
    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<HeadlessApplication>()
                                                             .UseSkia()
-                                                            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                                                            .UseTestalonia()
                                                             .WithInterFont();
 }

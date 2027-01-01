@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using AvaloniaEdit.Document;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Tables;
 
@@ -21,10 +22,10 @@ public class An_editor_with_a_table_that_is_released
 
    public An_editor_with_a_table_that_is_released() => _editor = Show(_document);
 
-   [XFOnUIThread] public async Task while_a_tooltip_is_shown_is_not_kept_alive_by_it()
+   [XFOnUIThread] public void while_a_tooltip_is_shown_is_not_kept_alive_by_it()
    {
       _window.MoveThePointerTo(Cell);
-      await TableInEditor.WaitUntil(() => _window.Seen<ToolTip>().Any());
+      IDesktop.Current.WaitUntil(() => _window.Seen<ToolTip>().Any(), "the tooltip is shown");
       IsKeptAliveOnceReleased().Must().BeFalse();
    }
 

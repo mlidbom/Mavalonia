@@ -40,6 +40,14 @@ public class When_a_person_closes_a_window : IDisposable
 
    static (Size Size, WindowState State) Describe(Window window) => (window.ClientSize, window.WindowState);
 
+   ///<summary>The state that it has, and how large it is once it's restored from that.</summary>
+   static (Size RestoredSize, WindowState State) DescribeAndRestore(Window window)
+   {
+      var state = window.WindowState;
+      SetState(window, WindowState.Normal);
+      return (window.ClientSize, state);
+   }
+
    [XFOnUIThread] public void the_first_is_as_large_as_it_says() => Describe(Show(WindowKind.Code)).Must().Be((new Size(1000, 620), WindowState.Normal));
 
    public class that_they_have_made_smaller : When_a_person_closes_a_window
@@ -75,13 +83,13 @@ public class When_a_person_closes_a_window : IDisposable
             window.Close();
          }
 
-         [XFOnUIThread] public void the_next_is_maximized_too_and_as_large_as_before_once_it_is_restored() => Describe(Show(WindowKind.Code)).Must().Be((new Size(500, 400), WindowState.Maximized));
+         [XFOnUIThread] public void the_next_is_maximized_too_and_as_large_as_before_once_it_is_restored() => DescribeAndRestore(Show(WindowKind.Code)).Must().Be((new Size(500, 400), WindowState.Maximized));
 
          public class and_the_next_as_soon_as_it_was_opened : and_then_have_closed_a_maximized_one
          {
             public and_the_next_as_soon_as_it_was_opened() => Show(WindowKind.Code).Close();
 
-            [XFOnUIThread] public void the_one_after_that_is_maximized_too_and_as_large_as_before_once_it_is_restored() => Describe(Show(WindowKind.Code)).Must().Be((new Size(500, 400), WindowState.Maximized));
+            [XFOnUIThread] public void the_one_after_that_is_maximized_too_and_as_large_as_before_once_it_is_restored() => DescribeAndRestore(Show(WindowKind.Code)).Must().Be((new Size(500, 400), WindowState.Maximized));
          }
       }
 
@@ -95,7 +103,7 @@ public class When_a_person_closes_a_window : IDisposable
             window.Close();
          }
 
-         [XFOnUIThread] public void the_next_is_maximized_too_and_as_large_as_that_once_it_is_restored() => Describe(Show(WindowKind.Code)).Must().Be((new Size(700, 600), WindowState.Maximized));
+         [XFOnUIThread] public void the_next_is_maximized_too_and_as_large_as_that_once_it_is_restored() => DescribeAndRestore(Show(WindowKind.Code)).Must().Be((new Size(700, 600), WindowState.Maximized));
       }
 
       public class and_then_have_closed_one_as_soon_as_it_was_resized : that_they_have_made_smaller

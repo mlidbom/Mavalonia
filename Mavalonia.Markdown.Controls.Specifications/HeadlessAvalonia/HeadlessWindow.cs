@@ -2,12 +2,14 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Embedding;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
@@ -39,7 +41,7 @@ class HeadlessWindow
       return new HeadlessWindow(root);
    }
 
-   ///<summary>The window that <paramref name="control"/> is in. Our menus and popups are in that of what they are shown over.</summary>
+   ///<summary>The window that <paramref name="control"/> is in. That of what is in a popup, such as a menu, is the popup itself.</summary>
    public static HeadlessWindow Around(Control control) => new(TopLevel.GetTopLevel(control)!);
 
    ///<summary>Not of another program.</summary>
@@ -61,8 +63,19 @@ class HeadlessWindow
    public ThemeVariant ActualTheme => _window.ActualThemeVariant;
    public bool IsOpen => _window.IsVisible;
 
-   ///<summary>What is in it, and seen.</summary>
-   public IEnumerable<T> Seen<T>() where T : Control => _window.GetVisualDescendants().OfType<T>().Where(it => it.IsEffectivelyVisible);
+   ///<summary>What is in it or in a popup over it, such as a tooltip, and seen.</summary>
+   public IEnumerable<T> Seen<T>() where T : Control => WithItsPopups.SelectMany(it => it.GetVisualDescendants()).OfType<T>().Where(it => it.IsEffectivelyVisible);
+
+   ///<summary>The window, and each popup that is open over it, or over another popup of it. A popup is a window of its own, as on Windows, unless the application has it drawn inside the window.</summary>
+   IEnumerable<TopLevel> WithItsPopups
+   {
+      get
+      {
+         return _window.OpenedPopups.SelectMany(WithThoseOverIt).Select(it => TopLevel.GetTopLevel(it.Child)!).Prepend(_window).Distinct();
+
+         static IEnumerable<Popup> WithThoseOverIt(Popup popup) => popup.OpenedPopups.SelectMany(WithThoseOverIt).Prepend(popup);
+      }
+   }
 
    ///<summary>The button that says <paramref name="label"/>. Null when none is seen.</summary>
    public Button? FindButton(string label) => Seen<Button>().SingleOrDefault(it => it.Content as string == label);
@@ -73,6 +86,12 @@ class HeadlessWindow
       OwnWindow.Close();
       DoWhatIsPending();
    }
+
+   ///<summary>As by its title bar, until its corner is at <paramref name="position"/> on the screen.</summary>
+   public void MoveTo(PixelPoint position) => IDesktop.Current.GetFrame(OwnWindow).MoveTo(position);
+
+   ///<summary>As by its button on the taskbar.</summary>
+   public void SwitchTo() => IDesktop.Current.SwitchTo(OwnWindow);
 
    public IClipboard Clipboard => _window.Clipboard!;
 
@@ -242,16 +261,17 @@ class HeadlessWindow
       DoWhatIsPending();
    }
 
-   ///<summary>Where <paramref name="point"/> of <paramref name="visual"/> is in the window.</summary>
-   public Point PointOf(Visual visual, Point point) => visual.TranslatePoint(point, _window)!.Value;
+   ///<summary>Where <paramref name="point"/> of <paramref name="visual"/>, which is in the window or in a popup over it, is from the corner of the window.</summary>
+   public Point PointOf(Visual visual, Point point) => visual.TranslatePoint(point, _window) ?? _window.PointToClient(visual.PointToScreen(point));
 
    ///<summary>Where <paramref name="point"/> of the window is in <paramref name="visual"/>.</summary>
    public Point PointIn(Visual visual, Point point) => _window.TranslatePoint(point, visual)!.Value;
 
+   ///<summary>A picture of the window with the popups over it. It's larger than the window where one of them goes beyond that.</summary>
    public RenderedFrame RenderFrame()
    {
       DoWhatIsPending();
-      using var frame = _window.CaptureRenderedFrame()!;
+      using var frame = _window is Window window ? IDesktop.Current.CaptureScreenshot(window) : _window.CaptureRenderedFrame()!;
       return new RenderedFrame(frame);
    }
 
