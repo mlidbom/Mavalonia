@@ -43,7 +43,7 @@ public class The_place_of_the_box
       }
 
       [XFOnUIThread] public void is_right_above_the_line() => _editor.Must().Satisfy(it => IsRightAboveTheLine(it) && HasTheListAboveWhatIsTypedIn(it));
-      [XFOnUIThread] public void is_right_above_the_line_also_when_fewer_languages_are_listed() => _editor.Type("c#").Must().Satisfy(it => IsRightAboveTheLine(it));
+      [XFOnUIThread] public void is_right_above_the_line_also_when_fewer_languages_are_listed() => _editor.Type("c#").Must().Satisfy(IsRightAboveTheLine);
    }
 
    ///<summary>As one does with <see cref="Popup.ShouldUseOverlayLayer"/>, or with the option <c>OverlayPopups</c> of its platform.</summary>
@@ -58,7 +58,7 @@ public class The_place_of_the_box
          EditorThatAsksForALanguage.AfterAFence(AtTheBottomOfTheWindow).Must().Satisfy(it => IsRightAboveTheLine(it) && HasTheListAboveWhatIsTypedIn(it) && IsInTheWindowOfTheEditor(it));
 
       [XFOnUIThread] public void is_right_above_the_line_at_the_bottom_of_the_window_also_when_fewer_languages_are_listed() =>
-         EditorThatAsksForALanguage.AfterAFence(AtTheBottomOfTheWindow).Type("c#").Must().Satisfy(it => IsRightAboveTheLine(it));
+         EditorThatAsksForALanguage.AfterAFence(AtTheBottomOfTheWindow).Type("c#").Must().Satisfy(IsRightAboveTheLine);
 
       [XFOnUIThread] public void gives_the_keyboard_back_to_the_code_as_it_closes() => EditorThatAsksForALanguage.AfterAFence().Type("cs").PressEnter().Type("x").Markdown.Must().Be("```csharp\nx‸\n```");
 

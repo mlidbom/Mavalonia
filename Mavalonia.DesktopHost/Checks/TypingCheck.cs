@@ -12,7 +12,7 @@ namespace Mavalonia.DesktopHost.Checks;
 ///<summary>Types into the editor on the real desktop, also in the box that asks for the language of new code, corrects a misspelled word, and finds in it with the find bar, says whether what comes of it is right, and ends the application.<br/>
 /// The exit code is 0 when it is right.</summary>
 ///<remarks>
-/// The specifications run on the headless platform, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
+/// The specifications run on a desktop in memory, which lacks what the real one has, such as input methods. That once hid that typing the first character threw.<br/>
 /// The window is off the screen and never in front, and its popups, which Avalonia moves onto the screen, are drawn transparent, to disturb whoever is using the computer as little as possible.<br/>
 /// It isn't unnoticeable, though: Magnus saw its windows while he watched a film full screen (2026-12-30). So run it once, and not again and again, such as to find out how often it fails.
 /// </remarks>

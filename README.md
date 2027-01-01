@@ -73,12 +73,13 @@ The links are whole URLs, as this file is the package's page on nuget.org too.
   - In all documents of the sets, and not only in every eleventh: `-- --all`. It finds what is rare too, and takes some minutes.
 - **Measure how fast the controls are:** `dotnet run -c Release --project Mavalonia.Markdown.Controls.Measurements`, with how many messages of a chat as arguments, `links` for one view of a long document with 6,000 links, `typing` for typing in an editor of such a document, and `drawn` for typing in one whose links the application draws, or none for 100 and 1,000 messages and all of those
 - **Make the picture above again:** `dotnet run --project Mavalonia.DesktopHost -- --screenshot images/desktop-host.png`. It draws the window off the screen, at twice its size.
-- **Check that typing, the language of new code, correcting a misspelled word, and finding with the find bar work on the real desktop:** `dotnet run --project Mavalonia.DesktopHost -- --check-typing`. The specifications run on the headless platform, which has no input methods. The window is off the screen and doesn't take the focus, but whoever is using the computer may still see it, such as over a film that is shown full screen: run it once, not in a loop. The exit code is 0 when it works. With `--on-a-hesk` too, nobody sees it, and it works there as well. Whether the input methods are the same there hasn't been checked.
+- **Check that typing, the language of new code, correcting a misspelled word, and finding with the find bar work on the real desktop:** `dotnet run --project Mavalonia.DesktopHost -- --check-typing`. The specifications run on a desktop in memory, which has no input methods. The window is off the screen and doesn't take the focus, but whoever is using the computer may still see it, such as over a film that is shown full screen: run it once, not in a loop. The exit code is 0 when it works. With `--on-a-hesk` too, nobody sees it, and it works there as well. Whether the input methods are the same there hasn't been checked.
 
 ## Specifications that use controls
 
 - Put `[XFOnUIThread]` on them instead of `[XF]`: the constructors and the disposal then run on the UI thread too.
-- `HeadlessWindow` clicks, types and renders frames. A rendered frame saved with `SaveForInspectionAs` ends up in `artifacts/rendered-frames`.
+- They run on the desktop in memory of our package [Testalonia](https://github.com/mlidbom/Testalonia), where menus, tooltips and other popups are windows of their own, as on Windows. `IDesktop.Current` is that desktop, such as to click a control as a person can.
+- `HeadlessWindow` clicks at a point of a text, types and renders frames. A rendered frame saved with `SaveForInspectionAs` ends up in `artifacts/rendered-frames`.
 - `Avalonia.Headless.XUnit` is not used: it [breaks on xunit.v3 4.x](https://github.com/AvaloniaUI/Avalonia/issues/22072), which Compze.xUnitBDD needs.
 
 Avalonia is a registered trademark of AvaloniaUI OÜ. This project is not affiliated with it.
