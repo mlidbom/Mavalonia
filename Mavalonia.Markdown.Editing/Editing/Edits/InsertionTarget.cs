@@ -21,10 +21,15 @@ class InsertionTarget
    ///<summary>Null when there is text to replace.</summary>
    readonly Caret? _caret;
 
+   readonly Lazy<SourceChange?> _replacementByALetter;
+   readonly Lazy<SourceChange?> _replacementByALetterInOtherFormatting;
+
    InsertionTarget(RenderedRange replaced, Caret? caret)
    {
       Replaced = replaced;
       _caret = caret;
+      _replacementByALetter = new Lazy<SourceChange?>(() => ReplacementBy(FormattedText.Typed(Letter, Formatting)).ThatLooksRight());
+      _replacementByALetterInOtherFormatting = new Lazy<SourceChange?>(() => ReplacementBy(FormattedText.Typed(Letter, Formatting)).ThatShowsAllTextInOtherFormatting());
    }
 
    internal static InsertionTarget At(Caret caret) => new(caret.EmptyRange, caret);
@@ -68,6 +73,14 @@ class InsertionTarget
    ///<summary>The object that text that is inserted is right before. Null when it's before none.</summary>
    internal InlineObject? ObjectAfterIt => Replaced.End.CharAfter?.ShownObject;
 
+   ///<summary>Whether bold, italic or strikethrough starts or ends where text is inserted. What is right beside their delimiters decides whether those are markup.</summary>
+   internal bool IsBesideDelimitersOfAFormat => FormatsWithDelimiters(Replaced.Start.CharBefore) != FormatsWithDelimiters(Replaced.End.CharAfter);
+
+   static TextFormats FormatsWithDelimiters(RenderedChar? it) => it?.Formatting.Without(TextFormats.Code).Formats ?? TextFormats.None;
+
+   ///<summary>Whether <paramref name="markdown"/>, inserted, is in a <see cref="PathOnWindows"/>, such as a word between the last two backslashes of <c>\\\</c>.</summary>
+   internal bool IsInAPathWith(string markdown) => Insert(markdown) is var insertion && PathOnWindows.IsInATokenAtAnEndOf(insertion.Written, insertion.After.Source);
+
    ///<summary>Whether <paramref name="markdown"/>, inserted, is a link right after an exclamation mark, which would make an image of it. In code, it's neither.</summary>
    internal bool MakesAnImageOf(string markdown) => TextBeforeIt.EndsWith('!', StringComparison.Ordinal) && markdown.StartsWith('[', StringComparison.Ordinal) && !Formatting.Has(TextFormats.Code);
 
@@ -94,7 +107,7 @@ class InsertionTarget
    internal SourceChange InsertText(FormattedText text, string markdown)
    {
       var insertion = Insert(markdown);
-      var change = ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Inside(FormattingOfTheReplacedText)).ThatLooksRight() ?? insertion;
+      var change = ReplacementBy(text).ThatLooksRight(tryFirst: insertion) ?? ReplacementBy(text.Inside(FormattingOfTheReplacedText)).ThatLooksRight() ?? ReplacementBy(text).ThatShowsAllTextInOtherFormatting() ?? insertion;
       return EndsWithALinkOfItsOwn(text) ? change.WithTheLinkBeforeTheCaretInserted : change;
    }
 
@@ -123,24 +136,18 @@ class InsertionTarget
 
    SourceChange ReplaceBy(string markdown)
    {
-      var (replaced, replacement) = (ReplacementByALetter.Replaced, ReplacementByALetter.Replacement);
-      var start = ReplacementByALetter.Caret - Letter.Length;
+      var byALetter = ReplacementByALetter ?? (CanBeShownWhereALetterCannot() ? null : ReplacementByALetterInOtherFormatting) ?? ReplacementBy(FormattedText.Typed(Letter, Formatting)).Plain();
+      var (replaced, replacement) = (byALetter.Replaced, byALetter.Replacement);
+      var start = byALetter.Caret - Letter.Length;
       var (before, after) = (replacement[..(start - replaced.Start)], replacement[(start - replaced.Start + Letter.Length)..]);
 
       return SourceChange.Replace(Rendered, replaced, before + markdown + after).WithInserted(new SourceRange(start, start + markdown.Length));
+
+      // After a space or a dot, bold text can start with a bracket, which it can't after a letter.
+      bool CanBeShownWhereALetterCannot() => string.IsNullOrWhiteSpace(markdown) || ReplacementBy(FormattedText.Typed(markdown, Formatting)).ThatLooksRight() is not null;
    }
 
-   SourceChange ReplacementByALetter
-   {
-      get
-      {
-         return field ??= Replace();
-
-         SourceChange Replace()
-         {
-            var replacement = ReplacementBy(FormattedText.Typed(Letter, Formatting));
-            return replacement.ThatLooksRight() ?? replacement.Plain();
-         }
-      }
-   }
+   ///<summary>Null when no markdown shows the letter and what is beside it as they're to be formatted.</summary>
+   SourceChange? ReplacementByALetter => _replacementByALetter.Value;
+   SourceChange? ReplacementByALetterInOtherFormatting => _replacementByALetterInOtherFormatting.Value;
 }

@@ -39,6 +39,8 @@ class RestOfAListItem
    ///</remarks>
    internal IEnumerable<SourceChange> WaysToGoInto(BlockContainers containers, SourceChange change)
    {
+      if(!_lines.AreAfter(change)) return [change];
+
       var (asFarInAsItWas, inLineWithTheItem) = (LinesIn(containers).In(_range), LinesIn(containers).In(_range, _indentationOfTheItem));
       var goesIntoAnotherItem = containers.Count == _containers.Count;
 

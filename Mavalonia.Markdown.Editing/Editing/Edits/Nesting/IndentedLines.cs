@@ -32,10 +32,13 @@ class IndentedLines
 
    internal bool AreIndentedWithTabs => _lines.Any(it => !it.IsBlank && CanGoFurtherOut(it) && it.IsIndentedWithTabs);
 
+   ///<summary>Whether all that <paramref name="change"/> replaces is before the lines. The first of them isn't after a block that ends on it, such as text that a table is read from the last line of.</summary>
+   internal bool AreAfter(SourceChange change) => change.Replaced.End <= _range.Start;
+
    ///<summary>The ways to make <paramref name="change"/> with the lines as far in as they are or further out, the furthest out first: with the least far in of them where a part of its own indentation ends, such as after a tab, and then at any other column.</summary>
    internal IEnumerable<SourceChange> WaysToGoAsFarOutAsTheyCan(SourceChange change)
    {
-      if(LeastFarIn is not {} leastFarIn) return [];
+      if(LeastFarIn is not {} leastFarIn || !AreAfter(change)) return [];
 
       var columns = leastFarIn.ColumnsInItsIndentation.Union(Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn));
       return columns.Select(column => FurtherOut(change, by: leastFarIn.Column - column));
@@ -43,12 +46,12 @@ class IndentedLines
 
    ///<summary>The ways to make <paramref name="change"/> with the lines further out, the least far out first.</summary>
    internal IEnumerable<SourceChange> WaysToGoFurtherOut(SourceChange change) =>
-      LeastFarIn is {} leastFarIn ? Enumerable.Range(1, leastFarIn.Column - leastFarIn.FirstColumn).Select(by => FurtherOut(change, by)) : [];
+      LeastFarIn is {} leastFarIn && AreAfter(change) ? Enumerable.Range(1, leastFarIn.Column - leastFarIn.FirstColumn).Select(by => FurtherOut(change, by)) : [];
 
    SourceChange FurtherOut(SourceChange change, int by) =>
       Replace(change, [.._lines.Select(it => CanGoFurtherOut(it) ? it.WithItsTextAt(Math.Max(it.FirstColumn, it.Column - by)) : it.AsItIs).SelectMany((line, number) => number == 0 ? line : [_rendered.Source.LineBreak, ..line])]);
 
-   ///<summary>Makes <paramref name="change"/>, which changes only what is before the lines, and puts <paramref name="lines"/> in place of them.</summary>
+   ///<summary>Makes <paramref name="change"/>, which the lines <see cref="AreAfter"/>, and puts <paramref name="lines"/> in place of them.</summary>
    internal SourceChange Replace(SourceChange change, IReadOnlyList<MarkdownPart> lines) =>
       change.FollowedBy(SourceChange.Replace(change.After, new SourceRange(change.Move(_range.Start), change.Move(_range.End)), [..lines.Select(it => it.MovedBy(change))]));
 }

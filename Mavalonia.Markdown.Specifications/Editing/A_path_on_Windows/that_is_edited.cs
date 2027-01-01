@@ -40,6 +40,23 @@ public class that_is_edited
    [InlineData(@"‸C:\Dev\_a and __b__ *c*", "in ", @"in ‸C:\Dev\_a and __b__ *c*")]
    public void by_typing_a_word_before_it_leaves_it_written_as_it_is(string markdown, string typed, string written) => Of(markdown, Type(typed)).Must().Be(written);
 
+   [Theory]
+   [InlineData(@"⟦a *C:\Dev⟧\_a*", "x", @"[Italic: x\_a]")]
+   [InlineData(@"⟦a *C:⟧\some\folder* b", "x", @"[Italic: x\some\folder] b")]
+   [InlineData(@"⟦a **C:\Dev⟧\_a\_b**", "x", @"[Bold: x\_a\_b]")]
+   [InlineData(@"⟦a *C:\Dev⟧\_a*", ".", @".[Italic: \_a]")]
+   [InlineData(@"src\⟦main⟧.cs", ".", @"src\..cs")]
+   [InlineData(@"src\⟦main⟧", "-", @"src\-")]
+   public void by_typing_over_its_start_and_the_text_before_it_shows_the_rest_with_all_backslashes(string markdown, string typed, string shown) => Shown(markdown, Type(typed)).Must().Be(shown);
+
+   [Theory]
+   [InlineData(@"a⟦ *C:\Dev⟧\_a*", @"a\[Italic: _a]")]
+   [InlineData(@"src\⟦main⟧.cs", @"src\.cs")]
+   [InlineData(@"*src\⟦main* a⟧.cs", @"[Italic: src\].cs")]
+   public void by_deleting_a_part_of_it_shows_the_rest_with_all_backslashes(string markdown, string shown) => Shown(markdown, it => it.DeleteCharacterBefore()).Must().Be(shown);
+
+   [XF] public void by_pasting_a_word_between_its_backslashes_shows_all_of_them() => Shown(@"\\‸\a", it => it.Paste("x")).Must().Be(@"\x\a");
+
    [XF] public void by_deleting_its_drive_and_typing_another_leaves_it_written_as_it_is() => Of(@"C‸:\Dev\_a", it => it.DeleteCharacterBefore(), Type("D")).Must().Be(@"D‸:\Dev\_a");
    [XF] public void by_typing_a_letter_before_it_and_deleting_that_leaves_it_written_as_it_is() => Of(@"‸C:\_a", Type("x"), it => it.DeleteCharacterBefore()).Must().Be(@"‸C:\_a");
 

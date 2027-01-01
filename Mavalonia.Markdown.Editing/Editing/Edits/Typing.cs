@@ -53,7 +53,7 @@ class Typing
       var replacement = _target.ReplacementBy(written);
       var inserted = _target.Insert(written.MarkdownWithoutFormatting);
 
-      return (IsMarkup(text, inserted, replacement) ? replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) : replacement.ThatLooksRight(tryFirst: inserted)) ?? inserted;
+      return (IsMarkup(text, inserted, replacement) ? replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) : replacement.ThatLooksRight(tryFirst: inserted) ?? replacement.ThatShowsAllTextInOtherFormatting()) ?? inserted;
    }
 
    //bug: Words typed at the end of a line, before a single space that ends it, make a hard line break of the soft one: " x" typed after the a of "a \nb"
@@ -69,21 +69,30 @@ class Typing
 
       return IsMarkup(text, inserted, replacement)
                 ? inserted
-                : replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? inserted;
+                : replacement.ThatLooksRightWithTheEscapesThatThereAre(tryFirst: inserted) ?? _target.ReplacementBy(typed.WithPunctuationEscaped).ThatLooksRight() ?? replacement.ThatShowsAllTextInOtherFormatting() ?? inserted;
    }
 
    ///<summary>Whether <paramref name="inserted"/> shows <paramref name="text"/> otherwise than as text since it's markup.</summary>
    bool IsMarkup(string text, SourceChange inserted, TextReplacement replacement) =>
-      MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted) && !MakesAHardLineBreak(inserted) && !BreaksTheObjectAfterIt(text) && !IsOnlyInTheWayOfAPath(text, inserted, replacement);
+      MayBeMarkup(text) && _formatting == _target.Formatting && !replacement.LooksRight(inserted) && !MakesATable(inserted) && !MakesAHardLineBreak(inserted) && !BreaksTheObjectAfterIt(text) && !IsOnlyInTheWayOfAPath(text, inserted, replacement) && !IsOnlyInTheWayOfAFormat(text, inserted, replacement) && !IsTypedOverTextAfterABackslash;
 
    ///<summary>Whether <paramref name="text"/> is no markup, though what is around it is shown otherwise: it makes a <see cref="PathOnWindows"/> of what was none, or the other way around, as the dot of <c>$env:A.\_a</c> does.</summary>
    bool IsOnlyInTheWayOfAPath(string text, SourceChange inserted, TextReplacement replacement)
    {
-      var mayBeAnEscapeOrStartCodeOrABlock = text is @"\" or "`" or " " || (_target.Block is not TableCell && BlockMarker.IsAllOf(_target.TextBeforeItOnItsLine + text));
+      var mayBeAnEscapeOrStartCodeOrABlock = text is @"\" or "`" or " " || MayStartABlock(text);
       if(mayBeAnEscapeOrStartCodeOrABlock || !replacement.IsOfAPath(inserted)) return false;
 
       return text.All(it => CharactersOfMarkupOfBlocksOnly.Contains(it, StringComparison.Ordinal)) || replacement.IsWrongOnlyInBackslashes(inserted);
    }
+
+   ///<summary>Whether a backslash is right before the text that is typed over, as before the <c>main</c> of <c>src\main.cs</c>. It was shown, so it isn't to escape what is typed.</summary>
+   bool IsTypedOverTextAfterABackslash => !_target.Replaced.IsEmpty && _target.TextBeforeIt.EndsWith('\\', StringComparison.Ordinal);
+
+   bool MayStartABlock(string text) => _target.Block is not TableCell && BlockMarker.IsAllOf(_target.TextBeforeItOnItsLine + text);
+
+   ///<summary>Whether <paramref name="text"/> is no markup, though it makes text of the delimiters beside it, as a dot does that is typed after the b of <c>*a b*c</c>: italic text can't end with punctuation right before a letter.</summary>
+   bool IsOnlyInTheWayOfAFormat(string text, SourceChange inserted, TextReplacement replacement) =>
+      text.All(it => CharactersOfMarkupOfBlocksOnly.Contains(it, StringComparison.Ordinal)) && !MayStartABlock(text) && replacement.ShowsDelimitersOfFormats(inserted);
 
    ///<summary>A backslash that is typed right before a bare line break is to be shown, as anywhere else. It's the Shift+Enter keys that write a hard line break.</summary>
    static bool MakesAHardLineBreak(SourceChange inserted) => ParagraphLineBreak.Find(inserted.After, inserted.Caret) is { HasBackslash: true } lineBreak && lineBreak.EndOfLine == inserted.Caret;

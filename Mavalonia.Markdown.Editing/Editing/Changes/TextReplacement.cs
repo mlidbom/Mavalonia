@@ -32,14 +32,20 @@ partial class TextReplacement
    ///<param name="replaced">What is replaced of what is shown.</param>
    ///<param name="text">What is shown there instead.</param>
    ///<param name="endOfSpacesAfterTheRange">The offset after the spaces after the range that aren't shown, and are replaced with it. That of the end of the range when there are none.</param>
-   TextReplacement(RenderedRange replaced, FormattedText text, int endOfSpacesAfterTheRange)
+   TextReplacement(RenderedRange replaced, FormattedText text, int endOfSpacesAfterTheRange) : this(replaced, text, endOfSpacesAfterTheRange, TextBefore(replaced), TextAfter(replaced)) {}
+
+   ///<param name="replaced">What is replaced of what is shown.</param>
+   ///<param name="text">What is shown there instead.</param>
+   ///<param name="endOfSpacesAfterTheRange">The offset after the spaces after the range that aren't shown, and are replaced with it. That of the end of the range when there are none.</param>
+   ///<param name="textBefore">The text before the range in its first block, formatted as it's to be afterwards.</param>
+   ///<param name="textAfter">The text after the range in its last block, formatted as it's to be afterwards.</param>
+   TextReplacement(RenderedRange replaced, FormattedText text, int endOfSpacesAfterTheRange, FormattedText textBefore, FormattedText textAfter)
    {
       (_rendered, _start, _end) = replaced;
       _text = text;
       _endOfSpacesAfterTheRange = endOfSpacesAfterTheRange;
-      _textBefore = FormattedText.Of(_rendered, _start.Block)[.._start.Index];
-      _textAfter = FormattedText.Of(_rendered, _end.Block)[_end.Index..];
-      if(_start.Block != _end.Block) _textAfter = _textAfter.WithItsLinesInside(_rendered, _start.Block.Containers);
+      _textBefore = textBefore;
+      _textAfter = textAfter;
       if(text.Length == 0 && _textAfter.Length == 0) _textBefore = _textBefore.WithSoftLineBreaksAtItsEnd;
 
       _textAfterwards = _textBefore.Followed(by: text).Followed(by: _textAfter);
@@ -47,6 +53,14 @@ partial class TextReplacement
       _looksThatAreRight = mayLeaveWhiteSpaceThatIsNotShown ? [LooksWith(_textAfterwards), LooksWith(_textAfterwards.WithoutWhiteSpaceThatIsNotShownIn(_start.Block))] : [LooksWith(_textAfterwards)];
 
       ExpectedLooks LooksWith(FormattedText textOfTheBlock) => ExpectedLooks.OfReplacing(_rendered, _start.Block, _end.Block, BlockLooks.Of(_start.Block, textOfTheBlock));
+   }
+
+   static FormattedText TextBefore(RenderedRange range) => FormattedText.Of(range.Rendered, range.Start.Block)[..range.Start.Index];
+
+   static FormattedText TextAfter(RenderedRange range)
+   {
+      var text = FormattedText.Of(range.Rendered, range.End.Block)[range.End.Index..];
+      return range.IsInOneBlock ? text : text.WithItsLinesInside(range.Rendered, range.Start.Block.Containers);
    }
 
    ///<summary>The least change that looks right. Null when none does.</summary>
@@ -142,12 +156,13 @@ partial class TextReplacement
 
    ///<summary>
    /// A backslash right before a line break is a part of that, and isn't shown, unless it's escaped, or the line break is the last of the paragraph, until something is typed after it.<br/>
-   /// One right before an object would escape what the markup of that starts with, and an exclamation mark right before a link would make an image of it, unless they're escaped themselves.
+   /// One right before punctuation, or before where markup starts or ends, would escape that, and an exclamation mark right before a link would make an image of it, unless they're escaped themselves.
    ///</summary>
    bool PutsAnythingAfterWhatWouldBreakItsMarkup =>
       Enumerable.Range(NewText.Start - 1, _text.Length + 2)
                 .Where(it => it > 0 && it < _textAfterwards.Length)
-                .Any(it => _textAfterwards.Chars[it].IsBrokenBy(_textAfterwards.Chars[it - 1]));
+                .Any(it => _textAfterwards.Chars[it].IsBrokenBy(_textAfterwards.Chars[it - 1]))
+   || _textAfterwards.Chars is [.., { Value: '\\', Formatting: var formatting }] && formatting != TextFormatting.None;
 
    bool IsShownWithAPathBefore => PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_start.Index), FirstText.Value) || PathOnWindows.IsInATokenAtAnEndOf(SourceRange.EmptyAt(_end.Index), LastText.Value);
    bool IsToBeShownWithAPath => PathOnWindows.IsInATokenAtAnEndOf(NewText, _textAfterwards.Value);
@@ -160,9 +175,18 @@ partial class TextReplacement
    || IsToBeShownWithAPath;
 
    ///<summary>Whether all text is shown after <paramref name="change"/> that is to be shown, but for backslashes that are missing or too many.</summary>
-   internal bool IsWrongOnlyInBackslashes(SourceChange change)
+   internal bool IsWrongOnlyInBackslashes(SourceChange change) => IsRightButFor(['\\'], change);
+
+   ///<summary>Whether <paramref name="change"/> shows all text that is to be shown, and with it delimiters of bold and the like that were markup before.</summary>
+   internal bool ShowsDelimitersOfFormats(SourceChange change) => IsRightButFor(DelimitersOfFormats, change) && !ShowsAllText(change);
+
+   ///<summary>Whether <paramref name="change"/> shows all text that is to be shown, and no other, however it's formatted.</summary>
+   bool ShowsAllText(SourceChange change) => IsRightButFor([], change);
+
+   ///<summary>Whether all text is shown after <paramref name="change"/> that is to be shown, but for any of <paramref name="characters"/> that are missing or too many.</summary>
+   bool IsRightButFor(char[] characters, SourceChange change)
    {
-      return WithoutBackslashes(change.After.Blocks.Select(it => it.Text.Value)) == WithoutBackslashes(TextsToBeShown());
+      return WithoutTheCharacters(change.After.Blocks.Select(it => it.Text.Value)) == WithoutTheCharacters(TextsToBeShown());
 
       IEnumerable<string> TextsToBeShown() =>
       [
@@ -171,7 +195,7 @@ partial class TextReplacement
          .._rendered.Blocks.Skip(_rendered.NumberOf(_end.Block) + 1).Select(it => it.Text.Value)
       ];
 
-      static string WithoutBackslashes(IEnumerable<string> texts) => string.Join('\n', texts).Replace(@"\", "", StringComparison.Ordinal);
+      string WithoutTheCharacters(IEnumerable<string> texts) => string.Concat(string.Join('\n', texts).Where(it => !characters.Contains(it)));
    }
 
    ///<summary>The markup from <paramref name="startIndex"/> of the text of the first block to <paramref name="endIndex"/> of that of the last.</summary>
@@ -192,9 +216,20 @@ partial class TextReplacement
 
       int OffsetOfTheEndOf(FormattedText textUpToThere)
       {
+         if(EndsInSpacesThatAreNotShown(textUpToThere)) return StartOfTheLineWithItsMarkup(textUpToThere);
+
          var index = _start.Block is TableCell ? textUpToThere.WithoutPlainSpacesAtItsStart.Length : textUpToThere.Length;
          var position = change.After.PositionNearestTo(_rendered.NumbersOf(_start with { Index = index }));
          return position.Block is TableCell && index > position.Index ? OffsetAfterSpaces(count: index - position.Index, position.Offset) : position.Offset;
+      }
+
+      bool EndsInSpacesThatAreNotShown(FormattedText textUpToThere) => _start.Block is Paragraph or Heading && textUpToThere.Chars is [.., { IsPlainSpace: true }] && textUpToThere.WithoutWhiteSpaceThatIsNotShownIn(_start.Block).Chars is [] or [.., { IsLineBreak: true }];
+
+      // The text ends in spaces that aren't shown at the start of a line. They are before the markup that starts there.
+      int StartOfTheLineWithItsMarkup(FormattedText textUpToThere)
+      {
+         var startOfTheLine = change.After.PositionNearestTo(_rendered.NumbersOf(_start with { Index = textUpToThere.WithoutWhiteSpaceThatIsNotShownIn(_start.Block).Length }));
+         return startOfTheLine.Block.Text.StartOfSourceFrom(startOfTheLine.Index);
       }
 
       // The text ends in spaces that aren't shown at the end of the cell. They are after the markup that ends there.

@@ -63,6 +63,9 @@ public class Changing_lists_anywhere
       "one\n     - two\n\n- [ ] 1. three\n        four"
    ];
 
+   ///<summary>With a table that starts on the last line of the text before it.</summary>
+   const string DocumentWithATableOnTheLastLineOfAnItem = "- a\n    1. b\n            |  |\n             |---|\n             | 1 |\t\\";
+
    static IEnumerable<string> InEveryForm(IEnumerable<string> documents) => documents.SelectMany(it => new[] { it, it.Replace("\n", "\r\n", StringComparison.Ordinal), string.Join('\n', it.Split('\n').Select(line => "> " + line)) });
 
    static IReadOnlyList<string> TextsOf(RenderedMarkdown rendered) => [..rendered.Blocks.Select(it => it.Text.Value)];
@@ -183,6 +186,6 @@ public class Changing_lists_anywhere
       it.ToggleTaskList();
    }, alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
 
-   [XF] public void by_outdenting_changes_no_text() => Exceptions(OutdentIfPossible, alsoIn: DocumentsWithListsThatAreFurtherInThanTheItemBefore).Must().BeEmpty();
+   [XF] public void by_outdenting_changes_no_text() => Exceptions(OutdentIfPossible, alsoIn: [..DocumentsWithListsThatAreFurtherInThanTheItemBefore, DocumentWithATableOnTheLastLineOfAnItem]).Must().BeEmpty();
    [XF] public void by_indenting_changes_no_text() => Exceptions(IndentIfPossible).Must().BeEmpty();
 }

@@ -392,6 +392,8 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public void Undo() => Revert(Document.UndoStack.Undo);
    public void Redo() => Revert(Document.UndoStack.Redo);
 
+   //bug: The caret goes after the text that is changed, also when that is a line across the page, where the next letter makes text of that line: after undoing Backspace in "a\n\n---\n\n‸", and after redoing a "---" that was typed
+   //   before an empty paragraph that was there. GoingPastAThematicBreak, which puts the caret after such a line as it's typed, would have to be used here too, or the caret go back to where it was before the change that is undone.
    void Revert(Action revert) => AsOneEdit(() =>
    {
       StopTyping();

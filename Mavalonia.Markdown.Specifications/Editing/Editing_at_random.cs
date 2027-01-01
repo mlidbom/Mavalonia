@@ -69,6 +69,8 @@ public class Editing_at_random
    [XF] public void of_cells_with_white_space_in_markup_never_fails_and_leaves_what_is_rendered_in_the_order_of_its_source() => AllThatIsWrongInCellsWithWhiteSpaceInMarkup.Value.Where(it => it.IsNotInOrder).Select(it => it.Edit).Must().BeEmpty();
    [XF] public void of_cells_with_white_space_in_markup_never_leaves_the_caret_on_a_line_that_is_not_shown() => AllThatIsWrongInCellsWithWhiteSpaceInMarkup.Value.Where(it => it.IsTheCaretHidden).Select(it => it.Edit).Must().BeEmpty();
 
+   //bug: With other seeds than these, the backslash of a hard line break in a quote is shown when something is typed or pasted into an empty list item before that quote, where its second line is less far in than its first,
+   //   as in "> - \n>\n>     > \\\n>   > x": a quote that is pasted into that item takes the line away from the one that the backslash is in.
    [XF] public void never_shows_the_backslash_that_a_hard_line_break_is_written_with() => Enumerable.Range(0, 600).SelectMany(ShownBackslashesAfterEditingAtRandom).Must().BeEmpty();
 
    static IReadOnlyList<string> ShownBackslashesAfterEditingAtRandom(int seed)

@@ -47,7 +47,8 @@ class RemovingBlocks
       if(Rendered.BlockAfter(Last) is not {} next || Rendered.BlockBefore(First) is not {} previous) return [];
 
       var around = next.Containers.SharedWith(previous.Containers);
-      var lines = new IndentedLines(Rendered, new SourceRange(Rendered.Source.StartOfLineAt(next.Source.Start), EndOfWhatGoesAlongWith(next, around)), around, furtherInThan: IndentedLine.Of(next, Rendered, around).Column - 1);
+      var range = new SourceRange(Rendered.Source.StartOfLineAt(next.Source.Start), EndOfWhatGoesAlongWith(next, around));
+      var lines = new IndentedLines(Rendered, range, around, furtherInThan: IndentedLine.Of(next, Rendered, around).Column - 1);
       return Removals().SelectMany(lines.WaysToGoAsFarOutAsTheyCan);
    }
 

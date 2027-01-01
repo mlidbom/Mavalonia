@@ -24,24 +24,25 @@ class SplittingABlock
       _isAtAnEmptyLineInside = caret.IsAtAnEmptyLineInsideItsBlock;
    }
 
-   ///<summary>The least change that looks right, or, when none does, the least there is.</summary>
-   internal SourceChange Change()
-   {
-      var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, [BlockLooks.Of(_block, _split.First), ..EmptyParagraphBetweenThem, LooksOfTheSecond]);
+   ///<summary>The least change that looks right, or, when none does, the least that does without the formats of the text, or else the least there is.</summary>
+   internal SourceChange Change() => WithTheCaretAfterTheFirst(ThatLooksRight(_split) ?? ThatLooksRight(_split.WithoutFormats) ?? Changes(_split).First());
 
-      return WithTheCaretAfterTheFirst(Changes().FirstOrDefault(it => expectedLooks.AreThoseOf(it.After)) ?? Changes().First());
+   SourceChange? ThatLooksRight(TextSplit split)
+   {
+      var expectedLooks = ExpectedLooks.OfReplacing(_rendered, _block, _block, [BlockLooks.Of(_block, split.First.WithoutWhiteSpaceThatIsNotShownIn(_block)), ..EmptyParagraphBetweenThem, LooksOfTheSecond(split)]);
+      return Changes(split).FirstOrDefault(it => expectedLooks.AreThoseOf(it.After));
    }
 
-   BlockLooks LooksOfTheSecond => _block is TaskParagraph ? BlockLooks.OfANewTask(ContainersOfTheSecond, _split.Second) : BlockLooks.OfAParagraph(ContainersOfTheSecond, _split.Second);
+   BlockLooks LooksOfTheSecond(TextSplit split) => _block is TaskParagraph ? BlockLooks.OfANewTask(ContainersOfTheSecond, split.Second) : BlockLooks.OfAParagraph(ContainersOfTheSecond, split.Second);
 
-   IEnumerable<SourceChange> Changes() => [..Splits(), ..SplitsAfterABlankLine()];
+   IEnumerable<SourceChange> Changes(TextSplit split) => [..Splits(split), ..SplitsAfterABlankLine(split)];
 
-   IEnumerable<SourceChange> Splits() => new[] { Separator, Separator + LineBreaks.BlankLine }.SelectMany(it => _split.With(it, caret: it.Length));
+   IEnumerable<SourceChange> Splits(TextSplit split) => new[] { Separator, Separator + LineBreaks.BlankLine }.SelectMany(it => split.With(it, caret: it.Length));
 
    ///<summary>With nothing left in the first, such as when it's an empty list item, it's shown right under text only after a blank line.</summary>
-   IEnumerable<SourceChange> SplitsAfterABlankLine() =>
-      _split.First.Length == 0 && _rendered.BlockBefore(_block) is {} previous && _rendered.IsFollowedByABlockOnTheNextLine(previous)
-         ? Splits().Select(it => it.FollowedBy(SourceChange.Insert(it.After, previous.Source.End, new LineBreaksInside(_rendered, _block.Containers.SharedWith(previous.Containers)).BlankLine)))
+   IEnumerable<SourceChange> SplitsAfterABlankLine(TextSplit split) =>
+      split.First.Length == 0 && _rendered.BlockBefore(_block) is {} previous && _rendered.IsFollowedByABlockOnTheNextLine(previous)
+         ? Splits(split).Select(it => it.FollowedBy(SourceChange.Insert(it.After, previous.Source.End, new LineBreaksInside(_rendered, _block.Containers.SharedWith(previous.Containers)).BlankLine)))
          : [];
 
    LineBreaksInside LineBreaks => new(_rendered, _block.Containers);

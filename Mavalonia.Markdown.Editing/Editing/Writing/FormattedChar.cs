@@ -26,10 +26,10 @@ readonly partial record struct FormattedChar(char Value, TextFormatting Formatti
    ///<summary>Whether it's a link that the application draws.</summary>
    internal bool IsADrawnLink => ShownObject is DrawableLink;
 
-   ///<summary>Whether <paramref name="before"/>, written as it is right before it, would make something else of it: a backslash is a part of a line break after it, and escapes what a link starts with, an exclamation mark makes an image of a link, and see <see cref="InlineObject.IsBrokenBy"/>.</summary>
+   ///<summary>Whether <paramref name="before"/>, written as it is right before it, would make something else of it: a backslash is a part of a line break after it, and escapes punctuation and what any markup starts with, an exclamation mark makes an image of a link, and see <see cref="InlineObject.IsBrokenBy"/>.</summary>
    internal bool IsBrokenBy(FormattedChar before) => ShownObject?.IsBrokenBy(before.Value) ?? before.Value switch
    {
-      '\\' => IsLineBreak || StartsALinkAfter(before),
+      '\\' => IsLineBreak || IsPunctuationThatCanBeEscaped || Formatting != before.Formatting,
       '!' => StartsALinkAfter(before),
       _ => false
    };

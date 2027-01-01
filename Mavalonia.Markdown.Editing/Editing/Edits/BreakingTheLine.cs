@@ -26,7 +26,7 @@ class BreakingTheLine
       var inserted = SourceChange.Insert(_caret.Rendered, _caret.Offset, newLine);
       var replacement = new TextReplacement(_caret.EmptyRange, new FormattedText([new FormattedChar('\n', FormattingOfTheLineBreak, newLine)]));
 
-      var change = replacement.ThatLooksRight(tryFirst: inserted) ?? replacement.WithTheBlockMarkerBeforeItEscaped?.ThatLooksRight() ?? inserted;
+      var change = replacement.ThatLooksRight(tryFirst: inserted) ?? replacement.WithTheBlockMarkerBeforeItEscaped?.ThatLooksRight() ?? replacement.ThatShowsAllTextInOtherFormatting() ?? inserted;
       var withTheCaret = change.WithTheCaretAt(change.After.SkipWhiteSpaceToTheStartOfALine(change.Caret)); // A line shows no spaces at its start.
       return withTheCaret.PutsTheCaretOnALineThatIsShown ? withTheCaret : new StartingANewBlock(_caret).Change();
    }
