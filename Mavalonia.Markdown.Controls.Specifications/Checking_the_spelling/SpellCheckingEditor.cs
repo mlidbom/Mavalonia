@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Mavalonia.Markdown.CodeInclusions;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
-using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
 using Mavalonia.Markdown.Specifications;
 using Testalonia;
 

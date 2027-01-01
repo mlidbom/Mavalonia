@@ -138,9 +138,6 @@ class HeadlessWindow
    ///<summary>Clicks the button that says <paramref name="label"/>, or that programs that help people call that: see <see cref="IDesktop.Find{T}"/>.</summary>
    public void ClickButton(string label) => IDesktop.Current.Mouse.Click(IDesktop.Current.Find<Button>(label, OwnWindow));
 
-   //todo: Delete this once the specifications use Testalonia 0.7.2, and click with IDesktop.Current.Mouse instead. Until then, that refuses a click beside an open popup that passes the click on, as the box that asks for the language of new code does.
-   public void ClickTheCenterOf(Control control) => Click(control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value);
-
    public void Click(Point point, RawInputModifiers modifiers = RawInputModifiers.None)
    {
       _window.MouseDown(point, MouseButton.Left, modifiers);

@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 using static Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code.EditorThatAsksForALanguage;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code;
@@ -29,7 +30,7 @@ public class In_an_application_that_draws_popups_inside_its_windows
    {
       var withoutTheKeyboard = new Border { Height = 30, Background = Brushes.Gray, [DockPanel.DockProperty] = Dock.Top };
       var editor = new EditorThatAsksForALanguage().PutIn(new DockPanel { Children = { withoutTheKeyboard } }).Type("```");
-      editor.Window.ClickTheCenterOf(withoutTheKeyboard);
+      IDesktop.Current.Mouse.Click(withoutTheKeyboard);
       (editor.IsAsking, editor.Type("x").Markdown).Must().Be((false, "```\nx‸\n```"));
    }
 }

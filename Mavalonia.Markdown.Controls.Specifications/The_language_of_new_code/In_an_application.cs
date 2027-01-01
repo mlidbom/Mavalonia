@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
+using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.The_language_of_new_code;
 
@@ -92,7 +93,7 @@ public class In_an_application
 
       [XFOnUIThread] public void it_sees_that_the_editor_loses_it_when_something_else_is_clicked()
       {
-         _editor.Window.ClickTheCenterOf(_other);
+         IDesktop.Current.Mouse.Click(_other);
          (_editor.IsAsking, _other.IsFocused).Must().Be((false, true));
          _seen.Must().SequenceEqual(["the editor was told", "the editor lost it to the other", "the other got it"]);
       }
@@ -120,7 +121,7 @@ public class In_an_application
 
    [XFOnUIThread] public void where_something_is_clicked_that_does_not_take_the_keyboard_the_box_closes_and_the_code_has_it()
    {
-      _editor.Window.ClickTheCenterOf(_withoutTheKeyboard);
+      IDesktop.Current.Mouse.Click(_withoutTheKeyboard);
       (_editor.IsAsking, _editor.Type("x").Markdown).Must().Be((false, "```\nx‸\n```"));
    }
 

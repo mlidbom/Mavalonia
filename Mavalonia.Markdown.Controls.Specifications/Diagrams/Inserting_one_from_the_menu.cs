@@ -3,7 +3,6 @@ using Avalonia.Input;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.Diagrams.Editing_one_in_a_window;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
-using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
 using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
