@@ -23,7 +23,7 @@ public static class Clicking_in_what_is_shown_as_something_else
 
       readonly ViewToWriteIn _view = WithALabel("some label");
 
-      string AtAPartOfTheLabel(double part) => _view.At(_view.BoundsOf("bcd") is var bounds ? new Point(bounds.Left + part * bounds.Width, bounds.Center.Y) : default);
+      string AtAPartOfTheLabel(double part) => _view.At(_view.PointOn("bcd", part));
 
       [XFOnUIThread] public void near_its_start_is_before_the_text_that_it_is_over() => (AtAPartOfTheLabel(0), AtAPartOfTheLabel(0.4)).Must().Be(("a ‸**bcd** e", "a ‸**bcd** e"));
       [XFOnUIThread] public void near_its_end_is_after_the_text_that_it_is_over() => (AtAPartOfTheLabel(0.6), AtAPartOfTheLabel(1)).Must().Be(("a **bcd‸** e", "a **bcd‸** e"));
@@ -32,7 +32,7 @@ public static class Clicking_in_what_is_shown_as_something_else
       [XFOnUIThread] public void that_wraps_is_at_the_end_that_is_nearer_when_it_is_read()
       {
          var view = WithALabel(string.Join(' ', Enumerable.Repeat("label", 100)));
-         var lines = view.View.BoundsOf(view.RangeOf("bcd"));
+         var lines = view.LinesOf("bcd");
          (view.At(lines[0].TopRight), view.At(lines[^1].BottomLeft)).Must().Be(("a ‸**bcd** e", "a **bcd‸** e"));
       }
    }
@@ -45,10 +45,10 @@ public static class Clicking_in_what_is_shown_as_something_else
 
       public as_the_code_that_a_line_includes() => _view.Window.RenderFrame();
 
-      Rect Code => _view.BoundsOf(Line) is var firstLine ? firstLine.WithHeight(_view.View.BoundsOf(_view.RangeOf(Line))[^1].Bottom - firstLine.Top) : default;
+      IReadOnlyList<Rect> LinesOfTheCode => _view.LinesOf(Line);
 
-      [XFOnUIThread] public void on_its_first_line_is_before_the_line_that_includes_it() => _view.At(Code.TopLeft).Must().Be($"before\n\n‸{Line}\n\nafter");
-      [XFOnUIThread] public void on_its_last_line_is_after_the_line_that_includes_it() => _view.At(Code.BottomLeft).Must().Be($"before\n\n{Line}‸\n\nafter");
+      [XFOnUIThread] public void on_its_first_line_is_before_the_line_that_includes_it() => _view.At(LinesOfTheCode[0].TopLeft).Must().Be($"before\n\n‸{Line}\n\nafter");
+      [XFOnUIThread] public void on_its_last_line_is_after_the_line_that_includes_it() => _view.At(LinesOfTheCode[^1].BottomLeft).Must().Be($"before\n\n{Line}‸\n\nafter");
       [XFOnUIThread] public void after_it_is_where_it_is_in_the_markdown() => _view.AtTheStartOf("after").Must().Be($"before\n\n{Line}\n\n‸after");
    }
 
@@ -63,8 +63,8 @@ public static class Clicking_in_what_is_shown_as_something_else
 
       public as_a_diagram() => _view.Window.RenderFramesUntil(() => _view.IsDrawnAsDiagram(ADiagram.Description));
 
-      Point OnTheLeft => _view.BoundsOf(ADiagram.Description) is var bounds ? new Point(bounds.Left + bounds.Width * 0.4, bounds.Center.Y) : default;
-      Point OnTheRight => _view.BoundsOf(ADiagram.Description) is var bounds ? new Point(bounds.Left + bounds.Width * 0.6, bounds.Center.Y) : default;
+      Point OnTheLeft => _view.PointOn(ADiagram.Description, part: 0.4);
+      Point OnTheRight => _view.PointOn(ADiagram.Description, part: 0.6);
 
       static string ClickInAnEditor(Point point)
       {
@@ -104,7 +104,7 @@ public static class Clicking_in_what_is_shown_as_something_else
    {
       readonly ViewToWriteIn _view = new("- [ ] a\n- [x]  b\n- [ ] ");
 
-      Point BoxBefore(string text) => _view.BoundsOf(text) is var bounds ? new Point(bounds.Left - 10, bounds.Center.Y) : default;
+      Point BoxBefore(string text) => _view.PointOn(text, part: 0) - new Vector(10, 0);
 
       [XFOnUIThread] public void is_at_the_start_of_the_text_after_it() => _view.At(BoxBefore("a")).Must().Be("- [ ] ‸a\n- [x]  b\n- [ ] ");
       [XFOnUIThread] public void is_after_all_the_spaces_after_it() => _view.At(BoxBefore("b")).Must().Be("- [ ] a\n- [x]  ‸b\n- [ ] ");

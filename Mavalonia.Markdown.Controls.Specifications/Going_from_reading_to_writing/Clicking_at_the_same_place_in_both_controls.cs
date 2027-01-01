@@ -9,7 +9,7 @@ namespace Mavalonia.Markdown.Controls.Specifications.Going_from_reading_to_writi
 ///<summary>Wherever a person clicks, <see cref="MarkdownView.GetOffsetAt"/> returns the offset that the caret of a <see cref="MarkdownEditor"/> is at after a click there.</summary>
 public class Clicking_at_the_same_place_in_both_controls
 {
-   static IReadOnlyList<BothControls.Difference> DifferencesIn(string markdown) => new BothControls(markdown).Differences;
+   static IReadOnlyList<BothControls.Difference> DifferencesIn(string markdown) => new BothControls(markdown).FindDifferences();
 
    [XFOnUIThread] public void with_nothing_in_them() => DifferencesIn("").Must().BeEmpty();
    [XFOnUIThread] public void with_a_paragraph_that_wraps() => DifferencesIn("Some words that wrap at the end of a line, as there are so many of them that they have no room on two.").Must().BeEmpty();
@@ -27,11 +27,11 @@ public class Clicking_at_the_same_place_in_both_controls
    [XFOnUIThread] public void with_the_line_breaks_of_Windows() => DifferencesIn("a **b**\r\nc\r\n\r\n- d\r\n- e").Must().BeEmpty();
 
    [XFOnUIThread] public void with_front_matter_that_both_read() =>
-      new BothControls(ASkill.Markdown, (view, editor) => view.ReadsFrontMatter = editor.ReadsFrontMatter = true).Differences.Must().BeEmpty();
+      new BothControls(ASkill.Markdown, (view, editor) => view.ReadsFrontMatter = editor.ReadsFrontMatter = true).FindDifferences().Must().BeEmpty();
 
    [XFOnUIThread] public void with_links_that_the_application_draws() =>
-      new BothControls("a [b c](chip:d) e", (view, editor) => view.DrawLink = editor.DrawLink = new DrawingApplication().Draw).Differences.Must().BeEmpty();
+      new BothControls("a [b c](chip:d) e", (view, editor) => view.DrawLink = editor.DrawLink = new DrawingApplication().Draw).FindDifferences().Must().BeEmpty();
 
    [XFOnUIThread] public void with_an_image_that_both_have_loaded() =>
-      new BothControls("a ![b c](d.png) e", (view, editor) => view.LoadImage = editor.LoadImage = EditorWithImages.LoadUnlessMissing).Differences.Must().BeEmpty();
+      new BothControls("a ![b c](d.png) e", (view, editor) => view.LoadImage = editor.LoadImage = EditorWithImages.LoadUnlessMissing).FindDifferences().Must().BeEmpty();
 }

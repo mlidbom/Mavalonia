@@ -5,6 +5,7 @@ using AvaloniaEdit.Document;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 using Mavalonia.Markdown.Editing;
+using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Going_from_reading_to_writing;
 
@@ -31,7 +32,7 @@ public class Putting_an_editor_in_place_of_a_view
 
    string MarkdownAfterAClickAtTheEndOf(string text, string andTyping)
    {
-      var range = new Rendering.Texts.PlainTextRange(_view.PlainText.Value.IndexOf(text, StringComparison.Ordinal), text.Length);
+      var range = new PlainTextRange(_view.PlainText.Value.IndexOf(text, StringComparison.Ordinal), text.Length);
       var bounds = _view.BoundsOf(range)[0];
       _window.Click(_window.PointOf(_view, new Point(bounds.Right - 1, bounds.Center.Y)));
       _window.Type(andTyping);

@@ -131,18 +131,18 @@ public class RenderedText
    ///<summary>The index of the first of the chars that stand for the same markdown as the char at <paramref name="index"/> does, as those of an image's description do. No caret can be between them.</summary>
    internal int StartOfCharsWithTheSameSourceAs(int index)
    {
-      while(AreForTheSameMarkdownAround(index)) index--;
+      while(IsBetweenCharsWithTheSameSource(index)) index--;
       return index;
    }
 
    ///<summary>The index after the last of the chars that stand for the same markdown as the chars on both sides of <paramref name="index"/> do. That index, when those stand for different markdown.</summary>
    int EndOfCharsWithTheSameSourceAround(int index)
    {
-      while(AreForTheSameMarkdownAround(index)) index++;
+      while(IsBetweenCharsWithTheSameSource(index)) index++;
       return index;
    }
 
-   bool AreForTheSameMarkdownAround(int index) => index > 0 && index < Length && Chars[index - 1].Source == Chars[index].Source;
+   bool IsBetweenCharsWithTheSameSource(int index) => index > 0 && index < Length && Chars[index - 1].Source == Chars[index].Source;
 
    ///<summary>The index nearest to <paramref name="index"/> that a person who is to write there has the caret at: not before the box of a task, nor between chars that stand for the same markdown, such as those of a link's label.</summary>
    internal int IndexToWriteAt(int index)
