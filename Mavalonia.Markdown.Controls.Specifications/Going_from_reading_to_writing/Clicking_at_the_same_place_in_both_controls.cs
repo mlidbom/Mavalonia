@@ -20,6 +20,7 @@ public class Clicking_at_the_same_place_in_both_controls
    [XFOnUIThread] public void with_headings() => DifferencesIn("# One\n\ntwo\n\n## **Three** four\n\n### Five ###").Must().BeEmpty();
    [XFOnUIThread] public void with_lists() => DifferencesIn("- a\n- b\n  - c\n\n    d\n- e\n\n1. f\n2. g").Must().BeEmpty();
    [XFOnUIThread] public void with_tasks_but_for_their_boxes() => DifferencesIn("- [ ] a\n- [x] **b**\n- [ ] ").Must().BeEmpty();
+   [XFOnUIThread] public void with_boxes_that_are_written_as_characters_and_are_no_tasks() => DifferencesIn("&#9744; a\n\n# &#9745; b\n\n- ☐ c").Must().BeEmpty();
    [XFOnUIThread] public void with_quotes() => DifferencesIn("> a\n> b\n>\n> > c\n\nd").Must().BeEmpty();
    [XFOnUIThread] public void with_a_table() => DifferencesIn("| A | B c |\n|---|--:|\n| d | **e** |\n|  | f |").Must().BeEmpty();
    [XFOnUIThread] public void with_a_line_across_the_page() => DifferencesIn("a\n\n---\n\nb").Must().BeEmpty();

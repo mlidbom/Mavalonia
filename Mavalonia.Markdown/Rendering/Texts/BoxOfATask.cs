@@ -10,6 +10,9 @@ public static class BoxOfATask
    public const char Empty = '☐';
    public const char Ticked = '☑';
 
+   ///<summary>That of what a box is written as.</summary>
+   internal const int LengthOfItsMarkup = 3;
+
    internal static char Of(bool isTicked) => isTicked ? Ticked : Empty;
 
    ///<summary>Whether a box is written as <paramref name="text"/>.</summary>

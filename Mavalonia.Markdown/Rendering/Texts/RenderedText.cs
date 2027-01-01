@@ -53,8 +53,8 @@ public class RenderedText
    ///<summary>All of the markup of the link whose text ends at <paramref name="offset"/>. Null when none does.</summary>
    internal SourceRange? LinkWhoseTextEndsAt(int offset) => Markups.FirstOrDefault(it => it.Formatting.Link is not null && it.Content.End == offset)?.Source;
 
-   ///<summary>The box stands for what it's written as, such as <c>[x]</c>. In what a person edits, no text has one: see <see cref="Blocks.TaskParagraph"/>.</summary>
-   internal bool StartsWithTheBoxOfATask => !IsEmpty && Chars[0] is { Value: BoxOfATask.Empty or BoxOfATask.Ticked, Source.Length: > 1 };
+   ///<summary>The box stands for what it's written as, such as <c>[x]</c>, unlike the same char that is written as itself or as an entity. In what a person edits, no text has one: see <see cref="Blocks.TaskParagraph"/>.</summary>
+   internal bool StartsWithTheBoxOfATask => !IsEmpty && Chars[0] is { Value: BoxOfATask.Empty or BoxOfATask.Ticked, Source.Length: BoxOfATask.LengthOfItsMarkup };
 
    ///<summary>How many chars the box of a task that the text starts with is, with the spaces after it. 0 when it starts with none.</summary>
    ///<remarks>Without the spaces that the text of an <see cref="InlineObject"/> starts with: what is drawn is drawn instead of those too.</remarks>

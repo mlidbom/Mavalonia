@@ -16,6 +16,10 @@ here: see [releasing](dev_docs/releasing.md).
   - **It's an offset in `Markdown`,** not in `PlainText`. At the end of a bold word, it's before the `**`, so that what is typed there is bold too.
   - **What is shown as a whole has only its start and its end,** such as a diagram, an image, included code or the label of a link: it's the nearer one.
 
+### Fixed
+
+- **In a `MarkdownView`, a paragraph that starts with a box written as an entity,** such as `&#9744; a`, is no longer shown as a task.
+
 ## [0.56.3] - 2027-01-01
 
 ### Fixed
