@@ -1,6 +1,5 @@
 using Mavalonia.Markdown.Editing.Changes;
 using Mavalonia.Markdown.Rendering;
-using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;

@@ -16,6 +16,7 @@ public class Formatting_text
    [XF] public void takes_bold_away_from_what_is_selected_and_bold() => Bold("a **⟦b⟧** c").Must().Be("a ⟦b⟧ c");
    [XF] public void takes_bold_away_from_a_part_of_what_is_bold() => Bold("**a⟦b⟧c**").Must().Be("**a⟦**b⟧**c**");
    [XF] public void makes_all_of_what_is_selected_bold_when_some_of_it_is() => Bold("⟦a **b** c⟧").Must().Be("⟦**a b c⟧**");
+   [XF] public void makes_what_ends_with_a_backslash_bold() => Bold(@"a ⟦b\⟧").Must().Be(@"a ⟦**b\\⟧**");
    [XF] public void makes_italic_what_is_bold() => Italic("**a ⟦b⟧ c**").Must().Be("**a ⟦*b⟧* c**");
    [XF] public void makes_bold_next_to_italic_text() => Bold("*a*⟦b⟧").Must().Satisfy(it => it.Contains("**b", StringComparison.Ordinal) && it.Contains('a', StringComparison.Ordinal));
    [XF] public void makes_code_of_what_is_selected() => Code("a ⟦b⟧ c").Must().Be("a ⟦`b⟧` c");

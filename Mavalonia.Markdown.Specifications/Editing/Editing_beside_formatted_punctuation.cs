@@ -1,6 +1,5 @@
 using Compze.Must;
 using Compze.xUnitBDD;
-using Mavalonia.Markdown.Editing;
 using static Mavalonia.Markdown.Specifications.Editing.Editing;
 
 namespace Mavalonia.Markdown.Specifications.Editing;

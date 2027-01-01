@@ -7,6 +7,26 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.56.3] - 2027-01-01
+
+### Fixed
+
+- **In a `MarkdownEditor`, some edits changed text that the person didn't touch.** All of these were rare:
+  - **A list inside a list item became plain text,** or ended up a level too deep, when the item was outdented or its bullet was deleted. That happened in lists
+    that are indented with tabs, or with different numbers of spaces. So it did with a list right after the item.
+  - **Deleting a line across the page (`---`) moved the text after it into a list, or out of one:**
+    - After a list, an indented paragraph became a part of the last item of the list. Now it stays below the list.
+    - In a list item that starts with the line, all of the item left the list when an empty paragraph came after the line. Now only the empty paragraph does, and
+      the rest stays an item.
+  - **Asterisks appeared, or a backslash disappeared, beside bold, italic or struck through text that starts or ends with punctuation,** such as a bracket or the
+    backslash of a path. Typing a letter over `a C:\Dev` where `C:\Dev\_a` is italic did it, and so did pasting, deleting and breaking the line there.
+    - **All text stays as it is now, but its formatting can't always.** Markdown has no way to start bold text with a bracket right after a letter, nor to end it with
+      one right before a letter. What is typed or pasted there becomes bold too, then. After deleting, the bracket is no longer bold, and the rest still is.
+  - **A backslash disappeared when the text between it and punctuation was deleted or replaced,** such as `main` in `src\main.cs`.
+- **A space typed over text in a `MarkdownEditor` could leave the caret after the next character,** so that what was typed next ended up in the wrong place. It
+  happened right before bold, italic or struck through text at the start of a line.
+- **Bold and the other formats did nothing in a `MarkdownEditor`** when the selected text ends with a backslash, unless that's the end of a path.
+
 ## [0.56.2] - 2027-01-01
 
 ### Fixed
