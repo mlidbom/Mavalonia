@@ -6,11 +6,14 @@ using Mavalonia.Markdown.Rendering.Texts;
 
 namespace Mavalonia.Markdown.Editing.Comparison;
 
-///<summary>Describes what a person sees of a document, on a single line.</summary>
+///<summary>What a person sees of a document.</summary>
 static class ShownBlocks
 {
+   ///<summary>The text of all the blocks in a row.</summary>
+   internal static string GetText(RenderedMarkdown rendered) => string.Concat(rendered.Blocks.Select(it => it.Text.Value));
+
    ///<summary>
-   /// Such as <c>- "a" ¦ · > "{Bold:b} c"</c>: an item of a list, with the paragraph a, and a quote of b in bold and c.<br/>
+   /// Describes them on a single line, such as <c>- "a" ¦ · > "{Bold:b} c"</c>: an item of a list, with the paragraph a, and a quote of b in bold and c.<br/>
    /// Each block has before it what it's inside, with <c>·</c> for what the block before it is inside too.
    ///</summary>
    internal static string Describe(RenderedMarkdown rendered) => string.Join(" ¦ ", rendered.Blocks.Select((block, number) => Describe(block, previous: number == 0 ? null : rendered.Blocks[number - 1])));
@@ -34,18 +37,20 @@ static class ShownBlocks
       var formats = "";
       foreach(var character in text.Chars)
       {
-         if(!character.IsWhiteSpace && Describe(character.Formatting) is var formatsOfTheCharacter && formatsOfTheCharacter != formats)
-         {
-            if(formats.Length > 0) description.Append('}');
-            if(formatsOfTheCharacter.Length > 0) description.Append('{').Append(formatsOfTheCharacter).Append(':');
-            formats = formatsOfTheCharacter;
-         }
-
+         if(!character.IsWhiteSpace) ChangeFormats(Describe(character.Formatting));
          description.Append(character.Value);
       }
 
-      if(formats.Length > 0) description.Append('}');
+      ChangeFormats("");
       return VisibleMarkdown.Of(description.ToString());
+
+      void ChangeFormats(string newFormats)
+      {
+         if(newFormats == formats) return;
+         if(formats.Length > 0) description.Append('}');
+         if(newFormats.Length > 0) description.Append('{').Append(newFormats).Append(':');
+         formats = newFormats;
+      }
    }
 
    static string Describe(TextFormatting formatting) =>

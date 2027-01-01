@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
    <!-- Gets the last release of the package Mavalonia from the feed, with the versions of other packages that it was released with: building this copies the assemblies of them all to the output.
-        The program builds it when it runs (LastRelease.cs). It's in no solution, as whoever looked for a symbol there would find that of the release beside that of the code. -->
+        The program builds it when it runs (Versions/LastReleaseBuild.cs). It's in no solution, as whoever looked for a symbol there would find that of the release beside that of the code. -->
    <PropertyGroup>
       <EnableDynamicLoading>true</EnableDynamicLoading>
       <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>

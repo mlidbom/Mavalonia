@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using Mavalonia.Markdown.Editing.Comparison.Cases;
+using Mavalonia.Markdown.Editing.Comparison.Differences;
+using Mavalonia.Markdown.Editing.Comparison.Versions;
 
 namespace Mavalonia.Markdown.Editing.Comparison;
 
@@ -16,20 +19,20 @@ sealed class EditComparison
       _options = options;
    }
 
-   ///<summary>Makes the edits of <paramref name="set"/>, and prints how many of them differ.</summary>
-   internal IReadOnlyList<Difference> FindDifferences(DocumentSet set)
+   internal DocumentSetComparison Compare(DocumentSet set)
    {
       var time = Stopwatch.StartNew();
-      var documents = (_options.AllDocuments ? set.Documents : set.Sample).ToList();
-      var compared = documents.AsParallel().AsOrdered().Select(it => Compare([..set.CasesIn(it)])).ToList();
-      IReadOnlyList<Difference> differences = [..compared.SelectMany(it => it.Differences)];
-      Console.WriteLine($"   {set.Name}: {differences.Count:N0} of {compared.Sum(it => it.EditCount):N0} edits in {documents.Count:N0} documents differ. {time.Elapsed.TotalSeconds:0} s");
-      return differences;
+      var documents = _options.GetDocuments(set).ToList();
+      var compared = documents.AsParallel().AsOrdered().Select(it => Compare([..set.GetCases(it)])).ToList();
+      return new DocumentSetComparison(set, documents.Count, compared.Sum(it => it.EditCount), [..compared.SelectMany(it => it.Differences)], time.Elapsed);
    }
 
-   (int EditCount, IReadOnlyList<Difference> Differences) Compare(IReadOnlyList<EditCase> edits) => (edits.Count, [..edits.Select(Compare).Where(it => it.OfRelease != it.OfCheckout && !IsLeftOut(it))]);
+   (int EditCount, IReadOnlyList<Difference> Differences) Compare(IReadOnlyList<EditCase> cases) =>
+      (cases.Count, [..cases.Select(FindDifference).OfType<Difference>().Where(it => !_options.IsLeftOut(it))]);
 
-   Difference Compare(EditCase edit) => new(edit, _release.Make(edit), _checkout.Make(edit));
-
-   bool IsLeftOut(Difference difference) => _options.Without?.IsMatch(difference.ToString()) == true;
+   Difference? FindDifference(EditCase editCase)
+   {
+      var (release, checkout) = (_release.Make(editCase), _checkout.Make(editCase));
+      return release == checkout ? null : new Difference(editCase, release, checkout);
+   }
 }

@@ -9,7 +9,7 @@
       <ProjectReference Include="..\Mavalonia.Markdown\Mavalonia.Markdown.csproj" />
    </ItemGroup>
    <ItemGroup>
-      <!-- LastRelease.cs builds it when the program runs, in the program's own folder. -->
+      <!-- Versions/LastReleaseBuild.cs builds it when the program runs, in the program's own folder. -->
       <None Include="LastRelease\LastRelease.csproj" CopyToOutputDirectory="PreserveNewest" />
    </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-namespace Mavalonia.Markdown.Editing.Comparison;
+namespace Mavalonia.Markdown.Editing.Comparison.Cases;
 
 ///<summary>An edit to make in a document, with each version of the editor.</summary>
 ///<param name="Set">What the document is one of.</param>
