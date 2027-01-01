@@ -17,6 +17,10 @@ public class In_an_editor_that_reads_it
    [XFOnUIThread] public void there_is_no_front_matter_without_a_line_that_ends_it() => BlocksOf("---\nname: a").Must().SequenceEqual(["break \"\"", "paragraph \"name: a\""]);
    [XFOnUIThread] public void there_is_no_front_matter_after_other_text() => BlocksOf("d\n\n---\nname: a\n---").Must().SequenceEqual(["paragraph \"d\"", "break \"\"", "paragraph \"name: a\n---\""]);
 
+   ///<summary>An edit is worked out in the blocks around it, and those start with a line across the page here, and have another after text.</summary>
+   [XFOnUIThread] public void lines_across_the_page_far_below_it_are_none_when_text_between_them_is_edited() =>
+      EditorOf($"{ASkill.Markdown}\n\ne\n\nf\n\n---\n\ng: h\n\ni‸j\n\n---\n\nk\n\nl\n\nm").Press(PhysicalKey.Enter).Blocks.Skip(4).Take(6).Must().SequenceEqual(["paragraph \"f\"", "break \"\"", "paragraph \"g: h\"", "paragraph \"i\"", "paragraph \"j\"", "break \"\""]);
+
    [XFOnUIThread] public void its_plain_text_is_that_of_the_markdown_rendered_in_its_effective_dialect()
    {
       var editor = EditorOf(ASkill.Markdown + "‸").Editor;

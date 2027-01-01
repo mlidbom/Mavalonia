@@ -38,6 +38,9 @@ class InsertionTarget
    ///<param name="text">The text to replace. The blocks that it starts and ends in become one.</param>
    internal static InsertionTarget InPlaceOf(RenderedRange text) => new(text, caret: null);
 
+   ///<summary>The same in <paramref name="part"/>.</summary>
+   internal InsertionTarget In(PartOfADocument part) => _caret is {} caret ? At(part.CaretAt(caret)) : InPlaceOf(part.RangeOf(Replaced));
+
    ///<summary>The text that goes away. Empty at the caret.</summary>
    internal RenderedRange Replaced { get; }
 

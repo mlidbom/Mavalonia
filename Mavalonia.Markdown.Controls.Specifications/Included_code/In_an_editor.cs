@@ -24,6 +24,9 @@ public class In_an_editor
 
    [XFOnUIThread] public void without_code_files_the_line_is_a_paragraph_as_any_other() => new EditorInAWindow($"{Line}‸").Blocks.Must().SequenceEqual([$"paragraph \"{Line}\""]);
 
+   [XFOnUIThread] public void a_line_in_a_long_document_stays_one_when_the_text_beside_it_is_edited() =>
+      EditorOf($"a\n\nb\n\nc\n\nd\n\nbef‸ore\n\n{Line}\n\nafter\n\ne\n\nf\n\ng").Press(PhysicalKey.Enter).Press(PhysicalKey.Backspace).Blocks.Skip(4).Take(3).Must().SequenceEqual(["paragraph \"before\"", $"inclusion \"{Line}\"", "paragraph \"after\""]);
+
    public class with_a_line_between_paragraphs : In_an_editor
    {
       readonly CodeFilesInMemory _files = ACodeFile.InMemory;

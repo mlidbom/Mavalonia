@@ -30,5 +30,7 @@ class TogglingAFormat
    internal IEnumerable<Func<RenderedMarkdown, SourceChange?>> Changes() =>
       _texts.Select(it => it.ByNumbers).Select<RangeByNumbers, Func<RenderedMarkdown, SourceChange?>>(text => rendered => Toggle(text.In(rendered)));
 
-   SourceChange? Toggle(RenderedRange text) => new TextReplacement(text, _allHaveTheFormat ? FormattedText.In(text).Without(_format) : FormattedText.In(text).With(_format)).ThatLooksRight();
+   SourceChange? Toggle(RenderedRange text) => PartOfADocument.WorkOut(text, ToggleInAPart);
+
+   SourceChange? ToggleInAPart(RenderedRange text) => new TextReplacement(text, _allHaveTheFormat ? FormattedText.In(text).Without(_format) : FormattedText.In(text).With(_format)).ThatLooksRight();
 }

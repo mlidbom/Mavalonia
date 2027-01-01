@@ -23,7 +23,10 @@ public class Editing_anywhere_beside_images
       "a ![C:\\\\_b\\\\](i.png)d ![`e` *f* &amp; g](j.png \"h i\")\n![k](<i.png>)"
    ];
 
-   readonly EditsAnywhere _edits = new(new ViewWithLoadedImages(), Documents);
+   ///<summary>In which an edit is worked out in a part of it. The definition that some of its links refer to is far from them.</summary>
+   static string ALongDocument => string.Join("\n\nbetween\n\n", Documents);
+
+   readonly EditsAnywhere _edits = new(new ViewWithLoadedImages(), [..Documents, ALongDocument]);
 
    [XFOnUIThread] public void by_typing_a_letter_shows_it_there() => _edits.Exceptions(it => it.Type("x"), (_, text, index) => [text.Insert(index, "x")]).Must().BeEmpty();
    [XFOnUIThread] public void by_typing_a_backslash_beside_an_image_shows_it_there() => _edits.Exceptions(it => it.Type("\\"), (_, text, index) => index < text.Length && text[index..].StartsWith(ObjectAsSaid.Object, StringComparison.Ordinal) ? [text.Insert(index, "\\")] : null).Must().BeEmpty();

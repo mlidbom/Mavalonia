@@ -109,6 +109,18 @@ class SourceChange
       return new SourceChange(both.Replaced, both.Replacement, both._retained, new SourceRange(removal.Move(Written.Start), removal.Move(Written.End)), both.After, removal.Move(Caret));
    }
 
+   ///<summary>This change, which is one of a part of <paramref name="document"/>, as one of the document.</summary>
+   ///<param name="document">The document.</param>
+   ///<param name="part">Where the part is in it.</param>
+   internal SourceChange InTheDocument(RenderedMarkdown document, SourceRange part)
+   {
+      var replaced = Moved(Replaced);
+      var after = ChangesNothing ? document : RenderedMarkdown.Of(document.Source[..replaced.Start] + Replacement + document.Source[replaced.End..], document.Dialect.AfterReplacing(replaced, Replacement.Length));
+      return new SourceChange(replaced, Replacement, _retained.InTheDocument(part, document.Source.Length), Moved(Written), after, Caret + part.Start);
+
+      SourceRange Moved(SourceRange inThePart) => new(inThePart.Start + part.Start, inThePart.End + part.Start);
+   }
+
    ///<summary>Where <paramref name="offset"/>, which isn't inside what is <see cref="Replaced"/>, is after the change. One where text is inserted is before that.</summary>
    internal int Move(int offset) => offset <= Replaced.Start ? offset : offset + Replacement.Length - Replaced.Length;
 

@@ -26,6 +26,10 @@ here: see [releasing](dev_docs/releasing.md).
 - **A space typed over text in a `MarkdownEditor` could leave the caret after the next character,** so that what was typed next ended up in the wrong place. It
   happened right before bold, italic or struck through text at the start of a line.
 - **Bold and the other formats did nothing in a `MarkdownEditor`** when the selected text ends with a backslash, unless that's the end of a path.
+- **Edits in a long document in a `MarkdownEditor` are quicker.** In a document of 5,500 lines, Enter in ordinary text took 0.17 seconds, and takes less than a
+  tenth of that now. Edits beside bold or italic text, or of lists in lists, took up to 2 seconds.
+  - **Not so inside a single list item that is thousands of lines long,** or a list of thousands of items that are all written with the same number, such as `1.`.
+    There, deleting the bullet of an item or outdenting it can take some seconds when it has other lists in it or after it.
 
 ## [0.56.2] - 2027-01-01
 

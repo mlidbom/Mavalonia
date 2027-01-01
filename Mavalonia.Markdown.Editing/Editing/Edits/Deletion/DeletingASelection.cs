@@ -57,6 +57,6 @@ class DeletingASelection
    static Func<RenderedMarkdown, SourceChange> After(RenderedRange range, Func<RenderedRange, SourceChange> change)
    {
       var byNumbers = range.ByNumbers;
-      return rendered => change(byNumbers.In(rendered));
+      return rendered => PartOfADocument.WorkOut(byNumbers.In(rendered), change);
    }
 }

@@ -26,7 +26,10 @@ public class Editing_anywhere_beside_drawn_links
       "a! [b](chip:i) c\\! [d](chip:j)"
    ];
 
-   readonly EditsAnywhere _edits = new(new ViewWithDrawnLinks(), Documents);
+   ///<summary>In which an edit is worked out in a part of it. The definition that some of its links refer to is far from them.</summary>
+   static string ALongDocument => string.Join("\n\nbetween\n\n", Documents);
+
+   readonly EditsAnywhere _edits = new(new ViewWithDrawnLinks(), [..Documents, ALongDocument]);
 
    IReadOnlyList<string> ExceptionsBeforeADrawnLink(Action<RenderedEditor> edit, string shown) => _edits.Exceptions(edit, (_, text, index) => index < text.Length && text[index..].StartsWith(ObjectAsSaid.Object, StringComparison.Ordinal) ? [text.Insert(index, shown)] : null);
 

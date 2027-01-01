@@ -46,6 +46,9 @@ public sealed record MarkdownDialect
 
    internal bool ReadsFrontMatter { get; private init; }
 
+   ///<summary>This dialect, in which no text has front matter.</summary>
+   internal MarkdownDialect WithoutFrontMatter => this with { ReadsFrontMatter = false };
+
    internal bool IncludesCode { get; private init; }
 
    ///<summary>Which images are shown, and which links the application draws, where a person writes. In a text that is only read, it says nothing: all images are shown there, or else described, and the view decides which links are drawn.</summary>

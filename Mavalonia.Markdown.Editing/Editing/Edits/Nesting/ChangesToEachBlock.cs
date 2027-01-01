@@ -17,5 +17,5 @@ class ChangesToEachBlock
 
    ///<summary>To each block, what each of <paramref name="steps"/> does to it, one after the other.</summary>
    internal IEnumerable<Func<RenderedMarkdown, SourceChange?>> Of(params IReadOnlyList<BlockChange.Ways> steps) =>
-      _numbersOfTheBlocks.SelectMany(_ => steps, (number, ways) => (Func<RenderedMarkdown, SourceChange?>)(rendered => new BlockChange(rendered, rendered.Blocks[number], ways).ThatKeepsAllText()));
+      _numbersOfTheBlocks.SelectMany(_ => steps, (number, ways) => (Func<RenderedMarkdown, SourceChange?>)(rendered => PartOfADocument.WorkOut(rendered, rendered.Blocks[number], rendered.Blocks[number], part => new BlockChange(part.Rendered, part.BlockWithNumber(number), ways).ThatKeepsAllText())));
 }

@@ -49,6 +49,22 @@ class RetainedText
    internal RetainedText FollowedBy(RetainedText next) =>
       new(_stretches.SelectMany(_ => next._stretches, (first, second) => first.FollowedBy(second)).OfType<Stretch>(), _lengthBefore, next._lengthAfterwards);
 
+   ///<summary>What is retained of a document of <paramref name="lengthOfTheDocument"/> by a change of <paramref name="part"/> of it that retains this of the part: that, and all that is around the part.</summary>
+   ///<remarks>What is after the part's own text, such as the definitions of its links, isn't in the document there.</remarks>
+   internal RetainedText InTheDocument(SourceRange part, int lengthOfTheDocument)
+   {
+      var difference = _lengthAfterwards - _lengthBefore;
+      var inThePart = _stretches.Select(it => it with { Length = Math.Min(it.EndBefore, part.Length) - it.StartBefore }).Where(it => it.Length > 0);
+      return new RetainedText(
+         [
+            new Stretch(0, 0, part.Start),
+            ..inThePart.Select(it => it with { StartBefore = it.StartBefore + part.Start, StartAfterwards = it.StartAfterwards + part.Start }),
+            new Stretch(part.End, part.End + difference, lengthOfTheDocument - part.End)
+         ],
+         lengthOfTheDocument,
+         lengthOfTheDocument + difference);
+   }
+
    ///<summary>What the change replaces: all that is between the stretches. Each replacement is in the text as it is after those before it.</summary>
    internal IEnumerable<OffsetChangeMapEntry> GetReplacements()
    {

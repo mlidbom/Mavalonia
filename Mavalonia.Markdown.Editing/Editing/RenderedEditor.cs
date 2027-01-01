@@ -193,7 +193,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
          var (target, typed) = _escapesOfTypedText.JoinWithTheBackslashBeforeIt(PrepareToInsertText(), text);
          var typing = new Typing(target, formatting);
          makesACodeBlock = typing.MakesACodeBlock(typed);
-         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, typing.Of(typed)));
+         Make(_escapesOfTypedText.RemoveFromNewCode(Rendered, WorkOut(target, (part, it) => new Typing(it, part.FormattingOf(formatting)).Of(typed))));
          _escapesOfTypedText.Find(target, typed, Caret);
       }));
 
@@ -232,17 +232,17 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void ReplaceSelection(string text)
    {
       var formatting = FormattingToType;
-      Make(new Typing(PrepareToInsertText(), formatting).Of(text));
+      Make(WorkOut(PrepareToInsertText(), (part, target) => new Typing(target, part.FormattingOf(formatting)).Of(text)));
    }
 
    ///<summary>Starts a new block, such as a paragraph or a list item, where the caret is.</summary>
-   public void StartNewBlock() => Edit(() => new StartingANewBlock(Caret).Change());
+   public void StartNewBlock() => Edit(caret => new StartingANewBlock(caret).Change());
 
    ///<summary>Breaks the line inside the block.</summary>
    public void BreakLine() => AsOneUndo(() =>
    {
       DeleteTheSelection();
-      var change = new BreakingTheLine(Caret).Change();
+      var change = WorkOut(caret => new BreakingTheLine(caret).Change());
       Make(change, lineBreak: ParagraphLineBreak.FindBefore(change.After, change.Caret));
    });
 
@@ -250,13 +250,13 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    public bool CanIndent => IndentingAListItem.At(Caret) is not null;
 
    ///<summary>Makes the list item that the caret is in an item of a list inside the one before it.</summary>
-   public void Indent() => AsOneUndo(() => Make(IndentingAListItem.At(Caret)!.Change()));
+   public void Indent() => AsOneUndo(() => Make(WorkOut(caret => IndentingAListItem.At(caret)!.Change())));
 
    ///<summary>Whether the caret is in a list item that can be taken out of its list.</summary>
    public bool CanOutdent => Caret.Block is Paragraph or Heading && Caret.Block.Containers.Innermost is ListItem;
 
    ///<summary>Takes the list item that the caret is in out of its list, into the list that that is in, if any.</summary>
-   public void Outdent() => AsOneUndo(() => Make(new LeavingAContainer(Caret).Change()));
+   public void Outdent() => AsOneUndo(() => Make(WorkOut(caret => new LeavingAContainer(caret).Change())));
 
    ///<summary>Goes from a cell of a table to the next. From the last, that is in a row that is added.</summary>
    public void GoToTheNextCell()
@@ -295,7 +295,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    SourceRange PasteBy(Func<Pasting, SourceChange> paste) => AsOneUndo(() =>
    {
       _visualizationsBeingWritten.IsTypedAtTheCaret = false;
-      return Make(paste(new Pasting(PrepareToInsertText())));
+      return Make(WorkOut(PrepareToInsertText(), (_, target) => paste(new Pasting(target))));
    });
 
    ///<summary>Puts a quote of markdown in place of the selection, and the caret in a paragraph after it.</summary>
@@ -420,7 +420,7 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
    void DeleteTheSelectionOr(Func<Deleting, SourceChange> delete)
    {
       if(Selection.IsEmpty)
-         Edit(() => delete(new Deleting(Caret)));
+         Edit(caret => delete(new Deleting(caret)));
       else
          AsOneUndo(Selected.IsAllThatIsRendered ? DeleteAll : DeleteTheSelection);
    }
@@ -468,12 +468,23 @@ public sealed class RenderedEditor : SelectableMarkdown, IDisposable
       if(Caret.IsRightAfterAMarker) Make(SourceChange.Insert(Rendered, Caret.Offset, " "));
    }
 
-   ///<returns>The stretch of the markdown afterwards that <paramref name="change"/> wrote.</returns>
-   SourceRange Edit(Func<SourceChange> change) => AsOneUndo(() =>
+   ///<returns>The stretch of the markdown afterwards that <paramref name="edit"/> wrote.</returns>
+   SourceRange Edit(Func<Caret, SourceChange> edit) => AsOneUndo(() =>
    {
       DeleteTheSelection();
-      return Make(change());
+      return Make(WorkOut(edit));
    });
+
+   ///<summary>The change that <paramref name="edit"/> makes at the caret.</summary>
+   SourceChange WorkOut(Func<Caret, SourceChange> edit)
+   {
+      var caret = Caret;
+      return PartOfADocument.WorkOut(Rendered, caret.Block, caret.Block, part => edit(part.CaretAt(caret)));
+   }
+
+   ///<summary>The change that <paramref name="edit"/> makes at <paramref name="target"/>.</summary>
+   static SourceChange WorkOut(InsertionTarget target, Func<PartOfADocument, InsertionTarget, SourceChange> edit) =>
+      PartOfADocument.WorkOut(target.Rendered, target.Replaced.Start.Block, target.Replaced.End.Block, part => edit(part, target.In(part)));
 
    void MakeAll(IEnumerable<Func<RenderedMarkdown, SourceChange?>> changes)
    {
