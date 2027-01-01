@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.AvaloniaBX.VisualTreeBX;
+using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.SystemBX.CollectionsBX.GenericBX;
 using Testalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia.TestaloniaBX;
@@ -25,11 +25,10 @@ static class IMenuBX
          get
          {
             var texts = @this.Items.ToDictionary(Control (it) => it.Control, it => it.Text);
-            List<List<string>> sections = [[]];
-            foreach(var control in @this.TopLevel.GetVisibleDescendants<Control>())
-               if(control is Separator) sections.Add([]);
-               else if(texts.TryGetValue(control, out var text)) sections[^1].Add(text);
-            return [..sections.Select(it => string.Join(", ", it))];
+            return [..@this.TopLevel.GetVisibleDescendants<Control>()
+                           .Where(it => it is Separator || texts.ContainsKey(it))
+                           .SplitAt(it => it is Separator)
+                           .Select(section => string.Join(", ", section.Select(it => texts[it])))];
          }
       }
 
@@ -37,12 +36,7 @@ static class IMenuBX
       internal Point PlaceFrom(Control control) => control.PointToClient(@this.TopLevel.PointToScreen(default));
 
       ///<summary>A picture of the menu as it is shown, without the window that it's open over.</summary>
-      internal RenderedFrame RenderFrame()
-      {
-         HeadlessWindow.DoWhatIsPending();
-         using var frame = @this.TopLevel.CaptureRenderedFrame()!;
-         return new RenderedFrame(frame);
-      }
+      internal RenderedFrame RenderFrame() => HeadlessWindow.Around(@this.TopLevel).RenderFrame();
 
       ///<summary>A menu is a window of its own.</summary>
       TopLevel TopLevel => TopLevel.GetTopLevel(@this.Items[0].Control)!;
