@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
-using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.SpellChecking;
 using Mavalonia.Markdown.Rendering.Containers;
 using Mavalonia.Markdown.Rendering.Texts;
@@ -58,8 +57,7 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
       new MenuItem { Header = "More types", ItemsSource = DiagramExamples.Others.Select(InsertionOf).ToList() }
    ];
 
-   ///<summary>An item with the name of the type of <paramref name="example"/>.</summary>
-   MenuCommand InsertionOf(string example) => new(MermaidDiagramTypes.Of(example)!.Name, () => _editor.InsertDiagram(example.ReplaceLineEndings("\n")));
+   MenuCommand InsertionOf(DiagramExample example) => new(example.Name, () => _editor.InsertDiagram(example.Source));
 
    ///<summary>Null when the caret isn't in a misspelled word.</summary>
    IEnumerable<Control>? CreateSpellingItems() =>

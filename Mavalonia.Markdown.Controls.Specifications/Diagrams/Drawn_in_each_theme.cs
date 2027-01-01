@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Styling;
 using Compze.Must;
 using Mavalonia.Markdown.Controls.Rendered.Diagrams;
-using Mavalonia.Markdown.Controls.Rendered.Diagrams.Captions;
 using Mavalonia.Markdown.Controls.Specifications.HeadlessAvalonia;
 
 namespace Mavalonia.Markdown.Controls.Specifications.Diagrams;
@@ -20,13 +19,13 @@ public class Drawn_in_each_theme
    ///<summary>One of each type that a person can insert.</summary>
    [XFOnUIThread] public void each_type_of_diagram_is_as_large_and_has_other_colours()
    {
-      foreach(var description in DiagramExamples.WithButtons.Concat(DiagramExamples.Others))
+      foreach(var example in DiagramExamples.WithButtons.Concat(DiagramExamples.Others))
       {
-         var type = MermaidDiagramTypes.Of(description)!.Name;
+         var (name, description) = (example.Name, example.Source);
          var (light, dark) = (Draw(description, ThemeVariant.Light), Draw(description, ThemeVariant.Dark));
-         light.Frame.SaveForInspectionAs($"{type} in the light theme");
-         dark.Frame.SaveForInspectionAs($"{type} in the dark theme");
-         new { type, dark.View.BoundsOf(description).Size, hasOtherColours = light.Frame.Fingerprint != dark.Frame.Fingerprint }.Must().Be(new { type, light.View.BoundsOf(description).Size, hasOtherColours = true });
+         light.Frame.SaveForInspectionAs($"{name} in the light theme");
+         dark.Frame.SaveForInspectionAs($"{name} in the dark theme");
+         new { name, dark.View.BoundsOf(description).Size, hasOtherColours = light.Frame.Fingerprint != dark.Frame.Fingerprint }.Must().Be(new { name, light.View.BoundsOf(description).Size, hasOtherColours = true });
       }
    }
 

@@ -45,8 +45,10 @@ public abstract class Inserting_one_from_the_menu
       {
          var others = OpenMenuOf(_editor).ShownIn(OtherTypes);
          others.Must().SequenceEqual([..others.Order(StringComparer.OrdinalIgnoreCase)]);
-         others.Must().HaveCount(20);
+         others.Must().HaveCount(31);
       }
+
+      [XFOnUIThread] public void tells_the_two_syntaxes_of_C4_apart() => OpenMenuOf(_editor).ShownIn(OtherTypes).Where(it => it.StartsWith("C4", StringComparison.Ordinal)).Must().SequenceEqual(["C4 diagram", "C4 diagram, newer syntax"]);
    }
 
    public class each_type : Inserting_one_from_the_menu
@@ -71,7 +73,7 @@ public abstract class Inserting_one_from_the_menu
             window.Click("Cancel");
          }
 
-         (types.Count, string.Join('\n', failed)).Must().Be((25, ""));
+         (types.Count, string.Join('\n', failed)).Must().Be((36, ""));
       }
    }
 

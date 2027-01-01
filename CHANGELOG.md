@@ -7,6 +7,16 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.56.0] - 2027-01-01
+
+### Added
+
+- **Insert diagram in the menu of `MarkdownEditor` has all types of diagrams that Mermaid has.** 11 are new under More types: agent flow, Cynefin framework,
+  event model, fishbone diagram, JSON, railroad diagram, swimlane diagram, Wardley map, YAML, ZenUML sequence diagram, and C4 diagram in Mermaid's newer
+  syntax.
+  - **On Windows, a person can edit each of these examples in the diagram itself,** as far as that goes for its type: see 0.55.0.
+  - **On a low screen, More types is scrolled,** with the mouse wheel, the arrows at its ends or the keys, as not all 31 types fit there.
+
 ## [0.55.0] - 2027-01-01
 
 ### Added
