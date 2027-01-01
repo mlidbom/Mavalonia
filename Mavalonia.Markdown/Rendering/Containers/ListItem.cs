@@ -39,6 +39,9 @@ public class ListItem : BlockContainer
    internal override string PrefixOfItsFirstLine => _marker.PadRight(_width);
    internal override string PrefixOfItsOtherLines => new(' ', _width);
 
+   //bug: A tab is counted as a single space, though it goes on to the next column that is a multiple of four, and so is the width of an item that is indented with tabs. So in a list indented with tabs,
+   //   Enter after b in "- a\n\t- b\n\t- c" writes an item that c is then inside, Indent leaves an item where it was, the commands that make or end a list leave other items in it,
+   //   and a fence two tabs in is shown as empty code. What is before the text of a line would have to be measured, and written, in columns, as IndentedLine of Mavalonia.Markdown.Editing does.
    internal override int? EndOfItsPrefix(string markdown, int offset)
    {
       var end = offset + _width;

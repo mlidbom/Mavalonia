@@ -3,6 +3,7 @@ using Compze.Must;
 using Compze.xUnitBDD;
 using Mavalonia.Markdown.Editing;
 using Mavalonia.Markdown.Rendering;
+using Mavalonia.Markdown.Rendering.Blocks;
 using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Specifications.Editing;
@@ -28,7 +29,19 @@ public class Changing_lists_anywhere
       "- [ ] a\n- [ ] \n  1. [x] b\n  2. [ ] \n- c\n  - [ ] d\n  - ",
       "a\n\n- [ ] b\n\n  c\n\n  - [ ] \n\n\n\nd",
       "- `\n  a\n  `\n- b\n      - c\n  - [d](\n    e)\n\n`\nf\n` [g](\nh)",
-      "- [a\n  ](b)\n  - [c\\\n    ](d)\n- e [f\n](g)\n\n[h\n](i)"
+      "- [a\n  ](b)\n  - [c\\\n    ](d)\n- e [f\n](g)\n\n[h\n](i)",
+      "- a\n\t- b\n\t\t- c\n\n\t\t\td\n\t- e\n\t\t1. f\n\t\t\t- g\n- h\n\t- i",
+      "1. a\n\t1. b\n\n\t\tc\n\t\t- d\n  - e\n\t- f\n\t  - g"
+   ];
+
+   ///<summary>With lists that are as far in as they are only for the item before them: without that, they would be too far in.</summary>
+   static readonly IReadOnlyList<string> DocumentsWithListsThatAreFurtherInThanTheItemBefore =
+   [
+      "- a\n    1. b\n      - c\n- d",
+      "1. a\n  1. b\n    1. c\n      - d\n1. e",
+      "1. a\n  - b\n  1. c\n    - d\n      - e",
+      "- a\n   - b\n      1. c\n        - d\n   1. e\n     - f",
+      "- a\n\t1. b\n\t  - c\n\t\t- d"
    ];
 
    ///<summary>With text that is markup in other containers than its own, and with lines that other blocks take in.</summary>
@@ -75,6 +88,35 @@ public class Changing_lists_anywhere
          return before.SequenceEqual(TextsOf(editor.Rendered)) ? null : editor.Document.Text;
       }
    }
+
+   ///<summary>Where the Backspace key before the text of a list item, or the Delete key after the block before it, does anything else than to take the item's marker away: changes any text, or how many containers any other block is in.<br/>
+   /// What is in the item can go one list further out with it.</summary>
+   ///<remarks>Right under text, the marker of an empty item is a part of that text, and no item. Without what comes after it, it becomes one, so that is left out.</remarks>
+   static IReadOnlyList<string> ExceptionsRemovingEachItem(IEnumerable<string> documents)
+   {
+      return [..InEveryForm(documents).SelectMany(ExceptionsIn)];
+
+      static IEnumerable<string> ExceptionsIn(string document)
+      {
+         var before = RenderedMarkdown.Of(document);
+         foreach(var (number, block) in before.Blocks.Index().Skip(1).Where(it => it.Item.Containers.Innermost is ListItem item && before.Blocks[it.Index - 1] is var previous && !previous.IsInside(item) && !previous.Text.Value.EndsWith("\n- ", StringComparison.Ordinal)))
+         {
+            using var editor = new RenderedEditor(new TextDocument(document), TextSelection.CaretAt(RenderedPosition.AtTheStartOf(block).Offset));
+            editor.DeleteCharacterBefore();
+
+            var others = before.Blocks.Where(it => it != block).ToList();
+            var othersAfterwards = editor.Rendered.Blocks.Count == before.Blocks.Count ? [..editor.Rendered.Blocks.Where((_, index) => index != number)] : editor.Rendered.Blocks;
+            var isRight = string.Concat(TextsOf(editor.Rendered)) == string.Concat(TextsOf(before))
+                       && others.Count == othersAfterwards.Count
+                       && others.Zip(othersAfterwards).All(it => IsAsDeepAsItWas(it.First, it.Second) || (it.First.IsInside(block.Containers.Innermost!) && it.First.Containers.OutermostFirst.Count == it.Second.Containers.OutermostFirst.Count + 1));
+            if(!isRight) yield return $"{document.Insert(RenderedPosition.AtTheStartOf(block).Offset, "‸")} => {editor.Document.Text}";
+         }
+      }
+
+      static bool IsAsDeepAsItWas(RenderedBlock before, RenderedBlock afterwards) => before.Containers.OutermostFirst.Count == afterwards.Containers.OutermostFirst.Count;
+   }
+
+   [XF] public void by_deleting_the_marker_of_an_item_changes_no_text_and_leaves_all_other_blocks_as_deep_as_they_were() => ExceptionsRemovingEachItem([..Documents, ..DocumentsWithListsThatAreFurtherInThanTheItemBefore]).Must().BeEmpty();
 
    ///<summary>Where <paramref name="exceptionIn"/> tells of any, in <paramref name="documents"/> with each range of blocks selected.</summary>
    static IReadOnlyList<string> ExceptionsInEachRangeOfBlocks(IEnumerable<string> documents, Func<string, TextSelection, string?> exceptionIn) =>
@@ -141,6 +183,6 @@ public class Changing_lists_anywhere
       it.ToggleTaskList();
    }, alsoIn: DocumentsWithTextThatIsReadOtherwiseElsewhere).Must().BeEmpty();
 
-   [XF] public void by_outdenting_changes_no_text() => Exceptions(OutdentIfPossible).Must().BeEmpty();
+   [XF] public void by_outdenting_changes_no_text() => Exceptions(OutdentIfPossible, alsoIn: DocumentsWithListsThatAreFurtherInThanTheItemBefore).Must().BeEmpty();
    [XF] public void by_indenting_changes_no_text() => Exceptions(IndentIfPossible).Must().BeEmpty();
 }

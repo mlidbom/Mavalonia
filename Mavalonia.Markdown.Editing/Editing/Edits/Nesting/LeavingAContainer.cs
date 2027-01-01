@@ -31,15 +31,19 @@ class LeavingAContainer
    SourceChange MoveInto(BlockContainers containers)
    {
       var move = new BlockMove(Rendered, Block, containers);
-      var change = move.Ways().SelectMany(it => WaysToFinish(it, containers)).FirstOrDefault(KeepsAllBlocks) ?? move.Ways().FirstOrDefault(KeepsAllBlocksButForEmptyLines) ?? move.Change();
+      var change = FirstWayToFinish(it => KeepsAllBlocks(it) && KeepsWhatIsAfterTheBlockInItsContainers(it, containers)) ?? FirstWayToFinish(KeepsAllBlocks) ?? move.Ways().FirstOrDefault(KeepsAllBlocksButForEmptyLines) ?? move.Change();
       return change.WithTheCaretAt(Rendered.NumbersOf(_caret.Position));
+
+      SourceChange? FirstWayToFinish(Func<SourceChange, bool> isRight) => move.Ways().SelectMany(it => WaysToFinish(it, containers)).FirstOrDefault(isRight);
    }
 
    ///<summary>The ways to go on after <paramref name="move"/>, the best first: with the rest of the list item that the block starts, if any.</summary>
    IEnumerable<SourceChange> WaysToFinish(SourceChange move, BlockContainers containers)
    {
-      var ways = RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move) ?? [move];
-      return ways.SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, move, containers) });
+      return WithWhatIsAfterTheItemAsItIs().Concat(ListsAfterAListItem.After(Block, Rendered) is {} lists ? WithWhatIsAfterTheItemAsItIs().SelectMany(lists.WaysToGoFurtherOut) : []);
+
+      IEnumerable<SourceChange> WithWhatIsAfterTheItemAsItIs() =>
+         (RestOfAListItem.After(Block, Rendered)?.WaysToGoInto(containers, move) ?? [move]).SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, move, containers) });
    }
 
    ///<summary>An empty list item that comes right under the text is shown only after a blank line.</summary>
@@ -47,6 +51,20 @@ class LeavingAContainer
       change.FollowedBy(SourceChange.Insert(change.After, move.Caret, new LineBreaksInside(Rendered, containers).BlankLine));
 
    bool KeepsAllBlocks(SourceChange change) => change.After.Blocks.Select(it => it.Text.Value).SequenceEqual(Rendered.Blocks.Select(it => it.Text.Value));
+
+   ///<summary>Whether each block after <see cref="Block"/>, which goes into <paramref name="containers"/>, is in what it's to be in after <paramref name="change"/>, which keeps all blocks.</summary>
+   bool KeepsWhatIsAfterTheBlockInItsContainers(SourceChange change, BlockContainers containers) =>
+      Rendered.Blocks.Zip(change.After.Blocks).Skip(Rendered.NumberOf(Block) + 1).All(it => ContainersAfterwardsOf(it.First, containers).LookLike(it.Second.Containers));
+
+   ///<summary>What is in the list item that the block starts goes along with the block. So does what is after the block in the item that it leaves, when it becomes the next item after that.</summary>
+   BlockContainers ContainersAfterwardsOf(RenderedBlock other, BlockContainers containers)
+   {
+      if(Rendered.StartsAListItem(Block) && other.IsInside(Block.Containers.Innermost!)) return containers.Inside(other.Containers.WithoutTheOutermost(Block.Containers.Count));
+
+      var replaced = Block.Containers.OutermostFirst.ElementAtOrDefault(containers.Count - 1);
+      return containers.Innermost != replaced && replaced is not null && other.IsInside(replaced) ? containers.Inside(other.Containers.WithoutTheOutermost(containers.Count)) : other.Containers;
+   }
+
    bool KeepsAllBlocksButForEmptyLines(SourceChange change) => change.After.Blocks.Select(it => it.Text.Value.TrimEnd('\n')).SequenceEqual(Rendered.Blocks.Select(it => it.Text.Value.TrimEnd('\n')));
 
    ///<summary>The first block takes the item out of its list. Any other leaves the item behind, and becomes the next item of the list.</summary>

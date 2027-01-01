@@ -37,8 +37,10 @@ class JoiningABlockWithTheOneBefore
 
    IEnumerable<SourceChange> WaysToFinish(SourceChange join)
    {
-      var ways = RestOfAListItem.After(_block, _rendered)?.WaysToGoInto(ContainersOfTheRest, join) ?? [join];
-      return ways.SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, join) });
+      return WithWhatIsAfterTheItemAsItIs().Concat(ListsAfterAListItem.After(_block, _rendered) is {} lists ? WithWhatIsAfterTheItemAsItIs().SelectMany(lists.WaysToGoFurtherOut) : []);
+
+      IEnumerable<SourceChange> WithWhatIsAfterTheItemAsItIs() =>
+         (RestOfAListItem.After(_block, _rendered)?.WaysToGoInto(ContainersOfTheRest, join) ?? [join]).SelectMany(it => new[] { it, WithABlankLineAfterTheText(it, join) });
    }
 
    ///<summary>An empty list item that comes right under the text is shown only after a blank line.</summary>

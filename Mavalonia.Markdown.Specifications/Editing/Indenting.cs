@@ -30,6 +30,11 @@ public class Indenting
    [XF] public void less_takes_the_list_inside_an_item_along_out_of_the_list() => Outdent("- a\n- b‸\n  - c\n    - d").Must().Be("- a\n\nb‸\n\n- c\n  - d");
    [XF] public void less_takes_a_list_that_is_indented_by_four_spaces_along_out_of_the_list_as_a_list() => Outdent("- a\n- b‸\n    - c").Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void less_leaves_a_list_that_is_indented_by_four_spaces_so_in_the_outer_list() => Outdent("- a\n    - b‸\n        - c").Must().Be("- a\n- b‸\n    - c");
+   [XF] public void less_takes_a_list_that_is_indented_with_tabs_along_into_the_outer_list() => Outdent("- a\n\t- b‸\n\t\t- c\n\t\t\t- d").Must().Be("- a\n- b‸\n\t- c\n\t\t- d");
+   [XF] public void less_takes_a_list_that_is_indented_with_tabs_along_out_of_the_list() => Outdent("- a\n- b‸\n\t- c\n\t\t- d").Must().Be("- a\n\nb‸\n\n- c\n\t- d");
+   [XF] public void less_takes_a_list_that_is_indented_with_tabs_in_a_quote_along() => Outdent("> - a\n> \t- b‸\n> \t\t- c").Must().Be("> - a\n> - b‸\n> \t- c");
+   [XF] public void less_takes_a_list_that_is_indented_with_tabs_in_a_quote_along_out_of_the_list() => Outdent("> - a‸\n> \t- b").Must().Be("> a‸\n>\n> - b");
+   [XF] public void less_takes_the_other_paragraphs_of_an_item_that_are_indented_with_tabs_along() => Outdent("- a\n\t- b‸\n\n\t\tc").Must().Be("- a\n- b‸\n\n\tc");
    [XF] public void less_leaves_the_empty_line_that_the_item_ends_with() => Outdent("- a‸\n    - b\n\n      c\n\n\n- d").Must().Be("a‸\n\n- b\n\n  c\n\n\n- d");
    [XF] public void less_twice_leaves_a_list_inside_the_item_a_list() => Of("- a\n  - b‸\n    - c", it => it.Outdent(), it => it.Outdent()).Must().Be("- a\n\nb‸\n\n- c");
    [XF] public void less_takes_the_other_paragraphs_and_code_of_an_item_along() => Outdent("- a\n  - b‸\n\n    c\n\n    ```\n      d\n    ```").Must().Be("- a\n- b‸\n\n  c\n\n  ```\n    d\n  ```");
