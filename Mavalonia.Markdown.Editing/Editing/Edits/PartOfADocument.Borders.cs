@@ -61,6 +61,6 @@ partial class PartOfADocument
       int ColumnOf(RenderedBlock block) => IndentedLine.Of(block, _document, block.Containers).Column;
 
       ///<summary>The number of an item is that of the first item of its list, counted on from there, whatever is written before it.</summary>
-      static bool IsNumberedAsItsWritten(RenderedBlock block) => block.Containers.OutermostFirst.OfType<ListItem>().All(it => it.ShownNumber is not {} number || number == it.PrefixOfItsFirstLine.TrimEnd());
+      static bool IsNumberedAsItsWritten(RenderedBlock block) => block.Containers.OutermostFirst.OfType<ListItem>().All(it => it.ShownNumber is not {} number || number == it.PrefixOfItsFirstLine.Trim());
    }
 }

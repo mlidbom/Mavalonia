@@ -35,6 +35,11 @@ public class Starting_a_new_block
    [XF] public void in_a_numbered_list_item_adds_the_next_number() => From("9. a‸").Must().Be("9. a\n10. ‸");
    [XF] public void in_a_numbered_list_item_with_a_parenthesis_adds_the_next_number_with_one() => From("9) a‸").Must().Be("9) a\n10) ‸");
    [XF] public void in_a_list_item_of_a_list_in_a_list_adds_another_to_the_inner_list() => From("- a\n  - b‸").Must().Be("- a\n  - b\n  - ‸");
+   [XF] public void in_a_list_item_that_is_further_in_than_it_has_to_be_adds_another_as_far_in() => From("- a\n    - b‸\n    - c").Must().Be("- a\n    - b\n    - ‸\n    - c");
+   [XF] public void in_a_numbered_list_item_that_is_further_in_than_it_has_to_be_adds_the_next_number_as_far_in() => From("1. a\n\n     9. b‸\n     10. c").Must().Be("1. a\n\n     9. b\n     10. ‸\n     10. c");
+   [XF] public void in_a_task_that_is_further_in_than_it_has_to_be_adds_another_as_far_in() => From("- a\n    - [x] b‸").Must().Be("- a\n    - [x] b\n    - [ ] ‸");
+   [XF] public void in_a_list_item_in_a_quote_that_is_further_in_than_it_has_to_be_adds_another_as_far_in() => From("> - a\n>     - b‸").Must().Be("> - a\n>     - b\n>     - ‸");
+   [XF] public void in_an_empty_list_item_of_a_list_that_is_further_in_than_it_has_to_be_leaves_the_item_after_it_an_item() => From("- a\n    - b\n    - ‸\n    - c").Must().Be("- a\n    - b\n- ‸\n    - c");
    [XF] public void in_a_list_item_in_a_quote_adds_another_in_the_quote() => From("> - a‸").Must().Be("> - a\n> - ‸");
    [XF] public void in_a_second_paragraph_of_a_list_item_adds_a_third() => From("- a\n\n  b‸").Must().Be("- a\n\n  b\n\n  ‸");
    [XF] public void in_an_empty_list_item_at_the_end_ends_the_list() => From("- a\n- ‸").Must().Be("- a\n\n‸");

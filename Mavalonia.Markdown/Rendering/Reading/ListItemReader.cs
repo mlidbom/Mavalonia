@@ -53,10 +53,13 @@ class ListItemReader
    ///<param name="containers">Those that the blocks in the item are inside.</param>
    internal Paragraph ReadTheEmptyLine(BlockContainers containers) => Paragraph.EmptyAt(EndOfLine, containers);
 
-   PlaceOfBlocks InTheItem(int column) => _place.In(new ListItem(_marker, _number, WidthUpTo(column)), column);
-
-   ///<summary>No item is narrower than its marker and a space. That has to be said, since Markdig counts tabs in other ways than as chars.</summary>
-   int WidthUpTo(int column) => Math.Max(_marker.Length + 1, column - ColumnThatItIsIndentedFrom());
+   PlaceOfBlocks InTheItem(int column)
+   {
+      var start = ColumnThatItIsIndentedFrom();
+      var indentation = Math.Max(0, _markdown.ColumnAt(_item.Span.Start) - start);
+      var width = Math.Max(indentation + _marker.Length + 1, column - start); // No item is narrower than its marker and a space. That has to be said, since Markdig counts tabs in other ways than as chars.
+      return _place.In(new ListItem(indentation, _marker, _number, width), column);
+   }
 
    int ColumnOfItsFirstBlock()
    {
