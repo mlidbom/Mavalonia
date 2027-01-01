@@ -21,13 +21,8 @@ public class In_an_application
 
    public In_an_application()
    {
-      _editor.Window.Content = new Panel(); // The editor can't be put in the application's panel before it's out of the window.
-      _application.Children.Add(_other);
-      _application.Children.Add(_withoutTheKeyboard);
-      _application.Children.Add(_editor.Editor);
-      _editor.Window.Content = _application;
-      _editor.Editor.FocusTheView();
-      _editor.Type("```");
+      _application.Children.AddRange([_other, _withoutTheKeyboard]);
+      _editor.PutIn(_application).Type("```");
    }
 
    ///<summary>As an application does that has uses of its own for keys, such as to send what is written.</summary>

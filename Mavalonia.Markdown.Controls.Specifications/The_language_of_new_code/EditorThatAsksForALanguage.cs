@@ -31,6 +31,9 @@ class EditorThatAsksForALanguage
    ///<summary>One in which a person has just typed a fence, which it asks for the language of.</summary>
    internal static EditorThatAsksForALanguage AfterAFence(string markdown = "‸", params string[] added) => new EditorThatAsksForALanguage(markdown, added).Type("```");
 
+   ///<summary>As <see cref="AfterAFence"/>, with the fence at the bottom of the window, which has no room for the box below it.</summary>
+   internal static EditorThatAsksForALanguage AfterAFenceAtTheBottomOfTheWindow() => AfterAFence(string.Join("\n\n", Enumerable.Repeat("a", 17)) + "\n\n‸");
+
    internal MarkdownEditor Editor => _editor.Editor;
    internal HeadlessWindow Window => _editor.Window;
    internal string Markdown => _editor.Markdown;
@@ -48,6 +51,13 @@ class EditorThatAsksForALanguage
 
    internal Rect BoundsOf(Control control) => new(Window.PointOf(control, default), control.Bounds.Size);
 
+   internal LanguageBoxPlacement Placement => new(Caret: Editor.CaretRectangle.Translate(Window.PointOf(Editor, default)),
+                                                  Box: Bounds,
+                                                  TextBox: BoundsOf(TextBox),
+                                                  List: BoundsOf(List),
+                                                  WindowSize: Window.Size,
+                                                  IsWindowOfItsOwn: TopLevel.GetTopLevel(Box) != TopLevel.GetTopLevel(Editor));
+
    internal ListBox List => Box.GetVisualDescendants().OfType<ListBox>().Single();
 
    LanguageList Languages => new(List);
@@ -63,6 +73,16 @@ class EditorThatAsksForALanguage
 
    ///<summary>What the box says in place of the list. Null while it shows the list.</summary>
    string? Says => Languages.IsShown ? null : Box.GetVisibleDescendants<TextBlock>().Where(it => it.FindAncestorOfType<TextBox>() is null).Select(it => it.Text!).DefaultIfEmpty().Aggregate((all, it) => $"{all} {it}");
+
+   ///<summary>Puts the editor in <paramref name="panel"/>, after what that has already, shows that in the window instead, and gives the editor the keyboard.</summary>
+   internal EditorThatAsksForALanguage PutIn(Panel panel)
+   {
+      Window.Content = new Panel(); // The editor can't be put in another panel before it's out of the window.
+      panel.Children.Add(Editor);
+      Window.Content = panel;
+      Editor.FocusTheView();
+      return this;
+   }
 
    internal EditorThatAsksForALanguage Type(string text)
    {

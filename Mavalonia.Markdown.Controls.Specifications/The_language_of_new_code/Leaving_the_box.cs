@@ -29,9 +29,11 @@ public class Leaving_the_box
    [XFOnUIThread] public void by_going_to_another_window_and_back_goes_to_the_code_without_a_language()
    {
       var editor = AfterAFence().Type("cs");
-      _ = new HeadlessWindow(new TextBox()); // Is in front, and has the keyboard.
+      OpenAnotherWindow();
       editor.Window.SwitchTo();
       AfterTypingInTheCode(editor).Must().SequenceEqual(WithoutALanguage);
+
+      static void OpenAnotherWindow() => _ = new HeadlessWindow(new TextBox());
    }
 
    [XFOnUIThread] public async Task by_pasting_several_lines_puts_them_in_the_code_without_a_language()
