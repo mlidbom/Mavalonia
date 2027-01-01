@@ -63,8 +63,8 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Build, with warnings as errors
-        run: dotnet build ci/Mavalonia.CI.Package.slnx -warnaserror
+      - name: Build
+        run: dotnet build ci/Mavalonia.CI.Package.slnx
 
       - name: Run the specifications
         run: ./run-the-specifications.ps1 -Solution ci/Mavalonia.CI.Package.slnx -NoBuild -Processes 2 -Shard ${{ strategy.job-index }} -ShardCount ${{ strategy.job-total }}

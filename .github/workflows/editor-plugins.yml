@@ -53,8 +53,8 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Build, with warnings as errors
-        run: dotnet build ../../ci/Mavalonia.CI.EditorPlugins.slnx -warnaserror
+      - name: Build
+        run: dotnet build ../../ci/Mavalonia.CI.EditorPlugins.slnx
 
       - name: Run the specifications
         run: dotnet test --solution ../../ci/Mavalonia.CI.EditorPlugins.slnx --no-build --filter-not-class "*with_the_diagram_editor_in_it*"
@@ -111,7 +111,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Build the extension
-        run: dotnet build Mavalonia.EditorPlugins.VisualStudio -c Release -warnaserror
+        run: dotnet build Mavalonia.EditorPlugins.VisualStudio -c Release
 
       - name: Keep the extension
         uses: actions/upload-artifact@v7

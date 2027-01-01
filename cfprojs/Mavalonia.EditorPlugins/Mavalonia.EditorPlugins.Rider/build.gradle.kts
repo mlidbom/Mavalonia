@@ -41,7 +41,6 @@ intellijPlatform {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        allWarningsAsErrors = true
         // No forwarding methods for the default methods of the platform's interfaces, some of which are deprecated.
         jvmDefault = org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY
     }

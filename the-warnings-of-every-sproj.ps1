@@ -10,7 +10,7 @@ what it tells.
 
 It compiles every sproj anew, as MSBuild reports a sproj's warnings only in a build that compiles it: after a build that
 finds a sproj up to date, its "0 Warning(s)" says nothing of the code. It builds in Debug, as CI does. It ends with the
-count, and exits 1 while there is any warning, as CI's build, with -warnaserror, refuses them.
+count, and exits 1 while there is any warning, which doesn't fail CI's build.
 
 Runs from the repository's folder whatever folder it is started in.
 
