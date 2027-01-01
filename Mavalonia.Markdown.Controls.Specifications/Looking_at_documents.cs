@@ -31,12 +31,14 @@ public class Looking_at_documents
                              ```
                           """;
 
-   static RenderedFrame Show(string markdown, ThemeVariant? theme = null, bool showsSource = false) =>
-      new HeadlessWindow(new MarkdownEditor { Document = new TextDocument(markdown), Padding = new Thickness(12, 10), ShowsSource = showsSource }, theme).RenderFrame();
+   static MarkdownEditor EditorOf(string markdown, bool showsSource = false) => new() { Document = new TextDocument(markdown), Padding = new Thickness(12, 10), ShowsSource = showsSource };
+   static RenderedFrame Show(string markdown, ThemeVariant? theme = null, bool showsSource = false) => new HeadlessWindow(EditorOf(markdown, showsSource), theme).RenderFrame();
 
    [XFOnUIThread] public void shows_a_message_that_quotes_another() => Show(Message).SaveForInspectionAs("A message that quotes another");
    [XFOnUIThread] public void shows_a_message_that_quotes_another_in_the_dark_theme() => Show(Message, ThemeVariant.Dark).SaveForInspectionAs("A message that quotes another, dark");
-   [XFOnUIThread] public void shows_text_differently_in_the_dark_theme() => Show("Some text", ThemeVariant.Dark).Fingerprint.Must().NotBe(Show("Some text").Fingerprint);
+   [XFOnUIThread] public void shows_text_differently_in_the_dark_theme() => LooksOfTextIn(ThemeVariant.Dark).Must().NotBe(LooksOfTextIn(ThemeVariant.Light));
+   static string LooksOfTextIn(ThemeVariant theme) => HeadlessWindow.RenderOnGray(EditorOf("Some text"), theme).Fingerprint;
+
    [XFOnUIThread] public void shows_the_source_of_a_message() => Show(Message, showsSource: true).SaveForInspectionAs("The source of a message");
 
    [XFOnUIThread] public void shows_a_table_whose_header_has_no_cell_and_lets_it_be_written_in() => new EditorInAWindow("|\n-|\n|-‸").Type("x").Markdown.Must().Be("|\n-|\n|-x‸");

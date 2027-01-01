@@ -44,14 +44,16 @@ public class Looking_at_what_is_read
 
    const string LongParagraph = "It is also easy to end up on the wrong line when moving one's gaze back to the start of the paragraph, if the paragraph is long enough to have several lines.";
 
-   static RenderedFrame Show(string markdown, ThemeVariant? theme = null) => new HeadlessWindow(new MarkdownView { Markdown = markdown, Padding = new Thickness(12, 10) }, theme).RenderFrame();
+   static MarkdownView ViewOf(string markdown) => new() { Markdown = markdown, Padding = new Thickness(12, 10) };
+   static RenderedFrame Show(string markdown, ThemeVariant? theme = null) => new HeadlessWindow(ViewOf(markdown), theme).RenderFrame();
 
    [XFOnUIThread] public void shows_a_reply() => Show(Reply).SaveForInspectionAs("A reply");
    [XFOnUIThread] public void shows_a_reply_with_lines_of_text_of_up_to_50_characters() =>
       new HeadlessWindow(new MarkdownView { Markdown = $"{LongParagraph}\n\n> {LongParagraph}\n\n---\n\n{Reply}", MaxLineLength = 50, Padding = new Thickness(12, 10) }).RenderFrame().SaveForInspectionAs("A reply, with lines of up to 50 characters");
 
    [XFOnUIThread] public void shows_a_reply_in_the_dark_theme() => Show(Reply, ThemeVariant.Dark).SaveForInspectionAs("A reply, dark");
-   [XFOnUIThread] public void shows_text_differently_in_the_dark_theme() => Show("Some text", ThemeVariant.Dark).Fingerprint.Must().NotBe(Show("Some text").Fingerprint);
+   [XFOnUIThread] public void shows_text_differently_in_the_dark_theme() => LooksOfTextIn(ThemeVariant.Dark).Must().NotBe(LooksOfTextIn(ThemeVariant.Light));
+   static string LooksOfTextIn(ThemeVariant theme) => HeadlessWindow.RenderOnGray(ViewOf("Some text"), theme).Fingerprint;
 
    [XFOnUIThread] public void shows_text_as_it_is_written_where_controls_are_from_right_to_left() =>
       new HeadlessWindow(new MarkdownView { Markdown = "a **b**", FlowDirection = FlowDirection.RightToLeft }).RenderFrame().Fingerprint.Must().Be(new HeadlessWindow(new MarkdownView { Markdown = "a **b**" }).RenderFrame().Fingerprint);

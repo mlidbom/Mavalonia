@@ -5,6 +5,7 @@ using Avalonia.Controls.Embedding;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -264,6 +265,9 @@ class HeadlessWindow
 
    ///<summary>Where <paramref name="point"/> of the window is in <paramref name="visual"/>.</summary>
    public Point PointIn(Visual visual, Point point) => _window.TranslatePoint(point, visual)!.Value;
+
+   ///<summary>A picture of <paramref name="control"/> in <paramref name="theme"/>, on a page that is gray in every theme. So two of them differ only in what the control itself draws.</summary>
+   public static RenderedFrame RenderOnGray(Control control, ThemeVariant theme) => new HeadlessWindow(new Border { Background = Brushes.Gray, Child = control }, theme).RenderFrame();
 
    ///<summary>A picture of the window with the popups over it. It's larger than the window where one of them goes beyond that.</summary>
    public RenderedFrame RenderFrame()
