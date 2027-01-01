@@ -7,7 +7,7 @@ here: see [releasing](dev_docs/releasing.md).
 
 ## [Unreleased]
 
-## [0.56.3] - 2027-01-01
+## [0.56.2] - 2027-01-01
 
 ### Fixed
 
