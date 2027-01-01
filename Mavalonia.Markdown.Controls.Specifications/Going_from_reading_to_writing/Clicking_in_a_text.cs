@@ -56,12 +56,8 @@ public static class Clicking_in_a_text
 
    public class in_a_view_that_is_not_laid_out
    {
-      [XFOnUIThread] public void is_somewhere_in_the_text() => new MarkdownView { Markdown = "a **b** c" }.GetOffsetAt(new Point(5, 5)).Must().Satisfy(it => it >= 0 && it <= 9);
-      [XFOnUIThread] public void is_in_the_text_that_was_set_since()
-      {
-         var view = new ViewToWriteIn("a");
-         view.View.Markdown = "a b\n\nc";
-         view.RightOf("a").Must().Be("a b‸\n\nc");
-      }
+      [XFOnUIThread] public void is_somewhere_in_the_text() => new MarkdownView { Markdown = "a **b** c" }.GetOffsetAt(new Point(5, 5)).Must().Satisfy(it => it is >= 0 and <= 9);
+
+      [XFOnUIThread] public void since_its_text_was_set_is_in_that_text() => new ViewToWriteIn("a") { View = { Markdown = "a b\n\nc" } }.RightOf("a").Must().Be("a b‸\n\nc");
    }
 }
