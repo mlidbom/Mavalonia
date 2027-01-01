@@ -18,6 +18,7 @@ on:
       - 'Mavalonia.Markdown.Controls.Specifications/HeadlessAvalonia/**' # The specifications of the editor process use it.
       - 'Directory.*.props'
       - 'Directory.*.targets'
+      - 'nuget.config'
       - 'ci/Mavalonia.CI.EditorPlugins.slnx'
       - '.github/workflows/editor-plugins.yml'
   workflow_dispatch:
