@@ -18,11 +18,13 @@ sealed class WindowSizeTracker
       {
          if(change.Property == TopLevel.ClientSizeProperty || change.Property == Window.WindowStateProperty) Dispatcher.UIThread.Post(Update);
       };
+      window.Closing += (_, _) => Update();
    }
 
    internal StoredWindowSize Size { get; private set; }
 
-   ///<remarks>To be done once both are known: Avalonia tells how large a window is that is being maximized before it tells that it's maximized.</remarks>
+   ///<remarks>To be done once both the size and the state are known: Avalonia tells how large a window is that is being maximized before it tells that it's maximized.<br/>
+   /// So it's posted when one of them changes. As the window is closing, both are known, and what is posted may come too late.</remarks>
    void Update()
    {
       if(!_window.IsVisible) return; // It's closed.

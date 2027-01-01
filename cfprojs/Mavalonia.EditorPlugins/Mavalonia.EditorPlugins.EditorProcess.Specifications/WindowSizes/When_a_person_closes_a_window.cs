@@ -78,6 +78,30 @@ public class When_a_person_closes_a_window : IDisposable
          [XFOnUIThread] public void the_next_is_maximized_too() => Show(WindowKind.Code).WindowState.Must().Be(WindowState.Maximized);
       }
 
+      public class and_then_have_closed_one_as_soon_as_it_was_resized : that_they_have_made_smaller
+      {
+         public and_then_have_closed_one_as_soon_as_it_was_resized()
+         {
+            var window = Show(WindowKind.Code);
+            window.Resized += (_, _) => window.Close();
+            Resize(window, 700, 600);
+         }
+
+         [XFOnUIThread] public void the_next_is_as_large_as_that() => Describe(Show(WindowKind.Code)).Must().Be((new Size(700, 600), WindowState.Normal));
+      }
+
+      public class and_then_have_closed_one_as_soon_as_it_was_maximized : that_they_have_made_smaller
+      {
+         public and_then_have_closed_one_as_soon_as_it_was_maximized()
+         {
+            var window = Show(WindowKind.Code);
+            window.WindowState = WindowState.Maximized;
+            window.Close();
+         }
+
+         [XFOnUIThread] public void the_next_is_maximized_too() => Show(WindowKind.Code).WindowState.Must().Be(WindowState.Maximized);
+      }
+
       public class and_then_have_closed_a_minimized_one : that_they_have_made_smaller
       {
          public and_then_have_closed_a_minimized_one()
