@@ -61,7 +61,7 @@ jobs:
 
       # All is run as an administrator here. Microsoft Edge WebView2 Runtime then
       # - starts on the ordinary desktop, whatever desktop the editor process is on, and can't show the page on another. So these
-      #   specifications run there, and by themselves, as only one window of a desktop has the keyboard focus.
+      #   specifications run there, by themselves and one by one, as only one window of a desktop has the keyboard focus.
       # - ignores the environment variable that has it take commands (https://github.com/MicrosoftEdge/WebView2Feedback/issues/5640),
       #   but not the same in a policy.
       - name: Run the specifications with the real diagram editor
@@ -69,7 +69,7 @@ jobs:
           SPECIFICATIONS_DESKTOP: Default
         run: |
           New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name Mavalonia.EditorPlugins.EditorProcess.exe -Value '--remote-debugging-port=0' | Out-Null
-          dotnet test --project Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows --no-build --filter-class "*with_the_diagram_editor_in_it*"
+          dotnet test --project Mavalonia.EditorPlugins.EditorProcess.Specifications.UsingRealWindows --no-build --filter-class "*with_the_diagram_editor_in_it*" --parallel none
 
   rider:
     runs-on: windows-latest
