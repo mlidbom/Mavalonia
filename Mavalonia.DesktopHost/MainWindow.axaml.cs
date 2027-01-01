@@ -11,11 +11,14 @@ namespace Mavalonia.DesktopHost;
 ///<summary>Has an editor, with a bar to find text in it, with the paths in it shown as links, with some links drawn as chips and with some misspelled words marked, and beside it what is written there as it's to be read, and tabs of sample documents to select and copy from.</summary>
 partial class MainWindow : Window
 {
-   public MainWindow()
+   public MainWindow() : this(Samples.ReadWhatTheEditorStartsWith()) {}
+
+   ///<param name="markdown">What the editor starts with.</param>
+   internal MainWindow(string markdown)
    {
       InitializeComponent();
 
-      var document = new TextDocument(Samples.ReadWhatTheEditorStartsWith());
+      var document = new TextDocument(markdown);
       var preview = new TabWithAMarkdownView("Preview", document.Text);
       document.TextChanged += (_, _) => preview.View.Markdown = document.Text;
       Editor.Document = document;

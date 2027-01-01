@@ -35,14 +35,8 @@ class Screenshot
 
    ///<summary>The screenshot the command line asks for, if it asks for one: <see cref="Argument"/> followed by the PNG file to
    /// write.</summary>
-   internal static Screenshot? AskedForBy(IReadOnlyList<string> arguments, MainWindow window, IClassicDesktopStyleApplicationLifetime application)
-   {
-      var at = arguments.ToList().IndexOf(Argument);
-      if(at < 0) return null;
-      if(at + 1 >= arguments.Count) throw new ArgumentException($"{Argument} needs the PNG file to write after it.");
-
-      return new Screenshot(window, application, Path.GetFullPath(arguments[at + 1]));
-   }
+   internal static Screenshot? AskedForBy(IReadOnlyList<string> arguments, MainWindow window, IClassicDesktopStyleApplicationLifetime application) =>
+      arguments.FindFile(Argument) is {} pngFile ? new Screenshot(window, application, pngFile) : null;
 
    internal void TakeWhenTheWindowOpens()
    {

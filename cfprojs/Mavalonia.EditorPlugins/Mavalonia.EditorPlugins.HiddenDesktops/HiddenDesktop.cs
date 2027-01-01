@@ -3,6 +3,9 @@ using System.Runtime.InteropServices;
 
 namespace Mavalonia.EditorPlugins.HiddenDesktops;
 
+//refactor: Replace this sproj with our package Hesks, which Mavalonia.DesktopHost.HeskLauncher uses. IHesk starts programs and runs code on such a desktop, and ends the programs with the borrower.
+//   It also reuses desktops. Each specification creates a new one here, which slows the screen a little until Windows' window manager restarts.
+//   Hesks has nothing for SPECIFICATIONS_DESKTOP, which the specifications need on GitHub.
 ///<summary>A desktop of Windows that is never shown. What runs on it can't take the keyboard focus from the desktop that a person uses.</summary>
 ///<remarks>All that was started on it ends when it's disposed, and when the process that made it ends.<br/>
 /// The environment variable <c>SPECIFICATIONS_DESKTOP</c> names one to use instead, such as <c>Default</c>, the ordinary one, for a computer that nobody looks at: see <c>editor-plugins.yml</c>.</remarks>
