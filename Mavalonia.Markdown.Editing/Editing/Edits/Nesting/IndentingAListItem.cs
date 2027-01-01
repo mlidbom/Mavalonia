@@ -41,7 +41,7 @@ class IndentingAListItem
    RenderedMarkdown Rendered => _caret.Rendered;
    RenderedBlock Block => _caret.Block;
    RenderedBlock FirstBlock => FirstBlockOf(_item, Rendered);
-   RenderedBlock LastBlock => Rendered.Blocks.Last(it => it.IsInside(_item));
+   RenderedBlock LastBlock => Rendered.LastBlockInside(_item);
    RenderedBlock BlockBefore => Rendered.BlockBefore(FirstBlock)!;
    BlockContainers ContainersOfTheList => Block.Containers.WithoutTheInnermost;
 

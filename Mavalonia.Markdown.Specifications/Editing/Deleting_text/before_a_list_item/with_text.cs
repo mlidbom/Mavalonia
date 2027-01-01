@@ -36,6 +36,7 @@ public class with_text
    [XF] public void leaves_a_list_that_is_indented_with_a_tab_in_the_item_before_it() => From("- a\n- ‸b\n\t- c").Must().Be("- a‸b\n\t- c");
    [XF] public void does_the_same_with_a_list_that_is_indented_with_tabs_as_deleting_forwards_from_the_end_of_the_text_before_it() =>
       Of("- a‸\n\t- b\n\t\t- c", it => it.DeleteCharacterAfter()).Must().Be(From("- a\n\t- ‸b\n\t\t- c"));
+   [XF] public void leaves_a_list_that_is_indented_with_a_tab_in_an_item_before_it_that_is_further_in() => From("   - a\n- ‸b\n\t- c").Must().Be("   - a‸b\n\t - c");
    [XF] public void leaves_a_list_that_is_further_in_than_the_item_before_it_a_list() => From("- a\n    1. ‸b\n      - c").Must().Be("- a‸b\n     - c");
    [XF] public void leaves_the_item_after_it_in_its_list_where_that_is_further_in() => From("1. a\n  1. ‸b\n    1. c").Must().Be("1. a‸b\n  1. c");
    [XF] public void restores_the_text_after_it_was_split_in_two_items() => Of("- a‸b\n  - c", it => it.StartNewBlock(), DeleteBackwards).Must().Be("- a‸b\n  - c");

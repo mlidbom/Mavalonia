@@ -49,7 +49,7 @@ class RemovingBlocks
       var around = next.Containers.SharedWith(previous.Containers);
       var range = new SourceRange(Rendered.Source.StartOfLineAt(next.Source.Start), EndOfWhatGoesAlongWith(next, around));
       var lines = new IndentedLines(Rendered, range, around, furtherInThan: IndentedLine.Of(next, Rendered, around).Column - 1);
-      return Removals().SelectMany(lines.WaysToGoAsFarOutAsTheyCan);
+      return Removals().SelectMany(lines.WaysToGoToAnyColumn);
    }
 
    ///<summary>The end of all that is in the same item or quote, if <paramref name="block"/> is in one inside <paramref name="around"/>. After an empty paragraph, what is after that goes along too: it would be in the item before them otherwise.</summary>
@@ -57,7 +57,7 @@ class RemovingBlocks
    {
       var blocks = Rendered.Blocks.Skip(Rendered.NumberOf(block)).ToList();
       var firstWithText = blocks.Find(it => it is not Paragraph { Text.IsEmpty: true }) ?? blocks[^1];
-      return firstWithText.Containers.OutermostFirst.ElementAtOrDefault(around.Count) is {} container ? blocks.Last(it => it.IsInside(container)).Source.End : firstWithText.Source.End;
+      return firstWithText.Containers.OutermostFirst.ElementAtOrDefault(around.Count) is {} container ? Rendered.LastBlockInside(container).Source.End : firstWithText.Source.End;
    }
 
    ///<summary>Null when they don't start a list item that the block after them is in too.</summary>

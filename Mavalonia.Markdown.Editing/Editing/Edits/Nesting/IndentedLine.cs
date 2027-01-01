@@ -60,7 +60,7 @@ class IndentedLine
 
    internal IReadOnlyList<MarkdownPart> AsItIs => [new SourceRange(_start, _end)];
 
-   ///<summary>The line with its text at <paramref name="column"/>, which isn't after its own. It retains as much of its indentation as there is room for.</summary>
+   ///<summary>The line with its text at <paramref name="column"/>. It retains as much of its indentation as there is room for.</summary>
    internal IReadOnlyList<MarkdownPart> WithItsTextAt(int column)
    {
       var endOfWhatIsRetained = OffsetsInItsIndentation.Last(it => ColumnAt(it) <= column);

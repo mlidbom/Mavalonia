@@ -24,8 +24,6 @@ class JoiningABlockWithTheOneBefore
 
    RenderedPosition EndOfTheOneBefore => RenderedPosition.AtTheEndOf(_before);
 
-   //bug: When no way shows all of it right, the join is made alone, which can make text of a list: Backspace before b in "   - a\n- b\n\t- c" leaves "   - ab\n\t- c", where "- c" is a line of the text.
-   //   The list would have to go further in, as it does when it's indented with spaces. IndentedLines only tries it further out.
    internal SourceChange Change()
    {
       var join = Join();

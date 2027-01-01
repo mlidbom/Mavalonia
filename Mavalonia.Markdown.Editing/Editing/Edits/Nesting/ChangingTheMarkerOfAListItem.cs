@@ -27,7 +27,7 @@ class ChangingTheMarkerOfAListItem
 
    string Source => _rendered.Source;
    BlockContainers ContainersOfTheList => _firstBlock.Containers.WithoutTheInnermost;
-   RenderedBlock LastBlock => _rendered.Blocks.Last(it => it.IsInside(_item));
+   RenderedBlock LastBlock => _rendered.LastBlockInside(_item);
    int StartOfTheMarker => ContainersOfTheList.EndOfTheirPrefixes(Source, Source.StartOfLineAt(_firstBlock.Source.Start));
 
    internal SourceChange Change() =>

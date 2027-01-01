@@ -15,7 +15,7 @@ class ListsAfterAListItem
    ///<summary>Null when there are none after the item that <paramref name="block"/> starts, or when it starts none.</summary>
    internal static ListsAfterAListItem? After(RenderedBlock block, RenderedMarkdown rendered)
    {
-      if(!rendered.StartsAListItem(block) || rendered.BlockAfter(rendered.Blocks.Last(it => it.IsInside(block.Containers.Innermost!))) is not {} next) return null;
+      if(!rendered.StartsAListItem(block) || rendered.BlockAfter(rendered.LastBlockInside(block.Containers.Innermost!)) is not {} next) return null;
 
       var columnOfTheItem = ColumnOf(block);
       var last = rendered.Blocks.Skip(rendered.NumberOf(next)).TakeWhile(it => IsInAContainerBesideTheItem(it) && ColumnOf(it) > columnOfTheItem).LastOrDefault();

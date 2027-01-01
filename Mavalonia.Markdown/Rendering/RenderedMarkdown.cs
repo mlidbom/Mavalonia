@@ -166,6 +166,9 @@ public class RenderedMarkdown
    ///<summary>Whether <paramref name="block"/> is the first of the blocks inside <paramref name="container"/>.</summary>
    internal bool IsTheFirstBlockInside(BlockContainer container, RenderedBlock block) => BlockBefore(block)?.IsInside(container) != true;
 
+   ///<summary>The last of the blocks inside <paramref name="container"/>, which must be one of a block here.</summary>
+   internal RenderedBlock LastBlockInside(BlockContainer container) => Blocks.Last(it => it.IsInside(container));
+
    ///<summary>Whether <paramref name="block"/> is the first block of the innermost list item that it's in: the one on the line with the item's marker.</summary>
    internal bool StartsAListItem(RenderedBlock block) => block.Containers.Innermost is ListItem item && IsTheFirstBlockInside(item, block);
 

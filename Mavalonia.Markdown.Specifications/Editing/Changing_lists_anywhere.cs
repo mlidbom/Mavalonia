@@ -41,7 +41,8 @@ public class Changing_lists_anywhere
       "1. a\n  1. b\n    1. c\n      - d\n1. e",
       "1. a\n  - b\n  1. c\n    - d\n      - e",
       "- a\n   - b\n      1. c\n        - d\n   1. e\n     - f",
-      "- a\n\t1. b\n\t  - c\n\t\t- d"
+      "- a\n\t1. b\n\t  - c\n\t\t- d",
+      "   - a\n- b\n\t- c\n   1. d\n1. e\n\t- f"
    ];
 
    ///<summary>With text that is markup in other containers than its own, and with lines that other blocks take in.</summary>

@@ -4,9 +4,12 @@ using Mavalonia.Markdown.Rendering.Containers;
 
 namespace Mavalonia.Markdown.Editing.Edits.Nesting;
 
-///<summary>Lines after a list item's marker, or after a list, of which those that are further in than some column can be written further out, all by as many columns.</summary>
+///<summary>Lines after a list item's marker, or after a list, of which those that are further in than some column can be written at another, all by as many columns.</summary>
 class IndentedLines
 {
+   ///<summary>The text of an item can be three spaces and the width of its marker further in than that of another item of its list.</summary>
+   const int MostColumnsFurtherIn = 5;
+
    readonly RenderedMarkdown _rendered;
    readonly SourceRange _range;
    readonly IReadOnlyList<IndentedLine> _lines;
@@ -34,12 +37,15 @@ class IndentedLines
    ///<summary>Whether all that <paramref name="change"/> replaces is before the lines. The first of them isn't after a block that ends on it, such as text that a table is read from the last line of.</summary>
    internal bool AreAfter(SourceChange change) => change.Replaced.End <= _range.Start;
 
-   ///<summary>The ways to make <paramref name="change"/> with the lines as far in as they are or further out, the furthest out first: with the least far in of them where a part of its own indentation ends, such as after a tab, and then at any other column.</summary>
-   internal IEnumerable<SourceChange> WaysToGoAsFarOutAsTheyCan(SourceChange change)
+   ///<summary>
+   /// The ways to make <paramref name="change"/> with the lines at any column, the furthest out first: with the least far in of them where a part of its own indentation ends, such as after a tab, and then at any other column.<br/>
+   /// Further in than they are comes last. They have to go there to stay in an item whose text is further in than the text of the one that they were in.
+   ///</summary>
+   internal IEnumerable<SourceChange> WaysToGoToAnyColumn(SourceChange change)
    {
       if(LeastFarIn is not {} leastFarIn || !AreAfter(change)) return [];
 
-      var columns = leastFarIn.ColumnsInItsIndentation.Union(Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn));
+      var columns = leastFarIn.ColumnsInItsIndentation.Union(Enumerable.Range(leastFarIn.FirstColumn, leastFarIn.Column - leastFarIn.FirstColumn + MostColumnsFurtherIn + 1));
       return columns.Select(column => FurtherOut(change, by: leastFarIn.Column - column));
    }
 
