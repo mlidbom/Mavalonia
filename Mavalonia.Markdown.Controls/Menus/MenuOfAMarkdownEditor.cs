@@ -54,6 +54,9 @@ class MenuOfAMarkdownEditor : MenuMadeWhenItOpens
    [
       ..DiagramExamples.WithButtons.Select(InsertionOf),
       new Separator(),
+      //bug: Where this submenu doesn't fit on the screen, and so scrolls, the Up and Down keys can't be relied on while the pointer rests on it: as it scrolls, the item that is now under the pointer is selected,
+      //     so that Down doesn't get to the last types. Without the pointer there, the keys work, and the mouse wheel always does.
+      //     Seen with Avalonia 12.1.5. It looks like Avalonia's own behaviour for a menu that scrolls, but nobody has confirmed that in its code.
       new MenuItem { Header = "More types", ItemsSource = DiagramExamples.Others.Select(InsertionOf).ToList() }
    ];
 
